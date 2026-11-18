@@ -1,0 +1,268 @@
+keys,fr,en,es
+TITLE,Ch'Mickair,Ch'Mickair,Ch'Mickair
+SUBTITLE,Jalon 0 — Fondations · simulateur Hike & Fly,Milestone 0 — Foundations · Hike & Fly simulator,Hito 0 — Fundamentos · simulador Hike & Fly
+HELP,"Souris : glisser = tourner, molette = zoom   ·   V : suivre le pilote   ·   P : pause simulation   ·   L : langue   ·   G : qualité   ·   H : masquer l'aide","Mouse: drag = orbit, wheel = zoom   ·   V: follow pilot   ·   P: pause simulation   ·   L: language   ·   G: quality   ·   H: hide help","Ratón: arrastrar = girar, rueda = zoom   ·   V: seguir al piloto   ·   P: pausar simulación   ·   L: idioma   ·   G: calidad   ·   H: ocultar ayuda"
+STAT_FPS,IPS,FPS,FPS
+STAT_RENDERER,Rendu,Renderer,Render
+STAT_SIM,Simulation,Simulation,Simulación
+STAT_ALT,Altitude pilote,Pilot altitude,Altitud piloto
+STAT_VARIO,Vario,Vario,Vario
+STAT_LANG,Langue,Language,Idioma
+PAUSED,PAUSE,PAUSED,PAUSA
+STAT_QUALITY,Qualité,Quality,Calidad
+QUALITY_AUTO,auto,auto,auto
+QUALITY_HIGH,haute,high,alta
+QUALITY_MEDIUM,moyenne,medium,media
+QUALITY_LOW,basse,low,baja
+LOADING,Chargement de la vallée…,Loading the valley…,Cargando el valle…
+HELP_HIKE,%s : marcher (Maj : courir)   ·   E : décoller / parler   ·   I : sac   ·   souris : regarder   ·   M : carte   ·   N : GPS grand/compact/masqué (+/− zoom)   ·   F : suivre un sentier   ·   V : 1re/3e personne   ·   Échap : menu   ·   T : météo   ·   L : langue   ·   G : qualité   ·   H : masquer,%s: walk (Shift: run)   ·   E: launch / talk   ·   I: bag   ·   mouse: look   ·   M: map   ·   N: GPS full/compact/hidden (+/− zoom)   ·   F: follow a trail   ·   V: 1st/3rd person   ·   Esc: menu   ·   T: forecast   ·   L: language   ·   G: quality   ·   H: hide,%s: caminar (Mayús: correr)   ·   E: despegar / hablar   ·   I: mochila   ·   ratón: mirar   ·   M: mapa   ·   N: GPS grande/compacto/oculto (+/− zoom)   ·   F: seguir un sendero   ·   V: 1ª/3ª persona   ·   Esc: menú   ·   T: meteo   ·   L: idioma   ·   G: calidad   ·   H: ocultar
+HUD_ALT,Altitude,Altitude,Altitud
+HUD_SPEED,Vitesse,Speed,Velocidad
+HUD_DIST,Distance,Distance,Distancia
+HUD_ELEV,Dénivelé,Elevation,Desnivel
+HUD_TIME,Temps de marche,Walking time,Tiempo de marcha
+HUD_ENERGY,Énergie,Energy,Energía
+HUD_ON_TRAIL,sur le sentier,on the trail,en el sendero
+HUD_OFF_TRAIL,hors sentier,off trail,fuera de sendero
+HUD_BEARING,cap,bearing,rumbo
+HUD_STOP_FOLLOW,F : arrêter,F: stop,F: parar
+MAP_HINT,Clique sur un lieu de la carte pour voir l'itinéraire. Les décollages secrets apparaissent quand tu les trouves.,Click a place on the map to see the route. Secret take-offs appear once you find them.,Haz clic en un lugar del mapa para ver la ruta. Los despegues secretos aparecen cuando los encuentras.
+MAP_CLOSE,Fermer (M),Close (M),Cerrar (M)
+MAP_FOLLOW,Suivre le sentier balisé,Follow the marked trail,Seguir el sendero señalizado
+MAP_TELEPORT,S'y rendre directement,Go there directly,Ir directamente
+MAP_BY_TRAIL,Par les sentiers,By trail,Por senderos
+MAP_SIGN_TIME,Temps indicatif,Signpost time,Tiempo indicativo
+MAP_NO_TRAIL,Aucun sentier balisé n'y mène : à toi de trouver le chemin !,No marked trail leads there: find your own way!,Ningún sendero señalizado lleva allí: ¡busca tu camino!
+MAP_ORIENTATION,Orientation,Facing,Orientación
+MAP_SLOPE,pente,slope,pendiente
+POI_VILLAGE,Village,Village,Pueblo
+POI_LANDING,Atterrissage,Landing field,Aterrizaje
+POI_SUMMIT,Sommet,Summit,Cumbre
+POI_TAKEOFF,Décollage,Take-off,Despegue
+MENU_SUBTITLE,Hike & Fly — %s · Jalon 4 : Hike & Fly complet,Hike & Fly — %s · Milestone 4: full Hike & Fly,Hike & Fly — %s · Hito 4: Hike & Fly completo
+MENU_RESUME,Reprendre,Resume,Reanudar
+MENU_SITES,Partir de…,Start from…,Salir desde…
+MENU_SETTINGS,Réglages,Settings,Ajustes
+MENU_WALK_SPEED,Vitesse de marche,Walking speed,Velocidad de marcha
+MENU_FATIGUE,Fatigue,Fatigue,Fatiga
+MENU_LANGUAGE,Langue,Language,Idioma
+MENU_GROUP_VILLAGES,Villages,Villages,Pueblos
+MENU_GROUP_TAKEOFFS,Décollages,Take-offs,Despegues
+MENU_GROUP_SUMMITS,Sommets,Summits,Cumbres
+MENU_GROUP_LANDINGS,Atterrissages,Landing fields,Aterrizajes
+MENU_SECRET,décollage secret à découvrir,secret take-off to discover,despegue secreto por descubrir
+MENU_CONTROLS,Marcher : ZQSD / WASD / flèches ou stick gauche. Regarder : glisser la souris ou stick droit. Carte : M. Suivre un sentier : F puis choisir sur la carte.,Walk: WASD / arrows or left stick. Look: drag the mouse or right stick. Map: M. Follow a trail: F then pick on the map.,Caminar: WASD / ZQSD / flechas o stick izquierdo. Mirar: arrastrar el ratón o stick derecho. Mapa: M. Seguir un sendero: F y elegir en el mapa.
+SPEED_REAL,Réaliste (≈ 5 km/h),Realistic (≈ 5 km/h),Realista (≈ 5 km/h)
+SPEED_FAST,Rapide (× 3),Fast (× 3),Rápida (× 3)
+SPEED_EXPRESS,Express (× 8),Express (× 8),Exprés (× 8)
+TOAST_WELCOME,"Bienvenue dans la %s ! M : carte, F : suivre un sentier.","Welcome to the %s! M: map, F: follow a trail.","¡Bienvenido al %s! M: mapa, F: seguir un sendero."
+TOAST_FOLLOWING,Suivi du sentier vers %s,Following the trail to %s,Siguiendo el sendero hacia %s
+TOAST_FOLLOW_STOPPED,Suivi du sentier arrêté,Trail following stopped,Seguimiento detenido
+TOAST_PICK_DESTINATION,Choisis une destination sur la carte,Pick a destination on the map,Elige un destino en el mapa
+TOAST_TAKEOFF_REACHED,Décollage atteint ! E : étaler la voile et décoller.,Take-off reached! E: lay out the wing and launch.,¡Despegue alcanzado! E: extender la vela y despegar.
+TOAST_SUMMIT_REACHED,Sommet atteint !,Summit reached!,¡Cumbre alcanzada!
+TOAST_SECRET_FOUND,Décollage secret découvert : %s !,Secret take-off found: %s!,¡Despegue secreto descubierto: %s!
+TOAST_TOO_STEEP,Trop raide pour monter ici — cherche un sentier,Too steep to climb here — look for a trail,Demasiado empinado — busca un sendero
+TOAST_WATER,C'est le lac : on ne marche pas sur l'eau !,That's the lake: no walking on water!,Es el lago: ¡no se camina sobre el agua!
+TOAST_BORDER,Limite de la région,Region boundary,Límite de la región
+FH_ALT,Altitude,Altitude,Altitud
+FH_AGL,Hauteur sol,Height AGL,Altura suelo
+FH_AIRSPEED,Vitesse air,Airspeed,Velocidad aire
+FH_GROUND,Vitesse sol,Ground speed,Velocidad suelo
+FH_GLIDE,Finesse,Glide ratio,Planeo
+FH_HEADING,Cap,Heading,Rumbo
+FH_BRAKE_L,Frein G,Brake L,Freno I
+FH_BRAKE_R,Frein D,Brake R,Freno D
+FH_BAR,Accél.,Bar,Acel.
+FH_SHIFT,Sellette,Weight shift,Silla
+FH_BIG_EARS,Oreilles,Big ears,Orejas
+FH_COLLAPSED,Fermeture %d %%,Collapse %d %%,Plegada %d %%
+FH_STALLED,DÉCROCHAGE,STALL,PÉRDIDA
+HELP_FLIGHT_INFLATE,Haut ou W (Z) : courir et gonfler la voile   ·   Bas ou S : freiner (si la voile vous dépasse)   ·   Q / E (A / E) : tourner   ·   V : vue   ·   Échap : menu,Up or W : run and inflate the wing   ·   Down or S : brake (if the wing overshoots)   ·   Q / E : turn   ·   V : view   ·   Esc : menu,Arriba o W (Z) : correr e inflar la vela   ·   Abajo o S : frenar (si la vela te adelanta)   ·   Q / E (A / E) : girar   ·   V : vista   ·   Esc : menú
+HELP_FLIGHT,Gauche/Droite ou A D (Q D) : freins progressifs   ·   Bas ou S : les deux freins   ·   Haut ou W (Z) : accélérateur   ·   Q / E (A / E) : sellette   ·   B : oreilles   ·   X / C : fermeture G / D (SIV)   ·   V : vue   ·   M : carte   ·   T : météo   ·   H : aide,Left/Right or A D : progressive brakes   ·   Down or S : both brakes   ·   Up or W : speed bar   ·   Q / E : weight shift   ·   B : big ears   ·   X / C : collapse L / R (SIV)   ·   V : view   ·   M : map   ·   T : forecast   ·   H : help,Izq./Der. o A D (Q D) : frenos progresivos   ·   Abajo o S : ambos frenos   ·   Arriba o W (Z) : acelerador   ·   Q / E (A / E) : silla   ·   B : orejas   ·   X / C : plegada I / D (SIV)   ·   V : vista   ·   M : mapa   ·   T : meteo   ·   H : ayuda
+VIEW_THIRD,Vue 3e personne,3rd-person view,Vista 3ª persona
+VIEW_FIRST,Vue 1re personne,1st-person view,Vista 1ª persona
+VIEW_OVERVIEW,Survol,Overview,Sobrevuelo
+VIEW_CHASE,Vue poursuite,Chase view,Vista persecución
+VIEW_SPECTATOR,Spectateur libre (molette : avancer),Free spectator (wheel: move),Espectador libre (rueda: avanzar)
+EVENT_LAUNCH_READY,Voile étalée. Tiens Haut (W / Z) pour courir et la gonfler ; freine un peu si elle te dépasse.,Wing laid out. Hold Up (W) to run and inflate it; brake a little if it overshoots.,Vela extendida. Mantén Arriba (W / Z) para correr e inflarla; frena un poco si te adelanta.
+EVENT_WING_UP,Voile au-dessus de la tête — cours !,Wing overhead — run!,Vela sobre la cabeza — ¡corre!
+EVENT_TAKEOFF,Décollage !,Take-off!,¡Despegue!
+EVENT_COLLAPSE,Fermeture ! Contre à la sellette et au frein opposé,Collapse! Counter with weight shift and opposite brake,¡Plegada! Contra con la silla y el freno opuesto
+EVENT_LANDED,"Posé ! %.1f m/s vertical, %.0f km/h au sol","Landed! %.1f m/s vertical, %.0f km/h ground speed","¡Aterrizado! %.1f m/s vertical, %.0f km/h al suelo"
+EVENT_HARD_LANDING,"Atterrissage dur : %.1f m/s vertical, %.0f km/h au sol (arrondis plus tard et plus franchement)","Hard landing: %.1f m/s vertical, %.0f km/h ground speed (flare later and deeper)","Aterrizaje duro: %.1f m/s vertical, %.0f km/h al suelo (redondea más tarde y más fuerte)"
+EVENT_CRASH,Crash ! Retour au sol.,Crash! Back on the ground.,¡Choque! Vuelta al suelo.
+EVENT_OVERSHOOT,"La voile t'a dépassé et s'est effondrée. Replie-la, puis E pour réessayer.","The wing overshot and collapsed. Pack it up, then E to try again.",La vela te adelantó y se desplomó. Recógela y pulsa E para reintentar.
+MENU_FLIGHT,Pilotage,Piloting,Pilotaje
+MENU_ACCESSIBLE,Mode accessible (pas de décrochage),Accessible mode (no stall),Modo accesible (sin pérdida)
+MENU_INCIDENTS,Incidents de vol (fermetures),Flight incidents (collapses),Incidentes de vuelo (plegadas)
+MENU_VARIO,Volume du vario,Vario volume,Volumen del variómetro
+MENU_CONTROLS_FLIGHT,"Vol : E pour étaler la voile, Haut pour courir. Freins : Gauche/Droite (ou A D), Bas les deux. Accélérateur : Haut. Sellette : Q / E. Manette : gâchettes = freins.","Flight: E to lay out the wing, Up to run. Brakes: Left/Right (or A D), Down both. Speed bar: Up. Weight shift: Q / E. Gamepad: triggers = brakes.","Vuelo: E para extender la vela, Arriba para correr. Frenos: Izq./Der. (o A D), Abajo ambos. Acelerador: Arriba. Silla: Q / E. Mando: gatillos = frenos."
+FH_WIND,Vent,Wind,Viento
+FH_CEILING,Plafond,Ceiling,Techo
+MENU_WEATHER,Météo du jour,Today's weather,Meteo del día
+MENU_HOUR_PRESET,Heure conseillée,Suggested time,Hora sugerida
+MENU_WX_DYNAMIC,La journée évolue,Weather evolves,El día evoluciona
+MENU_WX_BULLETIN,Bulletin (T),Forecast (T),Boletín (T)
+MENU_WX_NEW_DAY,Autre tirage,Reroll the day,Otro sorteo
+WX_BLUE_MORNING,Matinée bleue,Blue morning,Mañana azul
+WX_BLUE_MORNING_SUMMARY,"Anticyclone, air sec : thermiques « bleus » (sans nuage) faibles à modérés, plafond bas. Brise de vallée modérée. Journée douce, idéale pour s'entraîner à enrouler.","High pressure, dry air: weak to moderate blue (cloudless) thermals, low ceiling. Moderate valley breeze. Gentle day, perfect to practise thermalling.","Anticiclón, aire seco: térmicas «azules» (sin nubes) débiles a moderadas, techo bajo. Brisa de valle moderada. Día suave, ideal para practicar el centrado."
+WX_CROSS_DAY,Belle journée de cross,Classic cross-country day,Buen día de cross
+WX_CROSS_DAY_SUMMARY,"Beaux cumulus bien formés vers 13 h, thermiques de 2 à 3 m/s, plafond qui monte vers 2 900 m. Vent faible d'ouest-nord-ouest. Léger risque de surdéveloppement en fin de journée.","Nice cumulus from about 1 pm, 2–3 m/s thermals, ceiling rising to about 2,900 m. Light west-north-westerly wind. Slight risk of overdevelopment late in the day.","Bonitos cúmulos hacia las 13 h, térmicas de 2 a 3 m/s, techo que sube hacia 2 900 m. Viento flojo del oeste-noroeste. Ligero riesgo de sobredesarrollo al final del día."
+WX_POST_FRONTAL,Ciel de traîne,Post-frontal sky,Cielo de tras-frente
+WX_POST_FRONTAL_SUMMARY,"Air froid et instable après le passage d'un front : thermiques puissants mais hachés, cumulus bas, vent de nord-ouest soutenu en altitude, rafales. Pour pilotes confirmés.","Cold unstable air behind a front: strong but choppy thermals, low cumulus, sustained north-westerly wind aloft, gusts. Experienced pilots only.","Aire frío e inestable tras un frente: térmicas fuertes pero turbulentas, cúmulos bajos, viento del noroeste sostenido en altura, rachas. Para pilotos expertos."
+WX_VALLEY_BREEZE,Journée de brise,Valley-breeze day,Día de brisa
+WX_VALLEY_BREEZE_SUMMARY,"Pas de vent météo : c'est la brise qui fait la journée. Elle remonte la vallée l'après-midi (jusqu'à 18 km/h), portances de pente sur les versants ensoleillés.","No synoptic wind: the breeze makes the day. It blows up the valley in the afternoon (up to 18 km/h), slope lift on sunny faces.","Sin viento sinóptico: la brisa hace el día. Remonta el valle por la tarde (hasta 18 km/h), ascendencias de ladera en las caras soleadas."
+WX_FOEHN,Fœhn du sud,South foehn,Foehn del sur
+WX_FOEHN_SUMMARY,"Vent du sud fort en altitude (55 km/h), air chaud et sec, nuages lenticulaires. Rabattants violents et turbulence sévère sous le vent des crêtes. À NE PAS VOLER : situation d'entraînement à la lecture du ciel.","Strong southerly wind aloft (55 km/h), warm dry air, lenticular clouds. Violent downdraughts and severe turbulence in the lee of ridges. DO NOT FLY: a sky-reading training situation.","Viento fuerte del sur en altura (55 km/h), aire cálido y seco, nubes lenticulares. Descendencias violentas y turbulencia severa a sotavento de las crestas. NO VOLAR: situación de entrenamiento para leer el cielo."
+WX_CALM,Calme plat,Dead calm,Calma total
+WX_CALM_SUMMARY,"Matin d'inversion, air stable et calme : aucun thermique, pas de vent. Parfait pour apprendre à décoller, piloter et atterrir.","Morning inversion, calm stable air: no thermals, no wind. Perfect to learn launching, handling and landing.","Mañana de inversión, aire estable y en calma: sin térmicas ni viento. Perfecto para aprender a despegar, pilotar y aterrizar."
+BULLETIN_TITLE,Bulletin de vol libre,Free-flight forecast,Boletín de vuelo libre
+BULLETIN_TIME,Heure :,Time:,Hora:
+BULLETIN_WIND,Vent,Wind,Viento
+BULLETIN_GROUND,au sol,ground,suelo
+BULLETIN_BREEZE,brise de vallée l'après-midi : jusqu'à %d km/h,afternoon valley breeze: up to %d km/h,brisa de valle por la tarde: hasta %d km/h
+BULLETIN_CONVECTION,Convection,Convection,Convección
+BULLETIN_NO_THERMALS,pas de thermiques (air stable),no thermals (stable air),sin térmicas (aire estable)
+BULLETIN_THERMALS,thermiques jusqu'à %.1f m/s · plafond actuel %d m,thermals up to %.1f m/s · current ceiling %d m,térmicas hasta %.1f m/s · techo actual %d m
+BULLETIN_CLOUDS,cumulus · base vers %d m en milieu d'après-midi,cumulus · base around %d m mid-afternoon,cúmulos · base hacia %d m a media tarde
+BULLETIN_BLUE,thermiques bleus (pas de nuage pour les repérer),blue thermals (no cloud to mark them),térmicas azules (sin nubes que las marquen)
+BULLETIN_BEST_HOURS,meilleur créneau : 13 h – 16 h,best window: 1 pm – 4 pm,mejor franja: 13 h – 16 h
+BULLETIN_TURBULENCE,Turbulence :,Turbulence:,Turbulencia:
+BULLETIN_TURB_LOW,faible,light,débil
+BULLETIN_TURB_MOD,modérée,moderate,moderada
+BULLETIN_TURB_STRONG,forte,strong,fuerte
+BULLETIN_RISKS,Risques,Hazards,Riesgos
+BULLETIN_RISK_FOEHN,fœhn : rabattants et rotors sous le vent des crêtes,foehn: downdraughts and rotors in the lee of ridges,foehn: descendencias y rotores a sotavento
+BULLETIN_RISK_OVERDEV,surdéveloppement possible après 16 h,possible overdevelopment after 4 pm,posible sobredesarrollo después de las 16 h
+BULLETIN_RISK_WIND,vent fort en altitude : attention au Venturi dans les cols,strong wind aloft: beware of venturi in passes,viento fuerte en altura: cuidado con el venturi en los collados
+BULLETIN_TAKEOFFS,Décollages conseillés,Suggested take-offs,Despegues aconsejados
+BULLETIN_NONE,aucun (rester au sol),none (stay on the ground),ninguno (quedarse en tierra)
+BULLETIN_CALM,calme,calm,calma
+BULLETIN_CLOSE,Fermer (T),Close (T),Cerrar (T)
+MENU_TAB_SITES,Partir,Start,Salir
+MENU_TAB_WEATHER,Météo,Weather,Meteo
+MENU_TAB_FLIGHT,Pilotage,Piloting,Pilotaje
+MENU_TAB_SETTINGS,Réglages,Settings,Ajustes
+MENU_SITES_HINT,Choisis ton point de départ. Sur un décollage : E pour étaler la voile.,Pick your starting point. On a take-off: E to lay out the wing.,Elige tu punto de partida. En un despegue: E para extender la vela.
+MENU_FOOTER,Échap : menu   ·   T : bulletin météo   ·   I : sac   ·   M : carte   ·   H : aide,Esc: menu   ·   T: forecast   ·   I: bag   ·   M: map   ·   H: help,Esc: menú   ·   T: boletín   ·   I: mochila   ·   M: mapa   ·   H: ayuda
+MENU_WX_HOUR,Heure de départ,Start time,Hora de salida
+MENU_VARIO_TEST,Tester le son,Test sound,Probar sonido
+HUD_COINS,pièces,coins,monedas
+MAP_CABLE,Téléphérique,Cable car,Teleférico
+MENU_BAG,Sac,Backpack,Mochila
+MENU_BAG_SIMPLE,Illimité (simple),Unlimited (simple),Ilimitada (simple)
+MENU_BAG_LIMITED,Limité à 16 kg (le poids fatigue),Limited to 16 kg (weight tires you),Limitada a 16 kg (el peso cansa)
+INV_TITLE,Sac et carnet,Backpack & log,Mochila y cuaderno
+INV_COINS,%d pièces,%d coins,%d monedas
+INV_WEIGHT,%.1f / %d kg,%.1f / %d kg,%.1f / %d kg
+INV_BAG,Dans le sac,In the bag,En la mochila
+INV_GEAR,Matériel,Gear,Material
+INV_COLLECTION,Collection %d / %d,Collection %d / %d,Colección %d / %d
+INV_USE,Utiliser,Use,Usar
+INV_EMPTY,(rien pour l'instant),(nothing yet),(nada por ahora)
+INV_CLOSE,Fermer (I),Close (I),Cerrar (I)
+ITEM_WATER,Gourde,Water bottle,Cantimplora
+ITEM_WATER_DESC,Rend 40 % d'énergie.,Restores 40% energy.,Devuelve un 40 % de energía.
+ITEM_BAR,Barre de céréales,Cereal bar,Barrita de cereales
+ITEM_BAR_DESC,Rend 20 % d'énergie.,Restores 20% energy.,Devuelve un 20 % de energía.
+ITEM_CORD,Cordelette,Cord,Cordino
+ITEM_CORD_DESC,Toujours utile… Anna en cherche une.,Always handy… Anna is looking for one.,Siempre útil… Anna busca uno.
+ITEM_BATTERY,Batterie,Battery,Batería
+ITEM_BATTERY_DESC,La radio du refuge en a besoin.,The hut's radio needs one.,La radio del refugio la necesita.
+ITEM_EDELWEISS,Edelweiss,Edelweiss,Edelweiss
+ITEM_EAGLE_FEATHER,Plume d'aigle,Eagle feather,Pluma de águila
+ITEM_QUARTZ,Cristal de quartz,Quartz crystal,Cristal de cuarzo
+ITEM_OLD_CARABINER,Vieux mousqueton,Old carabiner,Mosquetón antiguo
+ITEM_POSTCARD,Carte postale de 1962,1962 postcard,Postal de 1962
+ITEM_HEART_STONE,Pierre en cœur,Heart-shaped stone,Piedra en forma de corazón
+ITEM_SUMMIT_BADGE,Insigne des trois sommets,Three-summits badge,Insignia de las tres cumbres
+ITEM_OLD_VARIO,Vieux vario à aiguille,Old needle vario,Variómetro antiguo de aguja
+ITEM_AMMONITE,Ammonite fossile,Fossil ammonite,Amonite fósil
+ITEM_WIND_RIBBON,Ruban de manche à air,Windsock ribbon,Cinta de manga de viento
+ITEM_PHOTO_1950,Photo de 1950,1950 photograph,Foto de 1950
+ITEM_BELL,Cloche de vache,Cowbell,Cencerro
+ITEM_COIN,Pièce,Coin,Moneda
+ITEM_BOOTS,Chaussures d'approche,Approach shoes,Zapatillas de aproximación
+ITEM_BOOTS_DESC,Plus rapide hors sentier.,Faster off trail.,Más rápido fuera de sendero.
+ITEM_POLES,Bâtons,Trekking poles,Bastones
+ITEM_POLES_DESC,Montées 15 % moins fatigantes.,Climbs 15% less tiring.,Subidas un 15 % menos cansadas.
+ITEM_CRAMPONS,Crampons légers,Light crampons,Crampones ligeros
+ITEM_CRAMPONS_DESC,Indispensables au-dessus de 2 700 m (neige).,"Required above 2,700 m (snow).",Imprescindibles por encima de 2 700 m (nieve).
+ITEM_LIGHT_HARNESS,Sellette légère réversible,Light reversible harness,Silla ligera reversible
+ITEM_LIGHT_HARNESS_DESC,Sac 2 kg plus léger.,Bag 2 kg lighter.,Mochila 2 kg más ligera.
+ITEM_CABLE_PASS,Forfait téléphérique,Cable car pass,Forfait del teleférico
+ITEM_CABLE_PASS_DESC,"Saint-Aile ↔ Cumulus, illimité.","Saint-Aile ↔ Cumulus, unlimited.","Saint-Aile ↔ Cumulus, ilimitado."
+ITEM_THERMAL_MAP,Carte des thermiques du berger,Shepherd's thermal map,Mapa de térmicas del pastor
+ITEM_THERMAL_MAP_DESC,Montre les meilleurs déclencheurs sur la carte (M).,Shows the best thermal triggers on the map (M).,Muestra los mejores disparadores en el mapa (M).
+PROMPT_TALK,E : parler à %s,E: talk to %s,E: hablar con %s
+PROMPT_CABLE,E : prendre le téléphérique,E: take the cable car,E: coger el teleférico
+PROMPT_CABLE_LOCKED,Téléphérique : forfait en vente au Mickair Shop (Saint-Aile),Cable car: pass sold at the Mickair Shop (Saint-Aile),Teleférico: forfait a la venta en Mickair Shop (Saint-Aile)
+PROMPT_LAUNCH,E : étaler la voile et décoller,E: lay out the wing and launch,E: extender la vela y despegar
+TOAST_FOUND,Trouvé : %s,Found: %s,Encontrado: %s
+TOAST_FOUND_COLLECTION,Objet de collection : %s ! (I : carnet),Collectible: %s! (I: log),¡Objeto de colección: %s! (I: cuaderno)
+TOAST_BAG_FULL,Sac plein : %s laissé sur place,Bag full: %s left behind,Mochila llena: %s se queda aquí
+TOAST_SUMMIT_BADGE,Les trois sommets ! Insigne gagné.,All three summits! Badge earned.,¡Las tres cumbres! Insignia ganada.
+TOAST_CABLE_START,En route ! Maj : accélérer le trajet,On our way! Shift: speed up the ride,¡En marcha! Mayús: acelerar el trayecto
+TOAST_CABLE_ARRIVED,Arrivé à la gare,Arrived at the station,Llegada a la estación
+TOAST_PRECISION_LANDING,Atterrissage précis sur le terrain : +2 pièces,Precision landing on the field: +2 coins,Aterrizaje preciso en el campo: +2 monedas
+NPC_ROLE_LUCIE,Mickair Shop,Mickair Shop,Mickair Shop
+NPC_ROLE_MARCEL,berger,shepherd,pastor
+NPC_ROLE_ANNA,gardienne du refuge,hut keeper,guarda del refugio
+NPC_LUCIE_HELLO,"Salut ! Tout pour le Hike & Fly. Les pièces que tu trouves sur les sentiers, je les prends. Et avec le forfait, le téléphérique te monte au Cumulus.","Hi! Everything for Hike & Fly. I take the coins you find on the trails. And with the pass, the cable car takes you up to the Cumulus.","¡Hola! Todo para el Hike & Fly. Acepto las monedas que encuentres en los senderos. Y con el forfait, el teleférico te sube al Cumulus."
+NPC_BUY,Acheter : %s (%d pièces),Buy: %s (%d coins),Comprar: %s (%d monedas)
+NPC_BUY_WATER,Acheter une gourde (1 pièce),Buy a water bottle (1 coin),Comprar una cantimplora (1 moneda)
+NPC_BOUGHT,Et voilà : %s.,Here you go: %s.,Aquí tienes: %s.
+NPC_ALREADY,Tu as déjà : %s.,You already have: %s.,Ya tienes: %s.
+NPC_NO_MONEY,Pas assez de pièces (%s nécessaires). Les sentiers en sont pleins !,Not enough coins (%s needed). The trails are full of them!,No hay monedas suficientes (hacen falta %s). ¡Los senderos están llenos!
+NPC_BAG_FULL,Ton sac est plein !,Your bag is full!,¡Tu mochila está llena!
+NPC_BYE,Au revoir,Goodbye,Adiós
+NPC_MARCEL_HELLO,"Bonjour l'aviateur. Ma vieille cloche s'est envolée avec un orage, du côté d'un balcon caché, à l'ouest du lac… Tu m'aides ?","Hello flyer. My old bell flew away in a storm, somewhere near a hidden balcony west of the lake… Will you help me?","Hola, aviador. Mi viejo cencerro voló con una tormenta, cerca de un balcón escondido al oeste del lago… ¿Me ayudas?"
+NPC_MARCEL_ACCEPT,"D'accord, je la cherche","All right, I'll look for it","De acuerdo, la busco"
+NPC_MARCEL_QUEST,Merci ! Cherche une pente raide au sud-ouest du lac. Les décollages secrets ne sont pas sur la carte…,Thanks! Look for a steep slope south-west of the lake. Secret take-offs aren't on the map…,¡Gracias! Busca una ladera empinada al suroeste del lago. Los despegues secretos no están en el mapa…
+NPC_MARCEL_WAITING,"Alors, cette cloche ?","So, that bell?",¿Y ese cencerro?
+NPC_MARCEL_SHOW,Montrer la cloche,Show the bell,Enseñar el cencerro
+NPC_MARCEL_REWARD,"C'est elle ! Garde-la en souvenir. Tiens, 10 pièces, et ma carte : j'y ai noté où ça « chauffe » quand je garde les bêtes.","That's it! Keep it as a souvenir. Here, 10 coins, and my map: I marked where it cooks when I watch the herd.","¡Es ese! Quédatelo de recuerdo. Toma, 10 monedas y mi mapa: apunté dónde «calienta» cuando cuido el rebaño."
+NPC_MARCEL_THANKS,"Bon vol ! Regarde ma carte, les thermiques partent toujours au même endroit.","Have a good flight! Check my map, thermals always go off at the same spots.","¡Buen vuelo! Mira mi mapa, las térmicas siempre salen en los mismos sitios."
+NPC_ANNA_HELLO,Bienvenue au refuge ! La radio est à plat… et il me faudrait une cordelette pour la corde à linge.,Welcome to the hut! The radio is flat… and I could use a cord for the washing line.,¡Bienvenido al refugio! La radio está sin batería… y me vendría bien un cordino para el tendedero.
+NPC_ANNA_BATTERY,Donner une batterie (+4 pièces),Give a battery (+4 coins),Dar una batería (+4 monedas)
+NPC_ANNA_CORD,Donner une cordelette,Give a cord,Dar un cordino
+NPC_ANNA_THANKS_BATTERY,"Merci, la radio revit ! Voilà 4 pièces.","Thanks, the radio is back! Here are 4 coins.","¡Gracias, la radio funciona! Toma 4 monedas."
+NPC_ANNA_THANKS_CORD,"Merci ! Un secret : il y a un décollage sur une corniche au nord-est, au-dessus de Saint-Aile. Je te l'ai marqué sur ta carte.","Thanks! A secret: there's a take-off on a ledge north-east, above Saint-Aile. I've marked it on your map.","¡Gracias! Un secreto: hay un despegue en una cornisa al noreste, encima de Saint-Aile. Te lo he marcado en el mapa."
+TOAST_SNOW,Neige et glace : il faut des crampons (Mickair Shop),Snow and ice: crampons needed (Mickair Shop),Nieve y hielo: hacen falta crampones (Mickair Shop)
+HUT_MARCEL,Chalet d'alpage,Mountain pasture hut,Cabaña de pastores
+HUT_ANNA,Refuge de la Brise,Brise hut,Refugio de la Brisa
+GPS_ZOOM,échelle,scale,escala
+GPS_VARIO,VARIO m/s,VARIO m/s,VARIO m/s
+GPS_ALT,ALTITUDE,ALTITUDE,ALTITUD
+GPS_AGL,HAUTEUR SOL,HEIGHT AGL,ALTURA SUELO
+GPS_SPEED,VITESSE,SPEED,VELOCIDAD
+GPS_GLIDE,FINESSE,GLIDE,PLANEO
+GPS_WIND,VENT,WIND,VIENTO
+GPS_DEST,DESTINATION,DESTINATION,DESTINO
+GPS_DIST,DISTANCE,DISTANCE,DISTANCIA
+GPS_UP,DÉNIVELÉ,ELEVATION,DESNIVEL
+GPS_TIME,TEMPS,TIME,TIEMPO
+GPS_NEAREST,LIEU PROCHE,NEAREST,LUGAR CERCANO
+GPS_HINT,GUIDAGE,GUIDANCE,GUIADO
+GPS_HINT_MAP,M puis F : itinéraire,M then F: route,M y F: ruta
+MENU_TEST_COINS,Mode test : +50 pièces + carte des thermiques,Test mode: +50 coins + thermal map,Modo prueba: +50 monedas + mapa de térmicas
+TOAST_TEST_COINS,Mode test : +50 pièces et carte des thermiques (M),Test mode: +50 coins and thermal map (M),Modo prueba: +50 monedas y mapa de térmicas (M)
+COIN_ONE,%d pièce,%d coin,%d moneda
+COIN_MANY,%d pièces,%d coins,%d monedas
+PROMPT_SHUTTLE,"E : prendre la navette (%s)","E: take the shuttle (%s)","E: coger el minibús (%s)"
+SHUTTLE_SIGN,Navette,Shuttle,Minibús
+SHUTTLE_TITLE,Navette des pilotes,Pilots' shuttle,Minibús de los pilotos
+SHUTTLE_TEXT,"Le minibús relie villages, hameaux et atterrissages par les chemins. Trajet : %s. Maj pour accélérer.","The minibus links villages, hamlets and landing fields along the tracks. Fare: %s. Shift to speed up.","El minibús une pueblos, aldeas y aterrizajes por los caminos. Billete: %s. Mayús para acelerar."
+TOAST_SHUTTLE_START,"En route vers %s (Maj : plus vite)","On the way to %s (Shift: faster)","En camino a %s (Mayús: más rápido)"
+TOAST_SHUTTLE_ARRIVED,Navette arrivée : %s,Shuttle arrived: %s,Minibús llegado: %s
+MAP_SHUTTLE,Navette,Shuttle,Minibús
+TOAST_CRAMPONS_ON,Crampons chaussés : la neige ne vous arrête plus,Crampons on: snow won't stop you now,Crampones puestos: la nieve ya no te detiene
+TOAST_CRAMPONS_OFF,Crampons retirés,Crampons off,Crampones quitados
+TOAST_POLES_OUT,"Bâtons sortis : la montée fatigue moins","Poles out: climbing is less tiring","Bastones fuera: la subida cansa menos"
+TIP_POLES,"Conseil : des bâtons rendraient cette montée moins fatigante (Mickair Shop)","Tip: poles would make this climb less tiring (Mickair Shop)","Consejo: unos bastones harían esta subida menos cansada (Mickair Shop)"
+TIP_CRAMPONS,"Conseil : la neige commence plus haut, il faudra des crampons (Mickair Shop)","Tip: snow starts higher up, you'll need crampons (Mickair Shop)","Consejo: la nieve empieza más arriba, harán falta crampones (Mickair Shop)"
+PROMPT_TRAVEL,"R : vitesse ×%d   ·   Entrée : arriver directement","R: speed ×%d   ·   Enter: arrive now","R: velocidad ×%d   ·   Intro: llegar ya"
+TOAST_TRAVEL_SPEED,Trajet accéléré ×%d,Travel speed ×%d,Trayecto acelerado ×%d
+TOAST_SKIPPED,"Arrivé (trajet de %s)","Arrived (%s trip)","Llegada (trayecto de %s)"
+TOAST_OBSTACLE,"Impossible de passer : contourne l'obstacle","Can't get through: go around the obstacle","No se puede pasar: rodea el obstáculo"

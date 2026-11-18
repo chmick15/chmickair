@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cuisson du relief fin (ADR-029) : compile les sources de la simulation (Sim/) et écrit
+       heights_hi.f32 + le bloc « hi » de region.json. Lancement : tools/bake_terrain.sh -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>ChMickair.TerrainBake</RootNamespace>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/ChMickair/Assets/Scripts/Sim/**/*.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests HORS Unity de la partie monde / rando / objets de la simulation :
+       compile Sim/Core, Sim/World et Sim/Items avec le SDK .NET (C# 9 comme Unity). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ChMickair.Sim.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Core/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Items/**/*.cs" />
+    <!-- v16 : Npcs référence le moniteur (School) et les compétitions : leurs sources sont compilées ici aussi. -->
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Missions/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Competition/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Flight/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Weather/**/*.cs" />
+    <Compile Include="../sim-tests/TestData.cs" />
+    <Compile Include="../sim-tests/RegionTests.cs" />
+    <Compile Include="../sim-tests/WorldTests.cs" />
+    <Compile Include="../sim-tests/ItemsTests.cs" />
+    <Compile Include="../sim-tests/LayoutTests.cs" />
+    <Compile Include="LaunchSiteTests.cs" />
+    <Compile Include="ItemDropTests.cs" />
+    <Compile Include="../sim-tests/WindAdviceTests.cs" />
+    <Compile Include="../sim-tests/SellAndSackTests.cs" />
+    <Compile Include="ShuttleSpeedTests.cs" />
+    <Compile Include="CableStationTests.cs" />
+    <Compile Include="BodyCollisionTests.cs" />
+    <Compile Include="WalkerCliffTests.cs" />
+    <Compile Include="SchoolPlacementTests.cs" />
+    <Compile Include="CompetitionHallTests.cs" />
+    <Compile Include="SoaringWindTests.cs" />
+    <!-- v19 : sauvegarde sûre, reprise, libellés manette (Sim/Core/ControlLabels, Sim/Items/SaveFile, ResumePoint). -->
+    <Compile Include="SaveFileTests.cs" />
+    <Compile Include="ControlLabelTests.cs" />
+    <!-- v20 : verrou de trajet (navette, téléphérique), arrivée au quai d'arrivée, libellé Y maintenu. -->
+    <Compile Include="TravelLockTests.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

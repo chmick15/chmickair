@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests du modèle de vol HORS Unity (projet séparé pour travailler en
+       parallèle des autres dossiers Sim/). Compile uniquement Sim/Core,
+       le relief, les données de région et Sim/Flight (C# 9 comme Unity). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ChMickair.Sim.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Core/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/Heightfield.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/SoaringDune.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/RegionData.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/LaunchSite.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Flight/**/*.cs" />
+    <Compile Include="../sim-tests/TestData.cs" />
+    <Compile Include="../sim-tests/FlightTests.cs" />
+    <Compile Include="../sim-tests/FlightCriteriaTests.cs" />
+    <Compile Include="../sim-tests/FlightGroundTests.cs" />
+    <Compile Include="../sim-tests/FlightRecoveryTests.cs" />
+    <Compile Include="../sim-tests/GroundRulesTests.cs" />
+    <Compile Include="../sim-tests/LaunchLandingTests.cs" />
+    <Compile Include="../sim-tests/WingRangeTests.cs" />
+    <Compile Include="../sim-tests/RescueTests.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

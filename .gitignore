@@ -1,0 +1,18 @@
+# Unity
+unity/ChMickair/[Ll]ibrary/
+unity/ChMickair/[Tt]emp/
+unity/ChMickair/[Oo]bj/
+unity/ChMickair/[Ll]ogs/
+unity/ChMickair/[Uu]ser[Ss]ettings/
+unity/ChMickair/[Bb]uilds/
+unity/ChMickair/Captures/
+*.csproj.user
+# dotnet
+**/bin/
+**/obj/
+# Sorties
+build/
+docs/captures/
+tools/butler/
+.DS_Store
+*.trx

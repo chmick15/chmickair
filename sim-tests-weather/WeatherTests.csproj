@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests de la météo HORS Unity (projet séparé pendant le portage parallèle) :
+       compile seulement Core, Heightfield, RegionData et Weather. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ChMickair.Sim.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Core/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/Heightfield.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/SoaringDune.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/LaunchSite.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/RegionData.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Weather/**/*.cs" />
+    <Compile Include="../sim-tests/TestData.cs" />
+    <Compile Include="../sim-tests/WeatherTests.cs" />
+    <Compile Include="../sim-tests/FoehnTests.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>

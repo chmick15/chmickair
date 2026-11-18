@@ -1,0 +1,1284 @@
+using System.IO;
+using ChMickair.Game.Buildings;
+using ChMickair.Game.Glider;
+using ChMickair.Game.Missions;
+using ChMickair.Game.Competition;
+using ChMickair.Game.Play;
+using ChMickair.Game.Shop;
+using ChMickair.Game.UI;
+using ChMickair.Game.World;
+using ChMickair.Sim;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using SN = System.Numerics;
+
+// Point d'entrée de la scène « Vallée » : charge la région, crée la simulation (horloge 120 Hz,
+// marcheur, météo, parapente) et l'affiche. La simulation reste la seule source de vérité ; ce
+// script lit son état, transmet les entrées, choisit la vue et l'interface.
+//
+// Boucle de jeu (Frame, appelée chaque image) :
+//   1. menu Échap, vue (V), regard (bouton droit), molette ;
+//   2. commandes : marche (Walker.InputDir), décollage (E près d'un décollage, rayon 80 m) ;
+//      pilotage (FlightControls → commandes du parapente), pliage (Espace / I) ;
+//   3. horloge SimClock : à chaque pas (120 Hz), météo, marche ou parapente (OnTick) ;
+//   4. visuels (randonneur ou voile + pilote), caméras, son du vario, interface.
+//
+// Modes :  à pied (Hike) → E sur un décollage → voile étalée (Spreading, ~8 s) → gonflage au sol
+//          (Inflating / Ground) → vol (Flying) → atterrissage (Landed) → pliage (Folding, ~15 s,
+//          accéléré en maintenant Espace) → à pied (Packed).
+namespace ChMickair.Game
+{
+    public sealed partial class ValleyBootstrap : MonoBehaviour
+    {
+        public enum PlayMode { Hike, Glider }
+
+        public string startPoi = "saint_aile";
+        /// <summary>Dossier de la région (StreamingAssets/Regions/&lt;dossier&gt;) : la Vallée du Mickair, seule région du jeu.</summary>
+        public const string RegionDirName = "vallee_mickair";
+        /// <summary>Décor de collision de la région (WorldLayout), relu par la marche et le vol.</summary>
+        public IObstacles Obstacles => _obstacles;
+        /// <summary>Forêt procédurale de la région (ForestField), même source que les collisions des arbres.</summary>
+        public ForestField Forest { get; private set; }
+        IObstacles _obstacles;
+
+        /// <summary>Instance en cours (null tant que la scène n'est pas initialisée).</summary>
+        public static ValleyBootstrap Instance { get; private set; }
+
+        public RegionData Region { get; private set; }
+        public TrailNetwork Trails { get; private set; }
+        public Walker Walker { get; private set; }
+        public SimClock Clock { get; private set; }
+        public WorldLayout Layout { get; private set; }
+        /// <summary>Météo du jour (préréglage « journée de cross », comme le jeu Godot par défaut).</summary>
+        public Weather Weather { get; private set; }
+        /// <summary>Parapente simulé (voile + pilote). Existe dès le début, voile rangée dans le sac.</summary>
+        public Paraglider Parapente { get; private set; }
+        /// <summary>Caméra de jeu.</summary>
+        public Camera Cam { get; private set; }
+        /// <summary>Voile et pilote en vol (null à pied ou quand la voile est rangée).</summary>
+        public ParagliderView Wing => _wing;
+        public PlayMode CurrentMode { get; private set; } = PlayMode.Hike;
+        /// <summary>Interface de jeu (menus, HUD, carte, GPS). Null avant EnsureInit.</summary>
+        public PlayHud Hud => _hud;
+        /// <summary>Vrai dès que le joueur a choisi un point de départ (« Reprendre » devient possible).</summary>
+        public bool Started { get; private set; }
+        /// <summary>Hike &amp; Fly (HikeFlyGame) : objets, PNJ, sac, navette, téléphérique. Null tant qu'il n'est pas installé.</summary>
+        public IHikeExtension Extension { get; set; }
+        /// <summary>Anémomètre possédé (fiche de site : vent au sol lu au capteur, sinon « manche à air »). Fourni par HikeFlyGame.</summary>
+        public System.Func<bool> AnemometerOwned { get; set; }
+        /// <summary>Sauvegarde manuelle (v22, menu Échap et Réglages) : Hike &amp; Fly écrit la progression et la position ; renvoie vrai si écrite.</summary>
+        public System.Func<bool> SaveGame { get; set; }
+        /// <summary>Code secret saisi dans Réglages (v23) : fourni par HikeFlyGame (« bicicleta » débloque le vélo).</summary>
+        public System.Func<string, ChMickair.Sim.SecretCodeResult> EnterSecretCode { get; set; }
+        /// <summary>Repères supplémentaires de la carte et du GPS (fournisseur, relu à chaque image).</summary>
+        public System.Func<System.Collections.Generic.IList<MapMarker>> MapMarkers { get; set; }
+        /// <summary>Personnages, hameaux, téléphérique et navette (simulation, créés par EnsureInit).</summary>
+        public Npcs Npcs { get; private set; }
+        public Hamlets Hamlets { get; private set; }
+        public CableCar Cable { get; private set; }
+        public Shuttle Shuttle { get; private set; }
+        /// <summary>Repère posé sur la carte (v12) : un seul.</summary>
+        public ChMickair.Sim.Waypoint Target { get; } = new ChMickair.Sim.Waypoint();
+        /// <summary>Récompenses de vol : distance, thermiques, atterrissage de précision.</summary>
+        public RegionRewards Rewards { get; private set; }
+        /// <summary>Missions et école (jalon 6) : une tâche de vol à la fois, lancée depuis l'onglet « Missions ».</summary>
+        public MissionController Missions { get; private set; }
+        /// <summary>Commande « Lancer le secours » : R (ou Select + A) tenu 1 s (v19).</summary>
+        readonly HoldKey _rescueKey = new HoldKey();
+        /// <summary>Compétitions contre IA (jalon 6) : section « Compétitions » de l'onglet « Missions ».</summary>
+        public CompetitionController Competitions { get; private set; }
+
+        const float TakeoffRadius = 80f;      // m, comme game.gd (_start_launch)
+        /// <summary>Rayon (m) de découverte d'un lieu secret : la carte le révèle et le toast « atteint » s'affiche à ce même rayon (v17).</summary>
+        public const float SecretRadiusM = 80f;
+        const float BackOffset = 12f;         // m, on se pose derrière le décollage (game.gd, _teleport_to)
+        const float HikeCamDist = 4.5f, GliderCamDist = 14f;
+        const float LookPitchDefault = -12f;
+        const float RecentreDelay = 1f, RecentreTau = 0.6f;   // s sans souris, puis lissage du retour derrière le marcheur
+        const float AnchorChestHeight = 0.2f;   // m au-dessus du point d'étalage (cible de la caméra au sol)
+        const float AnchorCamDist = 15f, AnchorCamHeight = 7f;   // m : poursuite pendant l'étalage et le pliage (voile autour du pilote, ±5 m)
+
+        /// <summary>Vues possibles (touche V), dans l'ordre du cycle ; valeur mémorisée par mode (GameSettings.ViewMode).</summary>
+        public enum ViewMode { First = 0, Chase = 1, Orbit = 2 }
+
+        const float ChaseHikeDist = 4.5f, ChaseHikeHeight = 1.2f, ChaseHikeStiffness = 10f;
+        const float ChaseGliderDist = 17f, ChaseGliderHeight = 5f, ChaseGliderStiffness = 3f;
+        const float FreeLaunchEvery = 0.25f;   // s entre deux relevés du terrain pour l'invite de décollage libre
+
+        bool _inited;
+        bool _chaseReady;
+        float _chaseYaw;
+        float _camClear = 1f;   // part de la distance de caméra gardée (1 = pleine distance), lissée
+        /// <summary>3e personne (v20) : distance minimale de la caméra au regard (m), corps du randonneur masqué sous
+        /// BodyHideDistM, lissage symétrique du rapprochement et du retour (plus de pompage).</summary>
+        const float OrbitMinDistM = 1.2f, BodyHideDistM = 1f, ClearTauS = 0.35f;
+        float _camDistNow = 99f;   // distance réelle de la caméra d'orbite (m), mise à jour par Orbit
+        float _mouseIdle;       // s depuis le dernier mouvement de souris (3e personne à pied)
+        Vector3 _chaseTarget;
+        LaunchVerdict _freeVerdict = LaunchVerdict.TooFlat;
+        readonly FoehnGate _foehnGate = new FoehnGate();
+        float _freeHeading, _freeTimer;
+        SN.Vector3 _windAvg, _windOrigin;
+        bool _windReady;
+        /// <summary>Ancrage de la voile au sol pendant l'étalage et le pliage (repère Unity) : pilote au sol et cap.</summary>
+        Vector3 _anchorPos;
+        float _anchorYaw;
+        const float PilotHipHeight = 0.95f;   // m : hauteur du repère pilote au-dessus du point d'étalage (PrepareLaunch)
+        HikerView _hiker;
+        ParagliderView _wing;
+        FirstPersonView _fp;
+        PlayHud _hud;
+        /// <summary>Menu « Au sol » (v14) : remettre, se relever, ranger, repartir après un posé raté ou un crash.</summary>
+        GroundActions _ground;
+
+        /// <summary>Menu « Au sol » ouvert : le guide des étapes (PlayHud) se masque, un seul panneau à l'écran.</summary>
+        public bool GroundMenuOpen => _ground != null && _ground.IsOpen;
+        readonly FlightControls _flight = new FlightControls();
+        SN.Vector3 _prevPos;
+        float _yaw, _pitch = LookPitchDefault, _dist = HikeCamDist;
+        float _gYaw, _gPitch = LookPitchDefault, _gDist = GliderCamDist;
+        float _treeTimer;
+        float _blockToastCooldown;
+        WalkBlock _lastBlock = WalkBlock.None;
+        Paraglider.State _lastState = Paraglider.State.Inflating;
+        /// <summary>Un vol est en cours (il a volé depuis le dernier posé compté) : son posé le compte une fois (v18).</summary>
+        bool _flightOpen;
+        string _wxKey;
+        bool _weatherForced;   // météo imposée par une mission ou une leçon (relâchée à la fin)
+        WaypointBeacon _beacon;
+
+        void Awake()
+        {
+            EnsureInit();
+            // Écran titre (v20) : la Vallée s'ouvre sans menu. « Continuer » reprend la position enregistrée ; le premier
+            // lancement ouvre l'accueil (onglet « Aller à… », v18 lot A) ; un lancement direct n'ouvre rien.
+            if (Application.isPlaying)
+            {
+                var intent = StartIntent.Take();
+                if (intent == StartIntent.Kind.Continue) ResumeSaved();
+                else if (PlayerInventory.FirstLaunch) _hud.OpenStartMenu();
+            }
+            // Vallée prête : l'écran de chargement (scène « Chargement ») se dissipe en fondu (v19).
+            LoadingVeil.Hide();
+        }
+
+        void OnDestroy()
+        {
+            // Abonnements statiques : une scène déchargée ne doit plus recevoir de réglages ni de langue.
+            GameSettings.Changed -= ApplySettings;
+            _hud?.Dispose();
+            _beacon?.Destroy();
+            if (Instance == this) Instance = null;
+        }
+
+        /// <summary>Banc d'essai (build, JeuBench) : Update ne fait pas avancer le jeu ; le banc appelle Frame lui-même.</summary>
+        public bool Scripted;
+
+        void Update()
+        {
+            // Qualité auto (v19), file des vignettes de la boutique (une par image).
+            GameSettings.TickAutoQuality(Time.unscaledDeltaTime);
+            UpdateTerrainShadows();
+            if (!Scripted) Frame(Time.unscaledDeltaTime, PlayInputReader.Read());
+        }
+
+        /// <summary>Crée la simulation et les objets (idempotent). Appelé par Awake et par les captures.</summary>
+        public void EnsureInit()
+        {
+            if (_inited) return;
+            _inited = true;
+            Instance = this;
+            GameSettings.ApplyWindowIfChosen();   // fenêtre ou plein écran, seulement si le joueur les a choisis (v20)
+            // Musique d'accompagnement (v25) : désactivée par défaut, réglée dans Réglages.
+            if (GetComponent<ChMickair.Game.Audio.InGameMusic>() == null) gameObject.AddComponent<ChMickair.Game.Audio.InGameMusic>();
+
+            Region = RegionData.Load(Path.Combine(Application.streamingAssetsPath, "Regions", RegionDirName));
+            Trails = new TrailNetwork(Region);
+            var npcs = new Npcs(Region);
+            var hamlets = new Hamlets(Region, npcs);
+            var cable = new CableCar(Region);
+            var shuttle = new Shuttle(Region, Trails, hamlets);
+            Layout = new WorldLayout(Region, Trails, npcs, hamlets, cable, shuttle);
+            Npcs = npcs;
+            Hamlets = hamlets;
+            Cable = cable;
+            Shuttle = shuttle;
+            _obstacles = Layout.Obstacles;
+            Forest = Layout.Forest;
+
+            // On ne traverse rien ; les quais des gares (ou les rampes et plateformes) se montent par leur rampe.
+            Walker = new Walker(Region, Trails) { Obstacles = _obstacles, DeckLevel = cable.DeckLevel };
+            var start = Region.Poi(startPoi) ?? Region.Pois[0];
+            Walker.Teleport(new SN.Vector2(start.X, start.Z));
+            _prevPos = Walker.Position;
+
+            GameSettings.Load();
+            Weather = ChMickair.Sim.Weather.FromSettings(Region, GameSettings.WeatherIndex, GameSettings.WeatherHour,
+                                                         GameSettings.WeatherDynamic, GameSettings.WeatherSeed, GameSettings.AccessibleFlight);
+            _wxKey = WxKey();
+            Clock = new SimClock();
+            Clock.Ticked += OnTick;
+
+            // Voile équipée (boutique, PlayerInventory.Shared) ; à défaut, la Bios de départ.
+            var gear = PlayerInventory.Shared;
+            Parapente = MakeGlider(ShopCatalog.SimulatedWing(gear), gear);
+            // Les suspentes ne sont construites que par PrepareLaunch (sinon Step lit des lignes nulles) :
+            // on l'appelle une fois, puis la voile est remise dans le sac.
+            WingBackInBag();   // la voile est dans le sac au départ
+
+            _hiker = HikerView.Create();
+            GearLook.Apply(gear);   // veste, gants, casque (pilote et randonneur)
+            SetupCamera();
+            Missions = new MissionController(this);   // avant le menu : son onglet « Missions » en a besoin
+            Competitions = new CompetitionController(this);
+            _hud = new PlayHud(this, Cam);
+            _ground = new GroundActions(DoGroundAction);
+            // Pièces et récompenses de vol (distance, thermiques, atterrissage de précision) ; les pièces à pied sont au Hike & Fly.
+            Rewards = new RegionRewards(this);
+            // Premier lancement (aucune sauvegarde) : accueil qui invite à voir le moniteur, à l'école (repère posé).
+            // Accueil : 20 s (v18, lot A) ; au premier lancement, il invite à voir Julien à l'école.
+            if (PlayerInventory.FirstLaunch) _hud.Message(PlayTexts.Get("SCH_WELCOME"), 20f, MessageKind.Welcome);
+            else _hud.Message(PlayTexts.Get("TOAST_WELCOME"), 6f, MessageKind.Welcome);
+            GameSettings.Changed += ApplySettings;
+            ApplySettings();
+        }
+
+        static string WxKey() => GameSettings.WeatherIndex + "|" + GameSettings.WeatherHour + "|" + GameSettings.WeatherDynamic +
+                                 "|" + GameSettings.WeatherSeed + "|" + GameSettings.AccessibleFlight;
+
+        /// <summary>Applique les réglages joueur à la simulation et au rendu (vitesse de marche, fatigue,
+        /// incidents, volume du vario, préréglage graphique) ; la météo est reconstruite quand son réglage change.</summary>
+        void ApplySettings()
+        {
+            if (Walker != null)
+            {
+                Walker.SpeedMult = GameSettings.WalkSpeedMult;
+                Walker.FatigueEnabled = GameSettings.Fatigue;
+            }
+            if (Parapente != null) Parapente.IncidentsEnabled = GameSettings.Incidents;
+            ApplyGraphics();
+            string key = WxKey();
+            if (Region != null && !_weatherForced && key != _wxKey)
+            {
+                _wxKey = key;
+                Weather = ChMickair.Sim.Weather.FromSettings(Region, GameSettings.WeatherIndex, GameSettings.WeatherHour,
+                                                             GameSettings.WeatherDynamic, GameSettings.WeatherSeed, GameSettings.AccessibleFlight);
+                if (Parapente != null) Parapente.Atmosphere = Weather;
+            }
+        }
+
+        /// <summary>Préréglage graphique (v20) : pipeline URP (échelle, ombres, MSAA), un seul anticrénelage (SMAA de la caméra
+        /// en Bas à Haut, MSAA en Ultra), forêt (distances, ombres des arbres proches), ombres des terrains lointains, VSync et
+        /// limite d'images. Le ciel (nuages, bloom) se règle lui-même (SkySystem). Appelée au lancement et à chaque changement.</summary>
+        void ApplyGraphics()
+        {
+            GameSettings.ApplyPipeline();
+            GameSettings.ApplyDisplay();
+            var g = GameSettings.Gfx;
+            if (Cam != null)
+            {
+                var data = Cam.GetComponent<UniversalAdditionalCameraData>();
+                if (data != null)
+                    data.antialiasing = g.Smaa ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : AntialiasingMode.None;
+            }
+            // Ombres des terrains : recalculées tout de suite (la forêt se règle elle-même : ForestStreamer).
+            _terrainTimer = 0f;
+            UpdateTerrainShadows();
+        }
+
+        Terrain[] _terrains;
+        float _terrainTimer;
+
+        /// <summary>Ombres des terrains (v20) : seuls les terrains à portée des ombres (distance du préréglage + 200 m) en projettent ;
+        /// les tuiles lointaines ne sont plus redessinées dans les cascades. Recalculé toutes les 0,5 s.</summary>
+        /// <summary>Banc (v19 approché, JeuBench) : tous les terrains projettent des ombres, sans limite de distance.</summary>
+        public static bool BenchAllTerrainShadows;
+
+        void UpdateTerrainShadows()
+        {
+            if (Cam == null) return;
+            _terrainTimer -= Time.unscaledDeltaTime;
+            if (_terrainTimer > 0f) return;
+            _terrainTimer = 0.5f;
+            if (_terrains == null) _terrains = FindObjectsByType<Terrain>(FindObjectsInactive.Exclude);
+            float range = BenchAllTerrainShadows ? float.MaxValue : GameSettings.Gfx.ShadowDistance + 200f;
+            Vector3 p = Cam.transform.position;
+            foreach (var t in _terrains)
+            {
+                if (t == null) continue;
+                Vector3 o = t.transform.position;
+                Vector3 size = t.terrainData.size;
+                float dx = p.x < o.x ? o.x - p.x : p.x > o.x + size.x ? p.x - (o.x + size.x) : 0f;
+                float dz = p.z < o.z ? o.z - p.z : p.z > o.z + size.z ? p.z - (o.z + size.z) : 0f;
+                var mode = dx * dx + dz * dz <= range * range ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (t.shadowCastingMode != mode) t.shadowCastingMode = mode;
+            }
+        }
+
+        void SetupCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null)
+            {
+                var go = new GameObject("Camera") { tag = "MainCamera" };
+                cam = go.AddComponent<Camera>();
+            }
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 60000f;
+            cam.fieldOfView = FirstPersonView.WalkFovDeg;
+            // Sans AudioListener, Unity n'émet aucun son : la caméra créée ici doit en porter un (GameAudio).
+            if (cam.GetComponent<AudioListener>() == null) cam.gameObject.AddComponent<AudioListener>();
+            var data = cam.GetComponent<UniversalAdditionalCameraData>();
+            if (data == null) data = cam.gameObject.AddComponent<UniversalAdditionalCameraData>();
+            data.renderPostProcessing = true;
+            // Les nuages se bornent à la profondeur de la scène : il faut la texture de profondeur.
+            data.requiresDepthTexture = true;
+            // L'anticrénelage (SMAA ou aucun, selon le préréglage) est réglé par ApplyGraphics.
+            _fp = cam.gameObject.AddComponent<FirstPersonView>();
+            // Éblouissement du soleil (lunettes de soleil) : règle le volume du ciel selon le regard.
+            var glare = cam.gameObject.AddComponent<ChMickair.Game.Sky.SunGlareEffect>();
+            glare.WeatherSource = () => Weather;
+            _fp.enabled = false;
+            Cam = cam;
+        }
+
+        // ------------------------------------------------------------------
+        // Boucle (une image)
+        // ------------------------------------------------------------------
+
+        /// <summary>Avance le jeu d'une image : entrées, horloge de simulation, visuels, interface.
+        /// Appelée par Update en jeu ; les captures d'éditeur l'appellent avec des entrées scriptées.</summary>
+        public void Frame(float dt, PlayInput input)
+        {
+            EnsureInit();
+            // Vignettes de la boutique en file (v20) : rendues ici, donc aussi pendant les captures (sans Update).
+            GearThumbs.Pump();
+            // Hike & Fly : fenêtres (dialogue, sac, navette) et touches de la marche. L'extension peut
+            // consommer une touche (ex. Échap ferme la fenêtre ouverte, E parle à un personnage).
+            if (CurrentMode == PlayMode.Hike && Extension != null) Extension.HikeFrame(dt, ref input);
+            // En vol au sol (v24) : la fenêtre du moniteur, ouverte après une leçon, reçoit Échap et garde le focus.
+            else if (Extension != null && Extension.Modal) Extension.WindowFrame(ref input);
+            // Échap ferme d'abord le menu « Au sol » ouvert, sinon ouvre ou ferme le menu.
+            if (input.MenuPressed && _ground.IsOpen) _ground.Close();
+            else if (input.MenuPressed) _hud.ToggleMenu();
+            else if (input.MenuCancelPressed && _hud.MenuOpen) _hud.BackPressed();   // B (manette) : revient d'un cran, ferme au premier niveau
+            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal);
+            Clock.Paused = menu;
+            // Curseur verrouillé et masqué en jeu (le regard suit la souris sans clic) ; libre dans les menus et fenêtres.
+            SetCursorLock(!menu);
+            if (!menu)
+            {
+                if (input.ViewPressed) CycleView();
+                bool fpBusy = CurrentMode == PlayMode.Glider && _fp.enabled;   // la 1re personne lit la souris elle-même
+                float sens = GameSettings.LookSensitivity;
+                if (input.Look && !fpBusy)
+                {
+                    if (CurrentMode == PlayMode.Hike)
+                    {
+                        _yaw += input.MouseDelta.x * 0.15f * sens;
+                        _pitch = Mathf.Clamp(_pitch - input.MouseDelta.y * 0.15f * sens, -80f, 70f);
+                    }
+                    else
+                    {
+                        _gYaw += input.MouseDelta.x * 0.15f * sens;
+                        _gPitch = Mathf.Clamp(_gPitch - input.MouseDelta.y * 0.15f * sens, -80f, 70f);
+                    }
+                }
+                _mouseIdle = input.MouseDelta.sqrMagnitude > 0.25f ? 0f : _mouseIdle + dt;
+                if (input.Scroll != 0f)
+                {
+                    if (CurrentMode == PlayMode.Hike) _dist = Mathf.Clamp(_dist - input.Scroll * 0.01f, 2f, 60f);
+                    else _gDist = Mathf.Clamp(_gDist - input.Scroll * 0.01f, 4f, 80f);
+                }
+            }
+
+            Walker.InputDir = SN.Vector2.Zero;
+            Walker.InputRun = false;
+            if (!menu && CurrentMode == PlayMode.Hike)
+            {
+                RecentreBehindWalker(dt);
+                // Entrées relatives à la caméra : avant = direction du regard (plan horizontal).
+                var rot = Quaternion.Euler(0f, _yaw, 0f);
+                var dir = rot * Vector3.forward * input.Move.y + rot * Vector3.right * input.Move.x;
+                if (dir.sqrMagnitude > 1f) dir.Normalize();
+                Walker.InputDir = new SN.Vector2(dir.x, -dir.z);   // Unity → sim (miroir z)
+                Walker.InputRun = input.Run;
+                if (input.InteractPressed) TryLaunch();   // E à pied : étaler la voile au décollage (ou hors site, si le terrain le permet)
+            }
+            else if (CurrentMode == PlayMode.Glider)
+            {
+                var fi = menu ? new FlightInput() : input.Flight;
+                _flight.Apply(Parapente, dt, false, fi);
+                // Résultat de compétition affiché : il passe avant le menu « Au sol » (un seul panneau à la fois).
+                bool resultUp = Competitions != null && Competitions.ResultVisible;
+                if (resultUp && _ground.IsOpen) _ground.Close();
+                _ground.Handle(input);   // menu « Au sol » ouvert : flèches, Entrée, Échap
+                if (!resultUp) _ground.Update(Parapente);   // s'ouvre seul après un posé raté ou un crash ; se ferme quand il n'y a plus rien à faire
+                if (!menu)
+                {
+                    if (input.GroundMenuPressed && !resultUp) _ground.Toggle(Parapente);   // Tab : menu « Au sol » au sol
+                    // Lancer le secours (v19) : R (ou Select + A) tenu 1 s, une fois. Refusé avec la raison à l'écran.
+                    if (_rescueKey.Update(dt, input.TravelHeld)) TryDeployRescue();
+                    // Check-list pré-vol (leçon 1, v19) : Entrée (ou A) coche la case en cours.
+                    if ((input.SkipPressed || input.MenuAcceptPressed) && !_ground.IsOpen && Missions?.Task is LessonTask lesson)
+                        lesson.Confirm();
+                    // v25 : K en vol est refusé avec le motif (le vélo ne se monte qu'à pied).
+                    if (input.BikePressed && Parapente.CurrentState == Paraglider.State.Flying && PlayerInventory.Shared.BikeUnlocked)
+                        _hud.Message(PlayTexts.Get("BIKE_NOT_FLYING"), 3f);
+                    Parapente.FoldFast = input.PackHeld;
+                    if (input.PackPressed || (input.InteractPressed && GroundedForPack())) TryFold();
+                    if (fi.MoveForward > 0.5f && GroundedForPack()) TryGetUp();   // Haut (W) : relever le pilote couché ou repartir du posé
+                    // X / C : fermetures volontaires. Incidents coupés (Réglages) : rien ne se passe, le dit (v17).
+                    if ((input.CollapseLeft || input.CollapseRight) && !GameSettings.Incidents) _hud.Message(PlayTexts.Get("TOAST_INCIDENTS_OFF"), 3f);
+                    else
+                    {
+                        if (input.CollapseLeft) Parapente.ProvokeCollapse(-1);
+                        if (input.CollapseRight) Parapente.ProvokeCollapse(1);
+                    }
+                }
+                if (_treeTimer > 0f)
+                {
+                    // Dans un arbre, la simulation ne bouge plus : on se dégage au bout de 3 s.
+                    _treeTimer -= dt;
+                    if (_treeTimer <= 0f)
+                    {
+                        Parapente.CurrentState = Paraglider.State.Landed;
+                        _hud.Message(PlayTexts.Get("EVENT_TREE_FREE"), 4f);
+                    }
+                }
+            }
+
+            Clock.Advance(dt);
+            if (CurrentMode == PlayMode.Hike && !menu) RefreshFreeLaunch(dt);
+
+            UpdateVisuals(dt);
+            UpdateCamera(dt);
+            UpdateTarget();
+            if (Extension != null) Extension.Render(dt);
+            _hud.Refresh(dt);
+            Missions?.Frame(dt);
+            Competitions?.Frame(dt);
+        }
+
+        /// <summary>Repère (v12) : la balise 3D le suit (à pied comme en vol) ; à pied, il est atteint à moins de 30 m : message,
+        /// et il est effacé.</summary>
+        void UpdateTarget()
+        {
+            if (CurrentMode == PlayMode.Hike && Target.IsSet)
+            {
+                float d = ChMickair.Sim.Waypoint.Horizontal(Walker.Position.X, Walker.Position.Z, Target.X, Target.Z);
+                if (Target.Reached(d))
+                {
+                    Target.Clear();
+                    _hud.Message(PlayTexts.Get("TOAST_WP_REACHED"), 5f);
+                }
+            }
+            _beacon ??= new WaypointBeacon();
+            _beacon.Sync(Target, GroundHeightAt, Cam);
+        }
+
+        /// <summary>3e personne à pied : après ~1 s sans mouvement de souris, la caméra revient doucement derrière le
+        /// randonneur, dans sa direction de marche (rien quand il est arrêté). Dès que la souris bouge, elle reprend la main.</summary>
+        void RecentreBehindWalker(float dt)
+        {
+            if (View != ViewMode.Orbit || _mouseIdle < RecentreDelay || Walker.Speed < 0.2f) return;
+            float k = 1f - Mathf.Exp(-Mathf.Max(dt, 0f) / RecentreTau);
+            _yaw = Mathf.LerpAngle(_yaw, Walker.Heading * Mathf.Rad2Deg, k);
+        }
+
+        /// <summary>Curseur : verrouillé et masqué quand `locked` ; sinon libre et visible. Réappliqué à chaque image
+        /// (Unity libère le curseur quand la fenêtre perd le focus).</summary>
+        static void SetCursorLock(bool locked)
+        {
+            var want = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            if (Cursor.lockState == want) return;
+            Cursor.lockState = want;
+            Cursor.visible = !locked;
+        }
+
+        void OnTick(long tick, float dt)
+        {
+            Weather.Step(dt);
+            if (CurrentMode == PlayMode.Hike)
+            {
+                _prevPos = Walker.Position;
+                // Hike & Fly : le téléphérique prend la main sur la marche (la cabine porte le randonneur).
+                if (Extension != null && Extension.HikeTick(dt)) return;
+                Walker.Step(dt);
+                TrackBlocks(dt);
+                return;
+            }
+            // Compétition : au compte à rebours, le joueur est figé (départ au signal, comme les IA) : sa voile ne bouge pas.
+            if (Competitions == null || !Competitions.PlayerHeld) Parapente.Step(dt);
+            Rewards.FlightStep(Parapente);
+            Missions?.OnFlightStep(Parapente, dt);
+            Competitions?.OnTick(Parapente, CurrentMode == PlayMode.Glider, dt);
+            if (!string.IsNullOrEmpty(Parapente.EventText)) OnGliderEvent(Parapente.EventText);
+            if (Parapente.CurrentState == Paraglider.State.Flying && _lastState != Paraglider.State.Flying)
+            {
+                // La vue reste celle mémorisée pour le vol (1re personne par défaut) ; le regard repart vers l'avant.
+                _fp.Yaw = 0f;
+                _fp.Pitch = -15f;      // regard vers l'avant et un peu vers le bas (pas dans la voile)
+            }
+            // Voile retombée après le posé (Settling → Landed) : le rangement est permis. Message seulement
+            // si la clé est traduite (strings.csv), pour ne jamais afficher la clé brute.
+            if (Parapente.CurrentState == Paraglider.State.Landed && _lastState == Paraglider.State.Settling)
+            {
+                string canopyDown = PlayTexts.Get("EVENT_CANOPY_DOWN");
+                if (canopyDown != "EVENT_CANOPY_DOWN") _hud.Message(canopyDown, 5f, MessageKind.Event);
+            }
+            // Pilote relevé après un crash (voile remise) : prêt à gonfler.
+            if (Parapente.CurrentState == Paraglider.State.Landed && _lastState == Paraglider.State.Crashed)
+                _hud.Message(PlayTexts.Get(Parapente.CanopyNeedsRighting ? "EVENT_STOOD_UP" : "EVENT_LAUNCH_READY"), 5f, MessageKind.Crash);
+            // Vol compté au posé (v18) : libre, leçon, mission ou compétition. Chute, arbre ou abandon ne comptent pas.
+            if (Parapente.CurrentState == Paraglider.State.Flying) _flightOpen = true;
+            else if (Parapente.CurrentState == Paraglider.State.Crashed || Parapente.CurrentState == Paraglider.State.InTree
+                     || Parapente.CurrentState == Paraglider.State.Aborted) _flightOpen = false;
+            else if (Parapente.CurrentState == Paraglider.State.Landed && _flightOpen)
+            {
+                _flightOpen = false;
+                Missions?.OnFlightLanded();
+            }
+            _lastState = Parapente.CurrentState;
+            if (Parapente.Stowage == Paraglider.WingStowage.Packed) ReturnToWalking();
+        }
+
+        void TrackBlocks(float dt)
+        {
+            _blockToastCooldown -= dt;
+            var b = Walker.Blocked;
+            if (b != WalkBlock.None && b != _lastBlock && _blockToastCooldown <= 0f)
+            {
+                string key = ChMickair.Sim.Walker.BlockToastKey(b);
+                if (!string.IsNullOrEmpty(key))
+                {
+                    _hud.Message(PlayTexts.Get(key), 3f);
+                    _blockToastCooldown = 2.5f;
+                }
+            }
+            _lastBlock = b;
+        }
+
+        void OnGliderEvent(string key)
+        {
+            switch (key)
+            {
+                case "EVENT_LANDED":
+                case "EVENT_HARD_LANDING":
+                    // Posé (v21) : la vitesse sol suit le réglage km/h ou m/s ; la ligne reste la même dans les trois langues.
+                    _hud.Message(ChMickair.Sim.TextFormat.Touchdown(PlayTexts.Get(key), Parapente.TouchdownVz, Parapente.TouchdownSpeed,
+                                                                    GameSettings.WindKmh, Loc.Code), 6f,
+                                 key == "EVENT_HARD_LANDING" ? MessageKind.Crash : MessageKind.Event);
+                    if (key == "EVENT_LANDED") Rewards.Landed(Parapente);   // atterrissage de précision (< 10 m du centre)
+                    break;
+                case "EVENT_RESCUE_OPEN":
+                    _hud.Message(PlayTexts.Get("EVENT_RESCUE_OPEN"), 6f, MessageKind.Crash);
+                    break;
+                case "EVENT_RESCUE_LANDED":
+                case "EVENT_RESCUE_HARD":
+                    _hud.Message(PlayTexts.F(key, Mathf.Abs(Parapente.TouchdownVz)), 7f,
+                                 key == "EVENT_RESCUE_HARD" ? MessageKind.Crash : MessageKind.Event);
+                    break;
+                case "EVENT_WING_SPREAD":
+                    _hud.Message(PlayTexts.Get("EVENT_LAUNCH_READY"), 6f);
+                    break;
+                case "EVENT_TREE":
+                    _treeTimer = 3f;
+                    _hud.Message(PlayTexts.Get(key), 4f, MessageKind.Crash);
+                    break;
+                case "EVENT_WING_PACKED":
+                    break;   // traité par ReturnToWalking
+                default:
+                    // Chutes et crash : messages de la catégorie « Crash » (retirés quand on revole, v18 lot A).
+                    bool crash = key == "EVENT_CRASH" || key.StartsWith("EVENT_FALL_", System.StringComparison.Ordinal) || key == "EVENT_OBSTACLE_HIT";
+                    _hud.Message(PlayTexts.Get(key), 4f, crash ? MessageKind.Crash : MessageKind.Event);
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // Passages d'un mode à l'autre
+        // ------------------------------------------------------------------
+
+        /// <summary>Décollage officiel le plus proche, à moins de 80 m du point.</summary>
+        bool NearestTakeoff(SN.Vector3 pos, out ChMickair.Sim.Poi best)
+        {
+            best = null;
+            float bestD = float.MaxValue;
+            foreach (var p in Region.PoisOfType("takeoff"))
+            {
+                float d = SN.Vector2.Distance(new SN.Vector2(p.X, p.Z), new SN.Vector2(pos.X, pos.Z));
+                if (d < bestD)
+                {
+                    bestD = d;
+                    best = p;
+                }
+            }
+            return best != null && bestD <= TakeoffRadius;
+        }
+
+        /// <summary>Vent moyen sur environ 2 s au point du marcheur (remis à zéro dès qu'il s'éloigne de 25 m :
+        /// téléportation, marche). Mis à jour à chaque image pour que la moyenne reste juste.</summary>
+        SN.Vector3 SmoothedWind(float dt)
+        {
+            var pos = Walker.Position;
+            var w = Weather.WindAt(pos, (float)Weather.TimeS);
+            if (!_windReady || SN.Vector2.Distance(new SN.Vector2(pos.X, pos.Z), new SN.Vector2(_windOrigin.X, _windOrigin.Z)) > 25f)
+            {
+                _windReady = true;
+                _windOrigin = pos;
+                _windAvg = w;
+            }
+            else
+            {
+                float k = 1f - Mathf.Exp(-Mathf.Max(dt, 0f) / 2f);
+                _windAvg = SN.Vector3.Lerp(_windAvg, w, k);
+            }
+            return _windAvg;
+        }
+
+        /// <summary>Vrai si l'on peut étaler la voile sur ce terrain (le pilote s'y tient debout).</summary>
+        static bool SpreadAllowed(LaunchVerdict v) => v != LaunchVerdict.OutOfMap && v != LaunchVerdict.Water && v != LaunchVerdict.Building;
+
+        /// <summary>Cap face au vent au point donné (décollage hors site, terrain jugé trop pentu ou encombré).</summary>
+        float WindHeading(SN.Vector3 pos)
+        {
+            var w = Weather.WindAt(pos, (float)Weather.TimeS);
+            return Mathf.Atan2(-w.X, w.Z);
+        }
+
+        /// <summary>Verdict du décollage libre, relevé 4 fois par seconde au plus. L'invite « E : étaler la voile » et E
+        /// lisent CE relevé (même calcul, même vent moyen) ; hystérésis : accepté à seuil + marge, refusé à seuil − marge.</summary>
+        void RefreshFreeLaunch(float dt)
+        {
+            var wind = SmoothedWind(dt);
+            _freeTimer -= dt;
+            if (_freeTimer > 0f) return;
+            _freeTimer = FreeLaunchEvery;
+            _freeVerdict = LaunchSite.Evaluate(Region.Hf, _obstacles, Region.LakeLevel, Walker.Position, wind,
+                                               out _freeHeading, _freeVerdict == LaunchVerdict.Ok);
+        }
+
+        static string LaunchMessageKey(LaunchVerdict v)
+        {
+            switch (v)
+            {
+                case LaunchVerdict.OutOfMap: return "LAUNCH_OUT_OF_MAP";
+                case LaunchVerdict.Water: return "LAUNCH_WATER";
+                case LaunchVerdict.Building: return "LAUNCH_BUILDING";
+                case LaunchVerdict.Encumbered: return "LAUNCH_ENCUMBERED";
+                case LaunchVerdict.TooSteep: return "LAUNCH_STEEP";
+                case LaunchVerdict.Downwind: return "LAUNCH_DOWNWIND";
+                default: return "LAUNCH_FLAT";
+            }
+        }
+
+        /// <summary>E : étaler la voile au décollage officiel le plus proche (rayon 80 m), ou partout où le terrain le
+        /// permet (pente face au vent, terrain dégagé) ; sinon le message dit pourquoi.</summary>
+        void TryLaunch()
+        {
+            var pos = Walker.Position;
+            float heading;
+            if (NearestTakeoff(pos, out var site))
+            {
+                heading = site.HeadingDeg * Mathf.Deg2Rad;
+            }
+            else
+            {
+                // Même relevé que l'invite « E : étaler la voile » : si l'invite n'est pas affichée, E refuse et dit pourquoi.
+                // Étalage (et pliage) possible sur tout terrain praticable : pente, forêt, obstacle proche ou vent faible
+                // ne bloquent que le décollage (§ 15.16). Refus : hors carte, eau, dans un bâtiment, dans un véhicule.
+                if (Extension != null && Extension.HidesHiker)
+                {
+                    _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f);
+                    return;
+                }
+                if (!SpreadAllowed(_freeVerdict))
+                {
+                    // Refus loin d'un décollage (v21) : un seul message, le motif. Où aller (« Échap : Aller à… ») est dit une
+                    // seule fois, par l'invite du bas (PromptText, PROMPT_NO_TAKEOFF).
+                    _hud.Message(PlayTexts.Get(LaunchMessageKey(_freeVerdict)), 5f);
+                    return;
+                }
+                heading = _freeVerdict == LaunchVerdict.Ok ? _freeHeading : WindHeading(pos);
+            }
+            // Fœhn (v17) : le bulletin déconseille le vol, sans l'interdire. La première pression demande confirmation
+            // (« Décoller quand même ? »), une seconde dans les 8 s décolle.
+            if (!_foehnGate.TryLaunch(Weather != null && Weather.Preset.Foehn, Time.unscaledTimeAsDouble))
+            {
+                _hud.Message(PlayTexts.Get("LAUNCH_FOEHN_CONFIRM"), 6f);
+                return;
+            }
+            // Ancrage au sol : le pilote reste au point d'étalage, face au cap, pendant l'étalage.
+            _anchorPos = Conv.ToUnity(pos + new SN.Vector3(0f, PilotHipHeight, 0f));
+            _anchorYaw = heading * Mathf.Rad2Deg;
+            // La masse réelle du pilote (équipement et accessoires) est confiée avant l'étalage (ApplyMasses la lit).
+            SyncPilotMass(PlayerInventory.Shared);
+            // À pied, la voile est forcément dans le sac : on repart toujours d'un état propre (voile laissée étalée,
+            // état « au sol » ou « en vol » resté d'une téléportation…), sinon BeginSpreading refusait.
+            WingBackInBag();
+            if (!Parapente.BeginSpreading(pos, heading))
+            {
+                _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f);
+                return;
+            }
+            Started = true;
+            // Voile hors de sa plage de PTV : on le dit au décollage (le vol reste possible, mais il est mal chargé).
+            string ptv = PtvWarning(PlayerInventory.Shared);
+            if (ptv != null) _hud.Message(ptv, 5f);
+            _gYaw = heading * Mathf.Rad2Deg;
+            _gPitch = LookPitchDefault;
+            _gDist = GliderCamDist;
+            _lastState = Parapente.CurrentState;
+            _chaseReady = false;
+            CurrentMode = PlayMode.Glider;
+        }
+
+        /// <summary>Espace / I : plier la voile seulement une fois posé. La simulation ne fait plus avancer le pilote
+        /// après l'atterrissage (état Landed, corps figé) : « posé » vaut donc « arrêté ». En vol, dans un arbre ou
+        /// voile encore gonflée, un message dit pourquoi.</summary>
+        void TryFold()
+        {
+            var pg = Parapente;
+            if (pg.Stowage != Paraglider.WingStowage.Spread) return;   // déjà en étalage ou pliage
+            if (pg.CanFold)
+            {
+                // Pilote posé : son repère au sol ancre la voile pendant le pliage (la simulation ne le déplace plus).
+                GliderSimAdapter.PilotWorld(pg, out var ap, out var ar);
+                _anchorPos = ap;
+                _anchorYaw = ar.eulerAngles.y;
+                _chaseReady = false;
+                pg.StartFolding();
+                return;
+            }
+            string key;
+            if (pg.CurrentState == Paraglider.State.Flying) key = "FOLD_IN_FLIGHT";
+            else if (pg.CurrentState == Paraglider.State.InTree) key = "FOLD_IN_TREE";
+            else if (pg.CurrentState == Paraglider.State.Crashed) key = "FOLD_LYING";
+            else if (pg.Rescue.Used) key = "GA_WHY_RESCUE_FIRST";   // v20 : le secours posé se remballe avant la voile
+            else key = "FOLD_INFLATED";
+            _hud.Message(PlayTexts.Get(key), 3f);
+        }
+
+        /// <summary>Range la voile au sol, comme E ou Espace (v24 : « Oui, on y va » depuis le moniteur, en vol au sol). Sans
+        /// effet si le pliage n'est pas permis : la raison s'affiche.</summary>
+        public void RequestFold() => TryFold();
+
+        /// <summary>Action choisie dans le menu « Au sol » (GroundActions) : remettre la voile (sans frein tenu), se
+        /// relever, ranger, repartir. Les lignes impossibles sont grisées dans le menu, donc ne parviennent pas ici.</summary>
+        void DoGroundAction(ChMickair.Sim.GroundAction action)
+        {
+            var pg = Parapente;
+            switch (action)
+            {
+                case ChMickair.Sim.GroundAction.Righting:
+                    pg.RequestRighting();
+                    break;
+                case ChMickair.Sim.GroundAction.StandUp:
+                    pg.StandUp();
+                    break;
+                case ChMickair.Sim.GroundAction.Pack:
+                    TryFold();
+                    break;
+                case ChMickair.Sim.GroundAction.Rescue:
+                    if (pg.RepackRescue()) _hud.Message(PlayTexts.Get("RESCUE_PACKED"), 4f);
+                    break;
+                case ChMickair.Sim.GroundAction.Relaunch:
+                    if (pg.CanRelaunchFromLanded)
+                        pg.RelaunchFromLanded(pg.PilotWorldPosition() - new SN.Vector3(0f, PilotHipHeight, 0f), pg.LaunchHeadingRad());   // v25 : face au vent, ou la pente sans vent
+                    break;
+            }
+        }
+
+        /// <summary>Lancer le secours (v19) : refusé avec un message qui dit pourquoi (pas de secours porté, hors vol, trop bas,
+        /// déjà ouvert, ou secours posé à remballer).</summary>
+        void TryDeployRescue()
+        {
+            var pg = Parapente;
+            if (pg.DeployRescue()) return;   // le message « secours ouvert » vient de l'événement EVENT_RESCUE_OPEN
+            string key = !GearLoadout.HasRescue(PlayerInventory.Shared) ? "RESCUE_NONE"
+                : pg.Rescue.Used ? "RESCUE_PACK_FIRST"
+                : pg.Rescue.Open ? "RESCUE_BUSY"
+                : pg.CurrentState != Paraglider.State.Flying ? "RESCUE_NOT_FLYING"
+                : "RESCUE_TOO_LOW";
+            _hud.Message(PlayTexts.Get(key), 4f);
+        }
+
+        /// <summary>Pilote posé ou crashé, voile au sol : le pliage et le relevé sont possibles (E ou Espace).</summary>
+        bool GroundedForPack()
+        {
+            var st = Parapente.CurrentState;
+            return st == Paraglider.State.Landed || st == Paraglider.State.Crashed || st == Paraglider.State.Aborted;
+        }
+
+        /// <summary>Haut après le posé ou le crash : pilote couché → relevé (voile remise) ; posé → relance (départ).
+        /// Voile encore à l'envers ou en travers : le message dit de la remettre (frein tenu).</summary>
+        void TryGetUp()
+        {
+            var pg = Parapente;
+            // Crash : se relever d'abord (étape 1), la voile se remet ensuite (étape 2). Refus : la raison s'affiche (v17).
+            if (pg.CurrentState == Paraglider.State.Crashed)
+            {
+                if (pg.CanStandUp) pg.StandUp();
+                else _hud.Message(PlayTexts.Get(pg.CollapsedFraction < Paraglider.CanopyDownFraction ? "HELP_CRASH_LOWER" : "GA_WHY_STAND"), 4f, MessageKind.Crash);
+                return;
+            }
+            if (pg.CanopyNeedsRighting)
+            {
+                _hud.Message(PlayTexts.Get("EVENT_CANOPY_WRONG_WAY"), 4f);
+                return;
+            }
+            if (pg.CanRelaunchFromLanded)
+                pg.RelaunchFromLanded(pg.PilotWorldPosition() - new SN.Vector3(0f, PilotHipHeight, 0f), pg.LaunchHeadingRad());   // v25 : face au vent, ou la pente sans vent
+            else if (pg.CurrentState == Paraglider.State.Landed)
+                _hud.Message(PlayTexts.Get(ChMickair.Sim.GroundMenu.WhyKey(pg, ChMickair.Sim.GroundAction.Relaunch)), 4f);   // Haut refusé : la raison (v17)
+        }
+
+        /// <summary>Voile rangée : on reprend la marche là où le pilote a posé la voile.</summary>
+        void ReturnToWalking()
+        {
+            Missions?.OnPacked();
+            Competitions?.OnPacked();
+            var p = Parapente.PilotWorldPosition();
+            float heading = Parapente.HeadingDeg * Mathf.Deg2Rad;
+            Walker.Teleport(new SN.Vector2(p.X, p.Z), heading);
+            Walker.StopRoute();
+            _prevPos = Walker.Position;
+            _yaw = heading * Mathf.Rad2Deg;
+            _pitch = LookPitchDefault;
+            _chaseReady = false;
+            CurrentMode = PlayMode.Hike;
+            DestroyWing();
+            _hud.Message(PlayTexts.Get("EVENT_WING_PACKED"), 4f);
+        }
+
+        /// <summary>Banc d'essai (build) : parapente en vol à `aglM` mètres au-dessus du marcheur, cap `headingDeg`
+        /// (en vol directement, comme un site en l'air ; pas d'étalage).</summary>
+        public void StartFlightForBench(float aglM, float headingDeg)
+        {
+            EnsureInit();
+            var pos = Walker.Position + new SN.Vector3(0f, aglM, 0f);
+            SyncPilotMass(PlayerInventory.Shared);
+            Parapente.StartInFlight(pos, headingDeg * Mathf.Deg2Rad);
+            Started = true;
+            _gYaw = headingDeg;
+            _gPitch = LookPitchDefault;
+            _gDist = GliderCamDist;
+            _fp.Yaw = 0f;
+            _fp.Pitch = -15f;
+            _lastState = Parapente.CurrentState;
+            _chaseReady = false;
+            CurrentMode = PlayMode.Glider;
+        }
+
+        /// <summary>Compétition (jalon 6) : parapente en vol au point `pos` (repère de la simulation), cap `headingDeg` :
+        /// départ commun en l'air, comme StartFlightForBench mais à une position absolue (sans étalage).</summary>
+        public void StartFlightAt(SN.Vector3 pos, float headingDeg)
+        {
+            EnsureInit();
+            SyncPilotMass(PlayerInventory.Shared);
+            Parapente.StartInFlight(pos, headingDeg * Mathf.Deg2Rad);
+            Started = true;
+            _gYaw = headingDeg;
+            _gPitch = LookPitchDefault;
+            _gDist = GliderCamDist;
+            _fp.Yaw = 0f;
+            _fp.Pitch = -15f;
+            _lastState = Parapente.CurrentState;
+            _chaseReady = false;
+            CurrentMode = PlayMode.Glider;
+        }
+
+        /// <summary>Reprise (v19) : lieu de la dernière position à pied enregistrée (nom dans la langue courante), ou null.</summary>
+        public string ResumePlaceName()
+        {
+            if (!ResumePoint.TryRead(PlayerInventory.Shared, out var spot)) return null;
+            var near = Region.Poi(spot.Poi);
+            return near != null ? Loc.PlaceName(near.Id, near.Name) : Loc.PlaceName(Region.Id, Region.Name);
+        }
+
+        /// <summary>Reprise (v19) : « Reprendre où tu étais » : remet le pilote à sa dernière position à pied. Comme « Aller
+        /// à… », à pied seulement (refusé en vol). Renvoie faux si aucune position n'est enregistrée.</summary>
+        public bool ResumeSaved()
+        {
+            if (!ResumePoint.TryRead(PlayerInventory.Shared, out var spot)) return false;
+            if (CurrentMode != PlayMode.Hike)
+            {
+                _hud.Message(PlayTexts.Get("TELEPORT_LAND_FIRST"), 3f);
+                return false;
+            }
+            if (!TeleportAllowedNow()) return false;
+            Missions?.OnTeleport();
+            Competitions?.OnTeleport();
+            Walker.Teleport(new SN.Vector2(spot.X, spot.Z));
+            Walker.StopRoute();
+            _prevPos = Walker.Position;
+            _pitch = LookPitchDefault;
+            CurrentMode = PlayMode.Hike;
+            DestroyWing();
+            WingBackInBag();
+            Started = true;
+            _hud.Message(PlayTexts.F("TOAST_ARRIVED", ResumePlaceName() ?? ""), 5f);
+            return true;
+        }
+
+        /// <summary>Menu « Aller à… » : téléportation sur un site, à pied uniquement (v17 : refusée en vol, voile étalée
+        /// ou posée non rangée). Renvoie faux, sans rien changer, si le pilote n'est pas à pied.</summary>
+        public bool TeleportTo(ChMickair.Sim.Poi p)
+        {
+            if (CurrentMode != PlayMode.Hike)
+            {
+                _hud.Message(PlayTexts.Get("TELEPORT_LAND_FIRST"), 3f);
+                return false;
+            }
+            if (!TeleportAllowedNow()) return false;
+            Missions?.OnTeleport();   // une mission en cours part de son propre décollage : elle s'arrête ici
+            Competitions?.OnTeleport();
+            float face = p.HeadingDeg * Mathf.Deg2Rad;
+            float back = p.Type == "takeoff" ? BackOffset : 0f;
+            var xz = new SN.Vector2(p.X, p.Z) + new SN.Vector2(-Mathf.Sin(face), Mathf.Cos(face)) * back;
+            Walker.Teleport(xz, face);
+            Walker.StopRoute();
+            _prevPos = Walker.Position;
+            _yaw = face * Mathf.Rad2Deg;
+            _pitch = LookPitchDefault;
+            CurrentMode = PlayMode.Hike;
+            DestroyWing();
+            WingBackInBag();
+            _hud.Message(PlayTexts.F("TOAST_ARRIVED", Loc.PlaceName(p.Id, p.Name)), 5f);
+            _hud.Teleported(p);
+            Started = true;
+            return true;
+        }
+
+        /// <summary>Verrou de navette (v20) : pendant un trajet (navette, téléphérique, attente à quai), la téléportation est
+        /// refusée avec « Termine ton trajet ». Sinon, l'état de trajet est remis à zéro (défensif) et la téléportation passe.</summary>
+        bool TeleportAllowedNow()
+        {
+            if (Extension != null && Extension.Travelling)
+            {
+                _hud.Message(PlayTexts.Get("TELEPORT_TRIP_FIRST"), 3f);
+                return false;
+            }
+            Extension?.CancelTravel();
+            return true;
+        }
+
+        /// <summary>Invite affichée à pied : « E : étaler la voile et décoller » près d'un décollage.</summary>
+        public string PromptText()
+        {
+            if (CurrentMode != PlayMode.Hike) return "";
+            string ext = Extension != null ? Extension.Prompt() : "";
+            // v24 : l'invite du vélo (K) s'ajoute à l'invite de décollage, sans la remplacer.
+            string bike = Extension != null ? Extension.BikePrompt() : "";
+            // v25 : l'invite du vélo s'ajoute aussi à l'invite de marche ou de trajet à pied (itinéraire suivi).
+            if (!string.IsNullOrEmpty(ext)) return JoinPrompts(ext, bike);
+            // v22 : à vélo, on ne décolle pas : pas d'invite « E : étaler la voile » (ni l'invite de décollage libre).
+            if (Walker.Riding) return bike;
+            if (NearestTakeoff(Walker.Position, out _)) return JoinPrompts(PlayTexts.Get("PROMPT_LAUNCH"), bike);
+            if (Extension != null && Extension.HidesHiker) return "";
+            // Loin d'un décollage, sur l'eau, un bâtiment ou hors carte : l'invite dit où aller (v20), E refusera.
+            string launch = SpreadAllowed(_freeVerdict) ? PlayTexts.Get("PROMPT_LAUNCH_FREE") : PlayTexts.Get("PROMPT_NO_TAKEOFF");
+            return JoinPrompts(launch, bike);
+        }
+
+        /// <summary>Deux invites sur une ligne (v24) : « E : … · K : … » ; une seule si l'autre est vide.</summary>
+        static string JoinPrompts(string a, string b) => string.IsNullOrEmpty(b) ? a : a + "   ·   " + b;
+
+        /// <summary>Verdict du décollage libre au point du marcheur (le même que l'invite et que E).</summary>
+        public LaunchVerdict FreeLaunchVerdict => _freeVerdict;
+        /// <summary>Cap de décollage libre (rad, face au vent) du verdict courant.</summary>
+        public float FreeLaunchHeading => _freeHeading;
+
+        /// <summary>Vue courante du mode en cours (à pied ou en vol).</summary>
+        public ViewMode View => (ViewMode)GameSettings.ViewMode(CurrentMode == PlayMode.Glider);
+
+        /// <summary>V : 1re personne (centrée) → poursuite → 3e personne libre → … ; la vue est mémorisée pour le mode (à pied ou en vol).</summary>
+        void CycleView()
+        {
+            bool glider = CurrentMode == PlayMode.Glider;
+            int next = ((int)View + 1) % 3;
+            GameSettings.SetViewMode(glider, next);
+            _fp.Side = CameraSide.Centre;
+            _chaseReady = false;
+            string key = next == 0 ? "FH_VIEW_FIRST" : next == 1 ? "FH_VIEW_CHASE" : "FH_VIEW_THIRD";
+            _hud.Message(PlayTexts.Get(key), 1.5f);
+        }
+
+        public void QuitGame() => Application.Quit();
+
+        /// <summary>« Retour au titre » (menu Échap, v20) : la progression est sauvegardée, puis l'écran titre se charge.
+        /// Le titre propose ensuite « Continuer » (la position à pied est dans la sauvegarde).</summary>
+        public void ReturnToTitle()
+        {
+            PlayerInventory.Save();
+            PlayerInventory.ForgetFirstLaunch();
+            StartIntent.Next = StartIntent.Kind.Free;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(TitleScreen.SceneName);
+        }
+
+        /// <summary>Météo imposée (mission, leçon) : le préréglage existant, heure figée, graine fixe (même journée à chaque essai).</summary>
+        public void SetWeatherOverride(string presetId, float hour, int seed = 1)
+        {
+            var preset = ChMickair.Sim.WeatherPreset.ById(presetId);
+            if (preset == null || Region == null) return;
+            if (hour > 0f) preset.StartHour = hour;
+            // La graine fixe les thermiques et le vent : une compétition la prend par essai (v18), les missions gardent 1.
+            Weather = new ChMickair.Sim.Weather(Region, preset, seed)
+            {
+                Dynamic = false,
+                TurbulenceScale = GameSettings.AccessibleFlight ? 0.4f : 1f,
+            };
+            _weatherForced = true;
+            if (Parapente != null) Parapente.Atmosphere = Weather;
+        }
+
+        /// <summary>Fin de la météo imposée : retour à la météo des réglages.</summary>
+        public void ClearWeatherOverride()
+        {
+            if (!_weatherForced) return;
+            _weatherForced = false;
+            _wxKey = "";
+            ApplySettings();
+        }
+
+        /// <summary>Repères de la carte et du GPS : ceux de l'extension (Hike &amp; Fly) et ceux de la mission en cours.</summary>
+        public System.Collections.Generic.IList<MapMarker> AllMapMarkers()
+        {
+            var own = MapMarkers?.Invoke();
+            var mission = Missions?.MapMarkers();
+            var comp = Competitions?.MapMarkers();
+            if ((mission == null || mission.Count == 0) && (comp == null || comp.Count == 0)) return own;
+            var list = new System.Collections.Generic.List<MapMarker>();
+            if (own != null) list.AddRange(own);
+            if (mission != null) list.AddRange(mission);
+            if (comp != null) list.AddRange(comp);
+            return list;
+        }
+
+        // ------------------------------------------------------------------
+        // Visuels et caméras
+        // ------------------------------------------------------------------
+
+        void UpdateVisuals(float dt)
+        {
+            WindsockView.RefreshAll(Weather, dt);   // manches à air : vent local de la simulation
+            if (CurrentMode == PlayMode.Hike)
+            {
+                var p = SN.Vector3.Lerp(_prevPos, Walker.Position, Clock.Alpha);
+                // Dans la navette ou la cabine, le randonneur n'est pas dessiné (il reste synchronisé : caméra).
+                // Caméra d'orbite collée à la tête (moins de 1 m) : le corps se masque pour ne pas boucher le cadre (v20).
+                bool closeUp = View == ViewMode.Orbit && _camDistNow < BodyHideDistM;
+                _hiker.gameObject.SetActive(!(Extension != null && Extension.HidesHiker) && !closeUp);
+                _hiker.HasPoles = Walker.HasPoles;
+                _hiker.MapOpen = _hud.MapOpen;
+                _hiker.Sync(Conv.ToUnity(p), Walker.Heading, Walker.Speed, dt);
+                _hiker.SetFirstPerson(View == ViewMode.First);
+                return;
+            }
+            var st = Parapente.Stowage;
+            if (st == Paraglider.WingStowage.Packed)
+            {
+                // Rangée : plus de voile (le retour à pied la retire) ; le randonneur reste au point de pliage.
+                DestroyWing();
+                _hiker.gameObject.SetActive(true);
+                _hiker.HasPoles = Walker.HasPoles;
+                _hiker.MapOpen = false;
+                _hiker.Sync(Conv.ToUnity(Parapente.PilotWorldPosition()), Parapente.HeadingDeg * Mathf.Deg2Rad, 0f, dt);
+                _hiker.SetFirstPerson(false);
+                return;
+            }
+            // Voile sortie : étalage (animé par FoldProgress), étalée, pliage. La vue reste pendant tout l'étalage et le
+            // pliage ; pendant ces phases elle est ancrée au sol (le pilote ne bouge pas dans la simulation).
+            if (_wing == null)
+            {
+                _wing = ParagliderView.Create(null, Parapente, GearLook.WingDesignOf(PlayerInventory.Shared));
+                // Coloris de la coupole de secours : celui du secours porté (v19).
+                _wing.RescueColourA = GearLook.ColorOf(PlayerInventory.Shared.Worn(ShopSlot.Rescue));
+                _wing.RescueColourB = new Color(0.96f, 0.80f, 0.14f);
+                _wing.GroundHeight = GroundHeightAt;   // voile étalée posée sur le relief réel
+                _fp.Target = _wing;
+            }
+            _wing.GroundAnchored = st == Paraglider.WingStowage.Spreading || st == Paraglider.WingStowage.Folding;
+            _wing.GroundPosition = _anchorPos;
+            _wing.GroundYawDeg = _anchorYaw;
+            _hiker.gameObject.SetActive(false);
+            // Hors jeu (captures), le LateUpdate de la voile ne tourne pas : on le fait ici.
+            // Le tissu avance du pas de l'image (comme en jeu) ; sans cela il ne se rappelle jamais vers sa forme.
+            if (!Application.isPlaying)
+            {
+                _wing.StepTime = dt;
+                _wing.SyncFromSim();
+                _wing.Refresh();
+            }
+        }
+
+        void UpdateCamera(float dt)
+        {
+            var view = View;
+            bool chase = view == ViewMode.Chase && (CurrentMode == PlayMode.Hike || _wing != null);
+            if (!chase) _chaseReady = false;   // la poursuite repart du cap actuel à sa prochaine activation
+
+            if (CurrentMode == PlayMode.Hike)
+            {
+                _fp.enabled = false;
+                Cam.fieldOfView = FirstPersonView.WalkFovDeg;   // marche : champ de vision fixe, même après la 1re personne en vol (v20)
+                if (view == ViewMode.First)
+                {
+                    _hiker.Eye(out var eye, out _);
+                    Cam.transform.SetPositionAndRotation(eye, Quaternion.Euler(-_pitch, _yaw, 0f));
+                }
+                else if (chase)
+                {
+                    ChaseCamera(HikerHead(), Walker.Heading * Mathf.Rad2Deg, ChaseHikeDist, ChaseHikeHeight, ChaseHikeStiffness, dt);
+                }
+                else
+                {
+                    float dist = Mathf.Max(_dist, Extension != null ? Extension.MinCameraDistance : 0f);
+                    Orbit(HikerHead(), _yaw, _pitch, dist, dt);
+                }
+                return;
+            }
+            if (_wing != null && view == ViewMode.First)
+            {
+                _fp.enabled = true;
+                // Le regard de la 1re personne est lu par la voile à chaque image (FirstPersonView.Update
+                // ne tourne pas hors jeu : on le reproduit ici, sans effet en jeu).
+                _wing.Pose.LookYaw = _fp.Yaw;
+                _wing.Pose.LookPitch = _fp.Pitch;
+                _fp.Apply();
+                return;
+            }
+            _fp.enabled = false;
+            // Étalage et pliage : la simulation ne déplace pas encore le pilote (il est au sol, au point d'étalage) ;
+            // la caméra vise donc le pilote et la voile à leur place visible, pas la position de la simulation.
+            bool anchored = _wing != null && _wing.GroundAnchored;
+            if (chase)
+            {
+                if (anchored)
+                {
+                    // Pilote au centre du cadre, voile étalée devant lui (cap d'étalage), vue de derrière et au-dessus.
+                    ChaseCamera(_anchorPos + Vector3.up * AnchorChestHeight, _anchorYaw, AnchorCamDist, AnchorCamHeight,
+                                ChaseGliderStiffness, dt);
+                    return;
+                }
+                // Poursuite : entre le pilote et la voile, derrière et au-dessus, voile entière dans le cadre.
+                var pilot = Conv.ToUnity(Parapente.PilotWorldPosition());
+                var canopy = Conv.ToUnity(Parapente.CanopyWorldPosition());
+                var mid = Vector3.Lerp(pilot, canopy, 0.35f) + Vector3.up * 0.5f;
+                ChaseCamera(mid, Parapente.HeadingDeg, ChaseGliderDist, ChaseGliderHeight, ChaseGliderStiffness, dt);
+                return;
+            }
+            Vector3 orbitTarget = anchored ? _anchorPos + Vector3.up * AnchorChestHeight
+                                 : _wing != null ? Conv.ToUnity(Parapente.PilotWorldPosition()) + Vector3.up * 0.6f
+                                 : HikerHead();
+            Orbit(orbitTarget, _gYaw, _gPitch, _gDist, dt);
+        }
+
+        /// <summary>Caméra de poursuite : derrière la cible (cap lissé = inertie), à `height` au-dessus, regard vers la cible.
+        /// Pas de roulis : l'horizon reste droit. `stiffness` (1/s) : plus il est grand, plus la caméra colle.</summary>
+        void ChaseCamera(Vector3 target, float headingDeg, float dist, float height, float stiffness, float dt)
+        {
+            float k = 1f - Mathf.Exp(-stiffness * Mathf.Max(dt, 0f));
+            if (!_chaseReady)
+            {
+                _chaseReady = true;
+                _chaseYaw = headingDeg;
+                _chaseTarget = target;
+            }
+            _chaseYaw = Mathf.LerpAngle(_chaseYaw, headingDeg, k);
+            _chaseTarget = Vector3.Lerp(_chaseTarget, target, k);
+            var back = Quaternion.Euler(0f, _chaseYaw, 0f) * Vector3.back;
+            var camPos = Clearance(_chaseTarget, _chaseTarget + back * dist + Vector3.up * height, dt);
+            float ground = Region.GroundAt(camPos.x, -camPos.z) + 1f;
+            if (camPos.y < ground) camPos.y = ground;
+            var look = _chaseTarget + Vector3.up * 0.5f;
+            if ((look - camPos).sqrMagnitude < 1e-6f) look = camPos + Quaternion.Euler(0f, _chaseYaw, 0f) * Vector3.forward;
+            Cam.transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(look - camPos, Vector3.up));
+        }
+
+        Vector3 HikerHead()
+        {
+            _hiker.Eye(out var eye, out _);
+            return eye;
+        }
+
+        /// <summary>Rapproche la caméra de la cible quand le relief, un arbre ou un bâtiment s'interpose : la distance
+        /// est réduite vite (0,15 s) et rétablie lentement (1,2 s) ; jamais moins de 15 % de la distance voulue.</summary>
+        Vector3 Clearance(Vector3 target, Vector3 camPos, float dt)
+        {
+            float f = ClearFraction(target, camPos);
+            _camClear = Mathf.Lerp(_camClear, f, 1f - Mathf.Exp(-Mathf.Max(dt, 0f) / ClearTauS));
+            // Jamais plus près que OrbitMinDistM (la tête reste dans le champ) : la fraction minimale suit la distance voulue.
+            float full = Vector3.Distance(target, camPos);
+            float minFrac = Mathf.Max(0.15f, full > 1e-3f ? Mathf.Min(1f, OrbitMinDistM / full) : 1f);
+            return target + (camPos - target) * Mathf.Clamp(_camClear, minFrac, 1f);
+        }
+
+        /// <summary>Fraction (0..1) du segment cible → caméra avant le premier relief ou obstacle (arbres, bâtiments,
+        /// rochers, personnages). Relief : échantillonné ; obstacles : balayage de la simulation (sphère de 0,3 m).</summary>
+        float ClearFraction(Vector3 target, Vector3 camPos)
+        {
+            float frac = 1f;
+            const int samples = 16;
+            for (int i = 1; i <= samples; i++)
+            {
+                float f = i / (float)samples;
+                var p = Vector3.Lerp(target, camPos, f);
+                if (p.y < Region.GroundAt(p.x, -p.z) + 0.6f)
+                {
+                    frac = (i - 1) / (float)samples;
+                    break;
+                }
+            }
+            if (_obstacles.SweepSphere(Conv.ToSim(target), Conv.ToSim(camPos), 0.3f, out float t, out _))
+                frac = Mathf.Min(frac, Mathf.Max(0f, t - 0.03f));
+            return frac;
+        }
+
+        /// <summary>Caméra en orbite : regarde `target` depuis `dist` m dans la direction `yaw`/`pitch`,
+        /// sans passer sous le relief.</summary>
+        void Orbit(Vector3 target, float yawDeg, float pitchDeg, float dist, float dt)
+        {
+            var look = Quaternion.Euler(-pitchDeg, yawDeg, 0f);
+            var camPos = Clearance(target, target - look * Vector3.forward * dist, dt);
+            float ground = Region.GroundAt(camPos.x, -camPos.z) + 0.5f;
+            if (camPos.y < ground) camPos.y = ground;
+            _camDistNow = Vector3.Distance(camPos, target);
+            Cam.transform.SetPositionAndRotation(camPos, Quaternion.LookRotation(target - camPos));
+        }
+
+        /// <summary>Hauteur du sol (monde Unity, en x et z) : le relief de la région, celui de la simulation.</summary>
+        float GroundHeightAt(float x, float z) => Region.GroundAt(x, -z);
+
+        /// <summary>Remet la voile dans le sac (état de la simulation) : départ, téléportation, ou retour à pied
+        /// alors que la voile était encore étalée. Sans cela, un « Partir de… » voile étalée laissait la simulation en
+        /// « étalée / au sol » et tout étalage suivant était refusé.
+        /// Les suspentes ne sont construites que par PrepareLaunch (sinon Step lit des lignes nulles).</summary>
+        void WingBackInBag()
+        {
+            Parapente.PackAway(Walker.Position);
+        }
+
+        void DestroyWing()
+        {
+            if (_fp != null)
+            {
+                _fp.enabled = false;
+                _fp.Target = null;
+            }
+            if (_wing != null)
+            {
+                Kill(_wing.gameObject);
+                _wing = null;
+            }
+        }
+
+        static void Kill(Object o)
+        {
+            if (o == null) return;
+            if (Application.isPlaying) Object.Destroy(o);
+            else Object.DestroyImmediate(o);
+        }
+    }
+}

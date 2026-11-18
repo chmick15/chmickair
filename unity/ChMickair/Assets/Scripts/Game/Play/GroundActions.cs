@@ -1,0 +1,236 @@
+using System;
+using ChMickair.Game.UI;
+using ChMickair.Sim;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Menu « Au sol » (v14, retours client) : après un posé raté ou un crash, le menu s'ouvre seul ; Tab (ou Y à la manette)
+// l'ouvre à tout moment au sol. Il propose, selon l'état de la voile et du pilote (GroundMenu, Sim/Flight/RecoveryGuide.cs),
+// dans l'ordre des étapes :
+//   1. Se relever : le pilote couché se relève dès qu'il est immobile, voile affalée (même à l'envers) ;
+//   2. Remettre la voile : la voile se retourne seule (3 s), sans frein tenu ;
+//   3. Repartir (gonfler) : pilote debout, voile à plat et bien placée, et du vent ou une pente ;
+//      ou Ranger la voile : une fois le pilote debout.
+// Les lignes impossibles sont grisées, avec la raison pour la ligne choisie. Navigation : flèches ou stick (haut / bas),
+// Entrée ou A pour valider, Échap ou B pour fermer, clic à la souris. Le menu fait pause (comme les autres menus).
+// Un seul panneau à la fois : tant que ce menu est ouvert, le guide des étapes (PlayHud) se masque.
+namespace ChMickair.Game.Play
+{
+    public sealed class GroundActions
+    {
+        const int Slots = 4;
+        const float PanelW = 520f, PanelH = 452f;
+        const float RowH = 46f, RowGap = 10f, ReasonLineH = 19f, ReasonCharsPerLine = 56f;
+
+        /// <summary>Déclenché quand le joueur valide une ligne : l'action est exécutée par ValleyBootstrap.</summary>
+        readonly Action<GroundAction> _choose;
+        GameObject _canvasGo;
+        RectTransform _panel;
+        readonly Button[] _buttons = new Button[Slots];
+        readonly TextMeshProUGUI[] _labels = new TextMeshProUGUI[Slots];
+        readonly GroundItem[] _items = new GroundItem[Slots];
+        int _count, _sel;
+        // Raison d'une ligne grisée (v21) : affichée sous cette ligne, à la place de la ligne suivante.
+        readonly TextMeshProUGUI[] _reasons = new TextMeshProUGUI[Slots];
+        // v23 : « Fermer » est la dernière case du cycle ↑↓ (indice _count) ; Entrée ou clic le ferment.
+        Button _close;
+        Paraglider _pg;
+        bool _open, _autoDone;
+
+        /// <summary>Vrai tant que le menu est ouvert (il met le jeu en pause et prend les touches de navigation).</summary>
+        public bool IsOpen => _open;
+
+        public GroundActions(Action<GroundAction> choose)
+        {
+            _choose = choose;
+            Build();
+        }
+
+        void Build()
+        {
+            _canvasGo = new GameObject("MenuAuSol");
+            var canvas = _canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 12;
+            var scaler = _canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1600f, 900f);
+            scaler.matchWidthOrHeight = 0.5f;
+            _canvasGo.AddComponent<GraphicRaycaster>();
+            var root = (RectTransform)_canvasGo.transform;
+
+            // Bas de l'écran, au centre : la voile (au-dessus du pilote) reste visible. Hauteur selon le nombre de lignes (Refresh).
+            _panel = UiKit.Panel(root, "Panneau", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(PanelW, PanelH), 0.95f).rectTransform;
+            UiKit.Label(_panel, "Titre", Loc.Get("GA_TITLE"), 24f, UiKit.Gold, TextAlignmentOptions.Center,
+                        new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(PanelW - 32f, 32f));
+            for (int i = 0; i < Slots; i++)
+            {
+                int slot = i;
+                var b = UiKit.Button(_panel, "", 20f, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                     new Vector2(0f, -72f - 56f * i), new Vector2(PanelW - 48f, RowH), () => Choose(slot));
+                _buttons[i] = b;
+                _labels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
+                _reasons[i] = UiKit.Paragraph(_panel, "Raison" + i, 16f, UiKit.Soft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                              new Vector2(0f, -72f - 56f * i), PanelW - 64f);
+                _reasons[i].gameObject.SetActive(false);
+            }
+            UiKit.Label(_panel, "Aide", Loc.Get("GA_HINT"), 14f, UiKit.Muted, TextAlignmentOptions.Center,
+                        new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 62f), new Vector2(PanelW - 32f, 22f));
+            _close = UiKit.Button(_panel, Loc.Get("GA_CLOSE"), 18f, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                         new Vector2(0f, 18f), new Vector2(PanelW - 48f, 38f), () => Close());
+            _canvasGo.SetActive(false);
+        }
+
+        /// <summary>Pilote au sol : ouvre le menu s'il a des lignes, sinon le ferme ; à chaque image.
+        /// S'ouvre seul une fois par épisode (crash, posé raté, posé à remettre) ; Échap le ferme sans le rouvrir.</summary>
+        public void Update(Paraglider pg)
+        {
+            int count = GroundMenu.Items(pg).Count;
+            if (count == 0)
+            {
+                _autoDone = false;
+                if (_open) Close();
+                return;
+            }
+            if (_open) { Refresh(pg); return; }
+            if (!_autoDone && GroundMenu.AutoOpens(pg))
+            {
+                _autoDone = true;
+                Open(pg);
+            }
+        }
+
+        /// <summary>Tab / Y : ouvre le menu s'il a des lignes au sol, ou le ferme.</summary>
+        public void Toggle(Paraglider pg)
+        {
+            if (_open) { Close(); return; }
+            if (GroundMenu.Items(pg).Count > 0) Open(pg);
+        }
+
+        public void Open(Paraglider pg)
+        {
+            _open = true;
+            _sel = 0;
+            _canvasGo.SetActive(true);
+            Refresh(pg);
+        }
+
+        public void Close()
+        {
+            _open = false;
+            _canvasGo.SetActive(false);
+        }
+
+        /// <summary>Navigation clavier et manette (une image) : haut / bas choisissent, Entrée ou A valident, Échap ou B ferment.</summary>
+        public void Handle(PlayInput input)
+        {
+            if (!_open) return;
+            if (input.MenuCancelPressed || input.GroundMenuPressed) { Close(); return; }
+            // v23 : le cadre et le fond doré du focus s'affichent dès qu'on navigue au clavier ou à la manette.
+            if (input.MenuUpPressed || input.MenuDownPressed || input.MenuAcceptPressed) UiKit.KeyboardNav = true;
+            if (input.MenuUpPressed) Move(-1);
+            if (input.MenuDownPressed) Move(1);
+            if (input.MenuAcceptPressed) Accept();
+        }
+
+        void Refresh(Paraglider pg)
+        {
+            _pg = pg;
+            var items = GroundMenu.Items(pg);
+            _count = Math.Min(items.Count, Slots);
+            // Lignes empilées ; sous une ligne grisée, sa raison (v21) : la hauteur suit le texte.
+            float y = 72f;
+            for (int i = 0; i < Slots; i++)
+            {
+                bool shown = i < _count;
+                _buttons[i].gameObject.SetActive(shown);
+                _reasons[i].gameObject.SetActive(false);
+                if (!shown) continue;
+                _items[i] = items[i];
+                UiKit.SetText(_labels[i], Loc.Get(LabelKey(items[i].Action)));
+                _buttons[i].interactable = items[i].Enabled;
+                // Couleur du texte : pas pendant le focus (le texte y est sombre sur fond doré, v23).
+                var fl = _buttons[i].GetComponent<UiKit.FocusLabel>();
+                if (fl == null || !fl.IsOn) _labels[i].color = items[i].Enabled ? Color.white : new Color(0.78f, 0.8f, 0.82f, 1f);
+                ((RectTransform)_buttons[i].transform).anchoredPosition = new Vector2(0f, -y);
+                y += RowH + RowGap;
+                if (items[i].Enabled) continue;
+                string why = Loc.Get(GroundMenu.WhyKey(pg, items[i].Action));
+                int lines = Mathf.Clamp(Mathf.CeilToInt(why.Length / ReasonCharsPerLine), 1, 3);
+                UiKit.SetText(_reasons[i], why);
+                _reasons[i].gameObject.SetActive(true);
+                var rr = (RectTransform)_reasons[i].transform;
+                rr.anchoredPosition = new Vector2(0f, -(y - RowGap + 2f));
+                rr.sizeDelta = new Vector2(PanelW - 64f, lines * ReasonLineH + 4f);
+                y += lines * ReasonLineH + 6f;
+            }
+            // Hauteur du panneau selon les lignes et les raisons (pas de vide) ; aide et bouton Fermer en bas.
+            float rowsEnd = Mathf.Max(y, 72f + RowH + RowGap);
+            _panel.sizeDelta = new Vector2(PanelW, rowsEnd + 116f);
+            if (_count == 0) return;
+            // Sélection : la première ligne possible si la sélection courante n'est plus valable (_count = « Fermer »).
+            if (_sel > _count || (_sel < _count && !_items[_sel].Enabled)) _sel = FirstEnabled();
+            ShowSelection();
+        }
+
+        int FirstEnabled()
+        {
+            for (int i = 0; i < _count; i++) if (_items[i].Enabled) return i;
+            return 0;
+        }
+
+        /// <summary>Monte (−1) ou descend (+1) la sélection parmi les lignes possibles, avec retour en boucle.</summary>
+        void Move(int dir)
+        {
+            if (_count == 0) return;
+            int n = _count + 1;   // lignes possibles, puis « Fermer »
+            for (int k = 1; k <= n; k++)
+            {
+                int i = ((_sel + dir * k) % n + n) % n;
+                if (i < _count && !_items[i].Enabled) continue;
+                _sel = i;
+                break;
+            }
+            ShowSelection();
+        }
+
+        /// <summary>Focus de la ligne choisie (fond doré, texte sombre, cadre : même rendu que partout, v23).
+        /// La raison d'une ligne grisée est déjà affichée sous elle (Refresh).</summary>
+        void ShowSelection()
+        {
+            for (int i = 0; i < _count; i++)
+                UiKit.SetFocus(_buttons[i], i == _sel);
+            UiKit.SetFocus(_close, _sel == _count);
+            UiKit.FocusFrame.SyncAll();   // le cadre suit tout de suite (aussi hors image de jeu)
+        }
+
+        void Accept()
+        {
+            if (_sel == _count) { Close(); return; }
+            if (_count == 0 || !_items[_sel].Enabled) return;
+            Choose(_sel);
+        }
+
+        void Choose(int slot)
+        {
+            if (slot < 0 || slot >= _count || !_items[slot].Enabled) return;
+            _sel = slot;
+            var action = _items[slot].Action;
+            Close();
+            _choose?.Invoke(action);
+        }
+
+        static string LabelKey(GroundAction a)
+        {
+            switch (a)
+            {
+                case GroundAction.Righting: return "GA_RIGHT";
+                case GroundAction.StandUp: return "GA_STAND";
+                case GroundAction.Pack: return "GA_PACK";
+                case GroundAction.Rescue: return "GA_RESCUE";
+                default: return "GA_RELAUNCH";
+            }
+        }
+    }
+}

@@ -1,0 +1,376 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+
+// Une manche de compétition (jalons 6 et 16) : départ commun en l'air (compte à rebours, IA figées), puis vol de tous les
+// concurrents. Le joueur est un concurrent comme les autres : son parapente est lu à chaque pas (il est piloté par
+// ValleyBootstrap, avant ce pas). Les IA sont pilotées par Competitor. Règles :
+//   - Course : balises dans l'ordre (GateCourse) ; le dernier cylindre est l'arrivée. Ceux qui se posent avant l'arrivée
+//     sont hors course. Vitesse : même règle, classement au temps (la descente est dans le parcours).
+//   - Précision : chacun pose ; la distance au centre du posé est son score. En série (Rounds > 1) : une manche = un départ
+//     commun ; le total des manches fait le classement (une manche sans posé compte SeriesPenaltyM).
+//   - Distance libre : le plus loin du décollage (à vol d'oiseau) ; le score est fixé au posé (ou à la chute).
+//   - Durée (soaring) : le plus longtemps en l'air ; le score est fixé au posé (ou à la chute).
+//   - Fin de manche : tous arrivés ou posés, ou durée limite (les retardataires sont classés hors course / à leur score).
+// Une manche se lit à un pas de simulation : Step (temps réel) ou Skip (avance rapide, déterministe : mêmes pas, même temps).
+namespace ChMickair.Sim
+{
+    public enum RunPhase { Countdown, Running, Finished }
+
+    public enum StandingStatus { Finished, Landed, Flying, Dnf }
+
+    /// <summary>Un concurrent (joueur ou IA) pendant la manche.</summary>
+    public sealed class Entrant
+    {
+        public string Name = "";
+        public bool IsPlayer;
+        public Competitor Ai;
+        /// <summary>Course : avancement dans les balises.</summary>
+        public GateCourse Course;
+        public bool Finished;
+        /// <summary>Temps d'arrivée (s depuis le départ), NaN avant l'arrivée.</summary>
+        public double FinishS = double.NaN;
+        /// <summary>Fin de vol (posé, chute, arbre) : le concurrent ne vole plus.</summary>
+        public bool Ended;
+        public bool Landed;
+        /// <summary>Précision : distance du centre au posé (m), NaN avant le posé.</summary>
+        public float DistanceM = float.NaN;
+        /// <summary>Précision : distance actuelle à la cible (m) tant qu'il vole.</summary>
+        public float LiveDistanceM = float.NaN;
+        /// <summary>Course : distance à la prochaine balise (m), NaN si arrivé.</summary>
+        public float DistNextM = float.NaN;
+        /// <summary>Distance : plus grande distance du décollage (m), à vol d'oiseau.</summary>
+        public float MaxDistM;
+        /// <summary>Durée : temps passé en l'air (s).</summary>
+        public double AirTimeS;
+        /// <summary>Le joueur a volé pendant la manche (en vol au moins une fois) : sa fin de vol ne compte qu'alors, pour qu'un
+        /// état résiduel du parapente au départ ne le termine pas d'emblée.</summary>
+        public bool Flown;
+        /// <summary>Précision en série : score de chaque manche jouée (m ; pénalité si pas posé).</summary>
+        public readonly List<float> RoundM = new List<float>();
+        /// <summary>Précision en série : posé (vrai) ou non, pour chaque manche jouée.</summary>
+        public readonly List<bool> RoundLanded = new List<bool>();
+        /// <summary>Position du pilote (repère de la simulation), pour la carte et la 3D.</summary>
+        public Vector3 Position;
+        public int GatesPassed => Course == null ? 0 : Course.Passed;
+        /// <summary>Précision en série : total des manches jouées (pénalité comprise).</summary>
+        public float SeriesTotalM { get { float t = 0f; foreach (var r in RoundM) t += r; return t; } }
+    }
+
+    /// <summary>Une ligne du classement.</summary>
+    public readonly struct Standing
+    {
+        public readonly int Rank;
+        public readonly Entrant Entrant;
+        public readonly StandingStatus Status;
+        /// <summary>Course, arrivé : temps (s). Précision : distance (m) du posé, en vol : distance actuelle ; série : total.
+        /// Distance : plus grande distance (m). Durée : temps en l'air (s). Sinon NaN.</summary>
+        public readonly double Value;
+
+        public Standing(int rank, Entrant e, StandingStatus status, double value)
+        {
+            Rank = rank; Entrant = e; Status = status; Value = value;
+        }
+    }
+
+    public sealed class CompetitionRun
+    {
+        /// <summary>Durée du compte à rebours avant le départ (s) : les IA restent figées.</summary>
+        public const float CountdownS = 5f;
+        /// <summary>Espacement latéral et en arrière des concurrents au départ (m).</summary>
+        public const float StartSpacingM = 25f;
+        /// <summary>Précision : rayon (3D, m) de la physique complète des IA autour de la cible, mesuré : à 250 m, le posé en
+        /// physique complète réussit avec certaines voiles (12 à 18 m) et échoue avec d'autres (FALL_VERTICAL). Non activé
+        /// par défaut : les IA de précision restent en polaire (voir docs/fr/jalon-06-competitions.md, limites).</summary>
+        public const float PrecisionFullRadiusProbeM = 250f;
+
+        public readonly CompetitionKind Kind;
+        public readonly CourseSpec Course;
+        public readonly FlightWorld World;
+        public readonly List<Entrant> Entrants = new List<Entrant>();
+        /// <summary>Distance du joueur en dessous de laquelle les IA volent en physique complète (m), hors précision.</summary>
+        public float FullRadiusM = Competitor.FullRadiusM;
+        /// <summary>Précision : rayon de la physique complète autour de la cible (m) ; 0 = polaire seule (défaut).</summary>
+        public float PrecisionFullRadiusM = 0f;
+        /// <summary>Durée limite d'une manche (s), après le départ.</summary>
+        public float TimeLimitS = 600f;
+        /// <summary>Nombre de manches (précision en série) ; 1 pour les autres formats.</summary>
+        public readonly int Rounds;
+
+        /// <summary>Vrai si le joueur concourt (concurrent 0).</summary>
+        public bool HasPlayer => Entrants.Count > 0 && Entrants[0].IsPlayer;
+
+        public RunPhase Phase { get; private set; } = RunPhase.Countdown;
+        /// <summary>Manche en cours (1 à Rounds). Change au départ de chaque nouvelle manche (le joueur doit être replacé).</summary>
+        public int Round { get; private set; } = 1;
+        /// <summary>Temps restant avant le départ (s).</summary>
+        public float CountdownLeftS { get; private set; } = CountdownS;
+        /// <summary>Temps écoulé depuis le départ de la manche (s).</summary>
+        public double RaceS { get; private set; }
+        /// <summary>Dernier temps de l'air passé à Step (s) : Skip continue depuis là.</summary>
+        public double LastTimeS { get; private set; }
+
+        public CompetitionRun(CompetitionKind kind, CourseSpec course, FlightWorld world, IList<AiEntry> roster, string playerName, int rounds = 1)
+        {
+            Kind = kind;
+            Course = course ?? throw new ArgumentNullException(nameof(course));
+            World = world ?? throw new ArgumentNullException(nameof(world));
+            Rounds = Math.Max(1, rounds);
+            // Le joueur est le concurrent 0 ; sans nom (playerName null), la manche ne compte que les IA.
+            if (playerName != null) Entrants.Add(NewEntrant(playerName, true, null));
+            foreach (var a in roster) Entrants.Add(NewEntrant(a.Name, false, new Competitor(a)));
+        }
+
+        Entrant NewEntrant(string name, bool player, Competitor ai)
+        {
+            var e = new Entrant { Name = name, IsPlayer = player, Ai = ai };
+            if (Kind == CompetitionKind.Race) e.Course = new GateCourse(Course.Gates);
+            return e;
+        }
+
+        /// <summary>Position de départ du concurrent d'indice `slot` dans Entrants (0 au centre, les autres en quinconce).</summary>
+        public Vector3 StartPosition(int slot)
+        {
+            var f = Forward(Course.StartHeadingDeg);
+            var right = new Vector3(MathF.Cos(Course.StartHeadingDeg * SimMath.Deg2Rad), 0f, MathF.Sin(Course.StartHeadingDeg * SimMath.Deg2Rad));
+            if (slot == 0) return Course.Start;
+            float side = slot % 2 == 1 ? 1f : -1f;
+            float lateral = side * ((slot + 1) / 2) * StartSpacingM;
+            float back = slot % 2 == 1 ? 0f : StartSpacingM * 0.6f;
+            return Course.Start + right * lateral - f * back;
+        }
+
+        /// <summary>Cap de départ (degrés) : vers la première balise, ou la cible.</summary>
+        public float StartHeadingDeg => Course.StartHeadingDeg;
+
+        /// <summary>Point de la précision (3D, sol + 30 m) : l'endroit où la physique complète des IA commence.</summary>
+        Vector3 TargetFocus() => new Vector3(Course.TargetX, World.Ground(Course.TargetX, Course.TargetZ) + 30f, Course.TargetZ);
+
+        /// <summary>Forme la manche : chaque IA est posée à son départ, le joueur reste à la place que lui donne l'appelant.
+        /// Une nouvelle manche remet tout à zéro (scores de la manche précédente gardés dans RoundM).</summary>
+        public void Begin()
+        {
+            Phase = RunPhase.Countdown;
+            CountdownLeftS = CountdownS;
+            RaceS = 0.0;
+            for (int i = 0; i < Entrants.Count; i++)
+            {
+                var e = Entrants[i];
+                e.Finished = false;
+                e.FinishS = double.NaN;
+                e.Ended = false;
+                e.Landed = false;
+                e.DistanceM = float.NaN;
+                e.LiveDistanceM = float.NaN;
+                e.DistNextM = float.NaN;
+                e.MaxDistM = 0f;
+                e.AirTimeS = 0.0;
+                e.Flown = false;
+                if (Kind == CompetitionKind.Race) e.Course = new GateCourse(Course.Gates);
+                var pos = StartPosition(i);
+                e.Position = pos;
+                if (e.Ai != null) e.Ai.Place(pos, Course.StartHeadingDeg);
+            }
+        }
+
+        /// <summary>Un pas (dt en s). `timeS` = temps de l'air (Weather.TimeS). `player` = parapente du joueur (null si
+        /// absent) ; `focus` = position du joueur pour la physique complète des IA (sinon, la dernière position connue).</summary>
+        public void Step(float dt, double timeS, Paraglider player, Vector3 focus)
+        {
+            LastTimeS = timeS;
+            if (Phase == RunPhase.Finished) return;
+            if (Phase == RunPhase.Countdown)
+            {
+                CountdownLeftS -= dt;
+                if (CountdownLeftS <= 0f) { CountdownLeftS = 0f; Phase = RunPhase.Running; }
+                return;
+            }
+            RaceS += dt;
+            if (HasPlayer)
+            {
+                // Sans parapente (le joueur n'a pas décollé, ou la manche avance sans lui), il ne vole pas : il est hors vol.
+                var pe = Entrants[0];
+                if (player != null)
+                {
+                    pe.Position = player.PilotWorldPosition();
+                    if (TaskRules.Flying(player)) pe.Flown = true;
+                    if (pe.Flown)
+                    {
+                        pe.Ended = pe.Ended || TaskRules.Ended(player);
+                        pe.Landed = pe.Landed || player.CurrentState == Paraglider.State.Landed;
+                    }
+                }
+                else pe.Ended = true;
+            }
+            for (int i = 0; i < Entrants.Count; i++)
+            {
+                if (Entrants[i].IsPlayer) continue;
+                var e = Entrants[i];
+                if (e.Ended) continue;
+                var (tx, tz, landing) = Target(e);
+                // Précision : physique complète près de la cible seulement ; autres formats : près du joueur.
+                bool precision = Kind == CompetitionKind.Precision;
+                float radius = precision ? PrecisionFullRadiusM : FullRadiusM;
+                var fx = precision ? TargetFocus() : focus;
+                e.Ai.Step(dt, (float)timeS, World, fx, tx, tz, World.Ground(tx, tz), landing, radius, Course.CeilingM);
+                e.Position = e.Ai.Position;
+                e.Ended = e.Ai.Ended;
+                e.Landed = e.Ai.Landed;
+            }
+            foreach (var e in Entrants) UpdateProgress(e, player, dt);
+            if (Done() || RaceS >= TimeLimitS) EndRound();
+        }
+
+        /// <summary>Avance rapide : `maxSteps` pas au plus (dt fixe), jusqu'à `stop()`, la fin de manche ou un changement de
+        /// manche. Pas de temps : LastTimeS + dt, comme en temps réel (le résultat ne dépend pas du découpage en images).
+        /// `focus` = position du joueur (LOD des IA, comme Step). Renvoie le nombre de pas faits.</summary>
+        public int Skip(float dt, Vector3 focus, Func<bool> stop, int maxSteps)
+        {
+            int n = 0;
+            int round0 = Round;
+            while (n < maxSteps && Phase != RunPhase.Finished && Round == round0 && (stop == null || !stop()))
+            {
+                Step(dt, LastTimeS + dt, null, focus);
+                n++;
+            }
+            return n;
+        }
+
+        /// <summary>Fin de manche : scores fixés (précision et séries : pénalité si pas posé ; la manche suivante part
+        /// tout de suite, avec son compte à rebours), ou fin de la compétition.</summary>
+        void EndRound()
+        {
+            if (Kind == CompetitionKind.Precision)
+                foreach (var e in Entrants)
+                {
+                    bool landed = e.Ended && e.Landed && !float.IsNaN(e.DistanceM);
+                    e.RoundM.Add(landed ? e.DistanceM : CompetitionCatalog.SeriesPenaltyM);
+                    e.RoundLanded.Add(landed);
+                }
+            if (Round < Rounds)
+            {
+                Round++;
+                Begin();
+                return;
+            }
+            // Fin de la compétition : ce qui vole encore est arrêté là (son score est celui du moment).
+            foreach (var e in Entrants) e.Ended = true;
+            Phase = RunPhase.Finished;
+        }
+
+        /// <summary>Point visé par un concurrent : balise suivante (course, transit) ; arrivée une fois la course finie ;
+        /// cible du posé (précision) ; point lointain (distance) ; décollage (durée, en transit autour de la crête).</summary>
+        (float, float, bool) Target(Entrant e)
+        {
+            if (Kind == CompetitionKind.Precision) return (Course.TargetX, Course.TargetZ, true);
+            if (Kind == CompetitionKind.Distance || Kind == CompetitionKind.Endurance) return (Course.TargetX, Course.TargetZ, false);
+            if (e.Finished || e.Course.Completed)
+            {
+                var last = Course.Gates[Course.Gates.Count - 1];
+                return (last.X, last.Z, true);
+            }
+            var g = e.Course.Next.Value;
+            return (g.X, g.Z, false);
+        }
+
+        void UpdateProgress(Entrant e, Paraglider player, float dt)
+        {
+            bool flying = !e.Ended && (!e.IsPlayer || (player != null && TaskRules.Flying(player)));
+            var p = e.Position;
+            switch (Kind)
+            {
+                case CompetitionKind.Race:
+                    if (!e.Finished && flying && e.Course.Update(p.X, p.Z) && e.Course.Completed)
+                    {
+                        e.Finished = true;
+                        e.FinishS = RaceS;
+                    }
+                    e.DistNextM = e.Finished || e.Course.Completed ? 0f
+                        : TaskRules.Horizontal(p.X, p.Z, e.Course.Next.Value.X, e.Course.Next.Value.Z);
+                    break;
+                case CompetitionKind.Precision:
+                {
+                    float d = TaskRules.Horizontal(p.X, p.Z, Course.TargetX, Course.TargetZ);
+                    if (e.Ended && e.Landed && float.IsNaN(e.DistanceM)) e.DistanceM = d;
+                    e.LiveDistanceM = flying ? d : float.NaN;
+                    break;
+                }
+                case CompetitionKind.Distance:
+                    if (flying) e.MaxDistM = Math.Max(e.MaxDistM, TaskRules.Horizontal(p.X, p.Z, Course.Start.X, Course.Start.Z));
+                    break;
+                case CompetitionKind.Endurance:
+                    if (flying) e.AirTimeS += dt;
+                    break;
+            }
+        }
+
+        bool Done()
+        {
+            if (Kind == CompetitionKind.Race) return Entrants.All(e => e.Finished || e.Ended);
+            return Entrants.All(e => e.Ended);
+        }
+
+        /// <summary>Classement courant (en direct pendant la manche, définitif une fois la compétition finie).</summary>
+        public List<Standing> Ranking()
+        {
+            bool series = Kind == CompetitionKind.Precision && Rounds > 1 && Phase == RunPhase.Finished;
+            var keyed = new List<(int idx, Entrant e, StandingStatus st, int k0, double k1, double value)>();
+            for (int i = 0; i < Entrants.Count; i++)
+            {
+                var e = Entrants[i];
+                switch (Kind)
+                {
+                    case CompetitionKind.Race:
+                        if (e.Finished) keyed.Add((i, e, StandingStatus.Finished, 0, e.FinishS, e.FinishS));
+                        else if (e.Ended || Phase == RunPhase.Finished) keyed.Add((i, e, StandingStatus.Dnf, 2, -e.GatesPassed * 1e6 + e.DistNextM, double.NaN));
+                        else keyed.Add((i, e, StandingStatus.Flying, 1, -e.GatesPassed * 1e6 + e.DistNextM, double.NaN));
+                        break;
+                    case CompetitionKind.Precision:
+                        if (series)
+                        {
+                            bool all = e.RoundLanded.Count == Rounds && e.RoundLanded.All(l => l);
+                            double total = e.SeriesTotalM;
+                            keyed.Add((i, e, all ? StandingStatus.Landed : StandingStatus.Dnf, 0, total, total));
+                        }
+                        else if (e.Ended && e.Landed) keyed.Add((i, e, StandingStatus.Landed, 0, e.DistanceM, e.DistanceM));
+                        else if (e.Ended || Phase == RunPhase.Finished) keyed.Add((i, e, StandingStatus.Dnf, 2, 0.0, double.NaN));
+                        else keyed.Add((i, e, StandingStatus.Flying, 1, e.LiveDistanceM, e.LiveDistanceM));
+                        break;
+                    case CompetitionKind.Distance:
+                        keyed.Add((i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,
+                                   0, -e.MaxDistM, e.MaxDistM));
+                        break;
+                    default:   // durée
+                        keyed.Add((i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,
+                                   0, -e.AirTimeS, e.AirTimeS));
+                        break;
+                }
+            }
+            var sorted = keyed.OrderBy(k => k.k0).ThenBy(k => k.k1).ThenBy(k => k.idx).ToList();
+            var list = new List<Standing>(sorted.Count);
+            for (int r = 0; r < sorted.Count; r++)
+            {
+                var k = sorted[r];
+                double value = k.value;
+                if (Kind == CompetitionKind.Race && k.st != StandingStatus.Finished) value = double.NaN;
+                if (Kind == CompetitionKind.Precision && !series && k.st == StandingStatus.Dnf) value = double.NaN;
+                list.Add(new Standing(r + 1, k.e, k.st, value));
+            }
+            return list;
+        }
+
+        /// <summary>Rang du joueur (1 = premier), 0 si absent.</summary>
+        public int PlayerRank()
+        {
+            foreach (var s in Ranking()) if (s.Entrant.IsPlayer) return s.Rank;
+            return 0;
+        }
+
+        static Vector3 Forward(float headingDeg)
+        {
+            float h = headingDeg * SimMath.Deg2Rad;
+            return new Vector3(MathF.Sin(h), 0f, -MathF.Cos(h));
+        }
+    }
+}

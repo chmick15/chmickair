@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests des missions et de l'école (jalon 6) HORS Unity : compile le noyau de vol (Core, Heightfield, RegionData,
+       Flight, WeatherPreset) et Sim/Missions. Mêmes sources que les autres suites, sans le reste de la simulation. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ChMickair.Sim.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Core/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/Heightfield.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/RegionData.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/SoaringDune.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/World/LaunchSite.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Flight/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Weather/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Missions/**/*.cs" />
+    <Compile Include="../sim-tests/TestData.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Competition/**/*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
