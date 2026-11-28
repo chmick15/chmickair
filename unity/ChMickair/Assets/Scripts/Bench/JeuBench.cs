@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using Unity.Profiling;
 using ChMickair.Game.Glider;
 using ChMickair.Game.Play;
 using ChMickair.Sim;
@@ -20,6 +22,9 @@ using UnityEngine.SceneManagement;
 //   village    : à pied, 3e personne, au village de Saint-Aile, à l'arrêt.
 //   decollage  : au décollage des Alpages, voile étalée et prête (3e personne).
 //   vol        : en vol à 300 m au-dessus du décollage des Alpages, 1re personne.
+//   defi        : (v26) un défi de balises (gates_alpages) en cours, 3e personne ; mesure après le départ.
+//   competition : (v26) la compétition course_alpages (IA experts) au signal ; mesure pendant la manche.
+//                 Journal : « [Ch'Mickair] BancJeu defi|competition | … » (IPS, p95, allocations, IA pleines, objets).
 namespace ChMickair.Game.World
 {
     public static class JeuBench
@@ -82,7 +87,8 @@ namespace ChMickair.Game.World
                 if (!string.IsNullOrEmpty(_shot)) ScreenCapture.CaptureScreenshot(_shot);
                 yield return Run(0.5f, new PlayInput());
                 Report();
-                yield return Variants();
+                if (Situation == "defi" || Situation == "competition") yield return PerfRun();
+                else yield return Variants();
                 Debug.Log("[Ch'Mickair] BancJeu terminé.");
                 Application.Quit();
             }
@@ -111,6 +117,17 @@ namespace ChMickair.Game.World
                         GameSettings.SetViewMode(true, 0);
                         _boot.TeleportTo(_boot.Region.Poi("deco_alpages"));
                         _boot.StartFlightForBench(300f, _boot.Region.Poi("deco_alpages").HeadingDeg);
+                        break;
+                    case "defi":
+                        GameSettings.SetViewMode(true, 2);
+                        _boot.Missions.StartMission(MissionCatalog.Find("gates_alpages"));
+                        break;
+                    case "competition":
+                        GameSettings.SetViewMode(true, 2);
+                        GrantBenchLicences();
+                        _boot.Competitions.Progress.MarkMet();
+                        _boot.Competitions.Enlist(CompetitionCatalog.Find("course_alpages"));
+                        _boot.Competitions.Start(CompetitionCatalog.Find("course_alpages"), AiLevel.Expert);
                         break;
                     default:
                         Debug.LogError("[Ch'Mickair] BancJeu : situation inconnue « " + Situation + " »");
@@ -183,6 +200,79 @@ namespace ChMickair.Game.World
                     case "v19": return GameSettings.PresetHigh;
                     default: return GameSettings.PresetAuto;
                 }
+            }
+
+            static void GrantBenchLicences()
+            {
+                var mp = new MissionProgress(PlayerInventory.Shared.Flags);
+                foreach (var l in new[] { "decollage", "cross", "siv" }) mp.GrantLicence(l);
+            }
+
+            /// <summary>v26 : mesure d'une épreuve en cours (défi ou compétition) : attend le départ, puis 6 s d'images.
+            /// Par image : temps d'image, allocations (ProfilerRecorder « GC Allocated In Frame »), passages du ramasse-miettes.
+            /// Compte aussi les IA en physique complète (voile dessinée et simulée), les voiles et les rendus de la scène.</summary>
+            IEnumerator PerfRun()
+            {
+                float waited = 0f;
+                while (waited < 15f && _boot.Competitions != null && _boot.Competitions.PlayerHeld)
+                {
+                    yield return Run(1f / 60f, new PlayInput());
+                    waited += 1f / 60f;
+                }
+                yield return Run(1.0f, new PlayInput());
+                ZeroTiming();
+                var rec = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 1);
+                int gc0 = GC.CollectionCount(0);
+                var frames = new List<float>();
+                double sim = 0;
+                long allocSum = 0;
+                int n = 0;
+                float span = 0f;
+                long last = System.Diagnostics.Stopwatch.GetTimestamp();
+                while (span < 6.0f)
+                {
+                    float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0.001f, 0.05f);
+                    long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    _boot.Frame(dt, new PlayInput());
+                    sim += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+                    yield return null;
+                    long now = System.Diagnostics.Stopwatch.GetTimestamp();
+                    float ms = (now - last) * 1000f / System.Diagnostics.Stopwatch.Frequency;
+                    last = now;
+                    if (n > 0)
+                    {
+                        frames.Add(ms);
+                        if (rec.Valid) allocSum += rec.LastValue;
+                    }
+                    span += ms / 1000f;
+                    n++;
+                }
+                int gc = GC.CollectionCount(0) - gc0;
+                rec.Dispose();
+                double freq = System.Diagnostics.Stopwatch.Frequency;
+                double simMs = sim * 1000.0 / freq / n;
+                double cloth = GliderTiming.Cloth * 1000.0 / freq / n, pilot = GliderTiming.Pilot * 1000.0 / freq / n, lines = GliderTiming.Lines * 1000.0 / freq / n;
+                ZeroTiming();
+                frames.Sort();
+                double mean = 0;
+                foreach (var m in frames) mean += m;
+                mean /= Math.Max(1, frames.Count);
+                float p95 = frames[Mathf.Min(frames.Count - 1, Mathf.FloorToInt(frames.Count * 0.95f))];
+                int full = 0, ai = 0;
+                var run = _boot.Competitions != null ? _boot.Competitions.Run : null;
+                if (run != null)
+                    foreach (var e in run.Entrants)
+                    {
+                        if (e.IsPlayer || e.Ai == null) continue;
+                        ai++;
+                        if (e.Ai.IsFull) full++;
+                    }
+                int views = FindObjectsByType<ChMickair.Game.Glider.ParagliderView>(FindObjectsInactive.Exclude).Length;
+                int renderers = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude).Length;
+                string situation = Situation == "defi" ? "défi" : "compétition";
+                Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                    "[Ch'Mickair] BancJeu {0} | épreuve : image {1:F2} ms ({2:F1} IPS, p95 {3:F2} ms) | jeu et HUD (CPU) {4:F3} ms | voiles (tissu {11:F3} ms, pilote {12:F3} ms, suspentes {13:F3} ms) | allocations {5:F1} Ko/image | ramasse-miettes {6} en 6 s | IA {7} (pleines {8}) | voiles dessinées {9} | rendus {10}",
+                    situation, mean, 1000.0 / mean, p95, simMs, allocSum / 1024.0 / Math.Max(1, frames.Count), gc, ai, full, views, renderers, cloth, pilot, lines));
             }
 
             IEnumerator Variants()

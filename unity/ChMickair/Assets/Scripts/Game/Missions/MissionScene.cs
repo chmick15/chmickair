@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ChMickair.Game.UI;
 using ChMickair.Sim;
 using UnityEngine;
+using SN = System.Numerics;
 
 // Balises et cible en 3D (jalon 6) : cylindres translucides de la mission (rayon de la balise, 320 m de haut), la
 // balise suivante en cyan, les franchies en vert pâle, les autres en blanc léger ; pour un posé de précision, un disque
@@ -30,6 +31,8 @@ namespace ChMickair.Game.Missions
         readonly List<Renderer> _gates = new List<Renderer>();
         readonly List<Vector2> _gatePos = new List<Vector2>();   // simulation (x, z)
         Renderer _target;
+        /// <summary>Clé du nom du posé sur la carte (mission de précision : « Cible de la mission » ; leçon : « Posé visé »).</summary>
+        string _targetKey = "MS_MAP_TARGET";
         readonly List<Material> _mats = new List<Material>();
         Vector2 _targetPos;
         bool _hasTarget;
@@ -83,6 +86,39 @@ namespace ChMickair.Game.Missions
             }
         }
 
+        /// <summary>Repères d'une leçon (v26) : balises du parcours (cylindres, comme les missions) et posé visé, disque doré
+        /// au sol au rayon de la réussite (bord blanc). La carte et le GPS reçoivent les mêmes repères.</summary>
+        public void ShowLesson(LessonDef d, IList<SN.Vector2> points, Poi landing, Func<float, float, float> ground)
+        {
+            Clear();
+            _root = new GameObject("LeconReperes");
+            for (int i = 0; i < points.Count; i++)
+            {
+                var g = points[i];
+                var r = Cylinder(new Vector3(g.X, ground(g.X, g.Y) + GateHeightM * 0.5f, -g.Y),
+                                 new Vector3(2f * d.PointRadiusM, GateHeightM * 0.5f, 2f * d.PointRadiusM), GateFuture);
+                _gates.Add(r);
+                _gatePos.Add(new Vector2(g.X, g.Y));
+            }
+            // Le posé visé : même repère qu'une cible de précision, mais au rayon de la leçon (25 ou 30 m).
+            if (landing != null)
+            {
+                DrawZone(landing.X, landing.Z, d.LandingRadiusM, ground);
+                _targetKey = "LS_MAP_LANDING";
+                _targetPos = new Vector2(landing.X, landing.Z);
+                _hasTarget = true;
+            }
+        }
+
+        /// <summary>Disque doré au sol, de rayon `radiusM`, bordé de blanc (le cercle se lit de loin), pastille au centre.</summary>
+        void DrawZone(float x, float z, float radiusM, Func<float, float, float> ground)
+        {
+            float gy = ground(x, z);
+            Cylinder(new Vector3(x, gy + 0.2f, -z), new Vector3(2f * (radiusM + 1.5f), 0.12f, 2f * (radiusM + 1.5f)), RingWhite);
+            Cylinder(new Vector3(x, gy + 0.3f, -z), new Vector3(2f * radiusM, 0.12f, 2f * radiusM), TargetTint);
+            Cylinder(new Vector3(x, gy + 0.4f, -z), new Vector3(0.6f, 0.08f, 0.6f), RingRed);
+        }
+
         /// <summary>Retire tout (fin de la mission).</summary>
         public void Clear()
         {
@@ -95,19 +131,29 @@ namespace ChMickair.Game.Missions
             _target = null;
             _hasTarget = false;
             _hasRing = false;
+            _targetKey = "MS_MAP_TARGET";
         }
 
         /// <summary>Couleurs des balises selon leur passage (la prochaine en cyan). Ne change que si l'état a changé.</summary>
         public void Refresh(IFlightTask task)
         {
             if (_gates.Count == 0) return;
-            int passed = task is GatesTask gt ? gt.Course.Passed : 0;
+            int passed = task is GatesTask gt ? gt.Course.Passed : task is LessonTask lt ? LessonGatesPassed(lt) : 0;
             for (int i = 0; i < _gates.Count; i++)
             {
                 var c = Premul(i < passed ? GatePassed : i == passed ? GateNext : GateFuture);
                 var mat = _gates[i].sharedMaterial;
                 if (mat.color != c) mat.color = c;
             }
+        }
+
+        /// <summary>Balises d'une leçon déjà passées (v26) : les étapes de passage de balise achevées avant l'étape courante.</summary>
+        static int LessonGatesPassed(LessonTask lt)
+        {
+            int n = 0;
+            for (int i = 0; i < lt.Index && i < lt.Steps.Count; i++)
+                if (lt.Steps[i].Aim.HasValue && lt.Steps[i].Aim.Value.Count > 0) n++;
+            return n;
         }
 
         /// <summary>Couleurs des balises d'une compétition (course) : `passed` balises validées ; la dernière (l'arrivée) en or.
@@ -128,10 +174,9 @@ namespace ChMickair.Game.Missions
         public IList<MapMarker> Markers(MissionDef m)
         {
             var list = new List<MapMarker>();
-            if (m == null) return list;
             for (int i = 0; i < _gatePos.Count; i++)
                 list.Add(new MapMarker(_gatePos[i].x, _gatePos[i].y, MarkerGate, MissionText.F("MS_MAP_GATE", i + 1), MapIcon.Disc, false, MapCategory.Waypoint));
-            if (_hasTarget) list.Add(new MapMarker(_targetPos.x, _targetPos.y, MarkerTarget, Loc.Get("MS_MAP_TARGET"), MapIcon.Disc, false, MapCategory.Waypoint));
+            if (_hasTarget) list.Add(new MapMarker(_targetPos.x, _targetPos.y, MarkerTarget, Loc.Get(_targetKey), MapIcon.Disc, false, MapCategory.Waypoint));
             // Distance : un cercle de points autour du décollage, au rayon à atteindre (carte et GPS ; la 3D reste sobre).
             if (_hasRing)
                 for (int k = 0; k < RingDots; k++)

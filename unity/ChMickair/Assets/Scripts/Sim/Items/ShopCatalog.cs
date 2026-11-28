@@ -65,6 +65,8 @@ namespace ChMickair.Sim
         public string ColourNameKey => Colour != null ? "SHOP_WCOL_" + Colour.Key.ToUpperInvariant()
             : Garment != null ? "SHOP_CCOL_" + ColourKey.ToUpperInvariant() : "";
         public bool IsWing => Slot == ShopSlot.Wing;
+        /// <summary>Coloris de code secret (v26) : pas à vendre, débloqué par un code (SecretCodes).</summary>
+        public bool Secret => Colour != null && Colour.Secret;
         public bool IsAccessory => Slot == ShopSlot.Accessory;
         /// <summary>Forme portée par le pilote (vêtements) : la forme du modèle.</summary>
         public ClothingStyle Style => Garment != null ? Garment.Style : ClothingRange.DefaultStyle(Slot);
@@ -181,7 +183,7 @@ namespace ChMickair.Sim
                         string id = WingId(m.Key, size, c.Key);
                         yield return new ShopArticle
                         {
-                            Id = id, Slot = ShopSlot.Wing, Price = id == DefaultWing ? 0 : m.Price,
+                            Id = id, Slot = ShopSlot.Wing, Price = id == DefaultWing || c.Secret ? 0 : m.Price,   // v26 : coloris secret jamais vendu
                             WeightKg = m.Spec(size).CanopyMass, Model = m, WingSize = size, Colour = c,
                             Ease = m.Ease, WindMinKmh = m.WindMinKmh, WindMaxKmh = m.WindMaxKmh,
                             Colors = new[] { c.Main },

@@ -136,8 +136,17 @@ namespace ChMickair.Game.Glider
         public void RefreshState(Paraglider pg)
         {
             int n = Mathf.Min(_inflation.Length, pg.PanelInflation.Length);
-            for (int i = 0; i < n; i++) _inflation[i] = pg.PanelInflation[i];
+            // v26 : un caisson décroché (sim : PanelStall) se vide en partie : le bord d'attaque se creuse, la voile se déforme.
+            // Rendu seulement : la simulation (portance, polaire) n'en dépend pas.
+            for (int i = 0; i < n; i++)
+            {
+                float stall = i < pg.PanelStall.Length ? pg.PanelStall[i] : 0f;
+                _inflation[i] = pg.PanelInflation[i] * (1f - StallDeflation * Mathf.Clamp01(stall));
+            }
         }
+
+        /// <summary>Part du gonflage perdue par un caisson complètement décroché (visuel du décrochage, v26).</summary>
+        public const float StallDeflation = 0.45f;
 
         /// <summary>Force un gonflage (captures, tests) : une valeur par panneau de la simulation.</summary>
         public void SetInflation(Func<float, float> byEta)

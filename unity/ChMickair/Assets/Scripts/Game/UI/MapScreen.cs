@@ -17,6 +17,9 @@ using SN = System.Numerics;
 // pose un repère. Clavier : flèches (choisir), Tab (zone : légende, liste, fiche, carte), Entrée. Manette : croix,
 // A, LB / RB (zones), B ferme. Un clic ailleurs que sur un élément pose le repère ; un re-clic dessus l'efface.
 // En vol, la carte se consulte sans itinéraire ni téléportation.
+// v26 : zoom (molette, + / −, gâchettes LT / RT, Origine ou Y : vue entière) et déplacement (glisser à la souris, flèches
+// ↑ ↓ ou Maj + ← →, stick droit) ; ← / → (ou croix gauche / droite) choisissent l'élément précédent / suivant et centrent
+// la carte dessus. Les étiquettes se masquent selon le zoom (les moins importantes d'abord) et ne se chevauchent jamais.
 namespace ChMickair.Game.UI
 {
     /// <summary>Déplacements de la carte : flèches ou croix, Tab et LB / RB (zones), Entrée ou A (valider).</summary>
@@ -25,6 +28,10 @@ namespace ChMickair.Game.UI
     public sealed class MapScreen
     {
         const float PoiPickRadius = 22f, TargetPickRadius = 16f, CursorSpeed = 520f;
+        // v26 : zoom (1 = région entière, 8 = le plus près) et déplacement (fractions de la vue par seconde).
+        const float MinZoom = 1f, MaxZoom = 8f, ZoomStep = 1.25f, DragPx = 6f, PanRate = 0.6f, PadPanRate = 0.9f, ZoomRepeatS = 0.3f;
+        // Étiquettes : à zoom 2 et plus, les sommets (les moins prioritaires) s'ajoutent aux lieux et aux personnages.
+        const float LabelsAllZoom = 2f;
         // Carré de carte (centre x = -360 : bord gauche à 20 px du bord de l'écran) ; colonnes de droite.
         const float MapSide = 840f, MapCenterX = -360f;
         const float ColLegendX = 880f, ColLegendW = 300f, ColSideX = 1200f, ColSideW = 380f, BottomY = 880f;
@@ -94,6 +101,13 @@ namespace ChMickair.Game.UI
         Image _cursor;
         Vector2 _cursorPos;
         bool _padUsed, _readOnly;
+        // v26 : vue de la carte (zoom, centre en mètres) et saisies souris / gâchettes.
+        float _zoom = 1f, _cx, _cz;
+        bool _pressing, _dragging, _ltHeld, _rtHeld, _viewReady;
+        Vector2 _pressAt, _pressLocal, _lastMouse;
+        float _zoomRepeatT;
+        Image _scaleBar;
+        TextMeshProUGUI _scaleTxt;
         int _mask, _zone = ZoneMap, _fi, _listTop, _rowCount = ListPool;
         string _selKey = "", _ficheKey = "";
         Button _lastFocus;
@@ -122,15 +136,18 @@ namespace ChMickair.Game.UI
 
             // Carré de carte à gauche, nord en haut (même cadrage que la version Godot).
             _map = new RegionMapView(_root, owner.Region, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(MapCenterX, 0f), new Vector2(MapSide, MapSide), true);
-            var click = _map.Viewport.gameObject.AddComponent<UiKit.Clickable>();
-            var hit = _map.Viewport.gameObject.AddComponent<Image>();
-            hit.color = new Color(0, 0, 0, 0.001f);
-            click.Clicked = OnClick;
+            // v26 : clic, glisser et molette sont lus dans Tick (un glisser ne valide pas l'élément sous le pointeur).
             // Curseur de manette : anneau au centre de la carte, caché tant que la manette n'a pas servi.
             _cursor = UiKit.Box(_map.Viewport, "Curseur", new Color(0.6f, 1f, 0.97f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                                 Vector2.zero, new Vector2(26f, 26f), UiKit.RingOf(0.14f));
             _cursor.raycastTarget = false;
             _cursor.gameObject.SetActive(false);
+            // Échelle (v26) : barre et longueur, en bas à gauche de la carte (suit le zoom).
+            _scaleBar = UiKit.Box(_map.Viewport, "Echelle", new Color(1f, 1f, 1f, 0.9f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 40f), new Vector2(100f, 4f));
+            _scaleBar.raycastTarget = false;
+            _scaleTxt = UiKit.Label(_map.Viewport, "EchelleTexte", "", 14f, UiKit.Soft, TextAlignmentOptions.MidlineLeft,
+                                    new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(300f, 22f));
+            _scaleTxt.raycastTarget = false;
 
             BuildLegend(_root);
             BuildHelp(_root);
@@ -271,6 +288,7 @@ namespace ChMickair.Game.UI
             BuildEntries();
             _selKey = poi != null && _poiShown(poi) ? id : "";
             _ficheKey = _selKey;
+            if (poi != null) CenterOn(poi.X, poi.Z);
             Refresh();
         }
 
@@ -286,10 +304,73 @@ namespace ChMickair.Game.UI
             _padUsed = false;
             _cursorPos = Vector2.zero;
             _cursor.gameObject.SetActive(false);
+            ResetView();
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
             RefreshFilterRows();
             Refresh();
+        }
+
+        /// <summary>Règle la vue (zoom 1 à 8, centre en mètres) : captures et tests. Le zoom est borné comme à la souris.</summary>
+        public void FocusView(float zoom, float x, float z)
+        {
+            _zoom = Mathf.Clamp(zoom, MinZoom, MaxZoom);
+            CenterOn(x, z);
+        }
+
+        /// <summary>Vue entière (zoom 1, centre de la région) : à l'ouverture, et sur Origine ou Y.</summary>
+        void ResetView()
+        {
+            var r = _o.Region.Hf;
+            _zoom = 1f;
+            _cx = r.OriginX + r.SizeM * 0.5f;
+            _cz = r.OriginZ + r.SizeM * 0.5f;
+            _viewReady = true;
+            _pressing = _dragging = false;
+        }
+
+        /// <summary>Mètres par pixel de la vue : la région entière tient dans le carré, le zoom divise.</summary>
+        float ViewMpp(float side) => _o.Region.Hf.SizeM / side / _zoom;
+
+        /// <summary>Centre la vue sur un point (sélection au clavier, à la manette, dans la liste) ; sans changer le zoom.</summary>
+        void CenterOn(float x, float z)
+        {
+            _cx = x;
+            _cz = z;
+        }
+
+        /// <summary>Garde la vue dans la région (quand elle tient dans la région ; sinon, centrée).</summary>
+        void ClampView(float side, float mpp)
+        {
+            var r = _o.Region.Hf;
+            float half = side * mpp * 0.5f;
+            float x0 = r.OriginX, z0 = r.OriginZ, size = r.SizeM;
+            if (2f * half >= size) { _cx = x0 + size * 0.5f; _cz = z0 + size * 0.5f; return; }
+            _cx = Mathf.Clamp(_cx, x0 + half, x0 + size - half);
+            _cz = Mathf.Clamp(_cz, z0 + half, z0 + size - half);
+        }
+
+        /// <summary>Zoom par `factor` autour du point `p` (coordonnées de la vue, centre à 0) : le point reste sous le pointeur.</summary>
+        void ZoomAt(float factor, Vector2 p)
+        {
+            float side = _map.Viewport.rect.width;
+            float oldMpp = ViewMpp(side);
+            float z = Mathf.Clamp(_zoom * factor, MinZoom, MaxZoom);
+            if (Mathf.Approximately(z, _zoom)) return;
+            float wx = _cx + p.x * oldMpp, wz = _cz - p.y * oldMpp;
+            _zoom = z;
+            float mpp = ViewMpp(side);
+            _cx = wx - p.x * mpp;
+            _cz = wz + p.y * mpp;
+        }
+
+        /// <summary>Déplace la vue : (dx, dy) dans le sens de l'écran (dy > 0 : vers le nord), en fractions de la vue × `k`.</summary>
+        void Pan(float dx, float dy, float k)
+        {
+            float side = _map.Viewport.rect.width;
+            float mpp = ViewMpp(side);
+            _cx += dx * k * side * mpp;
+            _cz -= dy * k * side * mpp;
         }
 
         public void Close()
@@ -327,7 +408,7 @@ namespace ChMickair.Game.UI
         public void Tick()
         {
             if (!IsOpen) return;
-            ReadDevices();
+            ReadDevices(Time.unscaledDeltaTime);
             // L'EventSystem ne garde aucune sélection : Entrée et les flèches ne rejouent pas un bouton cliqué à la souris.
             var es = UiKit.Events;
             if (es != null && es.currentSelectedGameObject != null) es.SetSelectedGameObject(null);
@@ -341,8 +422,12 @@ namespace ChMickair.Game.UI
             var w = _o.Walker;
             var r = _o.Region.Hf;
             float viewSide = _map.Viewport.rect.width;
-            float mpp = r.SizeM / viewSide;
-            _map.Frame(r.OriginX + r.SizeM * 0.5f, r.OriginZ + r.SizeM * 0.5f, mpp, false, 0f, Vector2.zero);
+            float mpp = ViewMpp(viewSide);
+            if (!_viewReady) ResetView();
+            ClampView(viewSide, mpp);
+            _map.Frame(_cx, _cz, mpp, false, 0f, Vector2.zero);
+            _map.LabelLevel = _zoom >= LabelsAllZoom ? 3 : 2;   // v26 : sommets seulement en zoom (les étiquettes restent sans chevauchement)
+            UpdateScale(viewSide, mpp);
             Vector2? wp = _o.Target.IsSet ? new Vector2(_o.Target.X, _o.Target.Z) : (Vector2?)null;
             var sel = Find(_selKey);
             string selPoi = sel != null && sel.Poi != null ? sel.Key : "";
@@ -355,30 +440,78 @@ namespace ChMickair.Game.UI
             UpdateFocus();
         }
 
-        /// <summary>Clavier, souris et manette, lus à chaque image : le dernier périphérique utilisé affiche le cadre de focus.</summary>
-        void ReadDevices()
+        /// <summary>Clavier, souris et manette, lus à chaque image : le dernier périphérique utilisé affiche le cadre de focus.
+        /// v26 : ↑ ↓ (et Maj + ← →) déplacent la carte, ← → choisissent ; + / − et la molette zooment ; le glisser déplace.</summary>
+        void ReadDevices(float dt)
         {
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             var pad = Gamepad.current;
+            float side = _map.Viewport.rect.width;
+            float mpp = ViewMpp(side);
             if (kb != null)
             {
                 if (kb.anyKey.wasPressedThisFrame) UiKit.KeyboardNav = true;
-                if (kb.upArrowKey.wasPressedThisFrame) Nav(MapNav.Up);
-                if (kb.downArrowKey.wasPressedThisFrame) Nav(MapNav.Down);
-                if (kb.leftArrowKey.wasPressedThisFrame) Nav(MapNav.Left);
-                if (kb.rightArrowKey.wasPressedThisFrame) Nav(MapNav.Right);
-                if (kb.tabKey.wasPressedThisFrame) Nav(kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed ? MapNav.PrevZone : MapNav.NextZone);
+                bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+                // ↑ ↓ : déplacement sur la carte (zone carte) ; ailleurs, la liste et les zones les suivent.
+                if (_zone == ZoneMap)
+                {
+                    float dy = (kb.upArrowKey.isPressed ? 1f : 0f) - (kb.downArrowKey.isPressed ? 1f : 0f);
+                    float dx = shift ? (kb.rightArrowKey.isPressed ? 1f : 0f) - (kb.leftArrowKey.isPressed ? 1f : 0f) : 0f;
+                    if (dx != 0f || dy != 0f) { Pan(dx, dy, PanRate * dt); }
+                }
+                if (kb.upArrowKey.wasPressedThisFrame && _zone != ZoneMap) Nav(MapNav.Up);
+                if (kb.downArrowKey.wasPressedThisFrame && _zone != ZoneMap) Nav(MapNav.Down);
+                if (kb.leftArrowKey.wasPressedThisFrame && !(shift && _zone == ZoneMap)) Nav(MapNav.Left);
+                if (kb.rightArrowKey.wasPressedThisFrame && !(shift && _zone == ZoneMap)) Nav(MapNav.Right);
+                if (kb.tabKey.wasPressedThisFrame) Nav(shift ? MapNav.PrevZone : MapNav.NextZone);
                 if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame) Nav(MapNav.Accept);
+                if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) ZoomAt(ZoomStep, Vector2.zero);
+                if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) ZoomAt(1f / ZoomStep, Vector2.zero);
+                if (kb.homeKey.wasPressedThisFrame) ResetView();
             }
             if (mouse != null)
             {
+                Vector2 mp = mouse.position.ReadValue();
                 if (mouse.leftButton.wasPressedThisFrame || mouse.delta.ReadValue().sqrMagnitude > 0.5f) UiKit.KeyboardNav = false;
+                bool inMap = RectTransformUtility.ScreenPointToLocalPointInRectangle(_map.Viewport, mp, null, out var local)
+                             && _map.Viewport.rect.Contains(local);
+                // Glisser (bouton gauche sur la carte) : la carte suit le pointeur ; sans glissement, c'est un clic.
+                if (mouse.leftButton.wasPressedThisFrame && inMap)
+                {
+                    _pressing = true;
+                    _dragging = false;
+                    _pressAt = mp;
+                    _lastMouse = mp;
+                    _pressLocal = local;
+                }
+                if (_pressing)
+                {
+                    if (mouse.leftButton.isPressed)
+                    {
+                        if (!_dragging && (mp - _pressAt).sqrMagnitude > DragPx * DragPx) _dragging = true;
+                        if (_dragging)
+                        {
+                            Vector2 d = (mp - _lastMouse) / Mathf.Max(0.0001f, _root.lossyScale.x);
+                            _cx -= d.x * mpp;
+                            _cz += d.y * mpp;
+                        }
+                    }
+                    else
+                    {
+                        if (!_dragging) OnClick(_pressLocal);
+                        _pressing = false;
+                        _dragging = false;
+                    }
+                    _lastMouse = mp;
+                }
                 float wheel = mouse.scroll.ReadValue().y;
                 if (wheel != 0f && _listArea != null && _listArea.gameObject.activeInHierarchy
-                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(_listArea, mouse.position.ReadValue(), null, out var local)
-                    && _listArea.rect.Contains(local))
+                    && RectTransformUtility.ScreenPointToLocalPointInRectangle(_listArea, mp, null, out var listLocal)
+                    && _listArea.rect.Contains(listLocal))
                     ScrollList(wheel > 0f ? -1 : 1);
+                else if (wheel != 0f && inMap)
+                    ZoomAt(wheel > 0f ? ZoomStep : 1f / ZoomStep, local);   // molette : zoom sous le pointeur
             }
             if (pad != null)
             {
@@ -386,15 +519,34 @@ namespace ChMickair.Game.UI
                 if (s.sqrMagnitude > 0.04f || pad.buttonSouth.wasPressedThisFrame) _padUsed = true;
                 if (_padUsed)
                 {
-                    float side = _map.Viewport.rect.width;
                     _cursorPos += s * (CursorSpeed * Time.unscaledDeltaTime);
                     _cursorPos.x = Mathf.Clamp(_cursorPos.x, -side * 0.5f, side * 0.5f);
                     _cursorPos.y = Mathf.Clamp(_cursorPos.y, -side * 0.5f, side * 0.5f);
                     _cursor.rectTransform.anchoredPosition = _cursorPos;
                 }
                 _cursor.gameObject.SetActive(_padUsed && _zone == ZoneMap);
-                if (pad.dpad.up.wasPressedThisFrame) Nav(MapNav.Up);
-                if (pad.dpad.down.wasPressedThisFrame) Nav(MapNav.Down);
+                // Stick droit : déplace la carte. Gâchettes : zoom (appui, puis répétition tant qu'elles restent enfoncées).
+                var rs = pad.rightStick.ReadValue();
+                if (rs.sqrMagnitude > 0.04f) { Pan(rs.x, rs.y, PadPanRate * dt); UiKit.KeyboardNav = true; }
+                bool lt = pad.leftTrigger.ReadValue() > 0.5f, rt = pad.rightTrigger.ReadValue() > 0.5f;
+                if (rt && !_rtHeld) { ZoomAt(ZoomStep, Vector2.zero); _zoomRepeatT = ZoomRepeatS; }
+                if (lt && !_ltHeld) { ZoomAt(1f / ZoomStep, Vector2.zero); _zoomRepeatT = ZoomRepeatS; }
+                if ((rt && _rtHeld) || (lt && _ltHeld))
+                {
+                    _zoomRepeatT -= dt;
+                    if (_zoomRepeatT <= 0f)
+                    {
+                        ZoomAt(rt ? ZoomStep : 1f / ZoomStep, Vector2.zero);
+                        _zoomRepeatT = ZoomRepeatS;
+                    }
+                }
+                _rtHeld = rt;
+                _ltHeld = lt;
+                if (pad.buttonNorth.wasPressedThisFrame) ResetView();   // Y : vue entière
+                if (pad.dpad.up.wasPressedThisFrame && _zone != ZoneMap) Nav(MapNav.Up);
+                if (pad.dpad.down.wasPressedThisFrame && _zone != ZoneMap) Nav(MapNav.Down);
+                if (pad.dpad.up.isPressed && _zone == ZoneMap) Pan(0f, 1f, PanRate * dt);
+                if (pad.dpad.down.isPressed && _zone == ZoneMap) Pan(0f, -1f, PanRate * dt);
                 if (pad.dpad.left.wasPressedThisFrame) Nav(MapNav.Left);
                 if (pad.dpad.right.wasPressedThisFrame) Nav(MapNav.Right);
                 if (pad.leftShoulder.wasPressedThisFrame) Nav(MapNav.PrevZone);
@@ -410,6 +562,18 @@ namespace ChMickair.Game.UI
                     || pad.rightShoulder.wasPressedThisFrame)
                     UiKit.KeyboardNav = true;
             }
+        }
+
+        /// <summary>Échelle : longueur ronde (100 m à 10 km) qui tient dans 60 à 150 px, en bas à gauche de la carte.</summary>
+        void UpdateScale(float side, float mpp)
+        {
+            float[] steps = { 100f, 200f, 500f, 1000f, 2000f, 5000f, 10000f };
+            float len = steps[0];
+            foreach (float st in steps) if (st / mpp <= 150f) len = st;
+            float px = Mathf.Max(20f, len / mpp);
+            _scaleBar.rectTransform.sizeDelta = new Vector2(px, 4f);
+            string zoomTxt = Loc.F("MAP_ZOOM", UiKit.Dec(_zoom, 1));
+            UiKit.SetText(_scaleTxt, zoomTxt + "   " + UiKit.Km(len));
         }
 
         /// <summary>Une commande de navigation. Tab et LB / RB changent de zone ; les flèches déplacent le focus dans la
@@ -431,8 +595,10 @@ namespace ChMickair.Game.UI
             {
                 if (up || down) _fi = Wrap(_fi + (down ? 1 : -1), FicheButtons().Count);
             }
-            else if (n == MapNav.Up || n == MapNav.Left) StepSelection(-1);
-            else if (n == MapNav.Down || n == MapNav.Right) StepSelection(1);
+            else if (n == MapNav.Left) StepSelection(-1);   // v26 : ← → choisissent (carte et liste)
+            else if (n == MapNav.Right) StepSelection(1);
+            else if (n == MapNav.Up) StepSelection(-1);     // liste : ↑ ↓ choisissent ; sur la carte, Tick les a déjà pris pour la vue
+            else if (n == MapNav.Down) StepSelection(1);
         }
 
         static int Wrap(int i, int n) => n <= 0 ? 0 : ((i % n) + n) % n;
@@ -455,6 +621,7 @@ namespace ChMickair.Game.UI
             if (j < 0) return;
             _selKey = _entries[j].Key;
             EnsureRowVisible();
+            CenterOn(_entries[j].X, _entries[j].Z);   // v26 : la carte se centre sur l'élément choisi
         }
 
         /// <summary>Entrée (ou A) : sur la légende, bascule la case ; dans la fiche, lance le bouton ; sur un lieu, ouvre
@@ -491,6 +658,7 @@ namespace ChMickair.Game.UI
             var e = _entries[k];
             _zone = ZoneList;
             _selKey = e.Key;
+            CenterOn(e.X, e.Z);
             OpenFiche(e);
         }
 
@@ -704,6 +872,10 @@ namespace ChMickair.Game.UI
             }
             var p = e.Poi;
             string txt2 = Loc.PlaceName(p.Id, p.Name) + "\n" + Loc.Get("POI_" + p.Type.ToUpperInvariant()) + " · " + Math.Round(p.Y).ToString("0") + " m";
+            // v26 : distance à vol d'oiseau depuis toi, et dénivelé (D+ à monter, D− à descendre).
+            float dh = p.Y - _o.Walker.Position.Y;
+            txt2 += "\n" + Loc.F("MAP_DIST_LINE", UiKit.Km(e.Dist)) + "  ·  " + Loc.Get(dh >= 0f ? "ELEV_UP" : "ELEV_DOWN") + " " +
+                    Math.Round(Math.Abs(dh)).ToString("0") + " m";
             if (p.Type == "takeoff")
             {
                 txt2 += "\n" + Loc.F("MAP_ORIENTATION") + " " + Math.Round(p.HeadingDeg).ToString("000") + "° · " + Loc.Get("MAP_SLOPE") + " " + Math.Round(p.SlopeDeg).ToString("0") + "°";

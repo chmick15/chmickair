@@ -12,7 +12,7 @@ A free paragliding "Hike & Fly" simulator: hike up to the take-off, lay out your
 - **Hike, ride, fly**: trails, bike, shuttle and cable car, then free flight over a large valley.
 - **Learn**: flight school (inflation to thermalling), licences, challenges and competitions against AI pilots.
 - **Gear up**: 12 wings in 4 ranges explained by class and level; harnesses, reserve, clothing and accessories you can try on before buying.
-- **Earn coins**: on trails (they come back), special coins, and rewards for trips made on foot or by bike.
+- **Earn coins**: on trails (they come back), special coins, trips on foot or by bike, and time spent walking, cycling or flying.
 - **Music**: optional light lo-fi soundtrack in game.
 - **Accessible**: keyboard, gamepad and mouse; text size 100–150 %; French, English, Spanish.
 

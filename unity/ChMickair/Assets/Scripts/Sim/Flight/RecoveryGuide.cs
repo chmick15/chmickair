@@ -27,8 +27,7 @@ namespace ChMickair.Sim
             // Secours posé (v19) : à remballer avant tout le reste (v20 : première ligne du menu), puis repartir ou ranger.
             if (st == Paraglider.State.Landed && pg.Rescue.Used)
                 list.Add(new GroundItem(GroundAction.Rescue, pg.CanRepackRescue));
-            if (st == Paraglider.State.Crashed)
-                list.Add(new GroundItem(GroundAction.StandUp, pg.CanStandUp));
+            // v26 : « Se relever » n'est plus une ligne du menu : le pilote se relève seul (Paraglider.CrashAutoStandS).
             if (pg.CanopyNeedsRighting || pg.RightingProgress > 0f)
                 list.Add(new GroundItem(GroundAction.Righting, pg.CanopyNeedsRighting && pg.RightingProgress <= 0f));
             if (st == Paraglider.State.Landed)
@@ -39,9 +38,11 @@ namespace ChMickair.Sim
             return list;
         }
 
-        /// <summary>Le menu s'ouvre seul après un crash ou un posé raté (pilote couché), ou après un posé voile à remettre.</summary>
+        /// <summary>Le menu s'ouvre seul quand une action est à faire : voile à redresser (après un crash ou un posé), ou secours
+        /// posé à remballer. Rien ne s'ouvre pendant la chute et le relevé automatiques (v26).</summary>
         public static bool AutoOpens(Paraglider pg)
-            => pg.CurrentState == Paraglider.State.Crashed || (pg.CurrentState == Paraglider.State.Landed && (pg.CanopyNeedsRighting || pg.Rescue.Used));
+            => (pg.CanopyNeedsRighting && (pg.CurrentState == Paraglider.State.Crashed || pg.CurrentState == Paraglider.State.Landed))
+               || (pg.CurrentState == Paraglider.State.Landed && pg.Rescue.Used);
 
         /// <summary>Clé i18n de la raison affichée sous une ligne grisée (ce qui manque pour la faire).</summary>
         public static string WhyKey(Paraglider pg, GroundAction a)

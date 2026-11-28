@@ -70,6 +70,8 @@ namespace ChMickair.Game.HikeFly
                 case View.Result: ShowResult(); break;
                 default: ShowMenu(); break;
             }
+            // v25.2 : le nom du pilote remplace « {pilote} » dans tous les textes de l'école (menu, leçons, résultat).
+            _text.text = PilotProfile.Fill(_text.text, _game.Inv != null ? _game.Inv.PilotName : PilotProfile.DefaultName);
             if (_panel.gameObject.activeInHierarchy) HikeFlyUi.FocusFirst(_options);
         }
 
@@ -142,7 +144,7 @@ namespace ChMickair.Game.HikeFly
                     Button(Loc.Get("NPC_BYE"), () => _game.CloseWindow());
                 }
             }
-            _text.text = text.Replace("{pilote}", _game.Inv.PilotName);
+            _text.text = text;
         }
 
         /// <summary>Titre d'une leçon sans son numéro (« Décollage » pour « 3. Décollage ») : le numéro est dit à part.</summary>

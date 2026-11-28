@@ -134,7 +134,7 @@ namespace ChMickair.Sim.Tests
                 TextFormat.Touchdown(T("EVENT_LANDED", 1), -1.24f, 5f, true, "en"));
             Assert.AreEqual("¡Aterrizaje logrado! Velocidad vertical 1,2 m/s, 18 km/h en tierra",
                 TextFormat.Touchdown(T("EVENT_LANDED", 2), -1.24f, 5f, true, "es"));
-            Assert.AreEqual("Atterrissage dur : 2,6 m/s vertical, 36 km/h au sol (arrondis plus tard et plus fermement)",
+            Assert.AreEqual("Posé un peu dur, réussi : 2,6 m/s vertical, 36 km/h au sol (arrondis plus tard et plus fermement)",
                 TextFormat.Touchdown(T("EVENT_HARD_LANDING", 0), -2.6f, 10f, true, "fr"));
         }
 

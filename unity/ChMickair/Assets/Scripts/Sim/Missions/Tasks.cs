@@ -152,7 +152,8 @@ namespace ChMickair.Sim
             }
             else _hasPrev = false;
             if (pg.CurrentState == Paraglider.State.Crashed || pg.CurrentState == Paraglider.State.InTree) Fail("MS_FAIL_CRASH");
-            else if (_gainM > 0f && TaskRules.Ended(pg)) Fail("MS_FAIL_LANDED");
+            // Posé (même « un peu dur », réussi depuis v26) sans gain : la mission échoue aussi, sinon elle resterait ouverte.
+            else if (TaskRules.Ended(pg)) Fail("MS_FAIL_LANDED");
         }
 
         void Fail(string key) { Status = TaskStatus.Failed; FailKey = key; }

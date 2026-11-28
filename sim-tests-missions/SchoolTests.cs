@@ -131,12 +131,16 @@ namespace ChMickair.Sim.Tests
         {
             var r = TestData.Region;
             Assert.AreEqual("takeoff", r.Poi(LessonCatalog.InFlight).Type, "décollage adapté pour les leçons en vol");
+            Assert.AreEqual("takeoff", r.Poi(LessonCatalog.Ridge).Type, "crête du Soaring : départ de l'examen (v26)");
             Assert.AreEqual("landing", r.Poi(LessonCatalog.Landing).Type, "atterrissage de l'école");
-            Assert.AreEqual("landing", r.Poi(LessonCatalog.ExamLanding).Type, "posé de l'examen");
+            Assert.AreEqual("landing", r.Poi(LessonCatalog.ExamLanding).Type, "posé de Saint-Aile (cross, v26)");
             foreach (var d in All)
             {
                 string want = d.Id == "approche" ? LessonCatalog.Landing
-                            : d.Id == "thermique" || d.Id == "brevet_pilote" || d.Id.StartsWith("siv_") ? LessonCatalog.InFlight
+                            : d.Id == "thermique" || d.Id == "siv_asym" || d.Id == "siv_frontale" ? LessonCatalog.InFlight
+                            : d.Id == "brevet_pilote" || d.Id == "pente" || d.Id == "soaring" ? LessonCatalog.Ridge
+                            : d.Id == "acro" ? "atterro_port"
+                            : d.Id == "speedfly" || d.Id == "longue" || d.Id == "triangle" ? "deco_cumulus"
                             : LessonCatalog.SoftSiteId;
                 Assert.AreEqual(want, d.Site, "lieu de la leçon " + d.Id);
                 var site = LessonCatalog.SiteOf(d, r);
@@ -188,13 +192,14 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void TheCursusHasTwelveLessonsAndThreeDiplomasInOrder()   // cursus : pré-vol, premier vol, examen, fermetures
+        public void TheCursusHasEighteenLessonsAndThreeDiplomasInOrder()   // cursus : pré-vol, premier vol, examen, fermetures, puis v26
         {
             var lessons = All;
-            Assert.AreEqual(12, lessons.Count);
+            Assert.AreEqual(18, lessons.Count);
             var ids = lessons.ConvertAll(d => d.Id);
             CollectionAssert.AreEqual(new[] { "prevol", "gonflage", "decollage", "virages", "sellette", "oreilles", "thermique",
-                                              "premier_vol", "approche", "brevet_pilote", "siv_asym", "siv_frontale" }, ids);
+                                              "premier_vol", "approche", "brevet_pilote", "siv_asym", "siv_frontale",
+                                              "pente", "soaring", "acro", "speedfly", "longue", "triangle" }, ids);
             var diplomas = School.Diplomas(lessons);
             CollectionAssert.AreEqual(new[] { "decollage", "cross", "siv" }, diplomas.ConvertAll(d => d.Licence));
             CollectionAssert.AreEqual(new[] { "premier_vol", "brevet_pilote", "siv_frontale" }, diplomas.ConvertAll(d => d.LessonId));
@@ -300,16 +305,16 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void AfterTheLastLessonTheResultProposesNothingAndHasNoNextLesson()   // v24 : félicitations, pas de suite
+        public void AfterTheLastLessonTheResultProposesNothingAndHasNoNextLesson()   // v24 : félicitations, pas de suite (v26 : le triangle)
         {
             var p = new MissionProgress(new Dictionary<string, object>());
-            var last = School.Find("siv_frontale", All);
+            var last = School.Find("triangle", All);
             p.PassLesson(last.Id);
-            var r = School.ResultOf(last, true, "", "siv", p, All);
+            var r = School.ResultOf(last, true, "", "", p, All);
             Assert.IsTrue(r.Passed);
             Assert.IsNull(r.Offer, "dernière leçon : aucune proposition");
             Assert.IsNull(r.Next, "pas de leçon suivante");
-            Assert.AreEqual("siv", r.Licence);
+            Assert.AreEqual("", r.Licence, "pas de brevet à la fin de la progression");
         }
 
         [Test]
@@ -339,6 +344,17 @@ namespace ChMickair.Sim.Tests
             Assert.AreEqual("thermique", r.Offer.LessonId, "recommencer la même leçon");
             Assert.AreEqual("SCH_ADV_TREE", r.Offer.AdviceKey);
             Assert.AreEqual("", r.Licence);
+        }
+
+        [Test]
+        public void EachLessonStartsWithTheWingItNeedsPackedForPreflightSpreadOnTheGroundAndInFlightForApproach()   // v25.5
+        {
+            foreach (var d in All)
+            {
+                var want = d.Id == "prevol" ? WingStart.Packed : d.Start == LessonStart.Air ? WingStart.Air : WingStart.Spread;   // v26 : acrobatie et approche en vol
+                Assert.AreEqual(want, LessonCatalog.StartWingOf(d), "voile au départ de " + d.Id);
+            }
+            Assert.AreEqual(WingStart.Air, LessonCatalog.StartWingOf(All.Find(l => l.Start == LessonStart.Air)));
         }
     }
 }

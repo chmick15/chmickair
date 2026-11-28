@@ -23,6 +23,10 @@ namespace ChMickair.Sim
             ("brise", "Hameau de la Brise", "deco_brise", 260f, 210f, 6),
             ("venturi", "Venturi-le-Haut", "deco_mont_venturi", 260f, 190f, 6),
             ("plan_cumulus", "Plan du Cumulus", "deco_cumulus", 180f, 220f, 4),
+            // Nouveaux hameaux (v26) : près de la Crête du Lac, de la pente-école et du Cross (atterrissage).
+            ("hameau_crete", "Hameau du Crêt", "deco_crete_lac", 320f, 100f, 5),
+            ("hameau_pres", "Hameau des Prés", "deco_ecole", 230f, 250f, 4),
+            ("hameau_cross", "Hameau des Tuiles", "atterro_cross", 200f, 90f, 4),
         };
 
         public readonly RegionData Region;

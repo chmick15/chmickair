@@ -72,6 +72,12 @@ namespace ChMickair.Game.Audio
             new GameObject("Sons du jeu").AddComponent<GameAudio>();
         }
 
+        /// <summary>Sons d'interface construits d'avance (v26, écran de chargement d'une épreuve) : aucun à-coup au premier usage.</summary>
+        public static void WarmUi()
+        {
+            foreach (UiSound s in System.Enum.GetValues(typeof(UiSound))) SoundBank.Ui(s);
+        }
+
         /// <summary>Joue un son d'interface (sans effet hors de la scène de jeu).</summary>
         public static void Play(UiSound s)
         {

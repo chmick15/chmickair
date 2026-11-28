@@ -31,7 +31,7 @@ namespace ChMickair.Sim.Tests
             var all = LessonCatalog.All();
             foreach (var d in all)
             {
-                Assert.That(d.RewardCoins, Is.InRange(2, 3), d.Id + " : 2 à 3 pièces à la première réussite");
+                Assert.That(d.RewardCoins, Is.InRange(2, 5), d.Id + " : 2 à 5 pièces à la première réussite (v26 : leçons de la progression, 3 à 5)");
                 if (d.Licence != "") Assert.That(d.LicenceBonus, Is.GreaterThan(0), d.Id + " délivre un brevet : un bonus");
                 else Assert.AreEqual(0, d.LicenceBonus, d.Id + " : pas de brevet, pas de bonus");
             }

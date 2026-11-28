@@ -109,6 +109,9 @@ namespace ChMickair.Game.UI
             field.textComponent = text;
             field.placeholder = ph;
             field.characterLimit = NameLimit;
+            // v25.3 : la sélection au clavier ne lance pas la saisie (Entrée ou clic) : les flèches restent au menu.
+            field.shouldActivateOnSelect = false;
+            UiKit.RegisterField(field);
             field.contentType = TMP_InputField.ContentType.Standard;
             field.lineType = TMP_InputField.LineType.SingleLine;
             field.caretWidth = 2;

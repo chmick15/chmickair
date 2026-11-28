@@ -27,14 +27,16 @@ namespace ChMickair.Game.UI
         /// <summary>Vrai tant que l'écran est affiché (ou en fondu).</summary>
         public static bool IsShown => _instance != null;
 
-        /// <summary>Affiche l'écran (une seule fois ; il persiste entre les scènes).</summary>
-        public static void Show()
+        /// <summary>Affiche l'écran (une seule fois ; il persiste entre les scènes). `caption` (v26) remplace « Chargement de la
+        /// vallée… » : le nom de l'épreuve à préparer.</summary>
+        public static void Show(string caption = null)
         {
             if (_instance != null) return;
             var go = new GameObject("EcranChargement");
             if (Application.isPlaying) DontDestroyOnLoad(go);   // hors jeu (captures d'éditeur) : pas de DontDestroyOnLoad
             _instance = go.AddComponent<LoadingVeil>();
             _instance.Build();
+            if (!string.IsNullOrEmpty(caption) && _instance._loading != null) _instance._loading.text = caption;
         }
 
         /// <summary>Progression (0 à 1) de la barre (la barre suit tout de suite : LoadingScreen l'avance déjà en douceur).</summary>

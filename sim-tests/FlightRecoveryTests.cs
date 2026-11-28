@@ -143,16 +143,13 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void StandingUpIsAllowedBeforeTheCanopyIsRighted()   // étape 1 : se relever ; étape 2 : remettre la voile ; étape 3 : repartir
+        public void StandingUpIsAllowedBeforeTheCanopyIsRighted()   // v26 : relevé automatique (corps immobile, voile affalée), puis remise, puis départ
         {
             var pg = new Paraglider(Spec, FlightBench.FlatWorld(), new Atmosphere());
             Assert.IsTrue(CrashHard(pg), "crash puis voile au sol");
             Turn(pg, "retournée");
-            Assert.IsTrue(pg.CanStandUp, "voile à l'envers, pilote immobile : se relever possible (étape 1)");
-            Assert.IsTrue(pg.StandUp());
-            Assert.IsTrue(pg.StandingUp);
-            for (int i = 0; i < 3 * 120 && pg.CurrentState == Paraglider.State.Crashed; i++) pg.Step(Dt);
-            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "relevé fini : posé, debout");
+            for (int i = 0; i < 4 * 120 && pg.CurrentState == Paraglider.State.Crashed; i++) pg.Step(Dt);
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "voile à l'envers : le pilote se relève seul (étape 1)");
             Assert.AreEqual(0f, pg.LyingFraction, 1e-4f, "pilote debout");
             Assert.IsTrue(pg.CanopyNeedsRighting, "debout : la voile est encore à l'envers");
             Assert.IsFalse(pg.CanRelaunchFromLanded, "voile à l'envers : pas de départ");
@@ -164,7 +161,6 @@ namespace ChMickair.Sim.Tests
             Assert.IsTrue(pg.RelaunchFromLanded(pg.PilotWorldPosition() - new Vector3(0f, 0.95f, 0f), pg.HeadingDeg * SimMath.Deg2Rad), "relance du sol");
             Assert.AreEqual(Paraglider.State.Inflating, pg.CurrentState);
         }
-
         public static IEnumerable<TestCaseData> FoldCases()
         {
             foreach (float slope in new[] { 0f, 15f, 30f, 45f })

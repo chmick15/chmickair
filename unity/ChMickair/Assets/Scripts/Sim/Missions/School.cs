@@ -148,6 +148,7 @@ namespace ChMickair.Sim
                 case "LS_FAIL_TREE": return "SCH_ADV_TREE";
                 case "LS_FAIL_LANDED": return "SCH_ADV_LANDED";
                 case "LS_FAIL_FAR": return "SCH_ADV_FAR";
+                case "LS_FAIL_LOW": return "SCH_ADV_LOW";   // v26 : acrobatie sous 40 m
                 default: return "SCH_ADV_GENERIC";
             }
         }

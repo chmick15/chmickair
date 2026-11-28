@@ -39,7 +39,7 @@ namespace ChMickair.Sim
         /// <summary>Message pour le joueur (clé de texte, argument).</summary>
         public event Action<string, string> Message;
 
-        public enum BuyResult { Ok, Owned, NoMoney }
+        public enum BuyResult { Ok, Owned, NoMoney, Secret }
         public enum SellResult { Ok, NotOwned, Worn, NotSellable }
 
         public InventoryMode Mode = InventoryMode.Simple;
@@ -271,12 +271,22 @@ namespace ChMickair.Sim
         /// <summary>Achète un article (une fois) ; la couleur se choisit ensuite, sans frais.</summary>
         public BuyResult Buy(string article)
         {
-            ShopCatalog.Get(article);   // article inconnu : KeyNotFoundException, comme avant
+            var a = ShopCatalog.Get(article);   // article inconnu : KeyNotFoundException, comme avant
             if (Owns(article)) return BuyResult.Owned;
+            if (a.Secret) return BuyResult.Secret;   // v26 : le coloris arc-en-ciel ne s'achète pas (code secret)
             if (!Spend(PriceOf(article))) return BuyResult.NoMoney;
             Articles.Add(article);
+            SecretCodes.GrantRainbowFor(this, article);   // v26 : une voile achetée après le code « arcoiris » l'a aussi
             Changed?.Invoke();
             return BuyResult.Ok;
+        }
+
+        /// <summary>Ajoute un article sans le payer (code secret, v26) et prévient le jeu.</summary>
+        public void GrantArticle(string article)
+        {
+            if (!ShopCatalog.Exists(article) || Owns(article)) return;
+            Articles.Add(article);
+            Changed?.Invoke();
         }
 
         /// <summary>Possède au moins un article de ce modèle (voile, vêtement) : un coloris ou une taille suffit.</summary>

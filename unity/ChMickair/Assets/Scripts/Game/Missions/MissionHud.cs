@@ -21,7 +21,10 @@ namespace ChMickair.Game.Missions
 
         readonly GameObject _go;
         readonly RectTransform _mission, _lesson, _result;
-        readonly TextMeshProUGUI _title, _objective, _detail, _header, _instruction, _resultTitle, _resultLine;
+        readonly TextMeshProUGUI _title, _objective, _detail, _header, _instruction, _resultTitle, _resultLine, _resultNext;
+        /// <summary>Centre vertical du bandeau de résultat, en pixels au-dessus du centre de l'écran (v25.4).</summary>
+        const float ResultY = 170f;
+        const float ResultW = 620f;
         readonly Image _bar, _barFill, _resultBg;
         bool _glider;
         readonly RectTransform _stepRow;
@@ -46,7 +49,9 @@ namespace ChMickair.Game.Missions
             // Mission et leçon : à droite à pied (sous le compteur de pièces), à gauche en vol (le vario et le GPS sont à droite).
             var top = new Vector2(1f, 1f);
             _mission = UiKit.Panel(r, "Mission", top, top, new Vector2(-18f, FootY),new Vector2(440f, 124f), 0.85f).rectTransform;
-            _title = UiKit.Label(_mission, "Titre", "", 19f, UiKit.Gold, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -12f), new Vector2(408f, 26f), true);
+            // v26 : objectif = anneau doré devant le titre (style propre : ni cadre de toast, ni bandeau de conseil).
+            _title = UiKit.Label(_mission, "Titre", "", 19f, UiKit.Gold, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(42f, -12f), new Vector2(382f, 26f), true);
+            UiKit.Box(_mission, "Anneau", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -16f), new Vector2(18f, 18f), UiKit.RingOf(0.2f)).raycastTarget = false;
             _objective = UiKit.Label(_mission, "Objectif", "", 15f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -40f), new Vector2(408f, 22f), true);
             _detail = UiKit.Label(_mission, "Valeur", "", 17f, new Color(0.55f, 0.9f, 1f), TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -66f), new Vector2(408f, 24f), true);
             _bar = UiKit.Box(_mission, "Barre", new Color(0f, 0f, 0f, 0.5f), UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -100f), new Vector2(408f, 8f));
@@ -56,7 +61,8 @@ namespace ChMickair.Game.Missions
             // Leçon : sous le panneau de mission.
             _lesson = UiKit.Panel(r, "Lecon", top, top, new Vector2(-18f, FootY),new Vector2(440f, 150f), 0.85f).rectTransform;
             _glider = false;
-            _header = UiKit.Label(_lesson, "Entete", "", 15f, UiKit.Muted, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -10f), new Vector2(408f, 20f), true);
+            _header = UiKit.Label(_lesson, "Entete", "", 15f, UiKit.Muted, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(42f, -10f), new Vector2(382f, 20f), true);
+            UiKit.Box(_lesson, "Anneau", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -12f), new Vector2(18f, 18f), UiKit.RingOf(0.2f)).raycastTarget = false;
             _instruction = UiKit.Paragraph(_lesson, "Consigne", 19f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -34f), 408f);
             _stepRow = UiKit.Obj(_lesson, "Etapes", UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -124f), new Vector2(408f, 10f));
             for (int i = 0; i < MaxSteps; i++)
@@ -66,12 +72,17 @@ namespace ChMickair.Game.Missions
             _tipText = UiKit.Paragraph(_tip, "Texte", 15f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(12f, -10f), 416f);
             _tip.gameObject.SetActive(false);
 
-            // Résultat : centre, haut de l'écran (au-dessus de la mi-hauteur, hors des instruments).
+            // Résultat : centre, haut de l'écran (au-dessus de la mi-hauteur, hors des instruments). v25.4 : titre, puis cause,
+            // puis consigne, empilés ; la hauteur du bandeau suit le texte mesuré (aucun chevauchement).
             var mid = new Vector2(0.5f, 0.5f);
-            _result = UiKit.Panel(r, "Resultat", mid, mid, new Vector2(0f, 190f), new Vector2(620f, 96f), 0.9f).rectTransform;
+            _result = UiKit.Panel(r, "Resultat", mid, mid, new Vector2(0f, ResultY), new Vector2(ResultW, 96f), 0.9f).rectTransform;
             _resultBg = _result.GetComponent<Image>();
-            _resultTitle = UiKit.Label(_result, "Titre", "", 26f, UiKit.Gold, TextAlignmentOptions.Center, UiKit.TopLeft, UiKit.TopLeft, new Vector2(10f, -12f), new Vector2(600f, 36f), true);
-            _resultLine = UiKit.Label(_result, "Detail", "", 17f, UiKit.Soft, TextAlignmentOptions.Center, UiKit.TopLeft, UiKit.TopLeft, new Vector2(10f, -54f), new Vector2(600f, 28f), true);
+            _resultTitle = UiKit.Label(_result, "Titre", "", 26f, UiKit.Gold, TextAlignmentOptions.Center, UiKit.TopLeft, UiKit.TopLeft, new Vector2(10f, -12f), new Vector2(ResultW - 20f, 36f), true);
+            _resultLine = UiKit.Paragraph(_result, "Cause", 17f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(10f, -52f), ResultW - 20f);
+            _resultLine.alignment = TextAlignmentOptions.Top;
+            _resultNext = UiKit.Paragraph(_result, "Consigne", 17f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(10f, -52f), ResultW - 20f);
+            _resultNext.alignment = TextAlignmentOptions.Top;
+            _resultNext.gameObject.SetActive(false);
 
             _go.SetActive(false);
         }
@@ -91,6 +102,20 @@ namespace ChMickair.Game.Missions
             _go.SetActive(false);
             _shown = false;
         }
+
+        /// <summary>Remet à zéro le bandeau de résultat, l'infobulle et les cases d'étapes (v25.4) : au redémarrage d'une
+        /// leçon ou d'une mission, rien de la tentative précédente ne reste à l'écran.</summary>
+        public void Reset()
+        {
+            _result.gameObject.SetActive(false);
+            _tipPinned = false;
+            _tip.gameObject.SetActive(false);
+            for (int i = 0; i < MaxSteps; i++) _steps[i].color = Todo;
+        }
+
+        /// <summary>Bord bas du bandeau de résultat, en pixels au-dessus du centre de l'écran (repère 1600 × 900), ou NaN s'il
+        /// n'est pas affiché. Le bandeau d'alerte de chute se place dessous (PlayHud).</summary>
+        public float ResultBottomPx => _go.activeSelf && _result.gameObject.activeSelf ? _result.anchoredPosition.y - _result.sizeDelta.y * 0.5f : float.NaN;
 
         /// <summary>Place les panneaux : à droite à pied, à gauche en vol (les instruments du vol occupent la droite).</summary>
         void Place(bool glider)
@@ -231,18 +256,60 @@ namespace ChMickair.Game.Missions
             bool ok = task.Status == TaskStatus.Succeeded;
             _result.gameObject.SetActive(true);
             _resultBg.color = ok ? new Color(0.05f, 0.14f, 0.1f, 0.92f) : new Color(0.16f, 0.07f, 0.06f, 0.92f);
+            string title, cause, next = "";
             if (ctl.Lesson != null)
             {
-                UiKit.SetText(_resultTitle, ok ? Loc.Get("LS_PASSED") : Loc.Get("LS_FAILED_TITLE"));
+                title = ok ? Loc.Get("LS_PASSED") : Loc.Get("LS_FAILED_TITLE");
                 string lic = ctl.Lesson.Licence;
-                UiKit.SetText(_resultLine, ok ? (lic == "" ? "" : MissionText.F("MS_FACT_LICENCE", Loc.Get(MissionText.LicenceKey(lic)))) : Loc.Get(task.FailKey));
-                _resultTitle.color = ok ? Good : Bad;
+                if (ok) cause = lic == "" ? "" : MissionText.F("MS_FACT_LICENCE", Loc.Get(MissionText.LicenceKey(lic)));
+                else SplitFailure(Loc.Get(task.FailKey), out cause, out next);
+            }
+            else
+            {
+                title = ok ? Loc.Get("MS_RESULT_OK") : Loc.Get("MS_FAILED_TITLE");
+                cause = ok ? ScoreLine(ctl) : Loc.Get(task.FailKey);
+            }
+            UiKit.SetText(_resultTitle, title);
+            _resultTitle.color = ok ? Good : Bad;
+            UiKit.SetText(_resultLine, cause);
+            UiKit.SetText(_resultNext, next);
+            _resultNext.gameObject.SetActive(next != "");
+            LayoutResult();
+        }
+
+        /// <summary>v25.4 : titre, puis cause, puis consigne, empilés selon leur hauteur mesurée ; le fond s'ajuste dessous.</summary>
+        void LayoutResult()
+        {
+            const float top = 52f, gap = 6f, pad = 14f;
+            float causeH = Mathf.Ceil(_resultLine.preferredHeight);
+            _resultLine.rectTransform.sizeDelta = new Vector2(ResultW - 20f, Mathf.Max(24f, causeH));
+            float total = top + Mathf.Max(24f, causeH) + pad;
+            if (_resultNext.gameObject.activeSelf)
+            {
+                float nextH = Mathf.Ceil(_resultNext.preferredHeight);
+                _resultNext.rectTransform.anchoredPosition = new Vector2(10f, -(top + Mathf.Max(24f, causeH) + gap));
+                _resultNext.rectTransform.sizeDelta = new Vector2(ResultW - 20f, Mathf.Max(24f, nextH));
+                total += gap + Mathf.Max(24f, nextH);
+            }
+            _result.sizeDelta = new Vector2(ResultW, total);
+        }
+
+        /// <summary>v25.4 : « écrasé : la leçon est à reprendre. » → cause « Écrasé » et consigne « La leçon est à reprendre. »
+        /// (la première « : » sépare les deux ; un texte sans « : » reste une cause seule).</summary>
+        static void SplitFailure(string text, out string cause, out string next)
+        {
+            int i = text.IndexOf(':');
+            if (i < 0)
+            {
+                cause = Capitalize(text.Trim());
+                next = "";
                 return;
             }
-            UiKit.SetText(_resultTitle, ok ? Loc.Get("MS_RESULT_OK") : Loc.Get("MS_FAILED_TITLE"));
-            _resultTitle.color = ok ? Good : Bad;
-            UiKit.SetText(_resultLine, ok ? ScoreLine(ctl) : Loc.Get(task.FailKey));
+            cause = Capitalize(text.Substring(0, i).Trim());
+            next = Capitalize(text.Substring(i + 1).Trim());
         }
+
+        static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s.Substring(1);
 
         /// <summary>Score lisible d'une mission réussie (distance, temps, points, gain).</summary>
         static string ScoreLine(MissionController ctl)

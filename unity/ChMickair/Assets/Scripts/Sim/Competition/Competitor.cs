@@ -30,12 +30,19 @@ namespace ChMickair.Sim
     {
         /// <summary>Distance au joueur en dessous de laquelle la physique complète est utilisée (m).</summary>
         public const float FullRadiusM = 500f;
+        /// <summary>Pas de physique entre deux décisions de pilotage (v26) : la physique reste à 120 Hz, le pilote (vent local,
+        /// relief du trajet, décision) ne décide que toutes les 4 fois (30 Hz). La commande tenue sert aux pas intermédiaires.</summary>
+        public const int DecideEvery = 4;
 
         public readonly AiEntry Entry;
         public readonly AiPilot Pilot;
         public readonly PolarFlight Polar = new PolarFlight();
         Paraglider _full;
         bool _useFull;
+        // Décision tenue (v26) : pas accumulés depuis la dernière décision et commande en cours.
+        int _stepsSinceDecision = DecideEvery;
+        float _decideDt;
+        AiCommand _held;
 
         /// <summary>Fin de vol : posé, tombé, arbre ou abandon (la manche ne le fait plus avancer).</summary>
         public bool Ended { get; private set; }
@@ -66,6 +73,9 @@ namespace ChMickair.Sim
             Ended = false;
             Landed = false;
             Pilot.Reset();
+            _stepsSinceDecision = DecideEvery;
+            _decideDt = 0f;
+            _held = default;
         }
 
         /// <summary>Un pas (dt en s). `focus` = position du joueur (LOD) ; (tx, tz) = point visé, tAlt = sol à ce point ;
@@ -78,17 +88,26 @@ namespace ChMickair.Sim
             if (near && !_useFull) EnterFull(w);
             else if (!near && _useFull) LeaveFull();
 
-            var p = Position;
-            var wind = w.Air.WindAt(p, t);   // le pilote sent le vent local (compensation à l'approche)
-            var sense = new AiSense
+            // Décision (v26) : seulement toutes les DecideEvery pas ; le temps compté est celui écoulé depuis la dernière.
+            _decideDt += dt;
+            _stepsSinceDecision++;
+            if (_stepsSinceDecision >= DecideEvery)
             {
-                X = p.X, Y = p.Y, Z = p.Z, HeadingDeg = HeadingDeg, Vario = VarioMs,
-                AglM = p.Y - w.Ground(p.X, p.Z),
-                TargetX = tx, TargetZ = tz, TargetAltM = tAlt, Landing = landing,
-                PathGroundM = MaxGroundAlong(w, p.X, p.Z, tx, tz),
-                CeilingM = ceilingM, WindX = wind.X, WindZ = wind.Z, Air = w.Air, TimeS = t,
-            };
-            var cmd = Pilot.Decide(sense, dt);
+                var p = Position;
+                var wind = w.Air.WindAt(p, t);   // le pilote sent le vent local (compensation à l'approche)
+                var sense = new AiSense
+                {
+                    X = p.X, Y = p.Y, Z = p.Z, HeadingDeg = HeadingDeg, Vario = VarioMs,
+                    AglM = p.Y - w.Ground(p.X, p.Z),
+                    TargetX = tx, TargetZ = tz, TargetAltM = tAlt, Landing = landing,
+                    PathGroundM = MaxGroundAlong(w, p.X, p.Z, tx, tz),
+                    CeilingM = ceilingM, WindX = wind.X, WindZ = wind.Z, Air = w.Air, TimeS = t,
+                };
+                _held = Pilot.Decide(sense, _decideDt);
+                _decideDt = 0f;
+                _stepsSinceDecision = 0;
+            }
+            var cmd = _held;
             if (_useFull)
             {
                 Actuate(_full, cmd);

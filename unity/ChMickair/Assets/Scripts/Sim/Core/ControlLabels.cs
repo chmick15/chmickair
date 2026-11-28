@@ -44,6 +44,7 @@ namespace ChMickair.Sim
                 case 'c': return "Select + RB";
                 case 'r': return "Select + A";
                 case 'k': return "Select + B";   // v24 : le vélo (K, PlayInput)
+                case 'l': return "LS";          // v25.5 : recommencer la leçon (L ; clic du stick gauche, PlayInput)
                 default: return null;
             }
         }

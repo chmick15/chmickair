@@ -7,8 +7,8 @@ using UnityEngine.Rendering.Universal;
 // pilote, sans stabilisation artificielle au-delà du réflexe de la tête), regard libre
 // à la souris (bouton droit ou curseur verrouillé) ou au stick droit.
 // Vue centrale seule (v14) : les cadrages latéraux gauche / droite sont supprimés (réf. client).
-// Champ de vision : 110° HORIZONTAL par défaut (≈ 75° vertical en 16:9), réglable 75–120°, et une légère
-// distorsion en barillet (LensDistortion URP, volume global activé seulement pendant cette vue).
+// Champ de vision : 110° HORIZONTAL par défaut (≈ 75° vertical en 16:9), réglable 75–120°. Pas de distorsion en
+// barillet (v26 : l'effet fish-eye a été retiré des Réglages).
 // La tête du pilote ne projette plus que son ombre quand cette vue est active.
 namespace ChMickair.Game.Glider
 {
@@ -36,21 +36,16 @@ namespace ChMickair.Game.Glider
         /// centre. (−15° : poings hors cadre, bras invisibles.) La voile reste hors cadre : on la regarde à la souris.
         /// Banc : BodyCaptures, rapport « FP mains » (position des poings dans le cadre).</summary>
         public float ViewTiltDownDeg = 8f;
-        /// <summary>Distorsion en barillet à réglage maximal (intensité du LensDistortion URP, −1 à 1). Le réglage
-        /// « Effet fish-eye » des Réglages (GameSettings.FisheyeStrength, 0 à 1) la module : 0,5 par défaut → 0,25 (réf. 44).</summary>
-        public float FisheyeAmount = 0.5f;
         /// <summary>Cadrage (sans effet depuis v14 : toujours centré). Conservé pour l'appelant du cycle V.</summary>
         public CameraSide Side = CameraSide.Centre;
 
         Camera _cam;
-        Volume _fisheye;
 
         void OnEnable()
         {
             _cam = GetComponent<Camera>();
             _cam.nearClipPlane = 0.03f;
             SetHeadVisible(false);
-            EnsureFisheye();
         }
 
         /// <summary>Champ de vision de la marche et de la vue orbitale (68°) : rétabli quand la 1re personne en vol s'arrête (v20),
@@ -60,7 +55,6 @@ namespace ChMickair.Game.Glider
         void OnDisable()
         {
             SetHeadVisible(true);
-            if (_fisheye != null) _fisheye.weight = 0f;
             if (_cam == null) _cam = GetComponent<Camera>();
             if (_cam != null) _cam.fieldOfView = WalkFovDeg;
         }
@@ -83,24 +77,6 @@ namespace ChMickair.Game.Glider
                 if (r != null) r.shadowCastingMode = visible ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
         }
 
-        /// <summary>Volume global qui porte la distorsion en barillet. Créé une fois, poids 1 pendant cette vue seulement.</summary>
-        void EnsureFisheye()
-        {
-            if (_fisheye != null) return;
-            var go = new GameObject("FisheyeFP");
-            go.transform.SetParent(transform, false);
-            _fisheye = go.AddComponent<Volume>();
-            _fisheye.isGlobal = true;
-            _fisheye.priority = 100f;
-            _fisheye.weight = 0f;
-            var prof = ScriptableObject.CreateInstance<VolumeProfile>();
-            _lens = prof.Add<LensDistortion>(true);
-            _lens.intensity.Override(0f);
-            _lens.scale.Override(1f);
-            _fisheye.sharedProfile = prof;
-        }
-
-        LensDistortion _lens;
 
         void Update()
         {
@@ -142,10 +118,6 @@ namespace ChMickair.Game.Glider
             EnsureHeadHidden();
             if (Target == null || Target.Pilot == null) return;
             if (_cam == null) _cam = GetComponent<Camera>();
-            EnsureFisheye();
-            float fish = FisheyeAmount * ChMickair.Game.UI.GameSettings.FisheyeStrength;
-            _fisheye.weight = fish > 0f ? 1f : 0f;
-            _lens.intensity.Override(fish);
             // Voile étalée, étalage, rangement (pilote au sol) : œil debout, regard vers le centre de la voile.
             if (Target.Pose.WingLaidOut && Target.Wing != null)
             {

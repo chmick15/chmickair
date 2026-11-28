@@ -81,8 +81,11 @@ namespace ChMickair.Sim.Tests
             foreach (var p in Region.Pois)
             {
                 Assert.That(Region.Hf.HeightAt(p.X, p.Z), Is.GreaterThan(Region.LakeLevel + 2f), "aucun lieu sous le niveau du lac : " + p.Id);
+                // Décollages : 10° à 33°. La borne de 17° était le critère de la cuisson des décollages générés
+                // (game/tools/bake_region.gd, _snap_to_takeoff) ; les sites posés à la main en v26 sont plus doux par
+                // conception (pente-école des Prés 10,6°, décollage acro 14,9°, comme les pentes-écoles réelles, 10-15°).
                 if (p.Type == "takeoff")
-                    Assert.That(p.SlopeDeg, Is.InRange(17f, 33f), "décollages entre 17° et 33° de pente : " + p.Id);
+                    Assert.That(p.SlopeDeg, Is.InRange(10f, 33f), "décollages entre 10° et 33° de pente : " + p.Id);
             }
         }
 

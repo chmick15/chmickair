@@ -59,22 +59,19 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void TooFastLandingWithoutApproachIsACrashAndThePilotFalls()   // air calme, pas d'arrondi : crash « trop vite », le pilote tombe
+        public void TooFastLandingWithoutApproachIsAHardLandingNotACrash()   // v26 : air calme, pas d'arrondi, ~10 m/s : posé dur, réussi
         {
             var pg = new Paraglider(Spec, FlightBench.FlatWorld(), new Atmosphere());
             pg.StartInFlight(new Vector3(0f, 40f, 0f), 0f);
             string ev = "";
-            for (int i = 0; i < 90 * 120 && pg.CurrentState != Paraglider.State.Crashed; i++)
+            for (int i = 0; i < 90 * 120 && pg.CurrentState != Paraglider.State.Crashed && pg.CurrentState != Paraglider.State.Landed; i++)
             {
                 pg.Step(Dt);
-                if (pg.EventText.StartsWith("EVENT_FALL", StringComparison.Ordinal)) ev = pg.EventText;
+                if (pg.EventText.StartsWith("EVENT_", StringComparison.Ordinal) && pg.EventText != "EVENT_COLLAPSE") ev = pg.EventText;
             }
-            TestContext.WriteLine($"sans arrondi : événement {ev}, vitesse sol alignée {pg.TouchdownAligned:F1} m/s");
-            Assert.AreEqual(Paraglider.State.Crashed, pg.CurrentState, "pas d'approche : crash");
-            Assert.AreEqual("EVENT_FALL_FAST", ev, "raison affichée : touché trop vite");
-            for (int i = 0; i < 3 * 120; i++) pg.Step(Dt);
-            Assert.IsFalse(pg.PilotState.Standing, "chute : le pilote est couché, il ne reste pas debout");
-            Assert.That(pg.LyingFraction, Is.GreaterThan(0.5f), "chute : pilote couché au sol");
+            TestContext.WriteLine($"sans arrondi : événement {ev}, vitesse sol alignée {pg.TouchdownAligned:F1} m/s, état {pg.CurrentState}");
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "pas d'approche, vitesse sous 12 m/s : posé dur, réussi");
+            Assert.AreEqual("EVENT_HARD_LANDING", ev, "message : posé un peu dur");
         }
 
         // -----------------------------------------------------------------

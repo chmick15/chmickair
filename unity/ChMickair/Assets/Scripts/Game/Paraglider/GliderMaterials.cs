@@ -58,6 +58,26 @@ namespace ChMickair.Game.Glider
             return Emissive("VarioScreen", VarioScreen(vario, alt, gs), emission);
         }
 
+        static int _screenVario = int.MinValue, _screenAlt = int.MinValue, _screenGs = int.MinValue;
+
+        /// <summary>v26 : écran des instruments portés (vario de sellette et de poignet, GPS, anémomètre) : les valeurs
+        /// affichées sont celles du vol, en direct (vario en 0,1 m/s, altitude en m, vitesse sol en km/h). La texture n'est
+        /// refaite que quand une valeur affichée change ; l'ancienne est libérée.</summary>
+        public static void SetVarioScreen(float vario, float altM, float groundKmh)
+        {
+            if (!Cache.TryGetValue("VarioScreen", out var m) || m == null) return;
+            int v10 = Mathf.RoundToInt(vario * 10f);
+            int alt = Mathf.Clamp(Mathf.RoundToInt(altM), 0, 9999);
+            int gs = Mathf.Clamp(Mathf.RoundToInt(groundKmh), 0, 99);
+            if (v10 == _screenVario && alt == _screenAlt && gs == _screenGs) return;
+            _screenVario = v10; _screenAlt = alt; _screenGs = gs;
+            var old = m.GetTexture("_BaseMap");
+            var tex = VarioScreen(v10 / 10f, alt, gs);
+            m.SetTexture("_BaseMap", tex);
+            m.SetTexture("_EmissionMap", tex);
+            if (old != null) Object.Destroy(old);
+        }
+
         public static Shader LitShader()
         {
             var s = Shader.Find("Universal Render Pipeline/Lit");

@@ -92,34 +92,33 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void LyingPilotCannotInflateOrPackUntilHeStandsUp()   // couché : pas de gonflage, pas de rangement ; relevé → départ
+        public void LyingPilotCannotInflateOrPackUntilHeStandsUp()   // couché : pas de gonflage, pas de rangement ; relevé automatique → départ
         {
             var pg = Crash(new Vector3(0f, -9f, 0f));
-            for (int i = 0; i < 4 * 120; i++) pg.Step(Dt);
+            for (int i = 0; i < 12 * 10; i++) pg.Step(Dt);   // 1,2 s : le corps passe couché (CrashLieS), avant le relevé automatique
             Assert.IsFalse(pg.PilotState.Standing, "pilote couché");
             Assert.IsFalse(pg.CanRelaunchFromLanded, "couché : pas de départ");
             Assert.IsFalse(pg.RelaunchFromLanded(pg.PilotWorldPosition(), 0f), "gonflage refusé tant que le pilote est couché");
             Assert.IsFalse(pg.CanFold, "couché : pas de rangement");
             Assert.IsFalse(pg.StartFolding(), "pliage refusé tant que le pilote est couché");
 
-            // Voile retournée puis remise (menu « Remettre la voile »), relevé, puis départ.
-            for (int i = 0; i < 6 * 120 && !pg.CanopyDown; i++) pg.Step(Dt);
+            // v26 : le relevé est automatique (corps immobile, voile affalée) ; ensuite le pilote est debout.
+            for (int i = 0; i < 8 * 120 && pg.CurrentState == Paraglider.State.Crashed; i++) pg.Step(Dt);
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "relevé automatique : posé, debout");
+            Assert.IsTrue(pg.PilotState.Standing, "debout");
+            Assert.IsTrue(pg.CanFold, "debout : rangement possible");
+
+            // Voile retournée puis remise (menu « Redresser la voile »), puis départ.
             pg.Canopy.Orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI) * pg.Canopy.Orientation;
             pg.RequestRighting();
             for (int i = 0; i < 6 * 120 && (pg.CanopyNeedsRighting || pg.RightingProgress > 0f); i++) pg.Step(Dt);
             Assert.IsFalse(pg.CanopyNeedsRighting, "voile remise sans frein tenu");
-            Assert.IsTrue(pg.StandUp(), "relevé possible voile remise, pilote au repos");
-            for (int i = 0; i < 4 * 120 && pg.CurrentState == Paraglider.State.Crashed; i++) pg.Step(Dt);
-            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "relevé fini : posé, debout");
-            Assert.IsTrue(pg.PilotState.Standing, "debout");
-            Assert.IsTrue(pg.CanFold, "debout : rangement possible");
             Assert.IsFalse(pg.CanRelaunchFromLanded, "debout, sans vent ni pente : pas de départ (rien pour gonfler la voile)");
             pg.Atmosphere = new UniformWindAtmosphere(new Vector3(0f, 0f, 8f));   // seuil de « Repartir » (7 m/s de face, LaunchSite.FlatWindMs)
             Assert.IsTrue(pg.CanRelaunchFromLanded, "debout, vent de face : départ possible");
             Assert.IsTrue(pg.RelaunchFromLanded(pg.PilotWorldPosition() - new Vector3(0f, 0.95f, 0f), 0f), "départ : gonflage debout");
             Assert.AreEqual(Paraglider.State.Inflating, pg.CurrentState);
         }
-
         [Test]
         public void RequestedRightingTurnsTheCanopyWithoutHoldingABrake()   // menu « Remettre la voile » : 3 s, sans frein
         {
@@ -139,30 +138,34 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void GroundMenuOffersTheRightActionsAtEachStep()   // crash → se relever, remettre ; debout → repartir ou ranger
+        public void GroundMenuOffersTheRightActionsAtEachStep()   // v26 : crash → relevé automatique, menu « redresser » ; debout → repartir ou ranger
         {
             var pg = Crash(new Vector3(0f, -9f, 0f));
             for (int i = 0; i < 6 * 120 && !pg.CanopyDown; i++) pg.Step(Dt);
             pg.Canopy.Orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI) * pg.Canopy.Orientation;
-            Assert.IsTrue(GroundMenu.AutoOpens(pg), "crash : le menu s'ouvre seul");
-            var items = GroundMenu.Items(pg);
-            Assert.IsTrue(Enabled(items, GroundAction.StandUp), "étape 1 : se relever possible dès l'arrêt, voile à l'envers");
-            Assert.IsTrue(Enabled(items, GroundAction.Righting), "voile à l'envers : « remettre » possible");
-            Assert.IsFalse(Has(items, GroundAction.Pack), "couché : pas de rangement dans le menu");
-            Assert.IsFalse(Has(items, GroundAction.Relaunch), "couché : pas de départ dans le menu");
-            Assert.AreEqual(GroundAction.StandUp, items[0].Action, "l'ordre des étapes : se relever en premier");
-
-            pg.StandUp();
+            // Le relevé est automatique : si le pilote est encore couché, le menu propose « redresser » (et rien d'autre).
+            if (pg.CurrentState == Paraglider.State.Crashed)
+            {
+                Assert.IsTrue(GroundMenu.AutoOpens(pg), "voile à l'envers après le crash : le menu s'ouvre seul (redresser)");
+                var lying = GroundMenu.Items(pg);
+                Assert.IsFalse(Has(lying, GroundAction.StandUp), "v26 : se relever est automatique, ce n'est pas une ligne du menu");
+                Assert.IsTrue(Enabled(lying, GroundAction.Righting), "voile à l'envers : « redresser » possible");
+                Assert.IsFalse(Has(lying, GroundAction.Pack), "couché : pas de rangement dans le menu");
+                Assert.IsFalse(Has(lying, GroundAction.Relaunch), "couché : pas de départ dans le menu");
+            }
             for (int i = 0; i < 4 * 120 && pg.CurrentState == Paraglider.State.Crashed; i++) pg.Step(Dt);
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "relevé automatique");
+            var items = GroundMenu.Items(pg);
+
             items = GroundMenu.Items(pg);
             Assert.IsFalse(Has(items, GroundAction.StandUp), "debout : plus de ligne « se relever »");
-            Assert.IsTrue(Enabled(items, GroundAction.Righting), "debout, voile toujours à l'envers : « remettre » possible");
+            Assert.IsTrue(Enabled(items, GroundAction.Righting), "debout, voile toujours à l'envers : « redresser » possible");
             Assert.IsFalse(Enabled(items, GroundAction.Relaunch), "voile à l'envers : pas de départ");
 
             pg.RequestRighting();
             for (int i = 0; i < 6 * 120 && (pg.CanopyNeedsRighting || pg.RightingProgress > 0f); i++) pg.Step(Dt);
             items = GroundMenu.Items(pg);
-            Assert.IsFalse(Has(items, GroundAction.Righting), "voile remise : plus de ligne « remettre »");
+            Assert.IsFalse(Has(items, GroundAction.Righting), "voile remise : plus de ligne « redresser »");
             Assert.IsTrue(Enabled(items, GroundAction.Pack), "debout : ranger");
             Assert.IsFalse(Enabled(items, GroundAction.Relaunch), "sans vent ni pente : départ grisé");
             Assert.AreEqual("GA_WHY_RELAUNCH_WIND", GroundMenu.WhyKey(pg, GroundAction.Relaunch), "raison : il faut du vent ou une pente");
@@ -171,7 +174,6 @@ namespace ChMickair.Sim.Tests
             Assert.IsTrue(Enabled(items, GroundAction.Relaunch), "avec du vent : repartir");
             Assert.IsFalse(GroundMenu.AutoOpens(pg), "posé à plat : pas de menu automatique");
         }
-
         [Test]
         public void GroundMenuIsEmptyInFlightAndWhenPacked()
         {
@@ -211,6 +213,7 @@ namespace ChMickair.Sim.Tests
             // Sans arrondi bien dosé, le modèle donne ≈ 1,7 m/s de chute au toucher (la traînée de freinage fait décrocher la
             // voile) : le seuil de chute (2,5 m/s) est respecté. Le posé « ≤ 1 m/s » du retour client reste un écart ouvert.
             Assert.That(vz, Is.LessThanOrEqualTo(Paraglider.FallVz), "vitesse verticale sous le seuil de chute (2,5 m/s)");
+            Assert.IsFalse(pg.TouchdownStalled, "arrondi bien dosé : la voile ne décroche pas au toucher");
             Assert.That(vh, Is.LessThanOrEqualTo(5f), "faible vitesse sol");
             // Vent de face : la voile (portée par le vent) retombe derrière le pilote (son bord de fuite vers l'arrière).
             Assert.That(pg.Canopy.Position.Z - pg.Pilot.Position.Z, Is.GreaterThan(0.5f), "la voile retombe derrière le pilote");
@@ -218,40 +221,90 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void FastDescentLandingMakesThePilotFall()   // vitesse verticale 3 m/s au toucher (> 2,5) : posé raté, le pilote tombe
+        public void FastDescentLandingIsAHardLandingNotACrash()   // v26 : vitesse verticale 3 m/s au toucher : posé un peu dur, RÉUSSI
         {
             var pg = new Paraglider(Spec, FlightBench.FlatWorld(), new Atmosphere());
             pg.StartInFlight(new Vector3(0f, 1.5f, 0f), 0f);
             pg.Pilot.Velocity = new Vector3(0f, -3f, 0f);
             pg.Canopy.Velocity = pg.Pilot.Velocity;
             string ev = "";
-            for (int i = 0; i < 6 * 120 && pg.CurrentState != Paraglider.State.Crashed; i++)
+            for (int i = 0; i < 6 * 120 && pg.CurrentState != Paraglider.State.Crashed && pg.CurrentState != Paraglider.State.Landed; i++)
             {
                 pg.Step(Dt);
-                if (pg.EventText.StartsWith("EVENT_FALL", StringComparison.Ordinal) || pg.EventText == "EVENT_CRASH") ev = pg.EventText;
+                if (pg.EventText.StartsWith("EVENT_", StringComparison.Ordinal) && pg.EventText != "EVENT_COLLAPSE") ev = pg.EventText;
             }
             TestContext.WriteLine($"toucher à {pg.TouchdownVz:F2} m/s vertical : état {pg.CurrentState}, événement {ev}");
-            Assert.AreEqual(Paraglider.State.Crashed, pg.CurrentState, "posé trop rapide : le pilote tombe");
-            Assert.AreEqual("EVENT_FALL_VERTICAL", ev, "posé raté (pas un crash violent), raison : vertical");
-            Assert.That(pg.TouchdownVz, Is.GreaterThan(2.5f).And.LessThan(5.5f));
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "posé un peu dur : réussi, pas un crash");
+            Assert.AreEqual("EVENT_HARD_LANDING", ev, "message : posé un peu dur");
+            Assert.That(pg.TouchdownVz, Is.GreaterThan(2.5f).And.LessThan(Paraglider.ViolentVz));
+            Assert.IsTrue(pg.PilotState.Standing, "le pilote reste debout");
         }
 
         [Test]
-        public void SidewaysLandingMakesThePilotFall()   // dérive latérale 3 m/s au toucher (> 2) : le pilote tombe
+        public void VerticalImpactAboveFiveMetresPerSecondCrashes()   // v26 : écrasé seulement au-delà de 5 m/s verticaux
+        {
+            var pg = new Paraglider(Spec, FlightBench.FlatWorld(), new Atmosphere());
+            pg.StartInFlight(new Vector3(0f, 1.5f, 0f), 0f);
+            pg.Pilot.Velocity = new Vector3(0f, -6.5f, 0f);
+            pg.Canopy.Velocity = pg.Pilot.Velocity;
+            for (int i = 0; i < 6 * 120 && pg.CurrentState != Paraglider.State.Crashed && pg.CurrentState != Paraglider.State.Landed; i++) pg.Step(Dt);
+            TestContext.WriteLine($"toucher à {pg.TouchdownVz:F2} m/s vertical : état {pg.CurrentState}, événement {pg.EventText}");
+            Assert.AreEqual(Paraglider.State.Crashed, pg.CurrentState, "impact vertical au-delà de 5 m/s : écrasé");
+            Assert.AreEqual("EVENT_CRASH", pg.EventText);
+        }
+
+        [Test]
+        public void FullBrakeOverheadInLightWindDoesNotLiftThePilot()   // v26 : voile au-dessus de la tête, vent 10 km/h, freins 100 % 2 s : le pilote reste au sol, voile affalée
+        {
+            var pg = Landing(3f, true);
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "posé debout");
+            pg.Atmosphere = new UniformWindAtmosphere(new Vector3(0f, 0f, 8f));
+            Assert.IsTrue(pg.RelaunchFromLanded(pg.PilotWorldPosition() - new Vector3(0f, 0.95f, 0f), 0f), "gonflage debout");
+            pg.Atmosphere = new UniformWindAtmosphere(new Vector3(0f, 0f, 2.78f));   // 10 km/h de face
+            float h0 = pg.HeightAboveGround(), maxLift = 0f;
+            for (int i = 0; i < 2 * 120; i++)
+            {
+                pg.CmdBrakeLeft = pg.CmdBrakeRight = 1f;
+                pg.Step(Dt);
+                maxLift = MathF.Max(maxLift, pg.HeightAboveGround() - h0);
+            }
+            TestContext.WriteLine($"freins à fond 2 s, voile au-dessus, vent 10 km/h : remontée max {maxLift:F2} m, état {pg.CurrentState}, affaissement {pg.CollapsedFraction:F2}");
+            Assert.That(maxLift, Is.LessThan(0.1f), "le pilote ne décolle pas");
+            Assert.That(pg.CollapsedFraction, Is.GreaterThan(0.5f), "voile affalée par les freins");
+        }
+
+        [Test]
+        public void StallNearGroundAtTouchdownCrashes()   // v26 : voile décrochée au toucher (frein à fond sous 6 m) : écrasé
+        {
+            var pg = new Paraglider(Spec, FlightBench.FlatWorld(), new Atmosphere());
+            pg.StartInFlight(new Vector3(0f, 40f, 0f), 0f);
+            for (int i = 0; i < 90 * 120 && pg.CurrentState != Paraglider.State.Crashed && pg.CurrentState != Paraglider.State.Landed; i++)
+            {
+                float b = pg.HeightAboveGround() < 6f ? 1f : 0f;
+                pg.CmdBrakeLeft = pg.CmdBrakeRight = b;
+                pg.Step(Dt);
+            }
+            TestContext.WriteLine($"frein à fond sous 6 m : état {pg.CurrentState}, décroché au toucher {pg.TouchdownStalled}, vitesse verticale {pg.TouchdownVz:F2}, événement {pg.EventText}");
+            Assert.AreEqual(Paraglider.State.Crashed, pg.CurrentState, "décrochage près du sol : écrasé");
+            Assert.AreEqual("EVENT_CRASH_STALL", pg.EventText);
+        }
+
+        [Test]
+        public void SidewaysLandingIsAHardLandingNotACrash()   // v26 : dérive latérale 2,7 m/s au toucher : posé dur, réussi
         {
             var pg = new Paraglider(Spec, FlightBench.FlatWorld(), new Atmosphere());
             pg.StartInFlight(new Vector3(0f, 1.5f, 0f), 0f);
             pg.Pilot.Velocity = new Vector3(3f, -1f, 0f);   // de côté (pilote cap nord : sa droite est +x)
             pg.Canopy.Velocity = pg.Pilot.Velocity;
             string ev = "";
-            for (int i = 0; i < 6 * 120 && pg.CurrentState != Paraglider.State.Crashed; i++)
+            for (int i = 0; i < 6 * 120 && pg.CurrentState != Paraglider.State.Crashed && pg.CurrentState != Paraglider.State.Landed; i++)
             {
                 pg.Step(Dt);
-                if (pg.EventText.StartsWith("EVENT_FALL", StringComparison.Ordinal)) ev = pg.EventText;
+                if (pg.EventText.StartsWith("EVENT_", StringComparison.Ordinal) && pg.EventText != "EVENT_COLLAPSE") ev = pg.EventText;
             }
             TestContext.WriteLine($"toucher de côté : dérive {pg.TouchdownLateral:F2} m/s, vitesse sol {pg.TouchdownSpeed:F2}, état {pg.CurrentState}, événement {ev}");
-            Assert.AreEqual(Paraglider.State.Crashed, pg.CurrentState, "posé de côté : le pilote tombe");
-            Assert.AreEqual("EVENT_FALL_SIDE", ev, "raison : de travers");
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "posé de côté : posé dur, réussi");
+            Assert.AreEqual("EVENT_HARD_LANDING", ev);
             Assert.That(pg.TouchdownLateral, Is.GreaterThan(2f));
         }
 
@@ -267,11 +320,11 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void CalmAirLandingWithoutFlareMakesThePilotFall()   // air calme sans arrondi : ≈ 10 m/s alignés au toucher → chute
+        public void CalmAirLandingWithoutFlareIsAHardLanding()   // v26 : air calme sans arrondi, ≈ 10 m/s alignés : posé dur, réussi
         {
             var pg = Landing(0f, false);
             TestContext.WriteLine($"sans arrondi air calme : vitesse sol alignée {pg.TouchdownAligned:F2} m/s, état {pg.CurrentState}");
-            Assert.AreEqual(Paraglider.State.Crashed, pg.CurrentState, "sans arrondi : le pilote tombe");
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "sans arrondi, sous 12 m/s : posé dur, réussi");
             Assert.That(pg.TouchdownAligned, Is.GreaterThan(Paraglider.FallAlignedSpeed));
         }
 

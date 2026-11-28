@@ -14,7 +14,7 @@ using System.Numerics;
 namespace ChMickair.Sim
 {
     /// <summary>Motif du dessin de la voile (rendu : WingMeshBuilder.DesignTexture, valeur = ordre de l'énumération).</summary>
-    public enum WingPattern { Classic = 0, Chevron = 1, Bands = 2, Checker = 3, Fade = 4, Diagonal = 5 }
+    public enum WingPattern { Classic = 0, Chevron = 1, Bands = 2, Checker = 3, Fade = 4, Diagonal = 5, Rainbow = 6 }
 
     /// <summary>Un coloris de voile : couleur principale, couleur du motif, motif et son nombre de répétitions.</summary>
     public sealed class WingColour
@@ -30,6 +30,9 @@ namespace ChMickair.Sim
         public int Rep;
         /// <summary>Coloris commun à tous les modèles.</summary>
         public bool Common;
+        /// <summary>Coloris de code secret (v26) : jamais vendu ; débloqué pour toutes les voiles possédées par un code
+        /// (SecretCodes). Visible en boutique, avec la mention « code secret ».</summary>
+        public bool Secret;
     }
 
     /// <summary>Un modèle de la gamme : marque, classe (via la fiche), niveau, facilité, prix et plage de vent des
@@ -81,6 +84,22 @@ namespace ChMickair.Sim
             Col("violet_alpin", 0.46f, 0.22f, 0.66f, 0f, 0f, 0f, WingPattern.Classic, 1, true),
             Col("gris_anthracite", 0.30f, 0.32f, 0.35f, 0f, 0f, 0f, WingPattern.Classic, 1, true),
         };
+
+        /// <summary>Coloris de code secret (v26), ajouté à la fin de chaque modèle : jamais vendu, débloqué pour toutes les
+        /// voiles possédées par le code « arcoiris » (SecretCodes). Bandes multicolores (WingPattern.Rainbow).</summary>
+        public static readonly WingColour[] SecretColours =
+        {
+            SecretCol(Col("arc_en_ciel", 0.92f, 0.20f, 0.20f, 0.98f, 0.85f, 0.10f, WingPattern.Rainbow, 6)),
+        };
+
+        /// <summary>Clé du coloris arc-en-ciel (code secret « arcoiris », SecretCodes).</summary>
+        public const string RainbowKey = "arc_en_ciel";
+
+        static WingColour SecretCol(WingColour c)
+        {
+            c.Secret = true;
+            return c;
+        }
 
         /// <summary>Le modèle au dessin d'origine : coloris de départ (sans motif).</summary>
         public const string DefaultModel = "niko_bio";
@@ -192,9 +211,10 @@ namespace ChMickair.Sim
         static WingModel Model(string key, string gamme, int tier, int ease, int price, float windMin, float windMax,
                                Func<string, WingSpec> build, params WingColour[] unique)
         {
-            var colours = new WingColour[unique.Length + Common.Length];
+            var colours = new WingColour[unique.Length + Common.Length + SecretColours.Length];
             unique.CopyTo(colours, 0);
             Common.CopyTo(colours, unique.Length);
+            SecretColours.CopyTo(colours, unique.Length + Common.Length);
             return new WingModel
             {
                 Key = key, Gamme = gamme, Tier = tier, Ease = ease, Price = price,

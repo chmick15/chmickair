@@ -19,6 +19,8 @@ namespace ChMickair.Game.Missions
         public event Action<MissionDef> MissionRequested;
         public event Action<LessonDef> LessonRequested;
         public event Action StopRequested;
+        /// <summary>« Recommencer la leçon » (v25.5) : la leçon en cours repart de son point de départ.</summary>
+        public event Action RestartRequested;
         public event Action<CompetitionDef, AiLevel> CompetitionRequested;
 
         // v19 : la liste n'affiche qu'une section à la fois (École, Missions ou Compétitions) : sous-onglets en haut de la liste.
@@ -52,7 +54,7 @@ namespace ChMickair.Game.Missions
         TextMeshProUGUI _tipsTitle;
         RectTransform _tipsPanel;   // v20 : volet des idées de pièces (ouvert par _tipsBtn)
         readonly TextMeshProUGUI[] _facts = new TextMeshProUGUI[FactCount];
-        Button _start, _stop, _levelBtn, _diplomaBtn;
+        Button _start, _stop, _levelBtn, _diplomaBtn, _restart;
         TextMeshProUGUI _levelLabel, _diplomaLabel;
         /// <summary>Vrai quand la fiche affiche « Mes diplômes » (le bouton y revient par « Retour »).</summary>
         bool _diplomas;
@@ -160,10 +162,14 @@ namespace ChMickair.Game.Missions
             _diplomaBtn = UiKit.Button(page, "", 15f, TL, TL, V(274f, 364f), new Vector2(126f, 34f), ToggleDiplomas);
             _diplomaLabel = _diplomaBtn.GetComponentInChildren<TextMeshProUGUI>();
             UiKit.Shrinkable(_diplomaLabel, 0.75f);   // v24 : « My certificates » touchait le bord à 150 %
+            // v25.5 : « Recommencer la leçon », sous l'information, pleine largeur ; visible seulement pendant une leçon (ShowDetails).
+            _restart = UiKit.Button(page, "", 16f, TL, TL, V(0f, 400f), new Vector2(ColW, 34f), () => RestartRequested?.Invoke());
+            _restart.gameObject.SetActive(false);
             UiKit.Link(_start, _tab, _levelBtn, null, _stop);
             UiKit.Link(_stop, _tab, _diplomaBtn, _start, null);
             UiKit.Link(_levelBtn, _start, null, null, _diplomaBtn);
             UiKit.Link(_diplomaBtn, _stop, null, _levelBtn, null);
+            UiKit.Link(_restart, _start, _levelBtn, null, _diplomaBtn);
         }
 
         // ------------------------------------------------------------------ liste
@@ -332,7 +338,8 @@ namespace ChMickair.Game.Missions
             // v22 : en compétition, Départ, niveau des IA et l'information passent juste sous la consigne (visibles sans
             // défiler) ; les faits suivent. Ailleurs, l'ordre reste : faits, départ, information, niveau.
             // v25 : missions comme compétitions : « Commencer » juste sous la consigne (plus caché sous les faits à 150 %).
-            bool top = (_selected is CompetitionDef || _selected is MissionDef) && !_diplomas;
+            // v25.5 : pendant une leçon, « Recommencer la leçon » passe lui aussi sous la consigne (sinon il tombait sous les faits).
+            bool top = (_selected is CompetitionDef || _selected is MissionDef || _restart.gameObject.activeSelf) && !_diplomas;
             if (top) y = PlaceCommands(y);
             y = PlaceFacts(y);
             if (!top) y = PlaceCommands(y);
@@ -361,6 +368,11 @@ namespace ChMickair.Game.Missions
             float ih = Measure(_info);
             Put(_info, 0f, y, ColW, ih);
             if (ih > 0f) y += ih + 8f;
+            if (_restart.gameObject.activeSelf)
+            {
+                Put(_restart, 0f, y, ColW, 34f);
+                y += 42f;
+            }
             // v25 : en compétition, « Niveau des IA » a toute la largeur de la colonne (à 150 % il tombait à 11 px) ;
             // « Mes brevets » passe dessous. Ailleurs, « Mes brevets » reste à droite, sur la ligne.
             if (_selected is CompetitionDef)
@@ -421,6 +433,7 @@ namespace ChMickair.Game.Missions
             UiKit.SetText(_brief, Loc.Get("SCH_DIPLOMAS_HINT"));
             var lines = MissionText.DiplomaLines(progress);
             for (int i = 0; i < FactCount; i++) UiKit.SetText(_facts[i], i < lines.Count ? lines[i] : "");
+            _restart.gameObject.SetActive(false);
             LayoutFiche();
             _start.gameObject.SetActive(false);   // v24 : « Mes brevets » n'a rien à commencer (plus de « Commencer » grisé)
             _start.interactable = false;
@@ -463,6 +476,12 @@ namespace ChMickair.Game.Missions
             _stop.gameObject.SetActive(_owner.Missions.Active || _owner.Competitions.Active);
             // « Stop » en compétition, « Arrêter la mission » sinon (v19).
             UiKit.SetText(_stop.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get(_owner.Competitions.Active ? "CP_STOP" : "MS_STOP"));
+            // v25.5 : « Recommencer la leçon » apparaît pendant une leçon, quelle que soit la ligne choisie ; le focus descend dessus.
+            bool restart = _owner.Missions.Lesson != null;
+            _restart.gameObject.SetActive(restart);
+            UiKit.SetText(_restart.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("MS_RESTART_LESSON"));
+            UiKit.Link(_start, _tab, restart ? _restart : _levelBtn, null, _stop);
+            UiKit.Link(_levelBtn, restart ? _restart : _start, null, null, _diplomaBtn);
             _levelBtn.gameObject.SetActive(_selected is CompetitionDef);
             UiKit.SetText(_levelLabel, Loc.F("CP_MENU_LEVEL", Loc.Get(AiLevels.KeyOf(_level)), CompetitionCatalog.LevelMultText(_level, Loc.Code)));
 
@@ -476,7 +495,7 @@ namespace ChMickair.Game.Missions
             else info = _owner.Competitions.Active ? Loc.F("MS_CURRENT", _owner.Competitions.Title)
                       : _owner.Missions.Active ? Loc.F("MS_CURRENT", _owner.Missions.Title) : TriesLeft(_selected);
             UiKit.SetText(_info, info);
-            LayoutFiche();
+            LayoutFiche();   // (le bouton « Recommencer la leçon » est placé sous l'information, s'il est visible)
             _info.color = canStart || info == "" ? UiKit.Muted : Warn;
         }
 

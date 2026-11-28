@@ -127,7 +127,8 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void CatalogIsConsistent()
         {
-            Assert.AreEqual(12, ItemCatalog.IdsOf(ItemKind.Collection).Count);
+            // 12 souvenirs + le gant jaune de Gaspard (v26, objet de quête de catégorie Collection, MondeV26Tests).
+            Assert.AreEqual(13, ItemCatalog.IdsOf(ItemKind.Collection).Count);
             foreach (var g in Npcs.Shop) Assert.That(ItemCatalog.Get(g).Price, Is.Not.Null, g);
             Assert.AreEqual("ITEM_OLD_VARIO_DESC", ItemCatalog.DescKey("old_vario"));
         }

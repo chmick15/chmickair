@@ -61,6 +61,7 @@ namespace ChMickair.Sim
             ("wind_ribbon", "deco_alpages", 45f, 100f),
             ("photo_1950", "saint_aile", 260f, 160f),
             ("bell", "secret_balcon", 70f, 320f),
+            ("lost_glove", "deco_speedfly", 35f, 200f),   // v26 : le gant de Gaspard, au pied du couloir
         };
 
         /// <summary>Utilitaires : id, lieu, distance, angle.</summary>
@@ -97,6 +98,9 @@ namespace ChMickair.Sim
             ("zone_grue", 22f, 180f, 1), ("zone_cheminee", 22f, 300f, 1), ("zone_antenne", 22f, 60f, 1),
             ("parc_ville", 22f, 200f, 1), ("pre_hameau", 22f, 100f, 1),
             ("pied_grue", 15f, 90f, 1), ("pied_cheminee", 15f, 270f, 1), ("pied_breche", 15f, 0f, 1),
+            // Nouveaux sites (v26) : deux pièces à chaque décollage.
+            ("deco_crete_lac", 25f, 90f, 2), ("deco_cross", 25f, 180f, 2), ("deco_ecole", 25f, 0f, 2),
+            ("deco_speedfly", 25f, 270f, 2), ("deco_acro", 25f, 180f, 2),
         };
 
         public readonly RegionData Region;

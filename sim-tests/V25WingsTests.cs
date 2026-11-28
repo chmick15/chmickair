@@ -79,7 +79,7 @@ namespace ChMickair.Sim.Tests
             Assert.That(WingRange.Models.Count, Is.EqualTo(12), "douze modèles (trois ou quatre par gamme)");
             foreach (var g in GammeCode.Keys)
                 Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.InRange(3, 4), $"{g} : trois ou quatre modèles");
-            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(12 * 3 * 9), "12 modèles × 3 tailles × 9 coloris");
+            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(12 * 3 * 10), "12 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
         }
 
         [Test]

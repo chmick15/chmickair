@@ -24,10 +24,11 @@ namespace ChMickair.Game.Missions
         int _guidePassed;
         GatesTask _guideTask;
         bool _incidentsForced;
-        /// <summary>Résultat de leçon en attente de la fenêtre du moniteur (v24) : elle s'ouvre seule au sol, une seule fois.</summary>
+        /// <summary>Résultat de leçon en attente de la fenêtre du moniteur (v24) : elle s'ouvre seule, une seule fois.</summary>
         SchoolResult _schoolResult;
         float _resultAgeS;
-        const float SchoolWaitMinS = 3f, SchoolWaitMaxS = 12f;
+        /// <summary>Délai de lecture du résultat avant la proposition du moniteur (v25.4) : seul délai, sans attendre la voile.</summary>
+        const float SchoolWaitMinS = 3f;
 
         public MissionController(ValleyBootstrap owner)
         {
@@ -54,6 +55,9 @@ namespace ChMickair.Game.Missions
         public event Action<SchoolResult> SchoolResultReady;
         /// <summary>Altitude du décollage de la mission en cours (m) : base de l'indicateur d'altitude cible.</summary>
         public float LaunchAltM { get; private set; }
+        /// <summary>Bord bas du bandeau de résultat (px au-dessus du centre, repère 1600 × 900), NaN s'il n'est pas affiché (v25.4) :
+        /// l'alerte de chute s'y place dessous.</summary>
+        public float ResultBottomPx => _hud.ResultBottomPx;
 
         // ------------------------------------------------------------------ départ
 
@@ -66,6 +70,7 @@ namespace ChMickair.Game.Missions
             if (launch == null) return;
             if (!_o.TeleportTo(launch)) return;   // refusé (trajet en cours, voile étalée…) : rien ne démarre (v20)
             _schoolResult = null;                 // v24 : une mission commencée remet l'annonce du moniteur à plus tard
+            _o.Hud.ClearMessages();               // v25.4 : le message de l'essai précédent ne reste pas à l'écran
             LaunchAltM = launch.Y;
             Task = MissionCatalog.Build(m, region);
             Mission = m;
@@ -77,19 +82,36 @@ namespace ChMickair.Game.Missions
             Changed?.Invoke();
         }
 
-        /// <summary>Leçon (lancée par le moniteur, à l'école) : à pied au décollage (ou posé pour une arrivée en vol), météo
-        /// et incidents de la leçon. La proposition du moniteur en attente n'est PAS effacée : si la leçon est abandonnée,
+        /// <summary>Un défi peut-il démarrer (licence, mission valide) ? Sans effet de bord ; sert à l'écran de chargement (v26).</summary>
+        public bool CanStart(MissionDef m) => m != null && MissionCatalog.Check(m, _o.Region) == "";
+
+        /// <summary>Préchargement d'un défi (v26, écran de chargement) : le parcours est calculé et les balises sont construites
+        /// une fois, puis retirées : au départ, il n'y a plus rien à construire sous les yeux.</summary>
+        public void Prewarm(MissionDef m)
+        {
+            if (m == null) return;
+            var region = _o.Region;
+            _scene.ShowMission(m, region, region.GroundAt);
+            _scene.Clear();
+        }
+
+        /// <summary>Leçon (lancée par le moniteur, à l'école, ou « Recommencer la leçon ») : remise en place au point de départ
+        /// de la leçon, quel que soit l'état de la voile ou du vol (v25.5), voile dans son état de départ (LessonCatalog.StartWingOf),
+        /// météo et incidents de la leçon. La proposition du moniteur en attente n'est PAS effacée : si la leçon est abandonnée,
         /// le moniteur la propose encore (v17) ; elle n'est remplacée qu'à la fin de la leçon (réussie ou ratée).</summary>
         public void StartLesson(LessonDef d)
         {
-            Stop(null);
             var region = _o.Region;
             var site = LessonCatalog.SiteOf(d, region);
             if (site == null) return;
-            if (!_o.TeleportTo(site)) return;   // refusé : rien ne démarre (v20)
+            // Refusé pendant un trajet (navette, téléphérique) : rien ne démarre, et la leçon en cours reste (v20, v25.5).
+            if (!_o.PlaceForLesson(site, LessonCatalog.StartWingOf(d))) return;
+            Stop(null);                         // la leçon précédente (ou son essai) s'arrête ici, après la remise en place
             _schoolResult = null;               // v24 : une leçon commencée remet l'annonce du résultat précédent à plus tard
+            _o.Hud.ClearMessages();             // v25.4 : messages de l'essai précédent effacés (redémarrage)
             var landing = LessonCatalog.LandingOf(d, region);
-            Task = LessonCatalog.Build(d, landing == null ? (SN.Vector2?)null : new SN.Vector2(landing.X, landing.Z));
+            var points = LessonCatalog.PointsOf(d, region);   // v26 : balises du parcours (speedfly, triangle)
+            Task = LessonCatalog.Build(d, landing == null ? (SN.Vector2?)null : new SN.Vector2(landing.X, landing.Z), points);
             Lesson = d;
             Mission = null;
             Title = Loc.Get(d.NameKey);
@@ -101,8 +123,12 @@ namespace ChMickair.Game.Missions
                 // Arrivée en vol : 60 m au-dessus du terrain, face au vent.
                 var w = _o.Weather.WindAt(new SN.Vector3(site.X, site.Y, site.Z), (float)_o.Weather.TimeS);
                 float head = Mathf.Atan2(-w.X, w.Z) * Mathf.Rad2Deg;
-                _o.StartFlightForBench(60f, head);
+                _o.StartFlightForBench(d.StartAglM, head);   // v26 : hauteur de la leçon (60 m, 120 m au-dessus du lac)
             }
+            // v26 : repères de la leçon : cercle au sol du posé visé, balises du parcours (3D, carte), GPS sur le premier repère.
+            _scene.ShowLesson(d, points, landing, region.GroundAt);
+            if (landing != null) _o.Target.Set(landing.X, landing.Z);
+            else if (points.Count > 0) _o.Target.Set(points[0].X, points[0].Y);
             if (d.NeedsIncidents && !_o.Parapente.IncidentsEnabled)
             {
                 _o.Parapente.IncidentsEnabled = true;
@@ -111,6 +137,16 @@ namespace ChMickair.Game.Missions
             }
             else _o.Hud.Message(MissionText.F("LS_STARTED", ChMickair.Sim.TextFormat.LessonNumber(Title)), 5f);   // v21 : « Leçon 1 · Pré-vol et vent »
             Changed?.Invoke();
+        }
+
+        /// <summary>« Recommencer la leçon » (v25.5, touche L, menu Échap → Défis) : la leçon en cours repart de son point de départ,
+        /// comme au premier lancement (même remise en place). Renvoie faux sans leçon en cours.</summary>
+        public bool RestartLesson()
+        {
+            var d = Lesson;
+            if (d == null) return false;
+            StartLesson(d);
+            return true;
         }
 
         /// <summary>Onglet « Missions » : une leçon ne se lance pas d'ici. « Commencer » pose le repère GPS sur l'école et
@@ -138,6 +174,7 @@ namespace ChMickair.Game.Missions
             _o.ClearWeatherOverride();
             GameSettings.HudOverride = null;   // l'interface revient au réglage du joueur (v18)
             _scene.Clear();
+            _hud.Reset();                      // v25.4 : bandeau, infobulle et étapes remis à zéro, tout de suite
             _hud.Hide();
             if (message != null) _o.Hud.Message(Loc.Get(message), 4f);
             Changed?.Invoke();
@@ -263,37 +300,38 @@ namespace ChMickair.Game.Missions
             UpdateSchoolResult(dt);
         }
 
-        /// <summary>Résultat de leçon (v24) : la fenêtre du moniteur s'ouvre seule une fois le pilote au sol (posé, crash, ou à
-        /// pied), le message du résultat lu (12 s au plus), le menu « Au sol » fermé, et aucune autre fenêtre, menu, mission ni
-        /// compétition en cours. Une seule fois : le résultat est retiré dès qu'il est remis à la fenêtre.</summary>
+        /// <summary>Résultat de leçon (v24, v25.2, v25.4) : dès que les objectifs de la leçon sont remplis, la fenêtre du moniteur
+        /// s'ouvre après un court délai de lecture, sans attendre la voile (posée, affalée, rangée) ni la file des messages. Le
+        /// menu « Au sol » se ferme à son ouverture (HikeFlyGame) ; une autre fenêtre, un menu ou une compétition en cours la
+        /// retiennent. Une seule fois : le résultat est retiré dès qu'il est remis à la fenêtre.</summary>
         void UpdateSchoolResult(float dt)
         {
             if (_schoolResult == null || SchoolResultReady == null) return;
             _resultAgeS += dt;
             if (Task != null && Task.Status == TaskStatus.Running) return;
             if (_o.Competitions != null && _o.Competitions.Active) return;
-            if (_o.Hud.Modal || _o.GroundMenuOpen) return;
-            if (_o.CurrentMode == ValleyBootstrap.PlayMode.Glider && !OnTheGround()) return;
+            if (_o.Hud.Modal) return;
             if (_resultAgeS < SchoolWaitMinS) return;
-            if (_resultAgeS < SchoolWaitMaxS && !_o.Hud.MessageIdle) return;
             var r = _schoolResult;
             _schoolResult = null;
             SchoolResultReady(r);
-        }
-
-        /// <summary>Pilote au sol en vol : posé, écrasé ou voile abandonnée (la voile est encore étalée).</summary>
-        bool OnTheGround()
-        {
-            var pg = _o.Parapente;
-            if (pg == null) return false;
-            var st = pg.CurrentState;
-            return st == Paraglider.State.Landed || st == Paraglider.State.Crashed || st == Paraglider.State.Aborted;
         }
 
         /// <summary>Guidage vers la prochaine balise d'une mission de balises : flèche, distance, altitude requise ; une
         /// balise validée fait un bandeau et un bip (même guidage que les compétitions).</summary>
         void UpdateGuide(bool glider, float dt)
         {
+            if (Task is LessonTask lt)
+            {
+                // v26 : une leçon guide vers son repère courant (balise du parcours, ou posé visé).
+                var la = lt.Aim;
+                var laim = new GateGuide.Aim();
+                if (la.HasValue && lt.Status == TaskStatus.Running)
+                    laim = new GateGuide.Aim { Active = true, X = la.Value.P.X, Z = la.Value.P.Y, GroundM = _o.Region.GroundAt(la.Value.P.X, la.Value.P.Y),
+                                                Index = la.Value.Index, Count = la.Value.Count, IsFinal = la.Value.IsFinal };
+                ShowGuide(laim, glider, dt);
+                return;
+            }
             var gt = Task as GatesTask;
             if (gt == null || Mission == null) { _guide.Hide(); _guideTask = null; return; }
             if (gt != _guideTask) { _guideTask = gt; _guidePassed = 0; }
@@ -312,6 +350,12 @@ namespace ChMickair.Game.Missions
                 aim = new GateGuide.Aim { Active = true, X = g.X, Z = g.Z, GroundM = _o.Region.GroundAt(g.X, g.Z),
                                           Index = passed + 1, Count = course.Gates.Count, IsFinal = passed == course.Gates.Count - 1 };
             }
+            ShowGuide(aim, glider, dt);
+        }
+
+        /// <summary>Flèche du guidage vers `aim` (en vol seulement ; sinon masquée).</summary>
+        void ShowGuide(GateGuide.Aim aim, bool glider, float dt)
+        {
             var pg = _o.Parapente;
             bool flying = glider && pg != null && TaskRules.Flying(pg);
             if (!flying) { _guide.Update(aim, 0f, 0f, 0f, float.NaN, 0f, false, 0f, false); return; }

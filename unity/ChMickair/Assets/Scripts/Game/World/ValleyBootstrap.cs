@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using ChMickair.Game.Buildings;
 using ChMickair.Game.Glider;
@@ -137,6 +138,10 @@ namespace ChMickair.Game
         SN.Vector3 _prevPos;
         float _yaw, _pitch = LookPitchDefault, _dist = HikeCamDist;
         float _gYaw, _gPitch = LookPitchDefault, _gDist = GliderCamDist;
+        // v26 : décalages de la caméra de poursuite (à pied, à vélo, en vol), réglés par le joueur : souris (clic droit ou
+        // curseur libre), molette (zoom), stick droit à la manette ; F (manette : Select + stick droit) recentre.
+        float _camYawOff, _camPitchOff, _camZoom = 1f;
+        const float CamPitchOffMin = -40f, CamPitchOffMax = 50f, CamZoomMin = 0.4f, CamZoomMax = 2.5f;
         float _treeTimer;
         float _blockToastCooldown;
         WalkBlock _lastBlock = WalkBlock.None;
@@ -348,6 +353,80 @@ namespace ChMickair.Game
 
         /// <summary>Avance le jeu d'une image : entrées, horloge de simulation, visuels, interface.
         /// Appelée par Update en jeu ; les captures d'éditeur l'appellent avec des entrées scriptées.</summary>
+        /// <summary>Récompenses de temps (v26) : le temps de marche (en mouvement), de vélo (monté, en mouvement) et de vol
+        /// (voile en vol) est compté pendant le jeu actif ; pas dans les menus, les fenêtres, ni pendant un trajet (navette,
+        /// téléphérique). Chaque bloc de 5 min complété verse ses pièces (TimeRewards, plafonné par heure) et un toast discret.</summary>
+        void CountRewards(float dt, bool menu)
+        {
+            if (menu || Walker == null) return;
+            if (Extension != null && (Extension.Modal || Extension.Travelling)) return;
+            RewardActivity activity;
+            if (CurrentMode == PlayMode.Glider)
+            {
+                if (Parapente == null || !TaskRules.Flying(Parapente)) return;
+                activity = RewardActivity.Fly;
+            }
+            else if (CurrentMode == PlayMode.Hike)
+            {
+                if (Walker.Speed < 0.3f) return;   // immobile : pas de temps compté
+                activity = Walker.Riding ? RewardActivity.Bike : RewardActivity.Walk;
+            }
+            else return;
+            var inv = PlayerInventory.Shared;
+            if (_rewards == null || !ReferenceEquals(_rewardFlags, inv.Flags))
+            {
+                _rewards = new TimeRewards(inv.Flags);
+                _rewardFlags = inv.Flags;
+            }
+            var pay = _rewards.Tick(activity, dt);
+            if (!pay.Any) return;
+            if (pay.Coins > 0)
+            {
+                inv.Add("coin", pay.Coins);
+                PlayerInventory.Save();
+                string key = activity == RewardActivity.Walk ? "REWARD_WALK" : activity == RewardActivity.Bike ? "REWARD_BIKE" : "REWARD_FLY";
+                _hud.Message(Loc.F(key, ChMickair.Sim.TextFormat.Coins(pay.Coins, Loc.Get), TimeRewardRules.Minutes(pay.Blocks)), 3.5f, MessageKind.Toast);
+            }
+        }
+
+        TimeRewards _rewards;
+        Dictionary<string, object> _rewardFlags;
+
+        /// <summary>Écran de chargement avant une épreuve (v26, défi ou compétition) : l'écran (nom de l'épreuve, barre, astuce)
+        /// s'affiche, le préchargement se fait par étapes (une par image : sons, pilotes IA et voiles, balises), puis l'épreuve
+        /// démarre et l'écran se dissipe. Au moins 1,5 s, pour lire l'astuce. Une seule à la fois.</summary>
+        public void LoadEpreuve(string caption, System.Action preload, System.Action start)
+        {
+            if (_epreuveLoading || start == null) return;
+            _epreuveLoading = true;
+            StartCoroutine(EpreuveRoutine(caption, preload, start));
+        }
+
+        bool _epreuveLoading;
+        const float EpreuveMinShowS = 1.5f;
+
+        System.Collections.IEnumerator EpreuveRoutine(string caption, System.Action preload, System.Action start)
+        {
+            LoadingVeil.Show(caption);
+            yield return null;   // l'écran est à l'image avant le travail
+            var steps = new List<System.Action> { ChMickair.Game.Audio.GameAudio.WarmUi, preload ?? (() => { }) };
+            for (int i = 0; i < steps.Count; i++)
+            {
+                steps[i]();
+                LoadingVeil.SetProgress(0.85f * (i + 1) / steps.Count);
+                yield return null;
+            }
+            float t0 = Time.unscaledTime;
+            while (Time.unscaledTime - t0 < EpreuveMinShowS)
+            {
+                LoadingVeil.SetProgress(0.85f + 0.1f * (Time.unscaledTime - t0) / EpreuveMinShowS);
+                yield return null;
+            }
+            start();
+            LoadingVeil.Hide();
+            _epreuveLoading = false;
+        }
+
         public void Frame(float dt, PlayInput input)
         {
             EnsureInit();
@@ -371,7 +450,14 @@ namespace ChMickair.Game
                 if (input.ViewPressed) CycleView();
                 bool fpBusy = CurrentMode == PlayMode.Glider && _fp.enabled;   // la 1re personne lit la souris elle-même
                 float sens = GameSettings.LookSensitivity;
-                if (input.Look && !fpBusy)
+                if (input.RecentrePressed) RecentreCamera();
+                bool chaseView = View == ViewMode.Chase;   // poursuite : les mouvements tournent autour du pilote (décalages)
+                if (input.Look && !fpBusy && chaseView)
+                {
+                    _camYawOff += input.MouseDelta.x * 0.15f * sens;
+                    _camPitchOff = Mathf.Clamp(_camPitchOff - input.MouseDelta.y * 0.15f * sens, CamPitchOffMin, CamPitchOffMax);
+                }
+                else if (input.Look && !fpBusy)
                 {
                     if (CurrentMode == PlayMode.Hike)
                     {
@@ -387,11 +473,15 @@ namespace ChMickair.Game
                 _mouseIdle = input.MouseDelta.sqrMagnitude > 0.25f ? 0f : _mouseIdle + dt;
                 if (input.Scroll != 0f)
                 {
-                    if (CurrentMode == PlayMode.Hike) _dist = Mathf.Clamp(_dist - input.Scroll * 0.01f, 2f, 60f);
+                    if (chaseView) _camZoom = Mathf.Clamp(_camZoom * Mathf.Exp(-input.Scroll * 0.05f), CamZoomMin, CamZoomMax);
+                    else if (CurrentMode == PlayMode.Hike) _dist = Mathf.Clamp(_dist - input.Scroll * 0.01f, 2f, 60f);
                     else _gDist = Mathf.Clamp(_gDist - input.Scroll * 0.01f, 4f, 80f);
                 }
             }
 
+            // École (v25.5) : L (manette : clic du stick gauche) recommence la leçon en cours, au point de départ de la leçon. Refusé
+            // pendant un menu ou une fenêtre ; sans leçon en cours, rien.
+            if (input.RestartLessonPressed && !menu && Missions != null && Missions.Lesson != null) Missions.RestartLesson();
             Walker.InputDir = SN.Vector2.Zero;
             Walker.InputRun = false;
             if (!menu && CurrentMode == PlayMode.Hike)
@@ -411,9 +501,12 @@ namespace ChMickair.Game
                 _flight.Apply(Parapente, dt, false, fi);
                 // Résultat de compétition affiché : il passe avant le menu « Au sol » (un seul panneau à la fois).
                 bool resultUp = Competitions != null && Competitions.ResultVisible;
-                if (resultUp && _ground.IsOpen) _ground.Close();
+                // v25.4 : la fenêtre du moniteur (fin de leçon, au sol ou en vol) passe avant le menu « Au sol », qui se ferme et ne
+                // s'ouvre pas dessous : la proposition ne dépend plus de la voile rangée.
+                bool schoolUp = Extension != null && Extension.Modal;
+                if ((resultUp || schoolUp) && _ground.IsOpen) _ground.Close();
                 _ground.Handle(input);   // menu « Au sol » ouvert : flèches, Entrée, Échap
-                if (!resultUp) _ground.Update(Parapente);   // s'ouvre seul après un posé raté ou un crash ; se ferme quand il n'y a plus rien à faire
+                if (!resultUp && !schoolUp) _ground.Update(Parapente);   // s'ouvre seul après un posé raté ou un crash ; se ferme quand il n'y a plus rien à faire
                 if (!menu)
                 {
                     if (input.GroundMenuPressed && !resultUp) _ground.Toggle(Parapente);   // Tab : menu « Au sol » au sol
@@ -449,6 +542,7 @@ namespace ChMickair.Game
             }
 
             Clock.Advance(dt);
+            CountRewards(dt, menu);   // v26 : pièces au temps (marche, vélo, vol)
             if (CurrentMode == PlayMode.Hike && !menu) RefreshFreeLaunch(dt);
 
             UpdateVisuals(dt);
@@ -475,6 +569,22 @@ namespace ChMickair.Game
             }
             _beacon ??= new WaypointBeacon();
             _beacon.Sync(Target, GroundHeightAt, Cam);
+        }
+
+        /// <summary>v26 (F, Select + stick droit) : la caméra revient derrière le pilote ou le randonneur, à sa distance et son
+        /// angle d'origine ; les décalages de poursuite sont remis à zéro.</summary>
+        void RecentreCamera()
+        {
+            _camYawOff = 0f;
+            _camPitchOff = 0f;
+            _camZoom = 1f;
+            _yaw = Walker.Heading * Mathf.Rad2Deg;
+            _pitch = LookPitchDefault;
+            _dist = HikeCamDist;
+            _gYaw = Parapente != null ? Parapente.HeadingDeg : _gYaw;
+            _gPitch = LookPitchDefault;
+            _gDist = GliderCamDist;
+            _chaseReady = false;
         }
 
         /// <summary>3e personne à pied : après ~1 s sans mouvement de souris, la caméra revient doucement derrière le
@@ -512,6 +622,7 @@ namespace ChMickair.Game
             if (Competitions == null || !Competitions.PlayerHeld) Parapente.Step(dt);
             Rewards.FlightStep(Parapente);
             Missions?.OnFlightStep(Parapente, dt);
+            Extension?.FlightStep(Parapente);
             Competitions?.OnTick(Parapente, CurrentMode == PlayMode.Glider, dt);
             if (!string.IsNullOrEmpty(Parapente.EventText)) OnGliderEvent(Parapente.EventText);
             if (Parapente.CurrentState == Paraglider.State.Flying && _lastState != Paraglider.State.Flying)
@@ -568,7 +679,7 @@ namespace ChMickair.Game
                     // Posé (v21) : la vitesse sol suit le réglage km/h ou m/s ; la ligne reste la même dans les trois langues.
                     _hud.Message(ChMickair.Sim.TextFormat.Touchdown(PlayTexts.Get(key), Parapente.TouchdownVz, Parapente.TouchdownSpeed,
                                                                     GameSettings.WindKmh, Loc.Code), 6f,
-                                 key == "EVENT_HARD_LANDING" ? MessageKind.Crash : MessageKind.Event);
+                                 MessageKind.Event);   // v26 : posé dur = réussi (message neutre, pas un échec)
                     if (key == "EVENT_LANDED") Rewards.Landed(Parapente);   // atterrissage de précision (< 10 m du centre)
                     break;
                 case "EVENT_RESCUE_OPEN":
@@ -590,7 +701,7 @@ namespace ChMickair.Game
                     break;   // traité par ReturnToWalking
                 default:
                     // Chutes et crash : messages de la catégorie « Crash » (retirés quand on revole, v18 lot A).
-                    bool crash = key == "EVENT_CRASH" || key.StartsWith("EVENT_FALL_", System.StringComparison.Ordinal) || key == "EVENT_OBSTACLE_HIT";
+                    bool crash = key == "EVENT_CRASH" || key == "EVENT_CRASH_STALL" || key.StartsWith("EVENT_FALL_", System.StringComparison.Ordinal) || key == "EVENT_OBSTACLE_HIT";
                     _hud.Message(PlayTexts.Get(key), 4f, crash ? MessageKind.Crash : MessageKind.Event);
                     break;
             }
@@ -709,6 +820,15 @@ namespace ChMickair.Game
                 _hud.Message(PlayTexts.Get("LAUNCH_FOEHN_CONFIRM"), 6f);
                 return;
             }
+            SpreadAt(pos, heading, false);
+        }
+
+        /// <summary>Étalage au point `pos`, cap `heading` (rad) : E à pied (`instant` faux, animation d'étalage), ou état de
+        /// départ d'une leçon (v25.5 ; `instant` vrai, v26 : voile prête tout de suite). La voile est d'abord remise au sac
+        /// (état propre, quel que soit l'état précédent), puis étalée ; le pilote passe en vol au sol.
+        /// Renvoie faux si l'étalage est refusé (le message le dit).</summary>
+        bool SpreadAt(SN.Vector3 pos, float heading, bool instant)
+        {
             // Ancrage au sol : le pilote reste au point d'étalage, face au cap, pendant l'étalage.
             _anchorPos = Conv.ToUnity(pos + new SN.Vector3(0f, PilotHipHeight, 0f));
             _anchorYaw = heading * Mathf.Rad2Deg;
@@ -717,10 +837,11 @@ namespace ChMickair.Game
             // À pied, la voile est forcément dans le sac : on repart toujours d'un état propre (voile laissée étalée,
             // état « au sol » ou « en vol » resté d'une téléportation…), sinon BeginSpreading refusait.
             WingBackInBag();
-            if (!Parapente.BeginSpreading(pos, heading))
+            bool ok = instant ? Parapente.SpreadNow(pos, heading) : Parapente.BeginSpreading(pos, heading);
+            if (!ok)
             {
                 _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f);
-                return;
+                return false;
             }
             Started = true;
             // Voile hors de sa plage de PTV : on le dit au décollage (le vol reste possible, mais il est mal chargé).
@@ -732,6 +853,7 @@ namespace ChMickair.Game
             _lastState = Parapente.CurrentState;
             _chaseReady = false;
             CurrentMode = PlayMode.Glider;
+            return true;
         }
 
         /// <summary>Espace / I : plier la voile seulement une fois posé. La simulation ne fait plus avancer le pilote
@@ -759,10 +881,6 @@ namespace ChMickair.Game
             else key = "FOLD_INFLATED";
             _hud.Message(PlayTexts.Get(key), 3f);
         }
-
-        /// <summary>Range la voile au sol, comme E ou Espace (v24 : « Oui, on y va » depuis le moniteur, en vol au sol). Sans
-        /// effet si le pliage n'est pas permis : la raison s'affiche.</summary>
-        public void RequestFold() => TryFold();
 
         /// <summary>Action choisie dans le menu « Au sol » (GroundActions) : remettre la voile (sans frein tenu), se
         /// relever, ranger, repartir. Les lignes impossibles sont grisées dans le menu, donc ne parviennent pas ici.</summary>
@@ -932,6 +1050,28 @@ namespace ChMickair.Game
                 return false;
             }
             if (!TeleportAllowedNow()) return false;
+            PutAt(p);
+            _hud.Message(PlayTexts.F("TOAST_ARRIVED", Loc.PlaceName(p.Id, p.Name)), 5f);
+            _hud.Teleported(p);
+            return true;
+        }
+
+        /// <summary>École (v25.5) : pose le pilote à pied au point de la leçon, quel que soit l'état de la voile ou du vol (étalée,
+        /// posée, en tas, en vol, déjà à pied), puis étale la voile si la leçon part de là (`start` = Spread). Pas de sortie
+        /// par le menu « Au sol » ni de marche : la remise en place est directe. Refusée seulement pendant un trajet.</summary>
+        public bool PlaceForLesson(ChMickair.Sim.Poi p, WingStart start)
+        {
+            if (!TeleportAllowedNow()) return false;
+            PutAt(p);
+            _hud.Teleported(p);
+            if (start == WingStart.Spread) SpreadAt(Walker.Position, p.HeadingDeg * Mathf.Deg2Rad, true);
+            return true;
+        }
+
+        /// <summary>Pose le pilote à pied au point `p` (décollage : un peu en retrait, face au cap), voile remise au sac, vol
+        /// quitté. Une mission ou une compétition en cours s'arrête : son point de départ n'est plus le bon.</summary>
+        void PutAt(ChMickair.Sim.Poi p)
+        {
             Missions?.OnTeleport();   // une mission en cours part de son propre décollage : elle s'arrête ici
             Competitions?.OnTeleport();
             float face = p.HeadingDeg * Mathf.Deg2Rad;
@@ -945,10 +1085,10 @@ namespace ChMickair.Game
             CurrentMode = PlayMode.Hike;
             DestroyWing();
             WingBackInBag();
-            _hud.Message(PlayTexts.F("TOAST_ARRIVED", Loc.PlaceName(p.Id, p.Name)), 5f);
-            _hud.Teleported(p);
+            _ground.Close();   // le menu « Au sol » (voile posée, crash) ne reste pas ouvert sur le nouveau départ (v25.5)
+            _treeTimer = 0f;   // un arbre quitté n'impose plus son délai au départ suivant (v25.5)
+            _flightOpen = false;   // le vol abandonné ne compte pas au posé du départ suivant
             Started = true;
-            return true;
         }
 
         /// <summary>Verrou de navette (v20) : pendant un trajet (navette, téléphérique, attente à quai), la téléportation est
@@ -1093,6 +1233,7 @@ namespace ChMickair.Game
             if (_wing == null)
             {
                 _wing = ParagliderView.Create(null, Parapente, GearLook.WingDesignOf(PlayerInventory.Shared));
+                _wing.ShowsInstruments = true;   // v26 : vario de sellette et de poignet, en direct
                 // Coloris de la coupole de secours : celui du secours porté (v19).
                 _wing.RescueColourA = GearLook.ColorOf(PlayerInventory.Shared.Worn(ShopSlot.Rescue));
                 _wing.RescueColourB = new Color(0.96f, 0.80f, 0.14f);
@@ -1188,8 +1329,12 @@ namespace ChMickair.Game
             }
             _chaseYaw = Mathf.LerpAngle(_chaseYaw, headingDeg, k);
             _chaseTarget = Vector3.Lerp(_chaseTarget, target, k);
-            var back = Quaternion.Euler(0f, _chaseYaw, 0f) * Vector3.back;
-            var camPos = Clearance(_chaseTarget, _chaseTarget + back * dist + Vector3.up * height, dt);
+            // Position : derrière la cible à l'angle de base (atan(hauteur / distance)) plus le décalage de la souris (v26),
+            // à la distance de base × zoom. Sans décalage ni zoom : exactement la poursuite d'origine.
+            float elev = Mathf.Clamp(Mathf.Atan2(height, dist) * Mathf.Rad2Deg + _camPitchOff, -10f, 85f) * Mathf.Deg2Rad;
+            float radius = Mathf.Sqrt(dist * dist + height * height) * _camZoom;
+            var back = Quaternion.Euler(0f, _chaseYaw + _camYawOff, 0f) * Vector3.back;
+            var camPos = Clearance(_chaseTarget, _chaseTarget + (back * Mathf.Cos(elev) + Vector3.up * Mathf.Sin(elev)) * radius, dt);
             float ground = Region.GroundAt(camPos.x, -camPos.z) + 1f;
             if (camPos.y < ground) camPos.y = ground;
             var look = _chaseTarget + Vector3.up * 0.5f;

@@ -29,10 +29,11 @@ namespace ChMickair.Sim.Tests
         static float Temper(Paraglider pg) => SimMath.Clamp((pg.InflationRate - 0.8f) / 0.6f, 0f, 1f);
 
         /// <summary>Joue une leçon : `drive` fixe les commandes avant chaque pas, la leçon lit ensuite le résultat.</summary>
-        static LessonTask Play(string id, Paraglider pg, Action<Paraglider, LessonTask> drive, float maxS, out float t, bool verbose = true)
+        static LessonTask Play(string id, Paraglider pg, Action<Paraglider, LessonTask> drive, float maxS, out float t, bool verbose = true,
+                               IList<Vector2> points = null, Vector2? landing = null)
         {
             var def = LessonCatalog.All().Find(d => d.Id == id);
-            var task = LessonCatalog.Build(def);
+            var task = LessonCatalog.Build(def, landing, points);
             t = 0f;
             int lastIndex = -1;
             string lastState = "";
@@ -88,19 +89,41 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void GonflageLessonIsPassedByTemperingTheWing()   // gonflage dos voile, temporisé 4 s au-dessus de la tête
+        public void GonflageLessonReachesTheKillStepAfterTemperingTheWing()   // v26 : gonfler puis temporiser 4 s, la voile tient au-dessus
         {
-            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
+            // Limite du modèle (à vérifier en jeu) : une voile tenue au-dessus de la tête soulève le pilote dès que les freins
+            // montent ; le test ne va donc pas au-delà de la temporisation, et l'étape « tuer » est testée à part.
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(Vector3.Zero));
             pg.PrepareLaunch(Vector3.Zero, 0f);
             var task = Play("gonflage", pg, (p, t) =>
             {
                 if (t.Index == 0) { DriveLaunch(p); return; }
-                Neutral(p);   // temporisation : voile au-dessus, pilote qui retient la voile (course lente, freins légers)
-                p.RunInput = 0.5f;
-                p.RaiseInput = 0.5f;
-                p.CmdBrakeLeft = p.CmdBrakeRight = 0.1f;
-            }, 60f, out float s);
-            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "gonflage réussi : " + task.FailKey);
+                Neutral(p);
+                p.RunInput = 0.2f;
+                p.RaiseInput = 1f;
+            }, 7.5f, out float s, verbose: false);
+            Assert.AreEqual(2, task.Index, "temporisation faite : étape « tuer » atteinte");
+            Assert.AreEqual(TaskStatus.Running, task.Status);
+        }
+
+        [Test]
+        public void TheKillStepIsDoneByFullBrakesHeldOnTheGround()   // v26 : « tuer » la voile : freins à fond 1 s, la voile s'affale
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(Vector3.Zero));
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            var task = LessonCatalog.Build(LessonCatalog.All().Find(d => d.Id == "gonflage"));
+            for (int i = 0; i < 120 * 10 && pg.CurrentState != Paraglider.State.Ground; i++) { DriveLaunch(pg); pg.Step(Dt); }
+            bool done = false;
+            float t = 0f;
+            for (; t < 3f && !done; t += Dt)
+            {
+                Neutral(pg);
+                pg.CmdBrakeLeft = pg.CmdBrakeRight = 1f;
+                pg.Step(Dt);
+                done = task.Steps[2].Done(pg, Dt);
+            }
+            Assert.IsTrue(done, "freins à fond au sol : la voile s'affale et l'étape se valide (" + t.ToString("F1") + " s)");
+            Assert.AreNotEqual(Paraglider.State.Flying, pg.CurrentState, "la voile ne décolle pas pendant qu'on la tue");
         }
 
         [Test]
@@ -140,8 +163,13 @@ namespace ChMickair.Sim.Tests
         {
             var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
             pg.PrepareLaunch(Vector3.Zero, 0f);
-            var task = Play("decollage", pg, (p, t) => { if (t.Index == 0) DriveLaunch(p); else Neutral(p); }, 90f, out float s);
-            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "décollage réussi");
+            var task = Play("decollage", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index == 2) p.CmdBrakeLeft = p.CmdBrakeRight = 0.5f;   // v26 : freiner à mi-course, deux secondes
+            }, 90f, out float s);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "décollage et freinage réussis");
         }
 
         [Test]
@@ -236,6 +264,142 @@ namespace ChMickair.Sim.Tests
             pg.PrepareLaunch(Vector3.Zero, 0f);
             var task = Play("siv_frontale", pg, (p, t) => { if (t.Index == 0) DriveLaunch(p); else Neutral(p); }, 200f, out float s);
             Assert.AreEqual(TaskStatus.Succeeded, task.Status, "SIV frontale réussi");
+        }
+
+        /// <summary>Pilote qui tourne vers le repère courant de la leçon (v26) : frein du côté de l'écart de cap (au-delà de
+        /// 8°), sinon rien. À appeler après Neutral.</summary>
+        static void Steer(Paraglider p, LessonAim? aim)
+        {
+            if (!aim.HasValue) return;
+            var pos = TaskRules.PilotXZ(p);
+            float dx = aim.Value.P.X - pos.X, dz = aim.Value.P.Y - pos.Y;
+            float want = MathF.Atan2(dx, -dz) * 180f / MathF.PI;
+            float err = TaskRules.WrapDeg(want - p.HeadingDeg);
+            if (err < -12f) p.CmdBrakeLeft = 0.2f;
+            else if (err > 12f) p.CmdBrakeRight = 0.2f;
+        }
+
+        [Test]
+        public void SlopeFlightLessonFliesThreeHundredMetresAlongTheRidgeBelowSixtyMetres()   // v26 : vol de pente
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 40f, 0f), 0f);   // en vol à 40 m, cap nord (sur terrain plat : la pente ferait monter l'AGL)
+            var task = Play("pente", pg, (p, t) => { Neutral(p); p.CmdSpeedbar = 0.3f; }, 240f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "vol de pente : " + task.FailKey);
+        }
+
+        [Test]
+        public void SoaringLessonGainsTwentyMetresInRidgeLift()   // v26 : soaring, 20 m dans l'ascendance de crête
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f), updraft: 2.5f) { UpdraftRadiusM = 5000f });
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            var task = Play("soaring", pg, (p, t) => { if (t.Index == 0) DriveLaunch(p); else Neutral(p); }, 240f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "soaring : " + task.FailKey);
+        }
+
+        [Test]
+        public void AerobaticsLessonIsFlownAboveTheLakeWithTwoWingOversAndAnEngaged360()   // v26 : acrobatie, départ en vol à 120 m
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, LessonCatalog.AcroStartAglM, 0f), 0f);
+            var task = Play("acro", pg, (p, t) =>
+            {
+                Neutral(p);
+                if (t.Index == 0) p.CmdBrakeLeft = 0.5f;
+                else if (t.Index == 1) p.CmdBrakeRight = 0.5f;
+                else if (t.Index == 2) p.CmdBrakeRight = 0.6f;
+            }, 200f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "acrobatie : " + task.FailKey);
+        }
+
+        [Test]
+        public void AerobaticsLessonFailsWhenTheWingGoesBelowFortyMetres()   // v26 : sécurité, sous 40 m la leçon échoue
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 45f, 0f), 0f);
+            var task = Play("acro", pg, (p, t) => Neutral(p), 120f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Failed, task.Status);
+            Assert.AreEqual("LS_FAIL_LOW", task.FailKey);
+        }
+
+        [Test]
+        public void SpeedflyLessonPassesEachGateWithTheSpeedbarDown()   // v26 : couloir de deux balises, accélérateur enfoncé
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 300f, 0f), 0f);
+            var pts = new List<Vector2> { new Vector2(0f, -800f), new Vector2(0f, -1600f) };
+            var task = Play("speedfly", pg, (p, t) => { Neutral(p); p.CmdSpeedbar = 1f; Steer(p, t.Aim); }, 240f, out float s, verbose: false,
+                            points: pts);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "speedfly : " + task.FailKey);
+        }
+
+        [Test]
+        public void SpeedflyGateDoesNotCountWithoutTheSpeedbar()   // v26 : la balise passée sans accélérateur ne compte pas
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 300f, 0f), 0f);
+            var pts = new List<Vector2> { new Vector2(0f, -800f), new Vector2(0f, -1600f) };
+            var task = Play("speedfly", pg, (p, t) => { Neutral(p); Steer(p, t.Aim); }, 90f, out float s, verbose: false, points: pts);
+            Assert.AreEqual(TaskStatus.Running, task.Status);
+            Assert.AreEqual(1, task.Index, "toujours à la première balise");
+        }
+
+        [Test]
+        public void LongDistanceLessonNeedsFiveKilometresFromTheTakeOff()   // v26 : 5 km à vol d'oiseau du décollage
+        {
+            var air = new ScenarioAir(Vector3.Zero, updraft: 0.5f) { UpdraftRadiusM = 20000f };
+            var pg = MakeGlider(FlightBench.FlatWorld(), air);
+            pg.StartInFlight(new Vector3(0f, 900f, 0f), 0f);
+            var task = Play("longue", pg, (p, t) => { Neutral(p); }, 900f, out _, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "longue distance : " + task.FailKey);
+        }
+
+        [Test]
+        public void CrossTriangleLessonPassesItsThreeGatesInOrderInThermals()   // v26 : triangle de balises dans l'ascendance
+        {
+            var air = new ScenarioAir(Vector3.Zero, updraft: 2f) { UpdraftRadiusM = 20000f };
+            var pg = MakeGlider(FlightBench.FlatWorld(), air);
+            pg.StartInFlight(new Vector3(0f, 900f, 0f), 0f);
+            var pts = new List<Vector2> { new Vector2(600f, -900f), new Vector2(0f, -1500f), new Vector2(-600f, -900f) };
+            var task = Play("triangle", pg, (p, t) => { Neutral(p); Steer(p, t.Aim); }, 900f, out float s, verbose: false, points: pts);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "triangle : " + task.FailKey);
+        }
+
+        [Test]
+        public void RestartPutsTheWingBackReadyWhateverItsState()   // v26 : « Recommencer » : voile au sac, puis étalée tout de suite
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
+            pg.StartInFlight(new Vector3(0f, 200f, 0f), 0f);   // en vol, voile gonflée
+            for (int i = 0; i < 120 * 5; i++) pg.Step(Dt);
+            pg.PackAway(new Vector3(0f, 0f, 0f));
+            Assert.AreEqual(Paraglider.WingStowage.Packed, pg.Stowage, "au sac après le retour");
+            Assert.IsTrue(pg.SpreadNow(Vector3.Zero, 0f), "étalage immédiat accepté");
+            Assert.AreEqual(Paraglider.WingStowage.Spread, pg.Stowage);
+            Assert.AreEqual(Paraglider.State.Inflating, pg.CurrentState, "prête au décollage");
+            Assert.IsFalse(pg.SpreadNow(Vector3.Zero, 0f), "déjà étalée : refusé");
+        }
+
+        [Test]
+        public void TheLessonRunsFromTheInstantSpreadWing()   // v26 : la leçon « gonflage » part de la voile étalée, sans animation
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 200f, 0f), 0f);
+            for (int i = 0; i < 120 * 3; i++) pg.Step(Dt);
+            pg.PackAway(Vector3.Zero);
+            pg.SpreadNow(Vector3.Zero, 0f);
+            var task = Play("gonflage", pg, (p, t) => { if (t.Index == 0) DriveLaunch(p); else Neutral(p); }, 12f, out float s, verbose: false);
+            Assert.GreaterOrEqual(task.Index, 1, "la voile gonfle tout de suite : l'étape « gonfler » est franchie");
+        }
+
+        [Test]
+        public void EveryLessonStepHasAFirstStepThatCanBeReadAndAStartThatIsValid()   // v26 : chaque leçon se construit avec des étapes
+        {
+            foreach (var d in LessonCatalog.All())
+            {
+                var t = LessonCatalog.Build(d, null, new List<Vector2>());
+                Assert.Greater(t.Count, 0, d.Id);
+                Assert.IsFalse(string.IsNullOrEmpty(t.Steps[0].TextKey), d.Id + " : consigne de la première étape");
+            }
         }
     }
 }

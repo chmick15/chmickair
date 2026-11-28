@@ -16,6 +16,10 @@ namespace ChMickair.Game.Competition
         readonly Dictionary<Competitor, ParagliderView> _full = new Dictionary<Competitor, ParagliderView>();
         readonly Dictionary<Competitor, KinematicWing> _kin = new Dictionary<Competitor, KinematicWing>();
         readonly Transform _root = new GameObject("Concurrents").transform;
+        // Réserve (v26) : les voiles ne sont ni détruites ni reconstruites à chaque passage d'une vue à l'autre ni d'une manche
+        // à la suivante ; elles sont masquées et reprises par modèle (la forme et le dessin ne dépendent que du modèle).
+        readonly Dictionary<string, Stack<ParagliderView>> _spareFull = new Dictionary<string, Stack<ParagliderView>>();
+        readonly Dictionary<string, Stack<KinematicWing>> _spareKin = new Dictionary<string, Stack<KinematicWing>>();
 
         /// <summary>Couleur principale d'une voile du catalogue (premier coloris propre au modèle).</summary>
         public static Color ColorOf(string model)
@@ -47,30 +51,42 @@ namespace ChMickair.Game.Competition
             };
         }
 
-        /// <summary>Met à jour les vues : voile complète ou repère, selon le modèle de vol de chaque IA.</summary>
+        /// <summary>Met à jour les vues : voile complète ou repère, selon le modèle de vol de chaque IA. Une vue masquée est
+        /// reprise (réserve par modèle) plutôt que recréée (v26).</summary>
         public void Update(CompetitionRun run, RegionData region, Paraglider player)
         {
             foreach (var e in run.Entrants)
             {
                 if (e.IsPlayer || e.Ai == null) continue;
                 var ai = e.Ai;
+                string model = ai.Entry.WingModel;
                 if (ai.IsFull && ai.Full != null)
                 {
-                    if (_kin.TryGetValue(ai, out var kw)) kw.Hide();
+                    if (_kin.TryGetValue(ai, out var kw)) { kw.Hide(); _kin.Remove(ai); Spare(_spareKin, model, kw); }
                     if (!_full.ContainsKey(ai))
                     {
-                        var v = ParagliderView.Create(null, ai.Full, DesignOf(ai.Entry.WingModel));
-                        v.GroundHeight = (x, z) => region.GroundAt(x, -z);   // repère Unity : z inversé
+                        var v = Take(_spareFull, model);
+                        if (v != null) v.Rebind(ai.Full);
+                        else
+                        {
+                            v = ParagliderView.Create(null, ai.Full, DesignOf(model));
+                            v.GroundHeight = (x, z) => region.GroundAt(x, -z);   // repère Unity : z inversé
+                        }
+                        v.gameObject.SetActive(true);
                         _full[ai] = v;
                     }
+                    // LOD (v26) : la voile d'une IA se met à jour moins souvent que celle du joueur, d'autant plus qu'elle est loin.
+                    _full[ai].UpdateEvery = LodEvery(Conv.ToUnity(e.Position), player);
                 }
                 else
                 {
                     // Modèle simplifié (polaire) : voile et pilote mis en scène d'après la trajectoire.
-                    if (_full.TryGetValue(ai, out var v)) { if (v != null) Object.Destroy(v.gameObject); _full.Remove(ai); }
+                    if (_full.TryGetValue(ai, out var v)) { _full.Remove(ai); if (v != null) { v.gameObject.SetActive(false); Spare(_spareFull, model, v); } }
                     if (!_kin.TryGetValue(ai, out var k))
                     {
-                        k = new KinematicWing(e.Name, ColorOf(ai.Entry.WingModel), _root);
+                        k = Take(_spareKin, model) ?? new KinematicWing(e.Name, ColorOf(model), _root);
+                        k.Reset();
+                        k.Show();
                         _kin[ai] = k;
                     }
                     var pos = Conv.ToUnity(e.Position);
@@ -80,13 +96,73 @@ namespace ChMickair.Game.Competition
             }
         }
 
-        /// <summary>Retire toutes les voiles et pilotes (fin de manche).</summary>
+        /// <summary>Images entre deux mises à jour d'une voile d'IA : une image sur deux près du joueur, une sur quatre au-delà
+        /// de 300 m (la voile du joueur reste à chaque image).</summary>
+        public static int LodEvery(Vector3 aiUnity, Paraglider player)
+        {
+            if (player == null) return 2;
+            var p = player.PilotWorldPosition();
+            float dx = aiUnity.x - Conv.ToUnity(p).x, dz = aiUnity.z - Conv.ToUnity(p).z;
+            return dx * dx + dz * dz > LodFarM * LodFarM ? 4 : 2;
+        }
+
+        /// <summary>Distance (m) au-delà de laquelle une voile d'IA est mise à jour une image sur quatre.</summary>
+        public const float LodFarM = 300f;
+
+        /// <summary>Préchargement (v26, écran de chargement) : une voile et un pilote de réserve par modèle du plateau, construits
+        /// avant le départ. Une IA reprend ensuite une voile de réserve (Rebind) au lieu d'en construire une sous les yeux.</summary>
+        public void Prewarm(IList<AiEntry> roster, RegionData region, Heightfield hf, Atmosphere air)
+        {
+            foreach (var a in roster)
+            {
+                string model = a.WingModel;
+                if (!_spareFull.TryGetValue(model, out var st) || st.Count == 0)
+                {
+                    var sim = new Paraglider(WingRange.SpecOf(model, a.Size), hf, air) { IncidentsEnabled = false };
+                    var v = ParagliderView.Create(null, sim, DesignOf(model));
+                    v.GroundHeight = (x, z) => region.GroundAt(x, -z);
+                    v.gameObject.SetActive(false);
+                    Spare(_spareFull, model, v);
+                }
+                if (!_spareKin.TryGetValue(model, out var sk) || sk.Count == 0)
+                {
+                    var k = new KinematicWing(a.Name, ColorOf(model), _root);
+                    k.Hide();
+                    Spare(_spareKin, model, k);
+                }
+            }
+        }
+
+        /// <summary>Retire toutes les voiles et pilotes de la scène (fin de manche) : elles restent en réserve, masquées.</summary>
         public void Clear()
         {
-            foreach (var v in _full.Values) if (v != null) Object.Destroy(v.gameObject);
+            foreach (var kv in _full)
+                if (kv.Value != null) { kv.Value.gameObject.SetActive(false); Spare(_spareFull, kv.Key.Entry.WingModel, kv.Value); }
             _full.Clear();
-            foreach (var k in _kin.Values) k.Destroy();
+            foreach (var kv in _kin)
+            {
+                kv.Value.Hide();
+                Spare(_spareKin, kv.Key.Entry.WingModel, kv.Value);
+            }
             _kin.Clear();
+        }
+
+        static void Spare<T>(Dictionary<string, Stack<T>> pool, string model, T item)
+        {
+            if (!pool.TryGetValue(model, out var st)) { st = new Stack<T>(); pool[model] = st; }
+            st.Push(item);
+        }
+
+        static T Take<T>(Dictionary<string, Stack<T>> pool, string model) where T : class
+        {
+            if (!pool.TryGetValue(model, out var st)) return null;
+            while (st.Count > 0)
+            {
+                var item = st.Pop();
+                if (item == null || (item is UnityEngine.Object uo && uo == null)) continue;   // détruit entre-temps
+                return item;
+            }
+            return null;
         }
     }
 }

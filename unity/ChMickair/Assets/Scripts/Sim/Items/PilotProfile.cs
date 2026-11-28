@@ -40,6 +40,11 @@ namespace ChMickair.Sim
         /// <summary>Clé de sauvegarde du sexe : « m » ou « f ».</summary>
         public static string SexKey(PilotSex sex) => sex == PilotSex.Woman ? "f" : "m";
 
+        /// <summary>Remplace le jeton « {pilote} » d'un texte par le nom du pilote (v25.2 : toute l'école et les PNJ passent par
+        /// ici, pour qu'aucun jeton ne reste affiché). Sans jeton, le texte est rendu tel quel.</summary>
+        public static string Fill(string text, string name) =>
+            string.IsNullOrEmpty(text) || !text.Contains("{pilote}") ? text : text.Replace("{pilote}", SanitizeName(name));
+
         /// <summary>Sexe lu dans la sauvegarde ; tout ce qui n'est pas « f » donne Homme (valeur d'avant la v22).</summary>
         public static PilotSex ParseSex(string key) => key == "f" ? PilotSex.Woman : PilotSex.Man;
     }

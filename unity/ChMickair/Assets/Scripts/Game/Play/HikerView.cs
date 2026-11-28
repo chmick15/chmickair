@@ -62,8 +62,9 @@ namespace ChMickair.Game.Play
         public BikeView Bike { get; set; }
         /// <summary>Sur le vélo, roulant : position cycliste (assis sur la selle, pieds sur les pédales, mains au guidon).</summary>
         public bool Riding { get; set; }
-        /// <summary>Penchée vers l'avant sur le vélo (°) et hauteur du bassin au-dessus de la racine (m, repère du randonneur).</summary>
-        const float RideLeanDeg = 32f, HipHeight = 0.27f;
+        /// <summary>Penchée vers l'avant sur le vélo (°) et hauteur du bassin au-dessus de la racine (m, repère du randonneur).
+        /// v26 : 0,36 m, la hauteur du rig à pied (ThighL, Torso) ; l'ancienne valeur (0,27 m) décalait le bassin de 9 cm.</summary>
+        const float RideLeanDeg = 32f, HipHeight = 0.36f;
 
         /// <summary>Crée le randonneur (racine de scène, sans parent).</summary>
         public static HikerView Create()
@@ -88,16 +89,7 @@ namespace ChMickair.Game.Play
                 if (t != null) t.gameObject.SetActive(false);
             }
             BuildPack();
-            for (int i = 0; i < 2; i++)
-            {
-                string s = i == 0 ? "L" : "R";
-                _upper[i] = transform.Find("UpperArm" + s);
-                _fore[i] = transform.Find("Forearm" + s);
-                _hand[i] = transform.Find("Hand" + s);
-                _thigh[i] = transform.Find("Thigh" + s);
-                _shin[i] = transform.Find("Shin" + s);
-                _foot[i] = transform.Find("Foot" + s);
-            }
+            BindLimbs();
             BuildPoles();
             BuildCrampons();
             BuildPaper();
@@ -260,6 +252,7 @@ namespace ChMickair.Game.Play
         /// <summary>Place le randonneur au sol (pos = point au sol, repère Unity) et anime la marche.</summary>
         public void Sync(Vector3 groundPos, float headingRad, float speed, float dt)
         {
+            if (Gone(_thigh) || Gone(_upper) || Gone(_hand) || Gone(_foot) || Gone(_fore) || Gone(_shin)) BindLimbs();
             // Vélo d'abord : le randonneur s'y pose (position cycliste) ou marche à côté de lui (v22).
             if (Bike != null) Bike.Place(groundPos, headingRad, Riding, speed, dt);
             if (Bike != null && Riding)
@@ -303,6 +296,25 @@ namespace ChMickair.Game.Play
             for (int i = 0; i < 2; i++) RideArm(i);
         }
 
+        /// <summary>Retrouve les membres du randonneur (bras, mains, cuisses, pieds) sous la racine. Le rig les reconstruit quand
+        /// sa forme change (PilotRig.Refit, équipement) : les anciennes pièces sont détruites, d'où ce nouveau repérage.</summary>
+        void BindLimbs()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                string s = i == 0 ? "L" : "R";
+                _upper[i] = transform.Find("UpperArm" + s);
+                _fore[i] = transform.Find("Forearm" + s);
+                _hand[i] = transform.Find("Hand" + s);
+                _thigh[i] = transform.Find("Thigh" + s);
+                _shin[i] = transform.Find("Shin" + s);
+                _foot[i] = transform.Find("Foot" + s);
+            }
+        }
+
+        /// <summary>Vrai si une des deux pièces d'un membre n'existe plus (détruite par un refit du rig).</summary>
+        static bool Gone(Transform[] parts) => parts[0] == null || parts[1] == null;
+
         void RideLeg(int i)
         {
             if (_thigh[i] == null || _shin[i] == null || _foot[i] == null) return;
@@ -320,7 +332,8 @@ namespace ChMickair.Game.Play
         {
             if (_upper[i] == null || _fore[i] == null || _hand[i] == null) return;
             float side = i == 0 ? -1f : 1f;
-            var shoulder = new Vector3(side * 0.172f, 0.732f, -0.012f);
+            // Épaule : le même point que le rig (UpperArmL/R à pied : ±0,22 ; 0,87 ; −0,12 dans le repère du randonneur).
+            var shoulder = new Vector3(side * 0.22f, 0.87f, -0.12f);
             var wrist = transform.InverseTransformPoint(Bike.GripWorld(i));
             var elbow = Solve(shoulder, wrist, 0.30f, 0.27f, new Vector3(side * 0.4f, 0f, -1f), out var end);
             Place(_upper[i], shoulder, elbow, Vector3.forward);

@@ -298,6 +298,56 @@ namespace ChMickair.Game.HikeFly
                         Accent = new Color(1f, 0.82f, 0.15f),
                         Bun = true, Vest = true,
                     };
+                case "mathilde":
+                    // Mathilde, livreuse du hameau du Crêt (v26) : veste vert sapin, chignon, gilet jaune de livraison.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.86f, 0.7f, 0.58f), Hair = new Color(0.52f, 0.3f, 0.14f),
+                        Top = new Color(0.2f, 0.45f, 0.36f), Sleeve = new Color(0.2f, 0.45f, 0.36f),
+                        Trousers = new Color(0.3f, 0.3f, 0.36f), Shoes = new Color(0.2f, 0.15f, 0.1f),
+                        Accent = new Color(0.95f, 0.8f, 0.2f),
+                        Bun = true, Vest = true,
+                    };
+                case "ramon":
+                    // Ramón, conseiller de la Crête (v26) : chemise blanche, barbe grise, chapeau de toile, gilet bleu.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.6f, 0.42f, 0.3f), Hair = new Color(0.62f, 0.62f, 0.6f),
+                        Top = new Color(0.88f, 0.88f, 0.84f), Sleeve = new Color(0.88f, 0.88f, 0.84f),
+                        Trousers = new Color(0.25f, 0.22f, 0.2f), Shoes = new Color(0.2f, 0.2f, 0.2f),
+                        Accent = new Color(0.2f, 0.35f, 0.7f),
+                        Beard = true, Vest = true, Hat = true,
+                    };
+                case "gaspard":
+                    // Gaspard, fermier des Prés (v26) : chemise à carreaux verte, pantalon de toile, chapeau de paille.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.8f, 0.6f, 0.45f), Hair = new Color(0.5f, 0.4f, 0.3f),
+                        Top = new Color(0.35f, 0.5f, 0.25f), Sleeve = new Color(0.35f, 0.5f, 0.25f),
+                        Trousers = new Color(0.35f, 0.25f, 0.15f), Shoes = new Color(0.25f, 0.15f, 0.1f),
+                        Accent = new Color(0.8f, 0.3f, 0.2f),
+                        Hat = true,
+                    };
+                case "elena":
+                    // Elena, photographe du Cumulus (v26) : veste violette, bonnet orange, appareil au cou.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.9f, 0.74f, 0.62f), Hair = new Color(0.2f, 0.12f, 0.08f),
+                        Top = new Color(0.36f, 0.22f, 0.45f), Sleeve = new Color(0.36f, 0.22f, 0.45f),
+                        Trousers = new Color(0.15f, 0.15f, 0.18f), Shoes = new Color(0.4f, 0.25f, 0.1f),
+                        Accent = new Color(0.9f, 0.6f, 0.1f),
+                        Beanie = true,
+                    };
+                case "bruno":
+                    // Bruno, loueur de matériel (v26) : polo blanc, gilet noir, barbe de trois jours, pantalon gris.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.7f, 0.5f, 0.36f), Hair = new Color(0.15f, 0.1f, 0.07f),
+                        Top = new Color(0.95f, 0.95f, 0.92f), Sleeve = new Color(0.95f, 0.95f, 0.92f),
+                        Trousers = new Color(0.3f, 0.32f, 0.36f), Shoes = new Color(0.1f, 0.1f, 0.1f),
+                        Accent = new Color(0.9f, 0.25f, 0.15f),
+                        Beard = true, Vest = true,
+                    };
                 case "anna":
                     return new NpcLook
                     {

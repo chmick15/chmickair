@@ -263,6 +263,39 @@ namespace ChMickair.Sim
             return WalkBlock.None;
         }
 
+        /// <summary>Contournement d'un obstacle de face, sur un sentier (v26). Quand le pas droit est bloqué, on essaie le
+        /// pas tangent à la surface touchée (le côté le plus proche de la direction voulue d'abord, puis l'autre), de la même
+        /// longueur. Un tel pas est pris seulement s'il est libre (même test de collision que le pas normal, sans recouvrir
+        /// un obstacle, ni eau, ni falaise) : jamais de traversée. Le résultat ne dépend pas du pas de temps : chaque pas est
+        /// balayé comme les autres, et la décision porte sur la position atteinte.</summary>
+        bool TryDetour(Vector2 from, Vector2 dir, float len, out Vector2 to)
+        {
+            to = from;
+            if (len <= 1e-5f) return false;
+            var n = SimMath.SafeNormalize(new Vector2(LastContact.Normal.X, LastContact.Normal.Z));
+            if (n == Vector2.Zero) return false;
+            var t1 = new Vector2(-n.Y, n.X);
+            var first = Vector2.Dot(t1, dir) >= 0f ? t1 : -t1;
+            var savedBlock = Blocked;
+            var savedContact = LastContact;
+            for (int k = 0; k < 2; k++)
+            {
+                var t = k == 0 ? first : -first;
+                var target = from + t * len;
+                var reached = Collide(from, target);
+                Blocked = savedBlock;
+                LastContact = savedContact;
+                bool free = (reached - target).LengthSquared() < 1e-8f;
+                if (free && !OverlapBody(target, out _) && TerrainBlock(target) == WalkBlock.None
+                    && StepBlock(from, t, target) == WalkBlock.None)
+                {
+                    to = target;
+                    return true;
+                }
+            }
+            return false;
+        }
+
         /// <summary>Glissement le long du bord : tourne la direction voulue de 15° en 15° (jusqu'à 90°, à gauche puis à droite)
         /// et prend le premier pas permis (même longueur, obstacles pris en compte). Faux si aucun ne l'est : on reste sur place.</summary>
         bool Slide(Vector2 from, Vector2 dir, float dist, out Vector2 to)
@@ -349,12 +382,22 @@ namespace ChMickair.Sim
             }
             else if (dist > 0f && !(Obstacles is NoObstacles))
             {
+                float wanted = dist;   // pas voulu, avant le contact
                 var reached = Collide(here, next);
                 if (reached != next)
                 {
                     next = reached;
                     dist = Vector2.Distance(here, next);
                     v = dist / dt;
+                }
+                // Obstacle de face sur un sentier (retour client « Impossible de passer ») : on contourne par la tangente.
+                // Hors sentier, le blocage reste (le joueur règle sa direction) : voir TryDetour.
+                if (Blocked == WalkBlock.Obstacle && OnTrail && TryDetour(here, dir, wanted, out var around))
+                {
+                    next = around;
+                    dist = Vector2.Distance(here, next);
+                    v = dist / dt;
+                    Blocked = WalkBlock.None;
                 }
             }
             // Bord d'un quai : on ne monte pas d'un bond, seulement par la rampe (pente ≤ 1, comme ailleurs).

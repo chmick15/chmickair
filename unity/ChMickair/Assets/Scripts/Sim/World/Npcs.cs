@@ -7,6 +7,11 @@ using System.Numerics;
 //  - Marcel, berger (alpage des Alpages) : quête de la cloche perdue.
 //  - Anna, gardienne du refuge (sentier de la Brise) : échanges, renseignements.
 //  - Théo, vendeur de la boutique de vol libre (Saint-Aile) : voiles, vestes, casques, gants (ShopCatalog).
+//  - v26 — missions : Mathilde (hameau du Crêt) confie un colis à Ramón (décollage de la Crête du Lac) ; Gaspard
+//    (hameau des Prés) perd son gant au couloir du Speedfly ; Elena (décollage du Cumulus) demande une photo aérienne
+//    du Pic du Cumulus (survol détecté par HikeFlyGame, drapeau « overfly_cumulus »).
+//  - v26 — conseils : Ramón donne le vent du jour au décollage, les pièges du site et la meilleure heure.
+//  - v26 — services : Bruno (décollage acro) loue des bâtons (2 pièces, 1 rendue au retour).
 // Chaque interaction propose des « options » (texte + action) ; l'action
 // modifie l'inventaire et renvoie un message. Logique pure, testable.
 namespace ChMickair.Sim
@@ -45,6 +50,12 @@ namespace ChMickair.Sim
             (School.MonitorId, "atterro_soaring", 150f, 110f),
             // Organisateur des compétitions (jalon 16) : abri = bâtiment des compétitions (WorldLayout, plus grand).
             (Organiser, "saint_aile", 60f, 330f),
+            // Nouveaux personnages (v26) : missions, conseils et location, près des nouveaux sites.
+            ("mathilde", "deco_crete_lac", 300f, 100f),
+            ("ramon", "deco_crete_lac", 45f, 200f),
+            ("gaspard", "deco_ecole", 200f, 250f),
+            ("elena", "deco_cumulus", 60f, 120f),
+            ("bruno", "deco_acro", 45f, 250f),
         };
 
         /// <summary>Identifiant de l'organisateur des compétitions (abri agrandi : « COMPÉTITIONS · VOL LIBRE »).</summary>
@@ -144,6 +155,28 @@ namespace ChMickair.Sim
                 case "vendeur":
                     o.Add(new NpcOption("SHOP_OPEN", "", ShopAction));
                     break;
+                case "mathilde":
+                    if (ParcelQuest(inv) == "") o.Add(new NpcOption("NPC_MATHILDE_TAKE", "", "parcel_take"));
+                    break;
+                case "ramon":
+                    o.Add(new NpcOption("NPC_RAMON_WIND", "", "advice_wind"));
+                    o.Add(new NpcOption("NPC_RAMON_TRAPS", "", "advice_traps"));
+                    o.Add(new NpcOption("NPC_RAMON_HOUR", "", "advice_hour"));
+                    if (inv.Count("parcel") > 0) o.Add(new NpcOption("NPC_RAMON_PARCEL", "", "parcel_give"));
+                    break;
+                case "gaspard":
+                    if (GloveQuest(inv) == "") o.Add(new NpcOption("NPC_GASPARD_ACCEPT", "", "glove_accept"));
+                    else if (GloveQuest(inv) == "active" && inv.Count("lost_glove") > 0) o.Add(new NpcOption("NPC_GASPARD_SHOW", "", "glove_done"));
+                    break;
+                case "elena":
+                    if (PhotoQuest(inv) == "") o.Add(new NpcOption("NPC_ELENA_ACCEPT", "", "photo_accept"));
+                    else if (PhotoQuest(inv) == "active" && inv.HasFlag(OverflyFlag)) o.Add(new NpcOption("NPC_ELENA_SHOW", "", "photo_done"));
+                    break;
+                case "bruno":
+                    // Location : seulement si l'on n'a pas déjà ses bâtons (achetés ou loués).
+                    if (!inv.HasGear("poles")) o.Add(new NpcOption("NPC_BRUNO_RENT", "", "rent_poles"));
+                    else if (PolesRented(inv)) o.Add(new NpcOption("NPC_BRUNO_RETURN", "", "return_poles"));
+                    break;
                 case Organiser:
                     o.Add(new NpcOption("NPC_COMP_LIST", "", "comp_list"));
                     o.Add(new NpcOption("NPC_COMP_RESULTS", "", "comp_results"));
@@ -175,11 +208,42 @@ namespace ChMickair.Sim
                     return "NPC_MARCEL_HELLO";
                 }
                 case "anna": return "NPC_ANNA_HELLO";
+                case "mathilde":
+                {
+                    string q = ParcelQuest(inv);
+                    return q == "done" ? "NPC_MATHILDE_THANKS" : q == "carry" ? "NPC_MATHILDE_WAITING" : "NPC_MATHILDE_HELLO";
+                }
+                case "ramon": return "NPC_RAMON_HELLO";
+                case "gaspard":
+                {
+                    string q = GloveQuest(inv);
+                    return q == "done" ? "NPC_GASPARD_THANKS" : q == "active" ? "NPC_GASPARD_WAITING" : "NPC_GASPARD_HELLO";
+                }
+                case "elena":
+                {
+                    string q = PhotoQuest(inv);
+                    return q == "done" ? "NPC_ELENA_THANKS" : q == "active" ? "NPC_ELENA_WAITING" : "NPC_ELENA_HELLO";
+                }
+                case "bruno": return "NPC_BRUNO_HELLO";
                 case "vendeur": return ShopGreeting(inv);
                 case Organiser: return "COMP_HELLO";
             }
             return "";
         }
+
+        // --- Missions et services de v26 (drapeaux de l'inventaire) --------------------------------------------------------
+
+        /// <summary>Drapeau posé par HikeFlyGame quand le pilote survole le Pic du Cumulus (≤ 150 m, 60 m au-dessus).</summary>
+        public const string OverflyFlag = "overfly_cumulus";
+
+        /// <summary>Colis de Mathilde : "" (pas encore confié), "carry" (à remettre à Ramón), "done".</summary>
+        public static string ParcelQuest(Inventory inv) => inv.FlagString("parcel_quest");
+        /// <summary>Gant de Gaspard : "", "active" (à retrouver), "done".</summary>
+        public static string GloveQuest(Inventory inv) => inv.FlagString("glove_quest");
+        /// <summary>Photo d'Elena : "", "active" (survoler le Cumulus), "done".</summary>
+        public static string PhotoQuest(Inventory inv) => inv.FlagString("photo_quest");
+        /// <summary>Bâtons loués à Bruno (et non achetés) : à rendre pour 1 pièce.</summary>
+        public static bool PolesRented(Inventory inv) => inv.FlagString("poles_rent") == "rented";
 
         /// <summary>Applique une action. `discovered` = ids des décollages secrets révélés.</summary>
         public NpcResult Apply(string action, Inventory inv, ISet<string> discovered)
@@ -230,6 +294,54 @@ namespace ChMickair.Sim
                     inv.Flags["corniche_hint"] = true;
                     discovered.Add("secret_corniche");
                     return new NpcResult(true, "NPC_ANNA_THANKS_CORD", "");
+                case "parcel_take":
+                    if (ParcelQuest(inv) != "" || inv.Count("parcel") > 0) return new NpcResult(false, "", "");
+                    if (!inv.Add("parcel")) return new NpcResult(false, "NPC_BAG_FULL", "");
+                    inv.Flags["parcel_quest"] = "carry";
+                    return new NpcResult(true, "NPC_MATHILDE_GIVEN", "");
+                case "parcel_give":
+                    if (inv.Count("parcel") == 0) return new NpcResult(false, "", "");
+                    inv.Remove("parcel");
+                    inv.Flags["parcel_quest"] = "done";
+                    inv.Add("coin", 6);
+                    return new NpcResult(true, "NPC_RAMON_THANKS_PARCEL", "");
+                case "advice_wind":
+                    // Le texte du vent est composé côté jeu (il dépend de la météo) : HikeFlyGame le place dans Arg.
+                    return new NpcResult(true, "NPC_RAMON_WIND_TEXT", "");
+                case "advice_traps":
+                    return new NpcResult(true, "NPC_RAMON_TRAPS_TEXT", "");
+                case "advice_hour":
+                    return new NpcResult(true, "NPC_RAMON_HOUR_TEXT", "");
+                case "glove_accept":
+                    inv.Flags["glove_quest"] = "active";
+                    return new NpcResult(true, "NPC_GASPARD_QUEST", "");
+                case "glove_done":
+                    if (inv.Count("lost_glove") == 0) return new NpcResult(false, "", "");
+                    // Objet de collection : retiré de la liste (sinon il compterait dans la vitrine).
+                    inv.Items.Remove("lost_glove");
+                    inv.Flags["glove_quest"] = "done";
+                    inv.Add("coin", 5);
+                    return new NpcResult(true, "NPC_GASPARD_REWARD", "");
+                case "photo_accept":
+                    inv.Flags["photo_quest"] = "active";
+                    return new NpcResult(true, "NPC_ELENA_QUEST", "");
+                case "photo_done":
+                    if (PhotoQuest(inv) != "active" || !inv.HasFlag(OverflyFlag)) return new NpcResult(false, "", "");
+                    inv.Flags["photo_quest"] = "done";
+                    inv.Add("coin", 8);
+                    return new NpcResult(true, "NPC_ELENA_REWARD", "");
+                case "rent_poles":
+                    if (inv.HasGear("poles")) return new NpcResult(false, "", "");
+                    if (!inv.Spend(2)) return new NpcResult(false, "NPC_NO_MONEY", "2");
+                    inv.Add("poles");
+                    inv.Flags["poles_rent"] = "rented";
+                    return new NpcResult(true, "NPC_BRUNO_RENTED", "");
+                case "return_poles":
+                    if (!PolesRented(inv)) return new NpcResult(false, "", "");
+                    inv.Gear.Remove("poles");
+                    inv.Flags["poles_rent"] = "returned";
+                    inv.Add("coin", 1);
+                    return new NpcResult(true, "NPC_BRUNO_RETURNED", "");
             }
             return new NpcResult(false, "", "");
         }

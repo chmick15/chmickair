@@ -662,7 +662,12 @@ namespace ChMickair.Game.Glider
                     col = Color.Lerp(col, d.TrailingEdge, Smooth(0.62f, 0.92f, x + 0.25f * ae));
                     // bouts d'aile (frontière en biais)
                     col = Color.Lerp(col, d.Tips, Smooth(0.74f, 0.80f, ae + 0.10f * (1f - x)));
-                    if (d.Pattern == 0)
+                    if (d.Pattern == RainbowPattern)
+                    {
+                        // arc-en-ciel (v26, code secret) : bandes multicolores le long de la corde, teinte qui tourne
+                        col = Color.Lerp(col, RainbowBand(x * Mathf.Max(1, d.Rep) + 0.25f * eta), 0.92f);
+                    }
+                    else if (d.Pattern == 0)
                     {
                         // bande blanche en flèche (dessin classique)
                         float sw = ae * 0.85f + x * 0.55f;
@@ -718,6 +723,12 @@ namespace ChMickair.Game.Glider
                 default: return 0f;
             }
         }
+
+        /// <summary>Valeur de WingPattern.Rainbow (v26) : motif multicolore, sans couleur d'accent.</summary>
+        public const int RainbowPattern = 6;
+
+        /// <summary>Couleur d'une bande arc-en-ciel à la position s (la teinte fait un tour tous les 1 de s).</summary>
+        public static Color RainbowBand(float s) => Color.HSVToRGB(Frac(s), 0.78f, 0.96f);
 
         /// <summary>1 là où s &lt; duty (bord adouci), 0 au-delà.</summary>
         static float Stripe(float s, float duty) => Smooth(duty + 0.02f, duty - 0.02f, s);

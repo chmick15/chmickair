@@ -30,6 +30,8 @@ namespace ChMickair.Game.HikeFly
         static readonly float[] TravelSteps = { 1f, 4f, 16f };
         const float DiscoveryRadius = ValleyBootstrap.SecretRadiusM;   // m : même rayon que la carte et le toast (v17)
         const float SummitRadius = 25f;        // m : sommet ou décollage « atteint »
+        const float OverflyRadius = 150f;      // m : survol du Pic du Cumulus (Elena) : distance horizontale…
+        const float OverflyHeight = 60f;       // …et hauteur minimale au-dessus du sommet
         const float CoinMarkerRange = 400f, UtilityMarkerRange = 500f, CollectionMarkerRange = 1500f;
         const float SaveEvery = 20f;
 
@@ -38,6 +40,7 @@ namespace ChMickair.Game.HikeFly
             { "lucie", "Lucie" }, { "marcel", "Marcel" }, { "anna", "Anna" },
             { "vendeur", "Théo" }, { "organisateur", "Hélène" },
             { ChMickair.Sim.School.MonitorId, "Julien" },
+            { "mathilde", "Mathilde" }, { "ramon", "Ramón" }, { "gaspard", "Gaspard" }, { "elena", "Elena" }, { "bruno", "Bruno" },
         };
 
         enum Window { None, Dialog, Shuttle, Bag, Shop, School }
@@ -66,8 +69,6 @@ namespace ChMickair.Game.HikeFly
         string _fullToastId = "";
 
         Window _window = Window.None;
-        /// <summary>Leçon acceptée au sol (v24) : elle part quand la voile est rangée et qu'on est à pied.</summary>
-        ChMickair.Sim.LessonDef _queuedLesson;
         int _travelIndex;
         bool _run;
         bool _shuttling;
@@ -284,14 +285,6 @@ namespace ChMickair.Game.HikeFly
             _saveTimer += dt;
             if (_saveTimer >= SaveEvery) { _saveTimer = 0f; Save(); }
             if (_boot.Hud.MenuOpen) return;   // le menu Échap, la carte et le bulletin reçoivent les touches
-            // v24 : leçon acceptée au sol (« Oui, on y va ») : elle part dès que la voile est rangée et qu'on est à pied.
-            if (_queuedLesson != null && _window == Window.None && _boot.CurrentMode == ValleyBootstrap.PlayMode.Hike)
-            {
-                var queued = _queuedLesson;
-                _queuedLesson = null;
-                LaunchLesson(queued);
-            }
-
             UpdateWind(dt);
             if (_window == Window.Bag) _bag.Tick(dt);
             if (_window != Window.None)
@@ -386,7 +379,23 @@ namespace ChMickair.Game.HikeFly
         /// sauvegarde. Renvoie le résultat pour le message de la carte (AlreadyUsed : le vélo était déjà là).</summary>
         public SecretCodeResult EnterSecretCode(string text)
         {
-            var r = SecretCode.Check(text);
+            // v26 : « parapente » (+100 pièces) et « arcoiris » (coloris arc-en-ciel), une seule fois chacun ; « bicicleta » renvoie
+            // Bicycle sans rien changer (le vélo est traité ci-dessous).
+            var r = SecretCodes.Redeem(Inv, text);
+            if (r == SecretCodeResult.Coins)
+            {
+                Save();
+                Cue(UiSound.Coin);
+                _boot.Hud.Message(Loc.F("CODE_COINS_DONE", ChMickair.Sim.TextFormat.Coins(SecretCodes.CoinsReward, Loc.Get)), 6f, MessageKind.Event);
+                return r;
+            }
+            if (r == SecretCodeResult.Rainbow)
+            {
+                Save();
+                Cue(UiSound.Pickup);
+                _boot.Hud.Message(Loc.Get("CODE_RAINBOW_DONE"), 7f, MessageKind.Event);
+                return r;
+            }
             if (r != SecretCodeResult.Bicycle) return r;
             bool had = Inv.BikeUnlocked;
             Inv.UnlockBike();
@@ -636,7 +645,7 @@ namespace ChMickair.Game.HikeFly
 
         /// <summary>Texte traduit avec le nom du pilote (v22) : « {pilote} » remplacé par le nom saisi (Inv.PilotName).
         /// Les phrases de Julien, de Lucie, d'Anna et de Marcel s'adressent au pilote par son nom.</summary>
-        public string Text(string key) => Loc.Get(key).Replace("{pilote}", Inv != null ? Inv.PilotName : PilotProfile.DefaultName);
+        public string Text(string key) => PilotProfile.Fill(Loc.Get(key), Inv != null ? Inv.PilotName : PilotProfile.DefaultName);
 
         /// <summary>Achat, équipement ou coloris : la voile, la veste, le casque et les gants sont appliqués, puis sauvegardés.</summary>
         void OnShopChanged()
@@ -669,17 +678,12 @@ namespace ChMickair.Game.HikeFly
             OpenWindow(Window.School);
         }
 
-        /// <summary>Lance une leçon depuis le moniteur : fenêtre fermée, on est déposé au lieu de la leçon, à pied. En vol au sol
-        /// (fenêtre ouverte après une leçon, v24) : on range la voile d'abord ; la leçon part dès qu'on est à pied.</summary>
+        /// <summary>Lance une leçon depuis le moniteur : fenêtre fermée, on est déposé au point de départ de la leçon. v25.5 : quel
+        /// que soit l'état du pilote (voile étalée, posée, en tas, en vol), la remise en place est directe : pas de rangement ni
+        /// de marche d'abord ; la voile est prête dans son état de départ (LessonCatalog.StartWingOf).</summary>
         public void StartSchoolLesson(ChMickair.Sim.LessonDef d)
         {
             CloseWindow();
-            if (_boot.CurrentMode == ValleyBootstrap.PlayMode.Glider)
-            {
-                _queuedLesson = d;
-                _boot.RequestFold();
-                return;
-            }
             LaunchLesson(d);
         }
 
@@ -738,8 +742,36 @@ namespace ChMickair.Game.HikeFly
         public NpcResult Apply(string action)
         {
             var r = _boot.Npcs.Apply(action, Inv, _boot.Hud.Discovered);
+            // Conseil de vent (v26, Ramón) : le texte dépend de la météo du moment, composé ici.
+            if (r.Ok && action == "advice_wind") r = new NpcResult(true, r.MessageKey, WindAdvice());
             Save();
             return r;
+        }
+
+        /// <summary>Vent du jour au décollage de la Crête du Lac (v26) : secteur et vitesse au sol du site, lus dans la
+        /// simulation (WeatherBulletin.SiteWind), en langue courante.</summary>
+        string WindAdvice()
+        {
+            var poi = _boot.Region.Poi("deco_crete_lac");
+            if (poi == null) return "";
+            var v = WeatherBulletin.SiteWind(_boot.Weather, _boot.Region, poi);
+            int dir = WeatherBulletin.DirIndex(new SN.Vector2(v.X, v.Z));
+            if (dir < 0) return Loc.Get("NPC_RAMON_WIND_CALM");
+            return Loc.F("NPC_RAMON_WIND_FMT", WeatherBulletin.DirAbbrev(dir, Loc.Code), Kmh(v.Length() * 3.6f));
+        }
+
+        /// <summary>Survol du Pic du Cumulus (v26, Elena) : en vol à moins de OverflyRadius du sommet et au moins
+        /// OverflyHeight au-dessus. Un seul drapeau : une seule photo. Appelé à chaque pas de vol (ValleyBootstrap).</summary>
+        public void FlightStep(ChMickair.Sim.Paraglider pg)
+        {
+            if (Inv.HasFlag(Npcs.OverflyFlag) || pg.CurrentState != ChMickair.Sim.Paraglider.State.Flying) return;
+            var summit = _boot.Region.Poi("pic_cumulus");
+            if (summit == null) return;
+            var p = pg.PilotWorldPosition();
+            if (Dist(summit.X, summit.Z, p.X, p.Z) > OverflyRadius || p.Y - summit.Y < OverflyHeight) return;
+            Inv.Flags[Npcs.OverflyFlag] = true;
+            Toast(Loc.Get("TOAST_OVERFLY"), 6f);
+            Save();
         }
         public static string NpcName(string npc) => NpcNames.TryGetValue(npc, out var n) ? n : npc;
 
@@ -925,19 +957,19 @@ namespace ChMickair.Game.HikeFly
                     // Pièce spéciale (v25) : son distinct, valeur annoncée (la pièce a déjà été versée).
                     int value = int.Parse(got.Substring(8), CultureInfo.InvariantCulture);
                     Cue(UiSound.Special);
-                    Toast(Loc.F("SPECIAL_FOUND", CoinsText(value)), 5f);
+                    _boot.Hud.Pickup(Loc.F("SPECIAL_FOUND", CoinsText(value)), PickupKind.Special, 4f);   // v26 : toast à l'icône d'anneau
                 }
                 else
                 {
                     Cue(UiSound.Pickup);
                     bool collection = ItemCatalog.Kind(got) == ItemKind.Collection;
-                    Toast(Loc.F(collection ? "TOAST_FOUND_COLLECTION" : "TOAST_FOUND", ItemName(got)), 4f);
+                    _boot.Hud.Pickup(Loc.F(collection ? "TOAST_FOUND_COLLECTION" : "TOAST_FOUND", ItemName(got)), PickupKind.Item, 3.2f);   // v26 : toast d'objet
                 }
             }
             if (coins > 0)
             {
                 Cue(UiSound.Coin);
-                Toast("+" + CoinsText(coins), 1.5f);
+                _boot.Hud.Pickup("+" + CoinsText(coins), PickupKind.Coin, 1.8f);   // v26 : pièces ramassées au sol
             }
         }
 
@@ -1009,7 +1041,7 @@ namespace ChMickair.Game.HikeFly
         {
             if (_tipAt.TryGetValue(key, out var last) && Now - last < every) return;
             _tipAt[key] = Now;
-            Toast(Loc.Get(key), 6f);
+            _boot.Hud.Advice(Loc.Get(key), 7f);   // v26 : conseil du moniteur, bandeau du bas (sa propre file)
         }
 
         /// <summary>Utilise un consommable du sac (gourde, barre) : rend de l'énergie.</summary>

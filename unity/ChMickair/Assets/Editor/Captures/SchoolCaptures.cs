@@ -302,7 +302,7 @@ namespace ChMickair.EditorTools
         }
 
         /// <summary>Caméra à l'opposé de l'école côté rue : la façade, le moniteur devant et l'enseigne visibles.</summary>
-        static void SetCamAtSchool(ValleyBootstrap boot, SN.Vector3 hut, SN.Vector3 npc)
+        internal static void SetCamAtSchool(ValleyBootstrap boot, SN.Vector3 hut, SN.Vector3 npc)
         {
             float dx = npc.X - hut.X, dz = npc.Z - hut.Z;
             float len = Mathf.Sqrt(dx * dx + dz * dz);
@@ -325,13 +325,13 @@ namespace ChMickair.EditorTools
         }
 
         /// <summary>Avance le jeu en tenant les freins aux deux mains sous 3 m (arrondi), jusqu'à la fin de la tâche.</summary>
-        static void Frames(ValleyBootstrap boot, float seconds)
+        internal static void Frames(ValleyBootstrap boot, float seconds)
         {
             int n = Mathf.Max(1, Mathf.RoundToInt(seconds / Dt));
             for (int i = 0; i < n; i++) boot.Frame(Dt, new PlayInput());
         }
 
-        static void Select(MissionsMenu menu, object item)
+        internal static void Select(MissionsMenu menu, object item)
         {
             menu.GetType().GetMethod("Select", Priv)?.Invoke(menu, new[] { item });
         }
@@ -341,17 +341,17 @@ namespace ChMickair.EditorTools
             o.GetType().GetMethod(method, Priv)?.Invoke(o, null);
         }
 
-        static T Field<T>(object o, string name) where T : class
+        internal static T Field<T>(object o, string name) where T : class
             => o.GetType().GetField(name, Priv)?.GetValue(o) as T;
 
-        static void Shot(Camera cam, string dir, string name, int w, int h)
+        internal static void Shot(Camera cam, string dir, string name, int w, int h)
         {
             var tex = HudCapture.Frame(cam, w, h);
             File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(tex);
         }
 
-        static string Arg(string name)
+        internal static string Arg(string name)
         {
             var a = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < a.Length - 1; i++) if (a[i] == name) return a[i + 1];

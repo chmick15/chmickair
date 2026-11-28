@@ -50,6 +50,31 @@ namespace ChMickair.Game.UI
         /// <summary>Vrai après une touche du clavier ou une manette ; faux après la souris.</summary>
         public static bool KeyboardNav;
 
+        /// <summary>Champs de saisie (nom du pilote, code secret) : `TextEntry` vaut vrai tant qu'un de ces champs reçoit la frappe.</summary>
+        static readonly List<TMP_InputField> InputFields = new List<TMP_InputField>();
+
+        /// <summary>Enregistre un champ de saisie créé par l'interface (voir PilotCreation.MakeNameField).</summary>
+        public static void RegisterField(TMP_InputField field)
+        {
+            if (field != null) InputFields.Add(field);
+        }
+
+        /// <summary>v25.3 : vrai pendant la saisie d'un texte. Les touches du jeu ne réagissent alors pas (seule Échap
+        /// passe, elle ferme le menu). Un champ désactivé (menu fermé) ne compte pas.</summary>
+        public static bool TextEntry
+        {
+            get
+            {
+                for (int i = InputFields.Count - 1; i >= 0; i--)
+                {
+                    var f = InputFields[i];
+                    if (f == null) { InputFields.RemoveAt(i); continue; }
+                    if (f.isActiveAndEnabled && f.isFocused) return true;
+                }
+                return false;
+            }
+        }
+
         static EventSystem _events;
         /// <summary>Système d'événements (focus clavier) : celui de la scène quand le jeu ne tourne pas (captures).</summary>
         public static EventSystem Events
@@ -362,7 +387,7 @@ namespace ChMickair.Game.UI
 
         public static readonly Color BackingColor = new Color(0f, 0f, 0f, 0.62f);
 
-        sealed class Backing { public TextMeshProUGUI Text; public Image Bg; public float PadX, PadY; public bool Dirty = true; public string Last = null; public float LastFs = -1f; public Vector2 LastBox; }
+        sealed class Backing { public TextMeshProUGUI Text; public Image Bg; public float PadX, PadY; public bool Dirty = true; public string Last = null; public float LastFs = -1f; public Vector2 LastBox; public Vector2 LastPos; }
         static readonly List<Backing> Backings = new List<Backing>();
 
         /// <summary>Texte sur fond sombre : même signature que Label. Le fond suit le texte à chaque image (SyncBackings).</summary>
@@ -389,12 +414,14 @@ namespace ChMickair.Game.UI
                 bool show = t.gameObject.activeInHierarchy && txt.Length > 0 && t.color.a > 0.02f;   // un message en fondu : fond en fondu aussi
                 if (b.Bg.gameObject.activeSelf != show) b.Bg.gameObject.SetActive(show);
                 if (!show) continue;
-                if (all || b.Dirty || txt != b.Last || !Mathf.Approximately(t.fontSize, b.LastFs) || b.LastBox != lr.sizeDelta)
+                // v25.4 : un déplacement du texte (position) recale aussi le fond, pas seulement sa taille.
+                if (all || b.Dirty || txt != b.Last || !Mathf.Approximately(t.fontSize, b.LastFs) || b.LastBox != lr.sizeDelta || b.LastPos != lr.anchoredPosition)
                 {
                     b.Dirty = false;
                     b.Last = txt;
                     b.LastFs = t.fontSize;
                     b.LastBox = lr.sizeDelta;
+                    b.LastPos = lr.anchoredPosition;
                     bool wrap = t.textWrappingMode != TextWrappingModes.NoWrap;
                     var pref = t.GetPreferredValues(txt, wrap ? lr.sizeDelta.x : Mathf.Infinity, Mathf.Infinity);
                     float tw = wrap ? Mathf.Min(pref.x, lr.sizeDelta.x) : pref.x, th = pref.y;
@@ -566,6 +593,8 @@ namespace ChMickair.Game.UI
             FocusFrame.Add(bg, btn);
             c.Button = btn;
             c.Text = Label(row, "Libelle", label, size, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(width - 92f, height - 8f));
+            // v25.3 : le focus dore la ligne ; son libellé passe au texte sombre (même règle que les boutons).
+            row.gameObject.AddComponent<FocusLabel>();
             c.Box = Box(row, "Interrupteur", SwitchOff, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(44f, 24f));
             c.Mark = Box(c.Box.transform, "Bouton", Soft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(18f, 18f), Circle);
             Refresh(c);

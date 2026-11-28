@@ -128,7 +128,7 @@ namespace ChMickair.Sim.Tests
                 Assert.That(a.Colors.All(c => c.X >= 0 && c.X <= 1 && c.Y >= 0 && c.Y <= 1 && c.Z >= 0 && c.Z <= 1), Is.True, a.Id);
                 if (a.IsWing)
                     Assert.That(a.Model, Is.Not.Null, $"{a.Id} : voile connue");
-                if (a.Price == 0)
+                if (a.Price == 0 && !a.Secret)   // v26 : le coloris secret arc-en-ciel vaut 0 mais ne se vend pas
                     Assert.That(ShopCatalog.DefaultOf(a.Slot), Is.EqualTo(a.Id), $"{a.Id} gratuit : c'est le matériel de départ");
             }
             // Prix croissants dans la gamme de voiles (un exemplaire par modèle).

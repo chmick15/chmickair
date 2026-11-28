@@ -168,5 +168,19 @@ namespace ChMickair.Game.Competition
         {
             if (_root != null) _root.SetActive(false);
         }
+
+        /// <summary>Affiche la voile (v26 : une voile gardée d'une manche à l'autre est réaffichée, pas reconstruite).</summary>
+        public void Show()
+        {
+            if (_root != null) _root.SetActive(true);
+        }
+
+        /// <summary>Remet l'état cinématique à zéro (nouvelle manche, v26) : cap, temps et posé oubliés.</summary>
+        public void Reset()
+        {
+            _hasLast = false;
+            _landT = -1f;
+            _bankDeg = 0f;
+        }
     }
 }

@@ -767,7 +767,9 @@ namespace ChMickair.Game.Shop
             // Actions : acheter, équiper (ou « porté » / « actif »), vendre.
             var actions = HikeFlyUi.Row(_card, "Actions", 10f);
             if (!_inv.Owns(a.Id))
-                HikeFlyUi.MakeButton(actions, Loc.F("SHOP_BUY", _inv.PriceOf(a.Id)), Buy, 16f, 40f, TextAlignmentOptions.Center, 250f);
+            {
+                if (!a.Secret) HikeFlyUi.MakeButton(actions, Loc.F("SHOP_BUY", _inv.PriceOf(a.Id)), Buy, 16f, 40f, TextAlignmentOptions.Center, 250f);
+            }
             else if (a.IsAccessory)
                 HikeFlyUi.Text(actions, Loc.Get("SHOP_ACTIVE"), 16f, Good);
             else if (_inv.Worn(a.Slot) == a.Id)
@@ -830,6 +832,7 @@ namespace ChMickair.Game.Shop
                 case WingPattern.Bands: return "PATTERN_BANDS";
                 case WingPattern.Checker: return "PATTERN_CHECKER";
                 case WingPattern.Fade: return "PATTERN_FADE";
+                case WingPattern.Rainbow: return "PATTERN_RAINBOW";
                 case WingPattern.Diagonal: return "PATTERN_DIAGONAL";
                 default: return "PATTERN_CLASSIC";
             }
@@ -861,9 +864,11 @@ namespace ChMickair.Game.Shop
             HikeFlyUi.Paragraph(_card, fitLine, 14f, fit.Size == a.WingSize ? Good : Head);   // v20 : passe à la ligne, ne sort plus de la fiche
             HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_COLORS"), 15f, Head);
             WingSwatches(m, m.Unique, a.Colour.Key);
-            WingSwatches(m, WingRange.Common, a.Colour.Key);
+            WingSwatches(m, WingRange.Common.Concat(WingRange.SecretColours), a.Colour.Key);   // v26 : l'arc-en-ciel secret en dernier
             _colourLine = HikeFlyUi.Paragraph(_card, ColourLine(a.Id), 14f, Muted);
             HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_WING_COLOUR_NOTE"), 13f, Muted);
+            // v26 : coloris de code secret : jamais à vendre, la mention remplace le prix.
+            if (a.Secret) HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_SECRET_COLOUR"), 14f, Head);
         }
 
         /// <summary>Vêtement : les coloris du modèle (un article chacun, à acheter séparément).</summary>
@@ -914,6 +919,10 @@ namespace ChMickair.Game.Shop
                     break;
                 case WingPattern.Fade:
                     UiKit.Box(parent, "Motif", new Color(col.r, col.g, col.b, 0.85f), new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(34f, 14f));
+                    break;
+                case WingPattern.Rainbow:   // v26 : quatre bandes multicolores (code secret)
+                    for (int i = 0; i < 4; i++)
+                        UiKit.Box(parent, "Motif", ChMickair.Game.Glider.WingMeshBuilder.RainbowBand(i * 0.22f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(4f, 6f + i * 6f), new Vector2(26f, 4f));
                     break;
             }
         }

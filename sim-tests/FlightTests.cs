@@ -427,10 +427,10 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void LandingWithoutFlareFalls()   // posé sans arrondi, air calme : 10 m/s sol au toucher → posé raté, le pilote tombe
+        public void LandingWithoutFlareIsHardNotACrash()   // v26 : posé sans arrondi, air calme : ~10 m/s sol au toucher → posé dur, réussi
         {
             var r = Land(false);
-            Assert.AreEqual("EVENT_FALL_FAST", r.ev, $"{r.speed:F1} m/s au sol : trop vite, sans approche freinée");
+            Assert.AreEqual("EVENT_HARD_LANDING", r.ev, $"{r.speed:F1} m/s au sol : posé un peu dur (écrasement seulement au-delà de 12 m/s)");
         }
 
         [Test]
@@ -438,6 +438,7 @@ namespace ChMickair.Sim.Tests
         {
             var r = Land(true, 3f);
             Assert.That(r.ev, Does.Not.StartWith("EVENT_FALL"), $"{r.speed:F1} m/s au sol : le pilote reste debout");
+            Assert.AreNotEqual("EVENT_HARD_LANDING", r.ev, "arrondi face au vent : posé doux, pas posé dur");
             Assert.AreNotEqual("EVENT_CRASH", r.ev);
             Assert.That(r.vz, Is.LessThan(Paraglider.FallVz), $"{r.vz:F2} m/s vertical (seuil de chute 2,5 m/s ; sans arrondi plus fin, § 15.16)");
             Assert.That(r.speed, Is.LessThanOrEqualTo(5f), "vitesse sol au toucher ≤ 5 m/s (bon posé)");

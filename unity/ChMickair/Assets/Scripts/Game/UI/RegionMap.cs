@@ -230,6 +230,10 @@ namespace ChMickair.Game.UI
         Vector2 _offset;
         bool _rotate;
 
+        /// <summary>Priorité la plus basse des étiquettes affichées (v26 : 2 = lieux et personnages ; 3 = aussi les sommets, en zoom).
+        /// Les étiquettes de priorité plus basse (plus grand nombre) sont masquées ; la sélection (0) reste toujours visible.</summary>
+        public int LabelLevel = 3;
+
         public RegionMapView(Transform parent, RegionData region, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, bool clip)
         {
             _region = region;
@@ -536,6 +540,7 @@ namespace ChMickair.Game.UI
             int used = 0;
             foreach (var r in _req)
             {
+                if (r.Prio > LabelLevel) continue;   // v26 : selon le zoom, les étiquettes les moins importantes ne sont pas posées
                 float px = r.Px * k;
                 var t = LabelAt(used);
                 t.text = r.Text;

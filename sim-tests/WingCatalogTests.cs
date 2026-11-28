@@ -17,17 +17,17 @@ namespace ChMickair.Sim.Tests
         };
 
         [Test]
-        public void Catalog_EveryModelHasThreeSizesAndNineColours()
+        public void Catalog_EveryModelHasThreeSizesAndTenColours()
         {
             Assert.That(WingRange.Models.Count, Is.EqualTo(12), "douze modèles (trois ou quatre par marque, v25)");
             foreach (var m in WingRange.Models)
             {
                 Assert.That(WingRange.Sizes, Is.EqualTo(new[] { "S", "M", "L" }));
                 Assert.That(m.Unique.Length, Is.EqualTo(3), $"{m.Key} : trois coloris propres");
-                Assert.That(m.Colours.Length, Is.EqualTo(9), $"{m.Key} : trois propres et six communs");
+                Assert.That(m.Colours.Length, Is.EqualTo(10), $"{m.Key} : trois propres, six communs et l'arc-en-ciel secret (v26)");
                 Assert.That(m.Colours.Count(c => c.Common), Is.EqualTo(6));
             }
-            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(12 * 3 * 9));
+            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(12 * 3 * 10));
         }
 
         [Test]

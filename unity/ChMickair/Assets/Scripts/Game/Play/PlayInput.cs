@@ -18,6 +18,8 @@ using UnityEngine.InputSystem;
 //     la sellette (touches physiques Q / E, codes qKey / eKey) : déplacer le poids, tourner les épaules.
 //   Pilotage en vol : Q / D (A / D) ou flèches (freins, progressifs), S ou Bas (les deux), Z ou Haut
 //   (accélérateur), sellette (qKey / eKey), B (oreilles), X / C (fermetures).
+//   v25.5 : L recommence la leçon en cours, à son point de départ (manette : clic du stick gauche, LS) ; R reste la vitesse du
+//   trajet et le secours (R tenu 1 s en vol).
 //   Freins au clavier : une touche seule monte jusqu'à 60 % (virage stabilisé) ; Maj (leftShift /
 //   rightShift) tenue en plus donne 100 % (BrakeFullKey, chapitre 15.12 du dossier).
 //   Atterrissage : pieds posés en vol, Z / Haut = course (pas d'accélérateur).
@@ -41,6 +43,7 @@ namespace ChMickair.Game.Play
         public Vector2 MouseDelta;    // pixels
         public float Scroll;          // molette
         public bool ViewPressed, InteractPressed, PackPressed, PackHeld, MenuPressed, CollapseLeft, CollapseRight;
+        public bool RecentrePressed;   // v26 : F (manette : Select + stick droit) recentre la caméra de poursuite
         /// <summary>Hike &amp; Fly : I (sac), R (vitesse du trajet), Entrée (arriver tout de suite).</summary>
         public bool InventoryPressed, TravelPressed, SkipPressed;
         /// <summary>Arriver tout de suite, maintenu (v20) : Y tenu pendant un trajet (manette). Entrée reste SkipPressed.</summary>
@@ -56,6 +59,8 @@ namespace ChMickair.Game.Play
         public FlightInput Flight;
         /// <summary>Vélo (v22) : K (clavier) ou Select + B (manette) monte ou descend du vélo, débloqué seulement.</summary>
         public bool BikePressed;
+        /// <summary>Leçon (v25.5) : L (clavier) ou clic du stick gauche (manette) recommence la leçon en cours, à son point de départ.</summary>
+        public bool RestartLessonPressed;
         /// <summary>Lettres tapées pendant l'image, en minuscules (easter egg « bicicleta », v22). Une espace compte comme
         /// un caractère qui n'est pas une lettre (« ! ») : elle coupe la suite. Vide le plus souvent.</summary>
         public string TypedLetters;
@@ -85,7 +90,15 @@ namespace ChMickair.Game.Play
             // Dernier périphérique utilisé : les aides affichent des libellés manette tant que la manette sert (v18).
             if (pad != null && PadTouched(pad)) Loc.SetPadMode(true);
             else if (kb != null && kb.anyKey.wasPressedThisFrame) Loc.SetPadMode(false);
-            if (kb != null)
+            // v25.3 : pendant la saisie d'un texte (code secret, nom du pilote), le clavier ne commande plus le jeu :
+            // seule Échap passe (elle ferme le menu). Lettres, flèches, Espace et Entrée restent au champ.
+            bool typing = UiKit.TextEntry;
+            if (kb != null && typing)
+            {
+                p.MenuPressed = kb.escapeKey.wasPressedThisFrame;
+                p.MenuCancelPressed = p.MenuPressed;
+            }
+            else if (kb != null)
             {
                 bool left = kb.aKey.isPressed || kb.leftArrowKey.isPressed;
                 bool right = kb.dKey.isPressed || kb.rightArrowKey.isPressed;
@@ -97,6 +110,7 @@ namespace ChMickair.Game.Play
                 if (left) p.Move.x -= 1f;
                 p.Run = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
                 p.ViewPressed = kb.vKey.wasPressedThisFrame;
+                p.RecentrePressed = kb.fKey.wasPressedThisFrame;
                 p.InteractPressed = kb.eKey.wasPressedThisFrame;
                 p.PackPressed = kb.spaceKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame;
                 p.PackHeld = kb.spaceKey.isPressed || kb.iKey.isPressed;
@@ -122,6 +136,7 @@ namespace ChMickair.Game.Play
                 p.Flight.ShiftRight = kb.eKey.isPressed ? 1f : 0f;
                 p.Flight.MoveForward = fwd ? 1f : 0f;
                 p.BikePressed = kb.kKey.wasPressedThisFrame;
+                p.RestartLessonPressed = kb.lKey.wasPressedThisFrame;
                 var letters = new System.Text.StringBuilder();
                 foreach (var key in LetterKeys)
                     if (kb[key].wasPressedThisFrame) letters.Append(char.ToLowerInvariant((char)('a' + (int)key - (int)Key.A)));
@@ -145,7 +160,7 @@ namespace ChMickair.Game.Play
                 p.Run |= pad.buttonSouth.isPressed;
                 if (!sel && pad.buttonWest.wasPressedThisFrame) p.InteractPressed = true;
                 p.TravelHeld |= sel && pad.buttonSouth.isPressed;
-                if (pad.rightStickButton.wasPressedThisFrame) p.ViewPressed = true;
+                if (!sel && pad.rightStickButton.wasPressedThisFrame) p.ViewPressed = true;
                 if (pad.startButton.wasPressedThisFrame) p.MenuPressed = true;
                 if (!sel && pad.buttonNorth.wasPressedThisFrame) p.GroundMenuPressed = true;
                 if (!sel && pad.dpad.up.wasPressedThisFrame) p.MenuUpPressed = true;
@@ -156,6 +171,7 @@ namespace ChMickair.Game.Play
                 if (!sel && pad.buttonNorth.isPressed) p.SkipHeld = true;
                 if (!sel && pad.buttonWest.isPressed) p.PackHeld = true;
                 if (!sel && pad.buttonEast.wasPressedThisFrame) p.MenuCancelPressed = true;
+                if (!sel && pad.leftStickButton.wasPressedThisFrame) p.RestartLessonPressed = true;   // v25.5 : recommencer la leçon (LS)
                 ReadPadCombos(pad, ref p);
                 var r = pad.rightStick.ReadValue();
                 // Stick droit : regard à vitesse constante (≈ 720 px/s), indépendant des images par seconde (v20).
@@ -187,6 +203,7 @@ namespace ChMickair.Game.Play
                 if (pad.buttonNorth.wasPressedThisFrame) { p.FastEndPressed = true; any = true; }
                 if (pad.buttonWest.wasPressedThisFrame) { p.FastApproachPressed = true; any = true; }
                 if (pad.buttonEast.wasPressedThisFrame) { p.BikePressed = true; any = true; }   // Select + B : vélo (v22)
+                if (pad.rightStickButton.wasPressedThisFrame) { p.RecentrePressed = true; any = true; }   // v26 : Select + stick droit recentre
                 if (pad.leftShoulder.wasPressedThisFrame) { p.CollapseLeft = true; any = true; }
                 if (pad.rightShoulder.wasPressedThisFrame) { p.CollapseRight = true; any = true; }
                 if (pad.buttonSouth.wasPressedThisFrame) { p.TravelPressed = true; any = true; }

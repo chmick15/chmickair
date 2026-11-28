@@ -71,6 +71,16 @@ namespace ChMickair.Game.Glider
         Func<Vector3, float, Vector3> _obstaclePush;
         bool _clothToReset;
 
+        /// <summary>Rebranche la vue sur un autre parapente simulé du même modèle (v26 : une voile gardée d'une manche à l'autre) ;
+        /// le tissu repart de sa forme de repos à l'image suivante.</summary>
+        public void Rebind(Paraglider sim)
+        {
+            Sim = sim;
+            var obs = sim != null ? sim.Obstacles : null;
+            _obstaclePush = obs != null && !(obs is NoObstacles) ? (w, r) => ObstaclePush(obs, w, r) : null;
+            _clothToReset = true;
+        }
+
         public static ParagliderView Create(Transform parent, Paraglider sim, WingDesign? design = null)
         {
             var go = new GameObject("Parapente");
@@ -127,18 +137,31 @@ namespace ChMickair.Game.Glider
             _clothToReset = true;
         }
 
+        /// <summary>LOD (v26) : la voile n'est mise à jour qu'une image sur `UpdateEvery` (1 = chaque image, défaut). Le tissu
+        /// reçoit alors le temps écoulé depuis sa dernière mise à jour : son mouvement reste à l'échelle du temps réel.</summary>
+        public int UpdateEvery = 1;
+        float _pendingS;
+        int _frameCount;
+
         void LateUpdate()
         {
+            if (Application.isPlaying) _pendingS += Time.deltaTime;
+            if (++_frameCount % Mathf.Max(1, UpdateEvery) != 0) return;
             if (Sim != null) SyncFromSim();
-            StepTime = Application.isPlaying ? Time.deltaTime : 0f;
+            StepTime = Application.isPlaying ? _pendingS : 0f;
+            _pendingS = 0f;
             Refresh();
         }
 
         /// <summary>Lit l'état de la simulation (pose du pilote, voile relative, commandes, gonflage, rangement).</summary>
+        /// <summary>v26 : ce pilote affiche les vraies valeurs sur ses instruments (le pilote du joueur ; les concurrents non).</summary>
+        public bool ShowsInstruments;
+
         public void SyncFromSim()
         {
             Pose = GliderSimAdapter.ReadPose(Sim, Pose.LookYaw, Pose.LookPitch);
             GroundSpeed = Sim.GroundSpeed;
+            if (ShowsInstruments) GliderMaterials.SetVarioScreen(Sim.Vario, (float)Sim.Altitude(), Sim.GroundSpeed * 3.6f);
             GliderSimAdapter.PilotWorld(Sim, out var pp, out var pr);
             // Crash : le corps passe de debout à couché sur le relief (LyingFraction, 1 s) ; sans fraction (captures),
             // Lying = couché tout de suite.

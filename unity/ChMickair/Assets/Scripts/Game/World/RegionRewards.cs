@@ -112,7 +112,7 @@ namespace ChMickair.Game.World
         void Reward(string key, int coins, params object[] args)
         {
             Inv.Add("coin", coins);
-            _o.Hud.Message(PlayTexts.F(key, args), 5f);
+            _o.Hud.Pickup(PlayTexts.F(key, args), PickupKind.Coin, 3.2f);   // v26 : pièces gagnées en vol : toast à l'icône de pièce
             GameAudio.Play(UiSound.Coin);
             PlayerInventory.Save();
         }

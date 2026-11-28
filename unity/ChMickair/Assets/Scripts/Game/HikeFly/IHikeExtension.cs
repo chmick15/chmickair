@@ -1,4 +1,5 @@
 using ChMickair.Game.Play;
+using ChMickair.Sim;
 
 // Point d'accroche entre ValleyBootstrap (marche, caméra, visuels) et le Hike & Fly
 // (HikeFlyGame : objets, PNJ, sac, navette, téléphérique). ValleyBootstrap appelle :
@@ -6,6 +7,7 @@ using ChMickair.Game.Play;
 //   WindowFrame — une fois par image, en vol, quand une fenêtre est ouverte (v24 : le moniteur, après une leçon au sol) ;
 //   HikeTick   — à chaque pas de simulation, en marche (true = le déplacement est pris en charge) ;
 //   Render     — à chaque image (visuels propres : minibus, cabines, objets) ;
+//   FlightStep — à chaque pas de vol (v26 : survol du Pic du Cumulus pour Elena) ;
 //   Modal      — une fenêtre occupe l'écran : le jeu est en pause (comme le menu Échap) ;
 //   HidesHiker / MinCameraDistance — le randonneur est dans un véhicule ;
 //   Travelling / CancelTravel — trajet en cours : « Aller à… », la carte et la reprise sont refusés pendant un trajet (v20) ;
@@ -22,6 +24,8 @@ namespace ChMickair.Game
         void WindowFrame(ref PlayInput input);
         bool HikeTick(float dt);
         void Render(float dt);
+        /// <summary>Un pas de vol (v26) : le pilote est lu à chaque pas, en vol seulement.</summary>
+        void FlightStep(Paraglider pg);
         bool HidesHiker { get; }
         float MinCameraDistance { get; }
         /// <summary>Trajet en cours (navette, téléphérique, attente à quai) : pas de téléportation (v20).</summary>

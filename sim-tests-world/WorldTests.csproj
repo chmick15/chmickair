@@ -31,6 +31,8 @@
     <Compile Include="CableStationTests.cs" />
     <Compile Include="BodyCollisionTests.cs" />
     <Compile Include="WalkerCliffTests.cs" />
+    <Compile Include="WalkerDeflectTests.cs" />
+    <Compile Include="MondeV26Tests.cs" />
     <Compile Include="SchoolPlacementTests.cs" />
     <Compile Include="CompetitionHallTests.cs" />
     <Compile Include="SoaringWindTests.cs" />

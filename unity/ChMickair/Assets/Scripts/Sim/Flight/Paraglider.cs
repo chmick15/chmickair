@@ -89,6 +89,9 @@ namespace ChMickair.Sim
         public const float CrashLieS = 1f;
         /// <summary>Pilote tombé : vitesse (m/s) sous laquelle il est immobile.</summary>
         public const float AtRestSpeed = 0.05f;
+        /// <summary>v26 : après un crash, le pilote immobile et la voile affalée se relèvent seuls au bout de ce délai (s),
+        /// sans étape à valider (le menu « Au sol » ne propose plus « Se relever »).</summary>
+        public const float CrashAutoStandS = 1f;
         /// <summary>Amortissement de rotation de la voile au sol (1/s) : frottement du tissu sur le relief (ApplyForces).</summary>
         public const float GroundSpinDamping = 12f;
         public const float GroundFriction = 0.6f;          // μ du frottement des pieds (course, latéral)
@@ -124,6 +127,9 @@ namespace ChMickair.Sim
         public const float FallLateral = 2f;
         /// <summary>Vitesse sol alignée sur le cap (m/s) au toucher au-delà de laquelle le pilote tombe (≤ 6 m/s avec course : debout).</summary>
         public const float FallAlignedSpeed = 7f;
+        /// <summary>v26 (choix client « posé dur = réussi ») : seul un impact vraiment violent est un écrasement. Au toucher,
+        /// vitesse verticale au-delà de cette valeur (m/s) : le pilote s'écrase. Entre FallVz et cette valeur : posé un peu dur, réussi.</summary>
+        public const float ViolentVz = 5f;
         // Approche finale (retour client v14, posé / crash) : sous ApproachHeightM, voile ouverte (CollapsedFraction <
         // ApproachMaxClosed), le pilote se redresse (jambes sorties) et l'approche est « détectée » si la descente, la
         // dérive et la vitesse sol sont dans les limites du bon posé. Un toucher sans approche détectée est un crash.
@@ -358,6 +364,8 @@ namespace ChMickair.Sim
         public float TouchdownLateral;
         /// <summary>Vitesse sol maximale alignée sur le cap du pilote (m/s, valeur absolue) au toucher.</summary>
         public float TouchdownAligned;
+        /// <summary>v26 : la voile était décrochée au premier contact des pieds (décrochage près du sol : écrasement).</summary>
+        public bool TouchdownStalled;
         public bool FeetOnGround;
         public float CollapsedFraction;
         public bool Stalled;
@@ -991,6 +999,9 @@ namespace ChMickair.Sim
             _hintRaised = false;
             ApproachDetected = false;
             ApproachFailKey = "";
+            TouchdownVz = TouchdownSpeed = TouchdownLateral = TouchdownAligned = 0f;
+            TouchdownStalled = false;
+            _restS = 0f;
             SetState(State.Flying);
             _flightTime = 10f;
         }
@@ -1074,6 +1085,17 @@ namespace ChMickair.Sim
             _spreadPos = worldPos;
             _spreadHeading = heading;
             return true;
+        }
+
+        /// <summary>Étalage immédiat (v26, remise en place d'une leçon) : la voile, au sac, est posée étalée au point et au cap
+        /// donnés, prête au décollage (état Inflating), sans l'animation d'étalage de BeginSpreading. Refusé si la voile n'est
+        /// pas au sac (après PackAway, elle l'est toujours).</summary>
+        public bool SpreadNow(Vector3 worldPos, float heading)
+        {
+            if (Stowage != WingStowage.Packed) return false;
+            Stowage = WingStowage.Spread;
+            FoldProgress = 0f;
+            return PrepareLaunch(worldPos, heading);
         }
 
         void StepStowage(float dt)
@@ -1600,6 +1622,7 @@ namespace ChMickair.Sim
                 TouchdownSpeed = MathF.Max(TouchdownSpeed, new Vector2(Pilot.Velocity.X, Pilot.Velocity.Z).Length());
                 TouchdownLateral = MathF.Max(TouchdownLateral, LateralSpeed());
                 TouchdownAligned = MathF.Max(TouchdownAligned, AlignedSpeed());
+                TouchdownStalled |= Stalled;
             }
             if (feet.Y >= ground) return;
             // Contact selon la normale du sol au pied (et non la verticale) : sur pente forte, une
@@ -1768,14 +1791,6 @@ namespace ChMickair.Sim
         /// <summary>Posé raté : vitesse verticale, dérive latérale ou vitesse sol au toucher hors des seuils du bon posé.</summary>
         bool BadLanding => TouchdownVz > FallVz || TouchdownLateral > FallLateral || TouchdownAligned > FallAlignedSpeed;
 
-        /// <summary>Message du posé raté (crash), selon la limite non tenue au toucher : vertical, de côté, ou trop vite.</summary>
-        string BadLandingKey()
-        {
-            if (TouchdownVz > FallVz) return "EVENT_FALL_VERTICAL";
-            if (TouchdownLateral > FallLateral) return "EVENT_FALL_SIDE";
-            return "EVENT_FALL_FAST";
-        }
-
         /// <summary>Approche finale (vol sous ApproachHeightM) : la voile doit rester ouverte et la descente, la dérive et la
         /// vitesse sol alignée dans les limites du bon posé. Le dernier passage sous la hauteur décide : un refus (trop vite,
         /// trop vertical, de travers, voile fermée) remplace la détection et donne la raison d'un éventuel crash.</summary>
@@ -1886,11 +1901,9 @@ namespace ChMickair.Sim
                 }
                 else if (CurrentState == State.Crashed || CurrentState == State.Settling || CurrentState == State.Landed)
                 {
-                    // v25 (« tuer » la voile au sol) : après un crash, une voile qui passe devant ou un posé, les freins tenus à
-                    // fond l'affalent comme au sol (vers 0,1) ; elle reste là où elle est tombée et peut être relevée, pliée
-                    // ou rangée. Sans frein à fond, elle se regonfle comme avant. Hors sol : rien ne change.
-                    float pb = PanelEta[i] < 0f ? BrakeLeft : BrakeRight;
-                    infl = pb > 0.8f ? SimMath.MoveToward(infl, 0.1f, dt * 3f) : infl + dt * 2f;
+                    // v26 : au sol (crash, posé), la voile s'affale d'elle-même, caissons vidés : elle reste à plat là où elle
+                    // est tombée, sans tenir les freins et sans se regonfler en tente. Elle peut être relevée, pliée ou rangée.
+                    infl = SimMath.MoveToward(infl, 0.1f, dt * 3f);
                 }
                 else
                 {
@@ -2000,7 +2013,7 @@ namespace ChMickair.Sim
             SetState(State.Settling);
             if (fromFlight)
             {
-                bool hard = TouchdownVz > 3f || TouchdownSpeed > 7.5f;
+                bool hard = TouchdownVz > 3f || TouchdownSpeed > 7.5f || BadLanding || !ApproachDetected;
                 Raise(hard ? "EVENT_HARD_LANDING" : "EVENT_LANDED", 5);
             }
             else if (wasGround)
@@ -2466,7 +2479,15 @@ namespace ChMickair.Sim
                 Canopy.AngularVelocity = Vector3.Zero;
                 SettleOnGround();
             }
+            // v26 : relevé automatique (pilote immobile, voile affalée à plat) ; la voile à remettre se propose ensuite au menu.
+            _restS = CanStandUp ? _restS + dt : 0f;
+            if (_restS >= CrashAutoStandS)
+            {
+                _restS = 0f;
+                StandUp();
+            }
         }
+        float _restS;
 
         /// <summary>Lance le relevé du pilote couché (voile remise, à plat, pilote au repos : CanStandUp).</summary>
         public bool StandUp()
@@ -2512,12 +2533,12 @@ namespace ChMickair.Sim
                 {
                     if (_flightTime < 4f && TouchdownVz < 3f)
                         SetState(State.Ground);   // rebond juste après l'envol : on reprend la course
-                    else if (TouchdownVz > 5.5f || TouchdownSpeed > ViolentHorizontal)
-                        Crash();                  // impact violent du PILOTE (vertical, ou glissade à grande vitesse)
-                    else if (BadLanding)
-                        Crash(BadLandingKey());   // posé raté, dans les limites non tenues : le pilote tombe, avec la raison
-                    else if (!ApproachDetected)
-                        Crash(ApproachFailKey.Length > 0 ? ApproachFailKey : "EVENT_FALL_NO_APPROACH");   // pas d'approche finale
+                    else if (TouchdownVz > ViolentVz || TouchdownSpeed > ViolentHorizontal)
+                        Crash();                  // écrasé : impact violent du PILOTE (vertical > 5 m/s, ou glissade très rapide)
+                    else if (TouchdownStalled)
+                        Crash("EVENT_CRASH_STALL");   // voile décrochée près du sol : le pilote tombe
+                    else if (BadLanding || !ApproachDetected)
+                        BeginSettling(true);      // posé un peu dur (v26) : réussi, avec le conseil (EVENT_HARD_LANDING)
                     else if (CanRelaunch())
                         TouchAndGo();             // toucher-redécoller : pieds au sol, voile encore portante
                     else
@@ -2546,6 +2567,7 @@ namespace ChMickair.Sim
                     TouchdownVz = 0f;
                     TouchdownLateral = 0f;
                     TouchdownAligned = 0f;
+                    TouchdownStalled = false;
                     _touchedDown = false;
                     _hintRaised = false;
                     ApproachDetected = false;
@@ -2569,6 +2591,7 @@ namespace ChMickair.Sim
                 TouchdownSpeed = 0f;
                 TouchdownLateral = 0f;
                 TouchdownAligned = 0f;
+                TouchdownStalled = false;
             }
             for (int i = 0; i < _contactNow.Length; i++) _contactPrev[i] = _contactNow[i];
             // Contrôle « jamais de traversée » : pénétration résiduelle après correction.

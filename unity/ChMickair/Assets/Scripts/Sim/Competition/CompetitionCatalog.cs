@@ -62,7 +62,8 @@ namespace ChMickair.Sim
         /// <summary>Score d'une manche qui ne se pose pas (précision en série) : pénalité en mètres.</summary>
         public const float SeriesPenaltyM = 100f;
 
-        public static readonly string[] PilotNames = { "Mireille", "Théo", "Sana", "Gaspard", "Yvonne" };
+        // v25.2 : Théo (le vendeur) n'est plus un pilote IA ; Chus et Nieves entrent au circuit, Sana devient Inés.
+        public static readonly string[] PilotNames = { "Mireille", "Chus", "Inés", "Gaspard", "Nieves" };
 
         /// <summary>Voiles des cinq IA, par niveau (du catalogue Niko, Piej, Nanard, Ch'Mick).</summary>
         static readonly string[][] Wings =

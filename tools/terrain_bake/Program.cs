@@ -24,6 +24,7 @@ namespace ChMickair.TerrainBake
             var o = new RefineOptions { Log = Console.WriteLine };
             int pxOut = 1024;
             bool write = true, stationsOnly = false, dune = true;
+            string[] localIds = null;
             for (int k = 0; k < args.Length; k++)
             {
                 switch (args[k])
@@ -44,6 +45,7 @@ namespace ChMickair.TerrainBake
                     case "--aniso": o.Anisotropy = float.Parse(args[++k], System.Globalization.CultureInfo.InvariantCulture); break;
                     case "--no-write": write = false; break;
                     case "--no-dune": dune = false; break;
+                    case "--local": localIds = args[++k].Split(','); break;   // recalcule seulement autour de ces lieux, hameaux et sentiers (identifiants)
                     case "--stations-only": stationsOnly = true; break;
                     case "--probe": break;
                     case "--png": png = args[++k]; break;
@@ -120,23 +122,27 @@ namespace ChMickair.TerrainBake
             // Dune de soaring : l'érosion est globale, donc la cuisson changerait toute la carte. On ne garde le
             // nouveau relief que dans l'emprise de la dune (fondu de SoaringDune.FeatherM) ; ailleurs, le relief fin
             // précédent (heights_hi.f32 existant, avant la dune) est conservé à l'identique.
-            if (dune && write && File.Exists(f32Path))
+            // Mode --local : on ne recalcule que autour des lieux et sentiers nommés (fondu) ; ailleurs, le relief fin précédent.
+            // Dune de soaring (mode par défaut) : même principe, l'emprise de la dune est recalculée.
+            if ((dune || localIds != null) && write && File.Exists(f32Path))
             {
                 var prev = File.ReadAllBytes(f32Path);
                 if (prev.Length == hi.Data.Length * 4)
                 {
                     var before = new float[hi.Data.Length];
                     Buffer.BlockCopy(prev, 0, before, 0, prev.Length);
+                    var wl = localIds != null ? LocalWeights(regionData, new HashSet<string>(localIds), hi) : null;
                     int kept = 0;
                     for (int j = 0; j < hi.N; j++)
                     for (int i = 0; i < hi.N; i++)
                     {
                         int k = j * hi.N + i;
-                        float w = SoaringDune.BlendWeight(hi.OriginX + i * hi.Spacing, hi.OriginZ + j * hi.Spacing);
+                        float w = dune ? SoaringDune.BlendWeight(hi.OriginX + i * hi.Spacing, hi.OriginZ + j * hi.Spacing) : 0f;
+                        if (wl != null) w = Math.Max(w, wl[k]);
                         if (w < 1f) kept++;
                         hi.Data[k] = before[k] + w * (hi.Data[k] - before[k]);
                     }
-                    Console.WriteLine($"Dune : relief précédent conservé hors emprise ({kept} mailles en fondu ou hors dune).");
+                    Console.WriteLine($"Relief précédent conservé hors emprise ({kept} mailles en fondu ou hors emprise).");
                 }
             }
             double secs = sw.Elapsed.TotalSeconds;
@@ -168,6 +174,67 @@ namespace ChMickair.TerrainBake
         }
 
         /// <summary>Gares du téléphérique (centre xz, axe du sentier voisin) : aplanies par StationFlatten.</summary>
+        /// <summary>Poids 0..1 du recalcul local (--local) : 1 au cœur d'un lieu ou d'un hameau nommé, fondu jusqu'à 0 ;
+        /// 1 le long d'un sentier nommé (60 m), fondu jusqu'à 0 à 120 m.</summary>
+        static float[] LocalWeights(RegionData r, HashSet<string> ids, Heightfield hi)
+        {
+            var w = new float[hi.Data.Length];
+            int n = hi.N;
+            void Disk(float cx, float cz, float r0, float r1)
+            {
+                float outer = r1;
+                int i0 = Math.Max(0, (int)Math.Floor((cx - outer - hi.OriginX) / hi.Spacing)), i1 = Math.Min(n - 1, (int)Math.Ceiling((cx + outer - hi.OriginX) / hi.Spacing));
+                int j0 = Math.Max(0, (int)Math.Floor((cz - outer - hi.OriginZ) / hi.Spacing)), j1 = Math.Min(n - 1, (int)Math.Ceiling((cz + outer - hi.OriginZ) / hi.Spacing));
+                for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++)
+                {
+                    float dx = hi.OriginX + i * hi.Spacing - cx, dz = hi.OriginZ + j * hi.Spacing - cz;
+                    float f = Fade(MathF.Sqrt(dx * dx + dz * dz), r0, r1);
+                    int k = j * n + i;
+                    if (f > w[k]) w[k] = f;
+                }
+            }
+            void Corridor(Vector2 a, Vector2 b, float r0, float r1)
+            {
+                int i0 = Math.Max(0, (int)Math.Floor((MathF.Min(a.X, b.X) - r1 - hi.OriginX) / hi.Spacing)), i1 = Math.Min(n - 1, (int)Math.Ceiling((MathF.Max(a.X, b.X) + r1 - hi.OriginX) / hi.Spacing));
+                int j0 = Math.Max(0, (int)Math.Floor((MathF.Min(a.Y, b.Y) - r1 - hi.OriginZ) / hi.Spacing)), j1 = Math.Min(n - 1, (int)Math.Ceiling((MathF.Max(a.Y, b.Y) + r1 - hi.OriginZ) / hi.Spacing));
+                var ab = b - a; float L2 = ab.LengthSquared();
+                for (int j = j0; j <= j1; j++)
+                for (int i = i0; i <= i1; i++)
+                {
+                    var q = new Vector2(hi.OriginX + i * hi.Spacing, hi.OriginZ + j * hi.Spacing);
+                    float t = L2 > 0f ? Math.Clamp(Vector2.Dot(q - a, ab) / L2, 0f, 1f) : 0f;
+                    float d = Vector2.Distance(q, a + ab * t);
+                    float f = Fade(d, r0, r1);
+                    int k = j * n + i;
+                    if (f > w[k]) w[k] = f;
+                }
+            }
+            foreach (var p in r.Pois)
+                if (ids.Contains(p.Id)) Disk(p.X, p.Z, 260f, 340f);
+            foreach (var d in ChMickair.Sim.Hamlets.Defs)
+            {
+                if (!ids.Contains(d.Id)) continue;
+                var poi = r.Poi(d.Poi);
+                if (poi == null) { Console.WriteLine("Hameau sans lieu : " + d.Id); continue; }
+                float a = d.Deg * MathF.PI / 180f;
+                Disk(poi.X + MathF.Sin(a) * d.Dist, poi.Z - MathF.Cos(a) * d.Dist, 320f, 360f);
+            }
+            foreach (var t in r.Trails)
+                if (ids.Contains(t.Id))
+                    for (int k = 0; k + 1 < t.Points.Length; k++) Corridor(t.Points[k], t.Points[k + 1], 60f, 120f);
+            return w;
+        }
+
+        static float Fade(float d, float r0, float r1)
+        {
+            if (d <= r0) return 1f;
+            if (d >= r1) return 0f;
+            float t = (d - r0) / (r1 - r0);
+            return 1f - t * t * (3f - 2f * t);
+        }
+
+
         static List<(Vector2 Centre, Vector2 Axis)> StationCentres(RegionData r)
         {
             var (bottom, top) = CableCar.StationSites(r);

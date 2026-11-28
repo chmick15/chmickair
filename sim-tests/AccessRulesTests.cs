@@ -56,15 +56,6 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void Reduire_les_effets_coupe_le_fish_eye()
-        {
-            Assert.AreEqual(0f, AccessRules.Fisheye(0.5f, true), 1e-6f);
-            Assert.AreEqual(0.5f, AccessRules.Fisheye(0.5f, false), 1e-6f);
-            Assert.AreEqual(1f, AccessRules.Fisheye(3f, false), 1e-6f);
-            Assert.AreEqual(0f, AccessRules.Fisheye(-1f, false), 1e-6f);
-        }
-
-        [Test]
         public void Reduire_les_effets_attenue_le_bloom()
         {
             Assert.AreEqual(1f, AccessRules.GlareFactor(false), 1e-6f);

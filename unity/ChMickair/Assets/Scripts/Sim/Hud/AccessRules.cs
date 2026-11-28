@@ -3,7 +3,7 @@ using System;
 // Règles d'accessibilité de l'interface (v20), pures (aucun UnityEngine) : testées hors Unity (sim-tests, AccessRulesTests).
 //   - Taille du texte : 100, 125 ou 150 % ; le corps ne descend jamais sous 16 px canevas (avant le facteur).
 //   - Palette d'état (approche) : standard, ou « daltonien » bleu / orange (lisible sans distinguer le vert du rouge).
-//   - Réduire les effets : fish-eye à 0, bloom du soleil à 30 %, éblouissement atténué.
+//   - Réduire les effets : bloom du soleil à 30 %, éblouissement atténué.
 //   - Alerte visuelle de chute : affichée tant que le vario passe sous le seuil de la tonalité de chute, en l'air.
 namespace ChMickair.Sim.Hud
 {
@@ -45,9 +45,6 @@ namespace ChMickair.Sim.Hud
                 default: r = 1f; g = 0.45f; b = 0.35f; return;
             }
         }
-
-        /// <summary>Fish-eye effectif : 0 quand les effets sont réduits, sinon le réglage (0 à 1).</summary>
-        public static float Fisheye(float setting, bool reduceEffects) => reduceEffects ? 0f : Clamp01(setting);
 
         /// <summary>Facteur appliqué au bloom et à l'éblouissement du soleil : 1 normal, ReducedBloom si les effets sont réduits.</summary>
         public static float GlareFactor(bool reduceEffects) => reduceEffects ? ReducedBloom : 1f;

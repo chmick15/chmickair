@@ -78,7 +78,9 @@ namespace ChMickair.Game.Glider
         static readonly Vector3 HandGrip = new Vector3(0f, -0.036f, 0.070f);
         // Accélérateur (vol) : décalage des mains (repère sellette, m : x = vers l'extérieur du côté de la main, y = haut,
         // z = avant), proportionnel à l'accélérateur. Freins et physique inchangés. Réglable pour le banc.
-        public static Vector3 SpeedHandOffset = new Vector3(-0.05f, -0.10f, 0f);
+        // v26 : à l'accélérateur, les mains restent sur les commandes, en dehors du buste (x > 0 : vers l'extérieur). Avec
+        // l'ancien décalage (vers le centre et vers le bas), les bras passaient derrière le torse, vus de la poursuite.
+        public static Vector3 SpeedHandOffset = new Vector3(0.05f, -0.02f, 0f);
         // Obstacles des bras (m) : rayons du bras haut et de l'avant-bras, fil ; tronçon à moins de HoldRadius d'un point de
         // prise (poignée, poignet) = tenu dans la main, exempté.
         const float UpperArmR = 0.052f, ForearmR = 0.038f, LineRadius = 0.0015f, RiserR = 0.011f, HoldRadius = 0.10f;

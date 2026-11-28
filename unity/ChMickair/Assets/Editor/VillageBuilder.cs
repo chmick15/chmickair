@@ -233,6 +233,14 @@ namespace ChMickair.EditorTools
                         // Balises (v20) : regroupées dans un seul maillage (BuildWaymarks), pas un objet ni un tirage par balise.
                         waymarks.Add((pos, rot));
                         break;
+                    case PropKind.Plaza:
+                        // Place de hameau (v26) : décor au sol, sans collision.
+                        go = Spawn(p.Id, gSmall, pos, rot, Vector3.one, Lods("place_hameau", 1, _ => PropModels.Plaza()));
+                        break;
+                    case PropKind.Bench:
+                        // Banc (v26) : décor sans collision (plus bas que le corps).
+                        go = Spawn(p.Id, gSmall, pos, rot, Vector3.one, Lods("banc", 1, _ => PropModels.Bench()));
+                        break;
                     case PropKind.Person:
                     {
                         // Ancre seulement : la figure (tête, visage, tenue) est construite à l'exécution (NpcFigures).
@@ -457,6 +465,12 @@ namespace ChMickair.EditorTools
             // École de vol libre (v16) : trois langues, deux lignes (FR en tête ; ES et EN sur la seconde).
             if (group == ChMickair.Sim.School.MonitorId) return "ÉCOLE DE VOL LIBRE\nESCUELA · FLIGHT SCHOOL";
             if (group == Npcs.Organiser) return "COMPÉTITIONS · VOL LIBRE\nCOMPETICIONES · VUELO LIBRE\nCOMPETITIONS · FREE FLIGHT";
+            // Nouveaux abris (v26) : missions, conseils et location.
+            if (group == "mathilde") return "LIVRAISONS · MATHILDE";
+            if (group == "ramon") return "CONSEILS · RAMÓN";
+            if (group == "gaspard") return "FERME DES PRÉS";
+            if (group == "elena") return "PHOTOS · ELENA";
+            if (group == "bruno") return "LOCATION · BRUNO";
             return null;
         }
 

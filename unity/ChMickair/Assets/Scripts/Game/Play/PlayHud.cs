@@ -20,6 +20,9 @@ using SN = System.Numerics;
 // rendent à part, en « Screen Space – Camera » sur la caméra de jeu (voir UiCaptures.Shot).
 namespace ChMickair.Game.Play
 {
+    /// <summary>Genre d'un toast de ramassage (v26) : pièces gagnées (disque doré), objet (losange cyan), pièce spéciale (anneau vert citron).</summary>
+    public enum PickupKind { Coin = 0, Item = 1, Special = 2 }
+
     public sealed class PlayHud
     {
         readonly ValleyBootstrap _owner;
@@ -76,6 +79,17 @@ namespace ChMickair.Game.Play
         readonly ApproachPanel _approach = new ApproachPanel();
         MiniMap _miniMap;
         TextMeshProUGUI _fpCollapse, _sinkBanner;
+        // v26 : quatre styles de message. Info (texte doré, haut, sans cadre) = la file _queue ; toast de ramassage (carte
+        // sobre, icône, centre-bas) = _pickups ; conseil du moniteur (bandeau cyan, bas, étiquette « CONSEIL ») = _advice ;
+        // objectif = panneau de mission ou de leçon (MissionHud). Chaque file n'affiche qu'un message à la fois.
+        readonly MessageQueue _pickups = new MessageQueue();
+        readonly MessageQueue _advice = new MessageQueue();
+        RectTransform _pickupBox, _adviceBox;
+        Image _pickupBar, _pickupIcon, _pickupRing, _adviceBar;
+        TextMeshProUGUI _pickupTxt, _adviceTag, _adviceTxt;
+        PickupKind _pickupShown = (PickupKind)(-1);
+        /// <summary>Boussole à pied (v26) : cap, avec le GPS de poignet (position et cap).</summary>
+        readonly WalkCompass _walkCompass = new WalkCompass();
         // v25 : éléments visibles du HUD, comptés par le contrôle des chevauchements (HudOverlapCheck), et cadre du bloc d'infos.
         readonly List<(string Name, RectTransform Rt)> _hudBlocks = new List<(string, RectTransform)>();
         RectTransform _statsRt;
@@ -187,12 +201,19 @@ namespace ChMickair.Game.Play
             BuildProgress(_flightGroup);
             BuildRecovery(_flightGroup);
             _windDial.Build(r);
+            _walkCompass.Build(r);
 
             _help = UiKit.Backed(r, "Aide", "", 16f, new Color(1f, 1f, 1f, 0.92f), TextAlignmentOptions.Top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(960f, 48f));
+            // v25.4 : le retour à la ligne passe par UiKit.Rebase, sinon un réglage de taille du texte (Fit) le remet sans
+            // retour : la barre d'aide débordait à droite, sous le vario (« B : » coupé).
             _help.textWrappingMode = TextWrappingModes.Normal;
+            UiKit.Rebase(_help);
             _message = UiKit.Backed(r, "Message", "", 30f, UiKit.Gold, TextAlignmentOptions.Top, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -26f), new Vector2(940f, 72f));
             _message.textWrappingMode = TextWrappingModes.Normal;
+            UiKit.Rebase(_message);
             PlaceMessage(true);
+            BuildPickups(r);
+            BuildAdvice(r);
             // Technique (IPS, qualité, échelle 3D) : coin bas gauche, hors des instruments et de l'aide.
             _tech = UiKit.Backed(r, "Technique", "", 16f, new Color(0.8f, 1f, 0.8f, 0.85f), TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 14f), new Vector2(560f, 22f), true);
 
@@ -215,10 +236,22 @@ namespace ChMickair.Game.Play
             _menu.VarioTestRequested += () => _testT = 0f;
             _menu.TestCoinsRequested += () => TestCoinsRequested?.Invoke();
             // Onglet « Missions » : le menu se ferme, la mission ou la leçon commence au décollage (à pied).
-            _menu.Missions.MissionRequested += m => { _menu.Close(); _owner.Missions.StartMission(m); };
+            // v26 : un défi ou une compétition prêts à partir passent par l'écran de chargement (préchargement, puis départ).
+            _menu.Missions.MissionRequested += m =>
+            {
+                _menu.Close();
+                if (_owner.Missions.CanStart(m)) _owner.LoadEpreuve(ChMickair.Game.Missions.MissionText.F("LOAD_EPREUVE", Loc.Get(m.NameKey)), () => _owner.Missions.Prewarm(m), () => _owner.Missions.StartMission(m));
+                else _owner.Missions.StartMission(m);
+            };
             _menu.Missions.LessonRequested += l => { _menu.Close(); _owner.Missions.SendToSchool(); };   // v17 : les leçons se lancent chez le moniteur
             _menu.Missions.StopRequested += () => { _owner.Missions.Stop("MS_STOPPED"); _owner.Competitions.Stop("CP_STOPPED"); };
-            _menu.Missions.CompetitionRequested += (c, level) => { _menu.Close(); _owner.Competitions.Start(c, level); };
+            _menu.Missions.RestartRequested += () => { _menu.Close(); _owner.Missions.RestartLesson(); };   // v25.5 : recommencer la leçon
+            _menu.Missions.CompetitionRequested += (c, level) =>
+            {
+                _menu.Close();
+                if (_owner.Competitions.CanStart(c, level)) _owner.LoadEpreuve(ChMickair.Game.Missions.MissionText.F("LOAD_EPREUVE", Loc.Get(c.NameKey)), () => _owner.Competitions.Prewarm(c, level), () => _owner.Competitions.Start(c, level));
+                else _owner.Competitions.Start(c, level);
+            };
             BuildBulletin(r);
             RegisterBlocks();
         }
@@ -240,6 +273,9 @@ namespace ChMickair.Game.Play
             Reg("Technique", _tech.rectTransform);
             Reg("Progression", _progress);
             Reg("VentBoussole", _windDial.Block);
+            Reg("Cap", _walkCompass.Block);
+            Reg("Toast", _pickupBox);
+            Reg("Conseil", _adviceBox);
             Reg("Remise", _recPanel);
             Reg("FermetureFP", _fpCollapse.rectTransform);
             Reg("RappelPTV", _ptvHud.rectTransform);
@@ -257,6 +293,109 @@ namespace ChMickair.Game.Play
             Reg("MiniCarte", _miniMap.Frame);
             Reg("Radio", _radio.Panel);
             if (SaveFlash.Current != null) Reg("Sauvegarde", SaveFlash.Current.Row);
+        }
+
+        /// <summary>v26 : toast de ramassage (objet, pièces gagnées) : une file propre, un message à la fois, en bas au centre.</summary>
+        void BuildPickups(Transform r)
+        {
+            _pickupBox = UiKit.Panel(r, "Toast", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 300f), new Vector2(440f, 46f), 0.92f).rectTransform;
+            _pickupBar = UiKit.Box(_pickupBox, "Bordure", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, Vector2.zero, new Vector2(5f, 46f));
+            _pickupBar.raycastTarget = false;
+            _pickupIcon = UiKit.Box(_pickupBox, "Icone", UiKit.Gold, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(22f, 22f), UiKit.Circle);
+            _pickupIcon.raycastTarget = false;
+            _pickupRing = UiKit.Box(_pickupIcon.transform, "Anneau", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f), UiKit.RingOf(0.2f));
+            _pickupRing.raycastTarget = false;
+            _pickupRing.gameObject.SetActive(false);
+            _pickupTxt = UiKit.Label(_pickupBox, "Texte", "", 18f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft,
+                                     new Vector2(50f, -11f), new Vector2(376f, 24f), true);
+            _pickupTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            _pickupTxt.overflowMode = TextOverflowModes.Ellipsis;
+            UiKit.Shrinkable(_pickupTxt, 0.6f);
+            _pickupBox.gameObject.SetActive(false);
+        }
+
+        /// <summary>v26 : conseil du moniteur (à pied) : bandeau cyan au bas, étiquette « CONSEIL », texte sur deux lignes au plus.</summary>
+        void BuildAdvice(Transform r)
+        {
+            _adviceBox = UiKit.Panel(r, "Conseil", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(660f, 58f), 0.92f).rectTransform;
+            _adviceBar = UiKit.Box(_adviceBox, "Bordure", UiKit.Cyan, UiKit.TopLeft, UiKit.TopLeft, Vector2.zero, new Vector2(5f, 58f));
+            _adviceBar.raycastTarget = false;
+            _adviceTag = UiKit.Label(_adviceBox, "Etiquette", "", 13f, UiKit.Cyan, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft,
+                                     new Vector2(18f, -7f), new Vector2(620f, 18f), true);
+            _adviceTxt = UiKit.Paragraph(_adviceBox, "Texte", 16f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(18f, -26f), 628f);
+            _adviceBox.gameObject.SetActive(false);
+        }
+
+        /// <summary>Toast de ramassage (v26) : pièces gagnées, objet trouvé, pièce spéciale. Sa propre file, à côté du message du haut.</summary>
+        public void Pickup(string text, PickupKind kind, float seconds = 3f) => _pickups.Post(text, seconds, MessageKind.Toast, (int)kind);
+
+        /// <summary>Conseil du moniteur (v26) : bandeau du bas, à pied. Sa propre file ; un conseil reste lisible sept secondes.</summary>
+        public void Advice(string text, float seconds = 7f) => _advice.Post(text, seconds, MessageKind.Event);
+
+        /// <summary>Toast et conseil (v26) : mise à jour chaque image (fondu, icône, texte, cadre selon le texte).</summary>
+        void RefreshPickupsAndAdvice(float dt, bool hike, bool modal)
+        {
+            _pickups.Tick(dt);
+            _advice.Tick(dt);
+            var p = _pickups.Current;
+            bool show = p != null && !modal;
+            if (_pickupBox.gameObject.activeSelf != show) _pickupBox.gameObject.SetActive(show);
+            if (show)
+            {
+                float fade = Mathf.Clamp01(p.Left / 0.5f) * Mathf.Clamp01((p.Total - p.Left) / 0.2f);
+                var kind = (PickupKind)p.Tag;
+                Color c = PickupColor(kind);
+                if (kind != _pickupShown)
+                {
+                    _pickupShown = kind;
+                    _pickupIcon.sprite = kind == PickupKind.Item ? null : UiKit.Circle;
+                    _pickupIcon.rectTransform.localRotation = Quaternion.Euler(0f, 0f, kind == PickupKind.Item ? 45f : 0f);
+                    _pickupIcon.rectTransform.sizeDelta = kind == PickupKind.Item ? new Vector2(18f, 18f) : new Vector2(22f, 22f);
+                    _pickupRing.gameObject.SetActive(kind == PickupKind.Special);
+                }
+                _pickupBox.GetComponent<Image>().color = new Color(0.03f, 0.05f, 0.07f, 0.92f * fade);
+                _pickupBar.color = new Color(c.r, c.g, c.b, fade);
+                _pickupIcon.color = new Color(c.r, c.g, c.b, fade);
+                _pickupRing.color = new Color(1f, 1f, 1f, fade);
+                if (_pickupTxt.text != p.Text) UiKit.SetText(_pickupTxt, p.Text);
+                _pickupTxt.color = new Color(UiKit.Soft.r, UiKit.Soft.g, UiKit.Soft.b, fade);
+            }
+            var a = _advice.Current;
+            bool showA = a != null && hike && !modal;
+            if (_adviceBox.gameObject.activeSelf != showA) _adviceBox.gameObject.SetActive(showA);
+            if (!showA) return;
+            float fadeA = Mathf.Clamp01(a.Left / 0.8f) * Mathf.Clamp01((a.Total - a.Left) / 0.25f);
+            if (_adviceTxt.text != a.Text)
+            {
+                UiKit.SetText(_adviceTag, Loc.Get("ADVICE_TAG"));
+                UiKit.SetText(_adviceTxt, a.Text);
+                _adviceTxt.ForceMeshUpdate();
+                float h = Mathf.Max(58f, 30f + Mathf.Ceil(_adviceTxt.preferredHeight));
+                _adviceBox.sizeDelta = new Vector2(660f, h);
+                _adviceBar.rectTransform.sizeDelta = new Vector2(5f, h);
+            }
+            _adviceBox.GetComponent<Image>().color = new Color(0.03f, 0.06f, 0.08f, 0.92f * fadeA);
+            _adviceBar.color = new Color(UiKit.Cyan.r, UiKit.Cyan.g, UiKit.Cyan.b, fadeA);
+            _adviceTag.color = new Color(UiKit.Cyan.r, UiKit.Cyan.g, UiKit.Cyan.b, fadeA);
+            _adviceTxt.color = new Color(UiKit.Soft.r, UiKit.Soft.g, UiKit.Soft.b, fadeA);
+        }
+
+        static Color PickupColor(PickupKind k)
+        {
+            switch (k)
+            {
+                case PickupKind.Item: return UiKit.Cyan;
+                case PickupKind.Special: return MapColors.SpecialCoin;
+                default: return UiKit.Gold;
+            }
+        }
+
+        /// <summary>Boussole à pied (v26) : le cap, quand le GPS de poignet est emporté (position et cap) ; à pied seulement.</summary>
+        void RefreshWalkCompass(bool hike, bool modal)
+        {
+            bool on = hike && !modal && GearLoadout.HasGps(PlayerInventory.Shared);
+            float deg = Mathf.Repeat(_owner.Walker.Heading * Mathf.Rad2Deg, 360f);
+            _walkCompass.Set(on, deg);
         }
 
         /// <summary>Nombre de chevauchements entre éléments visibles du HUD (0 attendu). Journalise chaque paire.</summary>
@@ -324,7 +463,7 @@ namespace ChMickair.Game.Play
                 _recBg[i].gameObject.SetActive(current);
                 bool isDone = done[i];
                 _recMark[i].color = isDone ? new Color(0.45f, 1f, 0.55f) : current ? UiKit.Gold : new Color(0.4f, 0.44f, 0.48f);
-                UiKit.SetText(_recMain[i], (i + 1) + ". " + Loc.Get(keys[i]));
+                UiKit.SetText(_recMain[i], slot + ". " + Loc.Get(keys[i]));   // numéro d'affichage (slot déjà incrémenté), pas l'index
                 _recMain[i].color = isDone ? new Color(0.7f, 0.85f, 0.75f, 0.85f) : current ? Color.white : UiKit.Muted;
                 UiKit.SetText(_recPad[i], pad ? Loc.Get(padKeys[i]) : "");
                 _recPad[i].gameObject.SetActive(pad);
@@ -394,7 +533,9 @@ namespace ChMickair.Game.Play
             _windHead = UiKit.Label(_windPanel, "Titre", "", 15f, UiKit.Gold, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -10f), new Vector2(308f, 22f), true);
             _windWind = UiKit.Label(_windPanel, "Vent", "", 16f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -34f), new Vector2(308f, 24f), true);
             _windDir = UiKit.Label(_windPanel, "Direction", "", 16f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -58f), new Vector2(308f, 24f), true);
-            _windVerdict = UiKit.Label(_windPanel, "Verdict", "", 18f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -84f), new Vector2(308f, 26f), true);
+            // v26 : le verdict (« Pas de décollage ici : terrain impraticable ») se renvoie à la ligne dans le panneau, qui s'allonge :
+            // il ne passe plus sur la ligne « vient du S ».
+            _windVerdict = UiKit.Paragraph(_windPanel, "Verdict", 18f, UiKit.Soft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -84f), 308f);
             _windPanel.gameObject.SetActive(false);
         }
 
@@ -418,6 +559,10 @@ namespace ChMickair.Game.Play
             UiKit.SetText(_windDir, dir);
             UiKit.SetText(_windVerdict, verdict);
             _windVerdict.color = verdictColor;
+            _windVerdict.ForceMeshUpdate();
+            float vh = Mathf.Max(26f, Mathf.Ceil(_windVerdict.preferredHeight));
+            _windVerdict.rectTransform.sizeDelta = new Vector2(308f, vh);
+            _windPanel.sizeDelta = new Vector2(340f, 84f + vh + 12f);
         }
 
         void BuildBulletin(Transform r)
@@ -556,8 +701,15 @@ namespace ChMickair.Game.Play
             _message.text = _queue.Text;
         }
 
-        /// <summary>Aucun message affiché ni en attente (v24) : le moniteur attend la fin du résultat avant de se montrer.</summary>
-        public bool MessageIdle => _queue.Current == null && _queue.Pending == 0;
+        /// <summary>Efface le message affiché et ceux en attente (v25.4 : au redémarrage d'une leçon ou d'une mission, l'ancien
+        /// résultat ne reste pas à l'écran).</summary>
+        public void ClearMessages()
+        {
+            _queue.ClearAll();
+            _pickups.ClearAll();
+            _advice.ClearAll();
+            _message.text = _queue.Text;
+        }
 
         /// <summary>Position fixe de la ligne de messages (v18, lot A). À pied : sous le guide, au centre, hors du titre et des
         /// stats (à gauche). En vol : en haut au centre (le titre est masqué), au-dessus de l'aide des commandes.</summary>
@@ -591,8 +743,11 @@ namespace ChMickair.Game.Play
                 _windDial.SetBottom(HudLayout.WindDialBottom(70f, 12f + helpH, 8f));
                 return;
             }
+            // v25.4 : la barre d'aide reste dans la zone libre, entre le bloc de gauche (350) et le vario (dès 1280 : marge de 18).
+            // Le texte se renvoie à la ligne dans cette largeur.
+            const float helpLeft = 350f, helpRight = 1262f;
             helpH = HudLayout.TextHeight(_help.preferredHeight + 4f, 48f, 160f);
-            UiKit.Place(helpRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(900f, helpH));   // x 350 à 1250 : marge au vario
+            UiKit.Place(helpRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - 800f, -y), new Vector2(helpRight - helpLeft, helpH));
             y = HudLayout.Below(y, helpH, 6f);
             _windDial.SetBottom(70f);
             if (_radio.Panel.gameObject.activeSelf)
@@ -650,6 +805,7 @@ namespace ChMickair.Game.Play
             bool hike = _owner.CurrentMode == ValleyBootstrap.PlayMode.Hike;
             bool menu = MenuOpen;
             bool modal = Modal;
+            RefreshPickupsAndAdvice(dt, hike, modal);   // v26 : toast de ramassage et conseil du moniteur
             _hikeGroup.gameObject.SetActive(hike && !modal);
             _flightGroup.gameObject.SetActive(!hike && !modal);
             _message.gameObject.SetActive(!modal);
@@ -671,6 +827,7 @@ namespace ChMickair.Game.Play
             }
             if (hike) RefreshHike(dt); else RefreshFlight(dt);
             RefreshWindDial(!hike, modal);
+            RefreshWalkCompass(hike, modal);            // v26 : boussole à pied (GPS de poignet)
             RefreshTech();
             LayoutZones(hike);      // v25 : zones réservées (message, aide, bandeau, état, remise, vent)
             UiKit.SyncBackings();   // fonds des textes : suivent leur texte (v20)
@@ -684,6 +841,8 @@ namespace ChMickair.Game.Play
 
         void HandleKeys()
         {
+            // v25.3 : pendant la saisie d'un texte (code secret, nom), les lettres n'ouvrent ni carte, ni bulletin, ni interface.
+            if (UiKit.TextEntry) return;
             var kb = Keyboard.current;
             // Raccourcis manette (v18) : Select seul = carte ; Select + croix = GPS, bulletin, interface (PlayInput).
             var pin = PlayInputReader.Read();
@@ -761,7 +920,7 @@ namespace ChMickair.Game.Play
             _guide.gameObject.SetActive(w.IsFollowing);
             if (w.IsFollowing) RefreshGuide(w);
             HelpLayout(true);
-            UiKit.SetText(_help, Loc.Get(w.Riding ? "HELP_RIDE" : "HELP_HIKE"));   // v24 : à vélo, Maj pédale fort
+            UiKit.SetText(_help, WithLessonRestart(Loc.Get(w.Riding ? "HELP_RIDE" : "HELP_HIKE")));   // v24 : à vélo, Maj pédale fort
             _help.gameObject.SetActive(!Modal && (WindowOpen == null || !WindowOpen()));   // l'aide des touches se retire sous le menu (lot 7)
             KnownSites(w);
             if (!_textTick) return;
@@ -875,6 +1034,12 @@ namespace ChMickair.Game.Play
             bool show = AccessRules.SinkAlert(inAir, pg.Vario, threshold);
             if (_sinkBanner.gameObject.activeSelf != show) _sinkBanner.gameObject.SetActive(show);
             if (!show) return;
+            // v25.4 : le bandeau de résultat de mission ou de leçon est au même endroit (centre, haut) : l'alerte passe
+            // sous lui, sans le recouvrir (son bord bas + 8 px, puis la hauteur de l'alerte, 44 px).
+            float resultBottom = _owner.Missions != null ? _owner.Missions.ResultBottomPx : float.NaN;
+            float sinkY = float.IsNaN(resultBottom) ? 190f : resultBottom - 8f - 22f;
+            var sinkRt = _sinkBanner.rectTransform;
+            if (!Mathf.Approximately(sinkRt.anchoredPosition.y, sinkY)) sinkRt.anchoredPosition = new Vector2(0f, sinkY);
             UiKit.SetText(_sinkBanner, Loc.Get("ALERT_SINK"));
             _sinkBanner.color = UiKit.StatusColor(AccessRules.Status.Bad);
         }
@@ -899,7 +1064,15 @@ namespace ChMickair.Game.Play
             HelpLayout(false);
             bool hidden = _recPanel.gameObject.activeSelf || _owner.GroundMenuOpen || (immersion && pg.CurrentState == Paraglider.State.Flying);
             _help.gameObject.SetActive(!hidden && !Modal);   // sous le menu ou une fenêtre, l'aide se retire (lot 7)
-            if (!hidden) UiKit.SetText(_help, GliderHelp(pg, hud));
+            if (!hidden) UiKit.SetText(_help, WithLessonRestart(GliderHelp(pg, hud)));
+        }
+
+        /// <summary>v25.5 : pendant une leçon, l'aide rappelle la touche « Recommencer la leçon » (L, ou le stick gauche en manette).</summary>
+        string WithLessonRestart(string help)
+        {
+            if (_owner.Missions == null || _owner.Missions.Lesson == null) return help;
+            string restart = Loc.Get("HELP_RESTART_LESSON");
+            return string.IsNullOrEmpty(help) ? restart : help + "   ·   " + restart;
         }
 
         /// <summary>1re personne (v17) : une fermeture dont la voile est hors champ (regard pas tourné vers le haut) est signalée
@@ -954,7 +1127,13 @@ namespace ChMickair.Game.Play
             // À pied : deux lignes possibles (passage à la ligne), centrée entre la technique (gauche) et le GPS (droite).
             // v25 : position et largeur finales dans LayoutZones (zones réservées) ; ici, le sens du texte seulement.
             if (hike) UiKit.Place(rt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 12f), new Vector2(430f, 46f));
-            else UiKit.Place(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -104f), new Vector2(900f, 48f));
+            else
+            {
+                // v25.4 : même zone libre que LayoutZones (350 à 1262) ; la hauteur et la position verticale viennent de LayoutZones.
+                const float helpLeft = 350f, helpRight = 1262f;
+                UiKit.Place(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - 800f, rt.anchoredPosition.y),
+                            new Vector2(helpRight - helpLeft, rt.sizeDelta.y));
+            }
             _help.alignment = hike ? TextAlignmentOptions.Bottom : TextAlignmentOptions.Top;
         }
 

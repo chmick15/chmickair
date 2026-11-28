@@ -191,7 +191,16 @@ namespace ChMickair.Sim
 
     /// <summary>Résultat d'un code secret saisi dans Réglages (v23). AlreadyUsed (v25) : le vélo était déjà débloqué ; le code
     /// en fait apparaître un neuf à côté du pilote quand même.</summary>
-    public enum SecretCodeResult { Unknown, Bicycle, AlreadyUsed }
+    public enum SecretCodeResult
+    {
+        Unknown, Bicycle, AlreadyUsed,
+        /// <summary>v26 : « parapente » : 100 pièces (une seule fois).</summary>
+        Coins,
+        /// <summary>v26 : « arcoiris » : coloris arc-en-ciel pour toutes les voiles possédées (une seule fois).</summary>
+        Rainbow,
+        /// <summary>v26 : code de pièces ou arc-en-ciel déjà saisi.</summary>
+        CodeUsed,
+    }
 
     /// <summary>Codes secrets saisis dans Réglages (v23, remplace la détection de frappe à pied qui se mêlait aux touches
     /// d'action). Pur : le texte saisi est comparé à « bicicleta » sans tenir compte de la casse, des accents ni des espaces

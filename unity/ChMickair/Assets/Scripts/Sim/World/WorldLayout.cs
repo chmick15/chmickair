@@ -78,7 +78,8 @@ namespace ChMickair.Sim
         public float Tint;
     }
 
-    public enum PropKind { Windsock, SummitCross, BusStop, Signpost, Waymark, Person }
+    /// <summary>Plaza : disque de pavés autour de la fontaine d'un hameau (décor, sans collision) ; Bench : banc (décor).</summary>
+    public enum PropKind { Windsock, SummitCross, BusStop, Signpost, Waymark, Person, Plaza, Bench }
 
     /// <summary>Petit objet. Pos = pied, au sol.</summary>
     public sealed class Prop
@@ -149,6 +150,12 @@ namespace ChMickair.Sim
 
         readonly TrailNetwork _trails;
         readonly TrailIndex _trailIndex;
+        /// <summary>Clairières sans arbre (centre, rayon en m) : personnages et hameaux ajoutés en v26. Seule la forêt les respecte.</summary>
+        readonly List<(Vector2 C, float R)> _clearings = new List<(Vector2 C, float R)>();
+        /// <summary>Personnages (v26) dont l'abri et la place restent en prairie, et rayon de la clairière (m).</summary>
+        static readonly string[] ClearedNpcs = { "mathilde", "ramon", "gaspard", "elena", "bruno" };
+        static readonly string[] ClearedHamlets = { "hameau_crete", "hameau_pres", "hameau_cross" };
+        const float ClearingNpcM = 20f, ClearingHamletM = 35f;
         readonly FootGrid _reserved = new FootGrid(64f);
 
         public WorldLayout(RegionData region, TrailNetwork trails, Npcs npcs, Hamlets hamlets, CableCar cable, Shuttle shuttle)
@@ -161,6 +168,9 @@ namespace ChMickair.Sim
             // comme des sentiers.
             foreach (var (a, b) in Connectors(region, trails, shuttle)) _trailIndex.Add(a, b);
             ReserveFreeZones(npcs, shuttle, cable);
+            // Prairies (v26) : pas d'arbre autour des nouveaux personnages et des nouveaux hameaux (la forêt n'y entre pas).
+            foreach (var h in hamlets.List)
+                if (Array.IndexOf(ClearedHamlets, h.Id) >= 0) _clearings.Add((SimMath.XZ(h.Pos), ClearingHamletM));
             BuildCableCar(cable);
             BuildNpcs(npcs);
             foreach (var p in region.Pois)
@@ -170,6 +180,7 @@ namespace ChMickair.Sim
             {
                 BuildVillage(h.Id, h.Pos, h.Houses, 120f, false);
                 BuildFountain(h);
+                BuildHamletDecor(h);
             }
             foreach (var s in shuttle.StopList) BuildBusStop(s);
             BuildPoiProps();
@@ -231,7 +242,11 @@ namespace ChMickair.Sim
                 }
             }
             foreach (var s in shuttle.StopList) _reserved.Add(Foot.Circle(SimMath.XZ(s.Pos), 3f));
-            foreach (var id in npcs.Ids) _reserved.Add(Foot.Circle(SimMath.XZ(npcs.Positions[id]), 1.5f));
+            foreach (var id in npcs.Ids)
+            {
+                _reserved.Add(Foot.Circle(SimMath.XZ(npcs.Positions[id]), 1.5f));
+                if (Array.IndexOf(ClearedNpcs, id) >= 0) _clearings.Add((SimMath.XZ(npcs.Positions[id]), ClearingNpcM));
+            }
             // Quais des gares et leurs rampes (on y marche : pas d'obstacle, mais rien d'autre dessus).
             foreach (var (st, fwd) in Stations(cable))
                 _reserved.Add(Foot.Rect(SimMath.XZ(st) + fwd * 1.5f, YawOf(fwd), new Vector2(9f, 12f)));
@@ -503,6 +518,27 @@ namespace ChMickair.Sim
             _reserved.Add(Foot.Circle(c, 2.4f));
         }
 
+        /// Place et bancs d'un hameau (v26) : un disque de pavés au pied de la fontaine (rayon 4,5 m) et deux bancs
+        /// face à la place. Décor sans collision (un banc est plus bas que le corps) : on évite seulement les sentiers.
+        void BuildHamletDecor(Hamlet h)
+        {
+            Building fountain = Buildings.Find(b => b.Id == "fountain:" + h.Id);
+            if (fountain == null) return;
+            var c = SimMath.XZ(fountain.Pos);
+            Props.Add(new Prop { Id = "plaza:" + h.Id, Kind = PropKind.Plaza, Pos = fountain.Pos, Ref = h.Id });
+            _reserved.Add(Foot.Circle(c, 4.5f));
+            int k = 0;
+            foreach (float deg in new[] { 60f, 240f })
+            {
+                var at = PlaceSmall(c, Rot(new Vector2(0f, 4.5f), deg * MathF.PI / 180f), 0.1f);
+                var pos = Ground(at);
+                // Dossier côté extérieur (+z local vers l'extérieur) : on s'assoit face au centre de la place.
+                float yaw = YawOf(SimMath.SafeNormalize(at - c));
+                Props.Add(new Prop { Id = "bench:" + h.Id + ":" + k++, Kind = PropKind.Bench, Pos = pos, Yaw = yaw, Ref = h.Id });
+                _reserved.Add(Foot.Circle(at, 0.8f));
+            }
+        }
+
         // =============================================================== petits objets
 
         /// Arrêt de navette (landmarks.gd add_bus_stop) : poteau + panneau jaune.
@@ -661,9 +697,15 @@ namespace ChMickair.Sim
         bool AcceptTree(TreeInstance t)
         {
             var c = new Vector2(t.Pos.X, t.Pos.Z);
+            foreach (var (cc, cr) in _clearings)
+                if (Vector2.Distance(c, cc) < cr + t.CrownRadius) return false;
             // Couronne basse (le sol autour du tronc peut être plus bas que le sentier) : c'est
             // la couronne entière qui doit rester à 1,5 m du sentier, pas seulement le tronc.
-            float footR = t.CrownBase < TreeCrownClearance ? t.CrownRadius : t.TrunkRadius;
+            // « Basse » se mesure au sol du SENTIER, pas au pied de l'arbre : sur une pente, le sentier peut être
+            // plus haut que le pied (v26 : un épicéa de couronne à 3,8 m au pied tenait à 1,4 m du corps sur le
+            // sentier du Cross). On majore donc la montée du terrain sur la distance couronne + sentier.
+            float rise = Region.Hf.Gradient(c.X, c.Y).Length() * (t.CrownRadius + TrailClearance + 1f);
+            float footR = t.CrownBase < TreeCrownClearance + rise ? t.CrownRadius : t.TrunkRadius;
             if (_trailIndex.Distance(Foot.Circle(c, footR), TrailClearance + 1f) < TrailClearance) return false;
             return _reserved.Free(Foot.Circle(c, t.CrownRadius), 0.5f, false);
         }

@@ -114,6 +114,27 @@ namespace ChMickair.Game.Buildings
             return b;
         }
 
+        /// <summary>Place de hameau (v26) : disque de pavés autour de la fontaine, enterré de 15 cm (le sol n'est pas plat).</summary>
+        public static BMesh Plaza()
+        {
+            var b = new BMesh();
+            b.Cylinder(new Vector3(0f, -0.15f, 0f), new Vector3(0f, 0.02f, 0f), 4.5f, 28, BMat.Stone);
+            return b;
+        }
+
+        /// <summary>Banc de bois (v26) : assise, dossier (+z, côté extérieur) et quatre pieds en métal. Sans collision :
+        /// il est plus bas que le corps.</summary>
+        public static BMesh Bench()
+        {
+            var b = new BMesh();
+            b.BoxMinMax(new Vector3(-0.8f, 0.40f, -0.25f), new Vector3(0.8f, 0.46f, 0.25f), BMat.WoodH);
+            b.BoxMinMax(new Vector3(-0.8f, 0.46f, 0.20f), new Vector3(0.8f, 0.95f, 0.26f), BMat.WoodV);
+            foreach (float x in new[] { -0.7f, 0.7f })
+                foreach (float z in new[] { -0.18f, 0.18f })
+                    b.BoxMinMax(new Vector3(x - 0.04f, 0f, z - 0.04f), new Vector3(x + 0.04f, 0.40f, z + 0.04f), BMat.MetalGrey);
+            return b;
+        }
+
         /// <summary>Fontaine de hameau : vasque de pierre (collision : tronc de cône r 1,1 → 1,0 m, de −0,15 à 0,55 m),
         /// eau, colonne centrale.</summary>
         public static BMesh Fountain()

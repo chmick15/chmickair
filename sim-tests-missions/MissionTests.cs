@@ -152,19 +152,20 @@ namespace ChMickair.Sim.Tests
         // ------------------------------------------------------------------
 
         [Test]
-        public void EachLessonHasItsSteps()   // douze leçons (v17), étapes dans l'ordre pédagogique
+        public void EachLessonHasItsSteps()   // dix-huit leçons (v17, v26), étapes dans l'ordre pédagogique
         {
             var expected = new Dictionary<string, int>
             {
-                { "prevol", 9 }, { "gonflage", 2 }, { "decollage", 2 }, { "virages", 3 }, { "sellette", 3 }, { "oreilles", 3 },
+                { "prevol", 9 }, { "gonflage", 3 }, { "decollage", 3 }, { "virages", 3 }, { "sellette", 3 }, { "oreilles", 3 },
                 { "thermique", 3 }, { "premier_vol", 3 }, { "approche", 2 }, { "brevet_pilote", 3 }, { "siv_asym", 4 }, { "siv_frontale", 4 },
+                { "pente", 2 }, { "soaring", 3 }, { "acro", 3 }, { "speedfly", 3 }, { "longue", 2 }, { "triangle", 4 },
             };
             var all = LessonCatalog.All();
             Assert.AreEqual(expected.Count, all.Count);
             for (int i = 0; i < all.Count; i++)
             {
                 Assert.AreEqual(i, all[i].Index, "ordre des leçons");
-                Assert.AreEqual(expected[all[i].Id], LessonCatalog.Build(all[i]).Count, "étapes de " + all[i].Id);
+                Assert.AreEqual(expected[all[i].Id], LessonCatalog.Build(all[i], null, LessonCatalog.PointsOf(all[i], TestData.Region)).Count, "étapes de " + all[i].Id);
             }
         }
 

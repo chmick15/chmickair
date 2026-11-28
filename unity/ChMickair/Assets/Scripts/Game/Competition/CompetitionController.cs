@@ -130,6 +130,25 @@ namespace ChMickair.Game.Competition
             Changed?.Invoke();
         }
 
+        /// <summary>Une compétition peut-elle démarrer (mêmes règles que Start, sans effet de bord) : licence, inscription, pas de
+        /// trajet en cours. Sert à décider s'il faut l'écran de chargement (v26).</summary>
+        public bool CanStart(CompetitionDef d, AiLevel level)
+        {
+            if (d == null || CompetitionCatalog.Check(d, _o.Region) != "") return false;
+            if (_o.Extension != null && _o.Extension.Travelling) return false;
+            if (!new MissionProgress(PlayerInventory.Shared.Flags).HasLicence(d.Licence)) return false;
+            return Progress.Registered(d.Id);
+        }
+
+        /// <summary>Préchargement d'une compétition (v26, écran de chargement) : pilotes IA et voiles de réserve pour ce plateau.
+        /// Sans effet sur la manche ni sur les essais.</summary>
+        public void Prewarm(CompetitionDef d, AiLevel level)
+        {
+            if (d == null) return;
+            var roster = CompetitionCatalog.Roster(d, level, (ulong)CompetitionCatalog.AttemptSeed(d.Id, level, 1));
+            _views.Prewarm(roster, _o.Region, _o.Region.Hf, _o.Weather);
+        }
+
         /// <summary>Arrête la manche ; `message` (clé) s'affiche, ou rien si null.</summary>
         public void Stop(string message)
         {
@@ -262,7 +281,7 @@ namespace ChMickair.Game.Competition
             if (Run == null) return;
             // Manette (v18) : Select + Y (F) et Select + X (G), voir PlayInput.
             var pin = ChMickair.Game.Play.PlayInputReader.Read();
-            var kb = Keyboard.current;
+            var kb = UiKit.TextEntry ? null : Keyboard.current;   // v25.3 : pas d'accélération pendant la saisie d'un texte
             if ((kb != null && kb.fKey.wasPressedThisFrame) || pin.FastEndPressed) RequestFastForward(false);
             else if ((kb != null && kb.gKey.wasPressedThisFrame) || pin.FastApproachPressed) RequestFastForward(true);
         }

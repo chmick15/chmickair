@@ -37,9 +37,9 @@ MAP_FILTER_NONE,Rien,None,Nada
 MAP_FILTER_HINT,Coche ce que tu veux voir sur la carte.,Tick what you want to see on the map.,Marca lo que quieres ver en el mapa.
 MAP_LIST_TITLE,"Éléments, par distance (%d)","Items, by distance (%d)","Elementos, por distancia (%d)"
 MAP_LIST_EMPTY,Aucun élément avec ces filtres : coche une catégorie.,No item with these filters: tick a category.,Ningún elemento con estos filtros: marca una categoría.
-MAP_KEYS_KB,"Clavier : flèches pour choisir, Tab pour changer de zone, Entrée pour ouvrir la fiche (ou poser un repère sur un personnage, une maison, une gare…). Échap ferme.","Keyboard: arrows to choose, Tab to switch zone, Enter to open the sheet (or set a waypoint on a character, house, station…). Esc closes.","Teclado: flechas para elegir, Tab para cambiar de zona, Intro para abrir la ficha (o poner un punto en un personaje, casa, estación…). Esc cierra."
-MAP_KEYS_PAD,"Manette : croix pour choisir, A valide, LB et RB changent de zone, B ferme.","Gamepad: d-pad to choose, A confirms, LB and RB switch zone, B closes.","Mando: cruceta para elegir, A confirma, LB y RB cambian de zona, B cierra."
-MAP_KEYS_MOUSE,"Souris : clic sur un élément, sur la carte ou dans la liste.","Mouse: click an item, on the map or in the list.","Ratón: clic en un elemento, en el mapa o en la lista."
+MAP_KEYS_KB,Clavier : ← → élément · ↑ ↓ (Maj + ← →) déplacer · + − zoom · Origine vue entière · Tab zone · Entrée fiche · Échap ferme.,Keyboard: ← → item · ↑ ↓ (Shift + ← →) move · + − zoom · Home full view · Tab zone · Enter sheet · Esc closes.,Teclado: ← → elemento · ↑ ↓ (Mayús + ← →) mover · + − zoom · Inicio vista completa · Tab zona · Intro ficha · Esc cierra.
+MAP_KEYS_PAD,Manette : croix ←→ élément · croix ↑↓ ou stick droit déplacer · LT RT zoom · Y vue entière · A valider · LB RB zone · B fermer.,Gamepad: d-pad ←→ item · d-pad ↑↓ or right stick move · LT RT zoom · Y full view · A confirm · LB RB zone · B close.,Mando: cruceta ←→ elemento · cruceta ↑↓ o stick derecho mover · LT RT zoom · Y vista completa · A confirma · LB RB zona · B cierra.
+MAP_KEYS_MOUSE,Souris : glisser déplacer · molette zoom · clic sur un élément.,Mouse: drag to move · wheel to zoom · click an item.,Ratón: arrastrar mover · rueda zoom · clic en un elemento.
 MAP_DIST_LINE,À vol d’oiseau : %s,As the crow flies: %s,En línea recta: %s
 POI_VILLAGE,Village,Village,Pueblo
 POI_LANDING,Atterrissage,Landing field,Aterrizaje
@@ -104,8 +104,9 @@ EVENT_WING_UP,Voile au-dessus de la tête : cours !,Wing overhead: run!,¡Vela
 EVENT_TAKEOFF,Décollage !,Take-off!,¡Despegue!
 EVENT_COLLAPSE,Fermeture ! Contre-braque (tire le frein du côté ouvert) avec la sellette,Collapse! Counter-steer (pull the brake on the open side) with the harness,¡Plegada! Contragira (tira del freno del lado abierto) con el arnés
 EVENT_LANDED,"Atterrissage réussi ! %.1f m/s vertical, %s au sol","Landing successful! %.1f m/s down, %s ground speed","¡Aterrizaje logrado! Velocidad vertical %.1f m/s, %s en tierra"
-EVENT_HARD_LANDING,"Atterrissage dur : %.1f m/s vertical, %s au sol (arrondis plus tard et plus fermement)","Hard landing: %.1f m/s down, %s ground speed (flare later and more firmly)","Aterrizaje duro: %.1f m/s vertical, %s en tierra (redondea más tarde y con más decisión)"
+EVENT_HARD_LANDING,"Posé un peu dur, réussi : %.1f m/s vertical, %s au sol (arrondis plus tard et plus fermement)","Firm landing, successful: %.1f m/s down, %s ground speed (flare later and more firmly)","Aterrizaje algo duro, logrado: %.1f m/s vertical, %s en tierra (redondea más tarde y con más decisión)"
 EVENT_CRASH,Crash : impact trop violent. Retour au sol.,Crash: impact too hard. Back to the ground.,Impacto: demasiado fuerte. De vuelta al suelo.
+EVENT_CRASH_STALL,Crash : la voile a décroché près du sol. Relâche les freins avant de toucher.,Crash: the wing stalled near the ground. Release the brakes before touching down.,Impacto: la vela entró en pérdida cerca del suelo. Suelta los frenos antes de tocar.
 LAUNCH_FAIL_RUN,"Décollage raté : cours plus longtemps, la voile doit se gonfler au-dessus de toi.","Take-off failed: run longer, the wing has to fill above you.","Despegue fallido: corre más tiempo, la vela tiene que hincharse sobre ti."
 LAUNCH_FAIL_WIND_WEAK,Décollage raté : vent trop faible. Cherche une brise de face ou une pente.,Take-off failed: wind too weak. Look for a headwind or a slope.,Despegue fallido: viento demasiado flojo. Busca viento de cara o una pendiente.
 LAUNCH_FAIL_WIND_STRONG,"Décollage raté : vent trop fort, la voile monte trop vite. Tempère aux freins.","Take-off failed: wind too strong, the wing climbs too fast. Ease off with the brakes.","Despegue fallido: viento demasiado fuerte, la vela sube demasiado rápido. Modera con los frenos."
@@ -492,7 +493,7 @@ MAP_WP_INFO,Repère : %s · %s,Waypoint: %s · %s,Punto: %s · %s
 GPS_WAYPOINT,REPÈRE,WAYPOINT,PUNTO
 GPS_WP_HINT,Carte ({p:m}) : {c:accept|Entrée} pour poser un repère,Map ({p:m}): {c:accept|Enter} to set a waypoint,Mapa ({p:m}): {c:accept|Intro} para poner un punto
 GPS_WP_NEAR,Arrivée automatique à moins de 30 m,Automatic arrival within 30 m,Llegada automática a menos de 30 m
-GPS_WP_GLIDE,Finesse sol requise %s · actuelle %s · %s,Ground glide needed %s · now %s · %s,Planeo suelo necesario %s · actual %s · %s
+GPS_WP_GLIDE,Finesse %s / %s : %s,Glide %s / %s: %s,Planeo %s / %s: %s
 GPS_WP_REACHABLE,atteignable,reachable,alcanzable
 GPS_WP_TOO_FAR,trop loin,too far,demasiado lejos
 GPS_WP_CLIMB,Repère plus haut : il faut monter d’abord,Waypoint higher: climb first,Punto más alto: sube primero
@@ -502,10 +503,10 @@ REWARD_LIFT,%d m gagnés en thermique : +%s,%d m climbed in lift: +%s,%d m gana
 REWARD_PRECISION,Atterrissage de précision : +%s,Precision landing: +%s,Aterrizaje de precisión: +%s
 REWARD_CAP,Plafond du vol atteint (%s) : les pièces de vol reprennent au prochain vol.,Flight cap reached (%s): flight coins resume on the next flight.,Tope del vuelo alcanzado (%s): las monedas de vuelo vuelven en el próximo vuelo.
 REC_TITLE,Voile à remettre,Wing to put back,Vela a recolocar
-REC_1,Relève-toi : {c:up|Haut ({k:w})} dès que tu es immobile,Stand up: {c:up|Up ({k:w})} once you are still,Levántate: {c:up|Arriba ({k:w})} cuando estés quieto
-REC_1_PAD,Manette : stick vers le haut,Gamepad: stick up,Mando: stick arriba
-REC_2,"Remets la voile : tiens un frein ({k:a} ou {k:d}, au moins 50 %)","Put the wing back: hold a brake ({k:a} or {k:d}, at least 50%)","Endereza la vela: mantén un freno ({k:a} o {k:d}, al menos 50 %)"
-REC_2_PAD,"Manette : gâchette gauche ou droite, à moitié au moins","Gamepad: left or right trigger, at least half way","Mando: gatillo izquierdo o derecho, al menos a la mitad"
+REC_1,Relevé automatique dès que tu es immobile,Stands up automatically once you are still,Te levantas solo en cuanto estés quieto
+REC_1_PAD,Manette : rien à faire,Gamepad: nothing to do,Mando: nada que hacer
+REC_2,"Redresse la voile : Tab, puis Entrée (une seule action)","Straighten the wing: Tab, then Enter (one action)","Endereza la vela: Tab y luego Intro (una sola acción)"
+REC_2_PAD,"Manette : Y (menu), puis A","Gamepad: Y (menu), then A","Mando: Y (menú), luego A"
 REC_3,"Repars ({c:up|{k:w}, Haut}) ou range la voile ({c:fold|Espace})","Take off again ({c:up|{k:w}, Up}) or pack the wing ({c:fold|Space})","Vuelve a despegar ({c:up|{k:w}, Arriba}) o recoge la vela ({c:fold|Espacio})"
 REC_3_PAD,"Manette : Haut pour repartir, X pour ranger","Gamepad: Up to take off, X to pack","Mando: Arriba para despegar, X para recoger"
 MENU_TAB_GEAR,Équipement,Gear,Equipo
@@ -688,7 +689,7 @@ GA_TITLE,Au sol : que fais-tu de la voile ?,On the ground: what do you do with t
 GA_RIGHT,Redresser la voile,Set the wing upright,Enderezar la vela
 GA_STAND,Se relever,Stand up,Levantarse
 GA_PACK,Ranger la voile,Pack the wing,Recoger la vela
-GA_RELAUNCH,Repartir (gonfler),Take off again (inflate),Volver a despegar (inflar)
+GA_RELAUNCH,Repartir,Take off again,Volver a despegar
 GA_CLOSE,Fermer,Close,Cerrar
 GA_HINT,↑↓ : choisir · {c:accept|Entrée} : valider · {c:back|Échap} : fermer,↑↓ : choose · {c:accept|Enter} : confirm · {c:back|Esc} : close,↑↓ : elegir · {c:accept|Intro} : confirmar · {c:back|Esc} : cerrar
 GA_WHY_BUSY,Remise en cours : quelques secondes,Turning in progress: a few seconds,Enderezado en curso: unos segundos
@@ -703,13 +704,13 @@ EVENT_FALL_SIDE,Crash : posé de travers. Corrige la dérive avant de toucher.,C
 EVENT_FALL_CLOSED,Crash : voile fermée au toucher. Garde-la ouverte jusqu'au sol.,Crash: wing collapsed at touchdown. Keep it open down to the ground.,Impacto: vela plegada al tocar. Mantenla abierta hasta el suelo.
 EVENT_FALL_NO_APPROACH,"Crash : pas d'approche finale. Descends sous 3 m, voile ouverte, en freinant.","Crash: no final approach. Go below 3 m with the wing open, braking.","Impacto: sin aproximación final. Baja de 3 m con la vela abierta, frenando."
 FOLD_LYING,Tu es couché : relève-toi d'abord pour ranger la voile.,You are lying down: stand up first to pack the wing.,Estás tumbado: levántate primero para recoger la vela.
-MENU_FISHEYE,Fish-eye,Fish-eye,Ojo de pez
 MENU_TAB_MISSIONS,Défis,Challenges,Desafíos
 MS_MENU_SCHOOL,École : le moniteur t'y attend,School: the instructor is waiting for you there,Escuela: el monitor te espera allí
 MS_MENU_MISSIONS,Missions,Missions,Misiones
 MS_MENU_HINT,"Choisis une leçon ou une mission, à pied.","Pick a lesson or a mission, on foot.","Elige una lección o una misión, a pie."
 MS_START,Commencer,Start,Empezar
 MS_STOP,Arrêter la mission,Stop the mission,Detener la misión
+MS_RESTART_LESSON,Recommencer la leçon,Restart the lesson,Reiniciar la lección
 MS_CURRENT,En cours : %s,In progress: %s,En curso: %s
 MS_STATUS_DONE,Réussie,Passed,Superada
 MS_STATUS_TODO,À faire,To do,Por hacer
@@ -779,7 +780,7 @@ MS_SCORE_GAIN,%d m de gain en ascendance,%d m gained in lift,%d m ganados en asc
 MS_SCORE_PRECISION,%d points (%d m du centre),%d points (%d m from the centre),%d puntos (%d m del centro)
 MS_SCORE_TIME,Temps : %.0f s,Time: %.0f s,Tiempo: %.0f s
 LS_GONFLAGE_NAME,2. Gonflage et temporisation,2. Inflation and holding,2. Hinchado y contención
-LS_GONFLAGE_BRIEF,"Gonfler la voile au-dessus de toi, dos au vent, et la temporiser (la tenir sans la lâcher) 4 s.","Inflate the wing overhead, back to the wind, and hold it (keep it without releasing it) for 4 s.","Hincha la vela sobre ti, de espaldas al viento, y contenla (mantenla sin soltarla) 4 s."
+LS_GONFLAGE_BRIEF,"Gonfler la voile au-dessus de toi, la temporiser 4 s, puis la tuer : freins à fond ({c:fullBrakes|Maj}) 1 s, elle s'affale.","Inflate the wing overhead, hold it for 4 s, then kill it: full brakes ({c:fullBrakes|Shift}) for 1 s, it collapses.","Hincha la vela sobre ti, mantenla 4 s y luego apágala: frenos a fondo ({c:fullBrakes|Mayús}) 1 s, se desploma."
 LS_DECOLLAGE_NAME,3. Décollage,3. Take-off,3. Despegue
 LS_DECOLLAGE_BRIEF,"Courir, décoller et voler droit sans fermeture.","Run, lift off and fly straight without a collapse.","Corre, despega y vuela recto sin plegadas."
 LS_VIRAGES_NAME,4. Virages aux freins,4. Brake turns,4. Giros con frenos
@@ -825,7 +826,7 @@ LS_INCIDENTS_ON,Incidents activés pour cette leçon.,Incidents switched on for 
 LS_STARTED,Leçon %s : suis les consignes à l'écran.,Lesson %s: follow the instructions on screen.,Lección %s: sigue las instrucciones en pantalla.
 LS_FAILED_TITLE,Leçon échouée,Lesson failed,Lección fallida
 LS_PREVOL_NAME,1. Pré-vol et vent,1. Pre-flight and wind,1. Revisión previa y viento
-LS_PREVOL_BRIEF,Étaler la voile face au vent : la manche à air te montre d'où il vient.,Lay the wing out facing the wind: the windsock shows where it comes from.,Extiende la vela de cara al viento: la manga de viento muestra de dónde viene.
+LS_PREVOL_BRIEF,"Étaler la voile face au vent : la manche à air te montre d'où il vient. Pour l'affaler ensuite, freins à fond : {k:s} + {c:fullBrakes|Maj}.","Lay the wing out facing the wind: the windsock shows where it comes from. To bring it down afterwards, full brakes: {k:s} + {c:fullBrakes|Shift}.","Extiende la vela de cara al viento: la manga de viento muestra de dónde viene. Para desinflarla después, frenos a fondo: {k:s} + {c:fullBrakes|Mayús}."
 LS_PREVOL_SPREAD,Pré-vol : étale la voile et démêle les suspentes ({k:e}).,Pre-flight: lay the wing out and untangle the lines ({k:e}).,Revisión: extiende la vela y desenreda las líneas ({k:e}).
 LS_PREVOL_WIND,"Face au vent : la voile pointe d'où vient le vent, tiens 2 s. Si elle n'est pas face au vent, range-la ({c:fold|Espace} maintenu) et étale-la de nouveau face au vent (manche à air).","Facing the wind: the wing points into the wind, hold 2 s. If it is not facing the wind, pack it (hold {c:fold|Space}) and lay it out again into the wind (windsock).","De cara al viento: la vela apunta de donde viene el viento, mantenla 2 s. Si no está de cara al viento, recógela (mantén {c:fold|Espacio}) y extiéndela de nuevo de cara al viento (manga de viento)."
 LS_PREMIER_VOL_NAME,8. Premier vol jusqu'à l'atterrissage,8. First flight to landing,8. Primer vuelo hasta el aterrizaje
@@ -833,10 +834,36 @@ LS_PREMIER_VOL_BRIEF,De la pente-école à l'atterrissage du Soaring : pose-toi 
 LS_PREMIER_VOL_FLY,Vole 20 s droit et stable vers l'atterrissage du Soaring.,Fly straight and stable for 20 s towards the Soaring landing.,Vuela recto y estable 20 s hacia el aterrizaje del Soaring.
 LS_PREMIER_VOL_LAND,Pose-toi debout à moins de 30 m de la cible (manche à air).,Land on your feet within 30 m of the target (windsock).,Aterriza de pie a menos de 30 m del objetivo (manga de viento).
 LS_BREVET_NAME,10. Brevet de pilote (examen),10. Pilot certificate (exam),10. Título de piloto (examen)
-LS_BREVET_BRIEF,"Examen : 150 m de gain en thermique, puis un posé debout à moins de 25 m. Prérequis : virages, sellette, thermique, approche ; 3 vols.","Exam: gain 150 m in thermals, then a standing landing within 25 m. Prerequisites: turns, weight-shift, thermals, approach; 3 flights.","Examen: 150 m de ganancia en térmica y luego un aterrizaje de pie a menos de 25 m. Requisitos: giros, arnés, térmicas, aproximación; 3 vuelos."
-LS_BREVET_GAIN,Gagne 150 m d'altitude en thermique.,Gain 150 m of height in thermals.,Gana 150 m de altura en térmicas.
-LS_BREVET_LAND,Pose-toi debout à moins de 25 m de la cible de Saint-Aile.,Land on your feet within 25 m of the Saint-Aile target.,Aterriza de pie a menos de 25 m del objetivo de Saint-Aile.
+LS_BREVET_BRIEF,"Examen : 150 m de gain en thermique au-dessus du Soaring, puis un posé debout à moins de 25 m de la manche à air. Prérequis : virages, sellette, thermique, approche ; 3 vols.","Exam: gain 150 m in thermals above the Soaring, then a standing landing within 25 m of the windsock. Prerequisites: turns, weight-shift, thermals, approach; 3 flights.","Examen: 150 m de ganancia en térmicas sobre el Soaring, y luego un aterrizaje de pie a menos de 25 m de la manga. Requisitos: giros, arnés, térmica, aproximación; 3 vuelos."
+LS_BREVET_GAIN,"Gagne 150 m d'altitude en thermique, au-dessus du Soaring.","Gain 150 m of height in thermals, above the Soaring.","Gana 150 m de altura en térmicas, sobre el Soaring."
+LS_BREVET_LAND,Pose-toi debout à moins de 25 m de la manche à air du Soaring.,Land on your feet within 25 m of the Soaring windsock.,Aterriza de pie a menos de 25 m de la manga del Soaring.
 LS_FAIL_FAR,posé trop loin de la cible : la leçon est à reprendre.,landed too far from the target: retry the lesson.,aterrizado demasiado lejos del objetivo: repite la lección.
+LS_GONFLAGE_KILL,"Tue la voile : tiens {c:fullBrakes|Maj} (freins à fond) 1 s, elle s'affale au sol.","Kill the wing: hold {c:fullBrakes|Shift} (both brakes full) for 1 s, it collapses on the ground.","Apaga la vela: mantén {c:fullBrakes|Mayús} (frenos a fondo) 1 s, se desploma en el suelo."
+LS_DECOLLAGE_BRAKE,"Freine : tiens {k:s} à mi-course (40 pour cent au moins) 2 s, la voile ralentit sans décrocher.","Brake: hold {k:s} at half travel (40 percent at least) for 2 s, the wing slows without stalling.","Frena: mantén {k:s} a mitad de recorrido (40 por ciento como mínimo) 2 s, la vela frena sin entrar en pérdida."
+LS_PENTE_NAME,13. Vol de pente,13. Slope flying,13. Vuelo de ladera
+LS_PENTE_BRIEF,"Voler le long de la crête, à moins de 60 m du sol, sur 300 m.","Fly along the ridge, under 60 m above ground, over 300 m.","Vuela a lo largo de la cresta, a menos de 60 m del suelo, 300 m."
+LS_PENTE_RIDGE,"Vole le long de la crête, à moins de 60 m du sol : 300 m parcourus.","Fly along the ridge, under 60 m above the ground: 300 m covered.","Vuela por la cresta, a menos de 60 m del suelo: 300 m recorridos."
+LS_SOARING_NAME,14. Soaring (ascendance de crête),14. Soaring (ridge lift),14. Soaring (ascendencia de cresta)
+LS_SOARING_BRIEF,Trouver l'ascendance de la crête et y gagner 20 m.,Find the ridge lift and gain 20 m in it.,Encuentra la ascendencia de la cresta y gana 20 m en ella.
+LS_SOARING_FIND,"Repère l'ascendance de crête : le vario affiche plus de 0,3 m/s pendant 3 s.",Find the ridge lift: the vario shows more than 0.3 m/s for 3 s.,"Encuentra la ascendencia de cresta: el variómetro marca más de 0,3 m/s durante 3 s."
+LS_SOARING_GAIN,Reste dans l'ascendance : gagne 20 m d'altitude.,Stay in the lift: gain 20 m of height.,Quédate en la ascendencia: gana 20 m de altura.
+LS_ACRO_NAME,15. Acrobatie de base,15. Basic aerobatics,15. Acrobacia básica
+LS_ACRO_BRIEF,"Au-dessus du lac : deux wing-overs (180° chacun), puis un 360 engagé. Jamais sous 40 m.","Over the lake: two wing-overs (180° each), then an engaged 360. Never below 40 m.",Sobre el lago: dos wing-overs (180° cada uno) y un 360 con frenada. Nunca por debajo de 40 m.
+LS_ACRO_WINGOVER_L,"Wing-over à gauche : frein gauche {k:a}, 180°, sans descendre sous 40 m.","Left wing-over: left brake {k:a}, 180°, never below 40 m.","Wing-over a la izquierda: freno izquierdo {k:a}, 180°, sin bajar de 40 m."
+LS_ACRO_WINGOVER_R,"Wing-over à droite : frein droit {k:d}, 180°, sans descendre sous 40 m.","Right wing-over: right brake {k:d}, 180°, never below 40 m.","Wing-over a la derecha: freno derecho {k:d}, 180°, sin bajar de 40 m."
+LS_ACRO_360,"360 engagé à droite : frein droit {k:d} franc (40 pour cent au moins), sans descendre sous 40 m.","Engaged 360 to the right: firm right brake {k:d} (40 percent at least), never below 40 m.","360 con frenada a la derecha: freno derecho {k:d} firme (40 por ciento mínimo), sin bajar de 40 m."
+LS_SPEEDFLY_NAME,16. Speedfly (couloir),16. Speedfly (corridor),16. Speedfly (corredor)
+LS_SPEEDFLY_BRIEF,"Passer les deux balises du couloir, accélérateur enfoncé, sans freiner.","Pass the two gates of the corridor with the speedbar down, without braking.","Pasa las dos balizas del corredor con el acelerador pisado, sin frenar."
+LS_SPEED_GATE,"Passe la balise dans son cylindre, accélérateur {c:speedbar|{k:w}} enfoncé.",Fly through the gate's cylinder with the speedbar {c:speedbar|{k:w}} down.,Pasa por el cilindro de la baliza con el acelerador {c:speedbar|{k:w}} pisado.
+LS_LONGUE_NAME,17. Vol longue distance,17. Long-distance flight,17. Vuelo de larga distancia
+LS_LONGUE_BRIEF,"T'éloigner de 5 km du décollage, à vol d'oiseau, en suivant les thermiques.","Reach 5 km from the take-off, as the crow flies, following the thermals.","Aléjate 5 km del despegue en línea recta, siguiendo las térmicas."
+LS_LONGUE_DIST,Va à 5 km du décollage à vol d'oiseau : suis les thermiques et garde de la hauteur.,Reach 5 km from the take-off as the crow flies: follow the thermals and keep height.,Llega a 5 km del despegue en línea recta: sigue las térmicas y mantén altura.
+LS_TRIANGLE_NAME,18. Cross : triangle de balises,18. Cross: gate triangle,18. Cross: triángulo de balizas
+LS_TRIANGLE_BRIEF,"Passer les trois balises du triangle, dans l'ordre, en profitant des thermiques.","Pass the three gates of the triangle in order, using the thermals.","Pasa las tres balizas del triángulo en orden, aprovechando las térmicas."
+LS_TRI_GATE,"Passe la balise dans son cylindre (400 m), dans l'ordre.","Fly through the gate's cylinder (400 m), in order.","Pasa por el cilindro de la baliza (400 m), en orden."
+LS_FAIL_LOW,trop bas près du sol : la leçon est à reprendre.,too low over the ground: retry the lesson.,demasiado bajo sobre el suelo: repite la lección.
+SCH_ADV_LOW,"commence tes figures plus haut, et termine-les au-dessus de 40 m.","start your manoeuvres higher, and finish them above 40 m.",empieza las figuras más alto y termínalas por encima de 40 m.
+LS_MAP_LANDING,Posé visé de la leçon,Lesson landing target,Objetivo de aterrizaje de la lección
 SCH_ADV_FAR,"vise plus tôt la cible de la manche à air, et arrondis face au vent.","aim for the windsock target earlier, and flare into the wind.",apunta antes al objetivo de la manga de viento y redondea de cara al viento.
 SCH_WELCOME,"Bienvenue ! Va voir Julien, le moniteur, à l'école : son repère est posé sur la carte.","Welcome! Go and see Julien, the instructor, at the school: his marker is set on the map.","¡Bienvenido! Ve a ver a Julien, el monitor, a la escuela: su punto está puesto en el mapa."
 SCH_GO_TO_SCHOOL,Julien t'attend à l'école : son repère est posé. Les leçons se prennent chez lui.,Julien is waiting for you at the school: his marker is set. Lessons start with him.,Julien te espera en la escuela: su punto está puesto. Las lecciones empiezan con él.
@@ -1250,6 +1277,7 @@ RESCUE_NOT_FLYING,Le secours s'ouvre en vol seulement.,The reserve only opens in
 RESCUE_TOO_LOW,Trop bas pour ouvrir le secours : il faut au moins 30 m.,Too low to open the reserve: at least 30 m needed.,Demasiado bajo para abrir el paracaídas de reserva: hacen falta al menos 30 m.
 HELP_RESCUE,"Secours ouvert : descente stable à environ 5 m/s, pose-toi doucement.","Reserve open: steady descent at about 5 m/s, land gently.","Paracaídas de reserva abierto: descenso estable a unos 5 m/s, aterriza con suavidad."
 HELP_RESCUE_KEY,{k:r} maintenu 1 s : secours,{k:r} held 1 s: reserve,{k:r} mantenido 1 s: paracaídas de reserva
+HELP_RESTART_LESSON,{k:l} : recommencer la leçon,{k:l}: restart the lesson,{k:l}: reiniciar la lección
 FH_RESCUE,SECOURS OUVERT,RESERVE OPEN,PARACAÍDAS DE RESERVA ABIERTO
 GA_RESCUE,Remballer le secours,Pack the reserve,Recoger el paracaídas de reserva
 GA_WHY_RESCUE_NONE,Le secours est déjà remballé.,The reserve is already packed.,El paracaídas de reserva ya está recogido.
@@ -1590,3 +1618,74 @@ SPECIAL_FOUND,Pièce spéciale ramassée : +%s,Special coin found: +%s,Moneda es
 ITEM_COIN_SPECIAL,Pièce spéciale,Special coin,Moneda especial
 ITEM_COIN_SPECIAL_DESC,"Une pièce rare, qui vaut de 10 à 25 pièces et ne reste que quelques minutes.","A rare coin worth 10 to 25 coins, there for a few minutes only.","Una moneda rara, que vale de 10 a 25 monedas y solo queda unos minutos."
 LEGEND_SPECIAL_COIN,Pièce spéciale (un moment seulement),Special coin (short-lived),Moneda especial (poco tiempo)
+MAP_ZOOM,Zoom ×%s,Zoom ×%s,Zoom ×%s
+ADVICE_TAG,Conseil du moniteur,Instructor tip,Consejo del monitor
+SECRET_CODE_COINS,Code accepté : %s ajoutées.,Code accepted: %s added.,Código aceptado: %s añadidas.
+SECRET_CODE_RAINBOW,Code accepté : les voiles possédées ont le coloris arc-en-ciel.,Code accepted: your owned wings have the rainbow colour.,Código aceptado: tus velas tienen el color arcoíris.
+SECRET_CODE_ALREADY,Code déjà utilisé.,Code already used.,Código ya utilizado.
+CODE_COINS_DONE,Code secret « parapente » : %s ajoutées.,Secret code “parapente”: %s added.,Código secreto «parapente»: %s añadidas.
+CODE_RAINBOW_DONE,Code secret « arcoiris » : coloris arc-en-ciel débloqué pour tes voiles.,Secret code “arcoiris”: rainbow colour unlocked for your wings.,Código secreto «arcoiris»: color arcoíris desbloqueado para tus velas.
+SHOP_SECRET_COLOUR,Code secret : ce coloris ne se vend pas. Saisis le code dans Réglages.,Secret code: this colour is not for sale. Enter the code in Settings.,Código secreto: este color no se vende. Introdúcelo en Ajustes.
+SHOP_WCOL_ARC_EN_CIEL,arc-en-ciel,rainbow,arcoíris
+PATTERN_RAINBOW,arc-en-ciel,rainbow,arcoíris
+REWARD_WALK,+%s : %d min de marche,+%s: %d min walking,+%s: %d min andando
+REWARD_BIKE,+%s : %d min de vélo,+%s: %d min by bike,+%s: %d min en bici
+REWARD_FLY,+%s : %d min de vol,+%s: %d min of flight,+%s: %d min de vuelo
+POI_NAME_deco_crete_lac,Décollage de la Crête du Lac,Lake Ridge Takeoff,Despegue de la Cresta del Lago
+POI_NAME_atterro_crete_lac,Atterrissage de la Crête · manche à air,Lake Ridge landing field · windsock,Aterrizaje de la Cresta · manga de viento
+POI_NAME_deco_cross,Grand Décollage du Cross,Great Cross Takeoff,Gran despegue del Cross
+POI_NAME_atterro_cross,Atterrissage du Cross · manche à air,Cross landing field · windsock,Aterrizaje del Cross · manga de viento
+POI_NAME_deco_ecole,Pente-école des Prés,Meadow Training Slope,Pendiente escuela de los Prados
+POI_NAME_atterro_ecole,Atterrissage des Prés · manche à air,Meadow landing field · windsock,Aterrizaje de los Prados · manga de viento
+POI_NAME_deco_speedfly,Couloir du Speedfly,Speedfly Gully,Barranco del Speedfly
+POI_NAME_deco_acro,Décollage Acro du Lac,Lake Acro Takeoff,Despegue acro del Lago
+POI_NAME_atterro_acro,Atterrissage de l'Acro · manche à air,Acro landing field · windsock,Aterrizaje del acro · manga de viento
+HAMLET_hameau_crete,Hameau du Crêt,Crêt Hamlet,Aldea del Crêt
+HAMLET_hameau_pres,Hameau des Prés,Meadow Hamlet,Aldea de los Prados
+HAMLET_hameau_cross,Hameau des Tuiles,Tiles Hamlet,Aldea de las Tejas
+ITEM_PARCEL,Colis pour Ramón,Parcel for Ramón,Paquete para Ramón
+ITEM_PARCEL_DESC,"Fragile. À remettre à Ramón, au décollage de la Crête du Lac.",Fragile. Hand it to Ramón at the Lake Ridge takeoff.,Frágil. Entrégalo a Ramón en el despegue de la Cresta del Lago.
+ITEM_LOST_GLOVE,Gant jaune de Gaspard,Gaspard’s yellow glove,Guante amarillo de Gaspard
+ITEM_LOST_GLOVE_DESC,"Un gant jaune trouvé au couloir du Speedfly. À rendre à Gaspard, au hameau des Prés.",A yellow glove found in the Speedfly gully. Give it back to Gaspard at the Meadow Hamlet.,"Un guante amarillo encontrado en el barranco del Speedfly. Devuélvelo a Gaspard, en la aldea de los Prados."
+NPC_ROLE_MATHILDE,livreuse du hameau,village courier,repartidora del caserío
+NPC_ROLE_RAMON,conseiller de la Crête,ridge adviser,consejero de la Cresta
+NPC_ROLE_GASPARD,fermier des Prés,meadow farmer,granjero de los Prados
+NPC_ROLE_ELENA,photographe du Cumulus,Cumulus photographer,fotógrafa del Cumulus
+NPC_ROLE_BRUNO,loueur de matériel,gear rental,alquiler de equipo
+NPC_MATHILDE_HELLO,"Bonjour {pilote} ! Je suis la livreuse du hameau. Ce colis doit partir pour la Crête du Lac, chez Ramón. Tu peux le porter ?","Hello {pilote}! I deliver for the hamlet. This parcel must go to the Lake Ridge, to Ramón. Could you carry it?","¡Hola {pilote}! Soy la repartidora del caserío. Este paquete debe ir a la Cresta del Lago, para Ramón. ¿Puedes llevarlo?"
+NPC_MATHILDE_TAKE,Je le prends,I’ll take it,Lo llevo
+NPC_MATHILDE_GIVEN,Merci ! Il est fragile : ne le mets pas avec la gourde. Il est à toi jusqu’à Ramón.,Thanks! It’s fragile: don’t pack it with the water bottle. It’s yours until Ramón.,¡Gracias! Es frágil: no lo metas con la cantimplora. Es tuyo hasta llegar a Ramón.
+NPC_MATHILDE_WAITING,Le colis est-il arrivé chez Ramón ? Il t’attend au décollage de la Crête.,Has the parcel reached Ramón? He’s waiting at the Lake Ridge takeoff.,¿El paquete ha llegado a Ramón? Te espera en el despegue de la Cresta.
+NPC_MATHILDE_THANKS,"Merci, {pilote} ! Tu es fiable. Bon vol.","Thanks, {pilote}! You’re reliable. Have a good flight.","¡Gracias, {pilote}! Eres de fiar. Buen vuelo."
+NPC_RAMON_HELLO,"Salut {pilote}. Ici, la Crête du Lac se lit dans le vent : je te dis ce que je vois.",Hi {pilote}. Up here at the Lake Ridge the wind tells the story: here is what I see.,"Hola {pilote}. Aquí, en la Cresta del Lago, el viento cuenta la historia: te digo lo que veo."
+NPC_RAMON_WIND,Le vent du jour,Today’s wind,El viento de hoy
+NPC_RAMON_TRAPS,Les pièges du site,The site’s traps,Las trampas del lugar
+NPC_RAMON_HOUR,La meilleure heure,The best hour,La mejor hora
+NPC_RAMON_PARCEL,Remettre le colis de Mathilde (+6 pièces),Hand over Mathilde’s parcel (+6 coins),Entregar el paquete de Mathilde (+6 monedas)
+NPC_RAMON_THANKS_PARCEL,Enfin ! Merci. Voilà 6 pièces.,At last! Thanks. Here are 6 coins.,¡Por fin! Gracias. Aquí tienes 6 monedas.
+NPC_RAMON_WIND_TEXT,%s,%s,%s
+NPC_RAMON_WIND_FMT,"Au décollage : vent de %s à %s km/h. Décolle face au vent, le long de la crête.","At the takeoff: wind from %s at %s km/h. Take off into the wind, along the ridge.","En el despegue: viento del %s a %s km/h. Despega de cara al viento, a lo largo de la cresta."
+NPC_RAMON_WIND_CALM,"Au décollage, presque calme : attends une brise de face avant de partir.","At the takeoff, almost calm: wait for a headwind before you go.",En el despegue casi no hay viento: espera una brisa de cara antes de salir.
+NPC_RAMON_TRAPS_TEXT,"Sur la crête, le vent de face se renforce vers midi. Le vent de dos au décollage est refusé : si l’air tourne, attends. Au bord du lac, le vent se coupe : prévois de la marge pour l’atterrissage.","On the ridge, the headwind strengthens toward noon. A tailwind at the takeoff is refused: if the air turns, wait. By the lake, the wind drops out: leave yourself a margin for landing.","En la cresta, el viento de cara se refuerza hacia mediodía. Un viento de espalda en el despegue no se admite: si el aire gira, espera. Junto al lago el viento se corta: deja margen para aterrizar."
+NPC_RAMON_HOUR_TEXT,"Le matin, avant que le soleil ne chauffe le versant : air calme et régulier, ascendance douce. À midi, elle devient forte mais turbulente. Vise 10 h à 11 h.","In the morning, before the sun heats the slope: calm, steady air and gentle lift. At noon it becomes strong but bumpy. Aim for 10 to 11 a.m.","Por la mañana, antes de que el sol caliente la ladera: aire tranquilo y estable, subida suave. A mediodía es fuerte pero turbulenta. Apunta a las 10 u 11."
+NPC_GASPARD_HELLO,"Bonjour {pilote}. J’ai perdu mon gant jaune. Je crois l’avoir laissé au couloir du Speedfly, en montant.",Hello {pilote}. I’ve lost my yellow glove. I think I left it in the Speedfly gully on the way up.,"Hola {pilote}. He perdido mi guante amarillo. Creo que lo dejé en el barranco del Speedfly, al subir."
+NPC_GASPARD_ACCEPT,Tu peux le chercher ?,Could you look for it?,¿Puedes buscarlo?
+NPC_GASPARD_QUEST,"Merci ! Il est jaune, au pied du couloir du Speedfly. Rapporte-le-moi.","Thanks! It’s yellow, at the foot of the Speedfly gully. Bring it back to me.","¡Gracias! Es amarillo, al pie del barranco del Speedfly. Tráemelo."
+NPC_GASPARD_WAITING,"Alors, mon gant ?","So, my glove?",¿Y mi guante?
+NPC_GASPARD_SHOW,Rendre le gant jaune,Give back the yellow glove,Devolver el guante amarillo
+NPC_GASPARD_REWARD,"Mon gant ! Prends ces 5 pièces, et bon vol.","My glove! Take these 5 coins, and have a good flight.",¡Mi guante! Toma estas 5 monedas y buen vuelo.
+NPC_GASPARD_THANKS,"Merci encore, {pilote}. Les mains sont au chaud !","Thanks again, {pilote}. Warm hands now!","Gracias otra vez, {pilote}. ¡Ya tengo las manos calientes!"
+NPC_ELENA_HELLO,Bonjour {pilote} ! Je fais des photos aériennes. Il me manque le Pic du Cumulus vu d’en haut.,Hello {pilote}! I take aerial photos. I’m missing Cumulus Peak seen from above.,¡Hola {pilote}! Hago fotos aéreas. Me falta el Pico del Cumulus visto desde arriba.
+NPC_ELENA_ACCEPT,Je peux le survoler,I can fly over it,Puedo sobrevolarlo
+NPC_ELENA_QUEST,"Parfait. Passe à moins de 150 m du sommet, à au moins 60 m au-dessus, puis reviens me voir.","Perfect. Pass within 150 m of the summit, at least 60 m above it, then come back to see me.","Perfecto. Pasa a menos de 150 m de la cima, al menos 60 m por encima, y vuelve a verme."
+NPC_ELENA_WAITING,Tu as ma photo ? Il me faut la vue du Cumulus.,Did you get my shot? I need the view of the Cumulus.,¿Tienes mi foto? Necesito la vista del Cumulus.
+NPC_ELENA_SHOW,Montrer le survol du Cumulus,Report the Cumulus flyover,Enseñar el sobrevuelo del Cumulus
+NPC_ELENA_REWARD,Superbe ! Voilà 8 pièces pour la vue.,Superb! Here are 8 coins for the view.,¡Magnífico! Aquí tienes 8 monedas por la vista.
+NPC_ELENA_THANKS,"Ma plus belle photo de l’été, merci {pilote} !","My best shot of the summer, thanks {pilote}!","¡Mi mejor foto del verano, gracias {pilote}!"
+TOAST_OVERFLY,Survol du Pic du Cumulus : retourne voir Elena pour la photo.,Flyover of Cumulus Peak: go back to Elena for the photo.,Sobrevuelo del Pico del Cumulus: vuelve a ver a Elena para la foto.
+NPC_BRUNO_HELLO,"Salut {pilote}. Je loue du matériel de marche : des bâtons pour la descente, 2 pièces. Tu me les rends, je te rends une pièce.","Hi {pilote}. I rent out hiking gear: poles for the descent, 2 coins. Bring them back and I’ll return one coin.","Hola {pilote}. Alquilo material de senderismo: bastones para la bajada, 2 monedas. Devuélvelos y te devuelvo una moneda."
+NPC_BRUNO_RENT,Louer des bâtons (2 pièces),Rent poles (2 coins),Alquilar bastones (2 monedas)
+NPC_BRUNO_RETURN,Rendre les bâtons (+1 pièce),Return the poles (+1 coin),Devolver los bastones (+1 moneda)
+NPC_BRUNO_RENTED,Voilà les bâtons. Rapporte-les-moi avant de partir.,Here are the poles. Bring them back before you leave.,Aquí tienes los bastones. Devuélvemelos antes de irte.
+NPC_BRUNO_RETURNED,Merci ! Voilà une pièce.,Thanks! Here’s a coin.,¡Gracias! Aquí tienes una moneda.
+LOAD_EPREUVE,Préparation de l'épreuve : %s,Getting ready: %s,Preparando la prueba: %s

@@ -48,7 +48,7 @@ namespace ChMickair.Game.UI
         static bool _loaded;
         static int _walk, _bag, _wxIndex = 1, _wxSeed = 1;
         static bool _fatigue = true, _accessible, _incidents = true, _wxDynamic = true;
-        static float _vario = 0.8f, _wxHour = -1f, _sens = 1f, _fisheye = 0f;
+        static float _vario = 0.8f, _wxHour = -1f, _sens = 1f;
         static int _textScale;                                        // taille du texte : 0 100 %, 1 125 %, 2 150 % (v20)
         static bool _reduceFx, _colorBlind;                           // réduire les effets, palette daltonienne (v20)
         static float _master = 1f, _ambience = 1f, _sinkAlarm = ChMickair.Sim.Audio.VarioLaw.SinkAlarmDefault;
@@ -69,14 +69,11 @@ namespace ChMickair.Game.UI
 
         /// <summary>Sensibilité du regard à la souris (multiplicateur, 0,5 à 2).</summary>
         public static float LookSensitivity { get { Load(); return _sens; } }
-        /// <summary>Effet fish-eye de la 1re personne en vol (0 à 1, 0 par défaut depuis v20) : distorsion en barillet. Nul quand
-        /// « Réduire les effets » est actif.</summary>
-        public static float FisheyeStrength { get { Load(); return AccessRules.Fisheye(_fisheye, _reduceFx); } }
         /// <summary>Taille du texte de l'interface (index 0 à 2 : 100, 125, 150 %), v20.</summary>
         public static int TextScaleIndex { get { Load(); return _textScale; } }
         /// <summary>Facteur de taille du texte (1, 1,25 ou 1,5).</summary>
         public static float TextScale => AccessRules.TextScale(TextScaleIndex);
-        /// <summary>Réduire les effets (v20) : pas de fish-eye, bloom et éblouissement atténués.</summary>
+        /// <summary>Réduire les effets (v20) : bloom et éblouissement du soleil atténués.</summary>
         public static bool ReduceEffects { get { Load(); return _reduceFx; } }
         /// <summary>Palette daltonienne (v20) : bleu et orange pour les états (approche), avec formes et libellés dans tous les cas.</summary>
         public static bool ColorBlind { get { Load(); return _colorBlind; } }
@@ -236,7 +233,6 @@ namespace ChMickair.Game.UI
             _wxDynamic = PlayerPrefs.GetInt("cm.wxdyn", 1) == 1;
             _wxSeed = PlayerPrefs.GetInt("cm.wxseed", 1);
             _sens = Mathf.Clamp(PlayerPrefs.GetFloat("cm.sens", 1f), 0.5f, 2f);
-            _fisheye = Mathf.Clamp01(PlayerPrefs.GetFloat("cm.fisheye2", 0f));
             _textScale = Clamp(PlayerPrefs.GetInt("cm.textscale", 0), 0, AccessRules.TextScales.Length - 1);
             _reduceFx = PlayerPrefs.GetInt("cm.reducefx", 0) == 1;
             _colorBlind = PlayerPrefs.GetInt("cm.colorblind", 0) == 1;
@@ -278,16 +274,6 @@ namespace ChMickair.Game.UI
                 _viewHike = view;
                 PlayerPrefs.SetInt("cm.view.hike", view);
             }
-        }
-
-        public static void SetFisheyeStrength(float v)
-        {
-            Load();
-            v = Mathf.Clamp01(v);
-            if (Mathf.Approximately(_fisheye, v)) return;
-            _fisheye = v;
-            PlayerPrefs.SetFloat("cm.fisheye2", v);
-            Changed?.Invoke();
         }
 
         /// <summary>Taille du texte (index 0 à 2) : l'interface entière suit, tout de suite (UiKit.ApplyTextScale).</summary>

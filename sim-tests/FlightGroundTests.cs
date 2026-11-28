@@ -92,11 +92,10 @@ namespace ChMickair.Sim.Tests
             Assert.That(r.MeanInflationAtLanded, Is.LessThan(0.3f), "la voile a perdu sa pression en se couchant");
 
             var f = Land(FlightBench.FlatWorld(), 0f, false);
-            Assert.AreEqual(Paraglider.State.Crashed, f.Pg.CurrentState, "posé raté : le pilote tombe");
+            Assert.AreEqual(Paraglider.State.Landed, f.Pg.CurrentState, "v26 : posé dur sous 12 m/s, réussi (pas d'écrasement)");
             for (int i = 0; i < 6 * 120; i++) f.Pg.Step(Dt);
             TestContext.WriteLine($"sans arrondi, air calme : état {f.Pg.CurrentState}, voile à plat {f.Pg.CanopyDown}, affaissement {f.Pg.CollapsedFraction:F2}");
-            Assert.That(f.Pg.CanopyDown || f.Pg.CollapsedFraction > 0.5f, "la voile se dégonfle sur le sol après la chute");
-            Assert.IsFalse(f.Pg.CanopyNeedsRighting && f.Pg.CurrentState == Paraglider.State.Landed, "pas de posé sans relevé");
+            Assert.That(f.Pg.CanopyDown || f.Pg.CollapsedFraction > 0.5f, "la voile se dégonfle sur le sol après le posé");
         }
 
         /// <summary>Toucher avec la voile encore portante : le pilote repasse dans l'état de course du décollage
@@ -249,7 +248,7 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void CrashedPilotComesToRestWithinThreeSeconds()   // crash : corps au sol, immobile en ≤ 3 s, couché
+        public void CrashedPilotComesToRestWithinThreeSeconds()   // crash : corps au sol couché, immobile en ≤ 3 s ; relevé automatique ensuite
         {
             foreach (var v in new[] { new Vector3(0f, -9f, 0f), new Vector3(0f, -4f, -14f) })
             {
@@ -259,23 +258,22 @@ namespace ChMickair.Sim.Tests
                 pg.Canopy.Velocity = v;
                 for (int i = 0; i < 10 * 120 && pg.CurrentState != Paraglider.State.Crashed; i++) pg.Step(Dt);
                 Assert.AreEqual(Paraglider.State.Crashed, pg.CurrentState, "impact violent : crash");
-                float restS = -1f, canopyDownS = -1f;
+                float restS = -1f, canopyDownS = -1f, maxLying = 0f;
                 for (int i = 0; i < 6 * 120; i++)
                 {
                     pg.Step(Dt);
                     float t = (i + 1) * Dt;
                     if (restS < 0f && pg.PilotAtRest) restS = t;
                     if (canopyDownS < 0f && pg.CanopyDown) canopyDownS = t;
+                    if (pg.CurrentState == Paraglider.State.Crashed) maxLying = MathF.Max(maxLying, pg.LyingFraction);
                 }
-                TestContext.WriteLine($"crash {v} : corps immobile à {restS:F2} s, couché {pg.LyingFraction:F2}, voile à plat à {canopyDownS:F2} s");
+                TestContext.WriteLine($"crash {v} : corps immobile à {restS:F2} s, couché au maximum {maxLying:F2}, voile à plat à {canopyDownS:F2} s, état {pg.CurrentState}");
                 Assert.That(restS, Is.GreaterThan(0f).And.LessThanOrEqualTo(3f), "corps au sol immobile en ≤ 3 s");
-                Assert.AreEqual(1f, pg.LyingFraction, 0.01f, "pilote couché au sol");
-                Assert.IsFalse(pg.PilotState.Standing, "pilote couché : pas debout");
+                Assert.AreEqual(1f, maxLying, 0.01f, "pilote couché au sol avant le relevé");
                 Assert.That(canopyDownS, Is.GreaterThan(0f).And.LessThanOrEqualTo(5f), "la voile s'affale après le crash");
-                Assert.AreEqual(Paraglider.State.Crashed, pg.CurrentState, "reste en état de crash");
+                Assert.That(pg.CurrentState, Is.EqualTo(Paraglider.State.Landed).Or.EqualTo(Paraglider.State.Crashed), "relevé automatique ou encore couché");
             }
         }
-
         /// <summary>Voile posée (à plat, bon sens) puis retournée (dessous dessus) ou mise en travers sur le sol.</summary>
         static Landing LandedFlat(float wind = 3f)
         {
