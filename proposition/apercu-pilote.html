@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChMickair — Aperçu du pilote : actuel vs amélioré (proposition v27)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #101418; color: #e8ecf0; overflow: hidden; }
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: 10px 16px; background: rgba(16,20,24,.85); backdrop-filter: blur(6px); border-bottom: 1px solid #2a323a; }
+  header h1 { font-size: 15px; margin: 0 0 2px; }
+  header p { font-size: 12px; margin: 0; color: #9fb0bf; }
+  #panneau { position: fixed; top: 64px; right: 12px; width: 268px; max-height: calc(100vh - 80px); overflow-y: auto; z-index: 10; background: rgba(22,28,34,.92); border: 1px solid #2a323a; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; }
+  #panneau h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #8fa4b5; margin: 14px 0 6px; border-top: 1px solid #2a323a; padding-top: 10px; }
+  #panneau h2:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+  .ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+  .ligne label { flex: 1; }
+  .ligne input[type=range] { flex: 1.2; }
+  .ligne input[type=color] { width: 34px; height: 22px; padding: 0; border: 0; background: none; }
+  .ligne select, .ligne input[type=checkbox] { flex: 1.2; }
+  .valeur { min-width: 34px; text-align: right; color: #9fb0bf; font-variant-numeric: tabular-nums; }
+  #zone { position: fixed; inset: 0; }
+  .etiquette { position: fixed; top: 70px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 6px; z-index: 5; }
+  #et-gauche { left: 16%; background: rgba(120,130,140,.25); }
+  #et-droite { right: 300px; background: rgba(80,180,120,.25); }
+  #note { position: fixed; bottom: 10px; left: 12px; right: 12px; font-size: 11px; color: #7d8fa0; z-index: 10; }
+  .apropos { color: #78c98f; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ChMickair — proposition d'amélioration du pilote (PilotRig v27)</h1>
+  <p>À gauche : rendu fidèle à la version actuelle. À droite : proposition (yeux, morphologie, coiffure, teintes, pose enrichie). Glisser pour tourner, molette pour zoomer.</p>
+</header>
+<div class="etiquette" id="et-gauche">Actuel (v26)</div>
+<div class="etiquette" id="et-droite">Amélioré (proposition)</div>
+<div id="zone"></div>
+<div id="panneau">
+  <h2>Morphologie</h2>
+  <div class="ligne"><label>Carrure</label><input type="range" id="carrure" min="0.85" max="1.20" step="0.01" value="1"><span class="valeur" id="v-carrure">1.00</span></div>
+  <div class="ligne"><label>Longueur des bras</label><input type="range" id="membres" min="0.94" max="1.06" step="0.01" value="1"><span class="valeur" id="v-membres">1.00</span></div>
+  <div class="ligne"><label>Apparence</label><select id="sexe"><option value="homme">Homme</option><option value="femme">Femme</option></select></div>
+  <div class="ligne"><label>Coiffure</label><select id="coiffure"><option value="auto">Selon sexe</option><option value="courte">Courte</option><option value="milieu">Mi-longue</option><option value="longue">Longue</option></select></div>
+  <h2>Tenue</h2>
+  <div class="ligne"><label>Casque</label><select id="tetiere"><option value="casque">Casque</option><option value="casquette">Casquette</option><option value="rien">Rien</option></select></div>
+  <div class="ligne"><label>Lunettes</label><input type="checkbox" id="lunettes"></div>
+  <h2>Couleurs</h2>
+  <div class="ligne"><label>Veste</label><input type="color" id="c-veste" value="#295cc7"></div>
+  <div class="ligne"><label>Pantalon</label><input type="color" id="c-pantalon" value="#383d45"></div>
+  <div class="ligne"><label>Casque</label><input type="color" id="c-casque" value="#ebebe3"></div>
+  <div class="ligne"><label>Peau</label><input type="color" id="c-peau" value="#dba887"></div>
+  <div class="ligne"><label>Cheveux</label><input type="color" id="c-cheveux" value="#4d301c"></div>
+  <h2>Position</h2>
+  <div class="ligne"><label>Marche</label><input type="checkbox" id="marche"></div>
+  <div class="ligne"><label>Freins (%)</label><input type="range" id="freins" min="0" max="100" step="1" value="0"><span class="valeur" id="v-freins">0</span></div>
+  <div class="ligne"><label>Accélérateur (%)</label><input type="range" id="speed" min="0" max="100" step="1" value="0"><span class="valeur" id="v-speed">0</span></div>
+  <div class="ligne"><label>Roulis (virage)</label><input type="range" id="roulis" min="-100" max="100" step="1" value="0"><span class="valeur" id="v-roulis">0</span></div>
+</div>
+<div id="note">Maquette d'aperçu (Three.js) — ne représente pas le rendu Unity au vertex près, mais les mêmes choix géométriques : yeux ajoutés, proportions pilotées par la morphologie, coiffure et teintes paramétrables. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a2027);
+scene.fog = new THREE.Fog(0x1a2027, 8, 30);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(0, 1.5, 4.2);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.getElementById('zone').appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.0, 0);
+controls.enableDamping = true;
+
+scene.add(new THREE.HemisphereLight(0xbfd4e6, 0x3a4232, 0.9));
+const soleil = new THREE.DirectionalLight(0xfff2dd, 1.6);
+soleil.position.set(3, 6, 4);
+soleil.castShadow = true;
+soleil.shadow.mapSize.set(1024, 1024);
+scene.add(soleil);
+
+const sol = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshStandardMaterial({ color: 0x55684a, roughness: 1 }));
+sol.rotation.x = -Math.PI / 2;
+sol.receiveShadow = true;
+scene.add(sol);
+const grille = new THREE.GridHelper(12, 24, 0x2e3a2a, 0x44553e);
+grille.position.y = 0.002;
+scene.add(grille);
+
+function mat(c, r = 0.75, mtl = 0) { return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mtl }); }
+
+// --- matériaux partagés, mis à jour par les contrôles (comme GliderMaterials dans le jeu) ---
+const M = {
+  veste: mat(0x295cc7, 0.7), pantalon: mat(0x383d45, 0.7), peau: mat(0xdba887, 0.55),
+  cheveux: mat(0x4d301c, 0.6), casque: mat(0xebebe3, 0.35), casquette: mat(0x1a3326, 0.5),
+  levres: mat(0xa96a63, 0.5), blanc: mat(0xf2f2ee, 0.3), iris: mat(0x3a2a1c, 0.25),
+  sellette: mat(0x40454d, 0.85), accent: mat(0xff7314, 0.7), sangle: mat(0x0b0b0d, 0.8),
+  metal: mat(0xc7c9cf, 0.25, 0.9), gants: mat(0x0d0d0e, 0.8), bottes: mat(0x8c6e4f, 0.8),
+  semelle: mat(0x171310, 0.9), visiere: mat(0x1a2026, 0.4, 0.3), plastique: mat(0x0f0f12, 0.45),
+};
+
+// Ellipsoïde : sphère redimensionnée (équivalent MeshKit.Ellipsoid)
+function ellipsoide(c, r, m, parent) {
+  const g = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m);
+  g.position.set(...c); g.scale.set(...r);
+  g.castShadow = true;
+  parent.add(g);
+  return g;
+}
+// Segment de membre (capsule simplifiée : cylindre + sphères) orienté de a vers b
+function membre(a, b, ra, rb, m, parent) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const d = B.clone().sub(A), len = d.length();
+  const g = new THREE.Group();
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rb, ra, len, 14), m);
+  cyl.rotation.x = Math.PI / 2; cyl.position.z = len / 2;
+  cyl.userData.len0 = len;
+  const s0 = new THREE.Mesh(new THREE.SphereGeometry(ra, 14, 10), m);
+  const s1 = new THREE.Mesh(new THREE.SphereGeometry(rb, 14, 10), m);
+  s1.position.z = len;
+  g.add(cyl, s0, s1);
+  g.children.forEach(o => o.castShadow = true);
+  g.position.copy(A);
+  g.lookAt(B);
+  parent.add(g);
+  return g;
+}
+
+// --- Pilote paramétrique ---
+// cfg : { carrure, membres, femme, coiffure ('courte'|'milieu'|'longue'), tetiere ('casque'|'casquette'|'rien'),
+//         lunettes, yeux (bool), pose: { freins, speed, roulis, marche, t } }
+function construirePilote(cfg) {
+  const P = new THREE.Group();                 // racine pilote (origine = centre de masse, comme en jeu)
+  const bw = cfg.carrure, al = cfg.membres;    // carrure / longueur des bras (comme PilotMorphology)
+  const femme = cfg.femme;
+
+  // Sellette simplifiée (coque + sangles), assise flottante en vol
+  const sellette = new THREE.Group();
+  ellipsoide([0, -0.32, -0.12], [0.20 * bw, 0.16, 0.22], M.sellette, sellette);
+  ellipsoide([0, -0.16, -0.34], [0.21 * bw, 0.24, 0.12], M.sellette, sellette);
+  ellipsoide([0.15 * bw, -0.30, -0.10], [0.045, 0.18, 0.2], M.sellette, sellette);
+  ellipsoide([-0.15 * bw, -0.30, -0.10], [0.045, 0.18, 0.2], M.sellette, sellette);
+  P.add(sellette);
+
+  // Buste (sections progressives, repère hanches — comme BuildTorso)
+  const buste = new THREE.Group();
+  buste.position.set(0, -0.15, 0.02);
+  const wk = (femme ? 0.84 : 1) * bw, dk = (femme ? 0.92 : 1) * (1 + (bw - 1) * 0.5);
+  const sections = [[-0.03, .150, .115], [.08, .155, .118], [.20, .148, .110], [.32, .165, .122], [.42, .176, .116], [.49, .168, .098]]
+    .map(([y, w, d]) => [y, w * wk, d * dk]);
+  for (let i = 0; i < sections.length - 1; i++) {
+    const [y0, w0, d0] = sections[i], [y1, w1, d1] = sections[i + 1];
+    const n = 3;
+    for (let k = 0; k < n; k++) {
+      const t = k / n, y = y0 + (y1 - y0) * t, w = w0 + (w1 - w0) * t, d = d0 + (d1 - d0) * t;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(d, d, (y1 - y0) / n + 0.012, 18), M.veste);
+      seg.scale.set(w / d, 1, 1);
+      seg.position.y = y + (y1 - y0) / (2 * n);
+      seg.castShadow = true;
+      buste.add(seg);
+    }
+  }
+  const sommet = sections[sections.length - 1];
+  // épaules (deltoïdes), écart selon la carrure
+  const ecartEpaule = 0.22 * bw;
+  for (const s of [-1, 1]) ellipsoide([s * ecartEpaule, 0.52, -0.06], [0.056 * bw, 0.06, 0.062], M.veste, buste);
+  if (femme) for (const s of [-1, 1]) ellipsoide([s * 0.056, 0.40, 0.095], [0.055, 0.045, 0.045], M.veste, buste);
+  // cou
+  membre([0, 0.50, -0.01], [0, 0.62, 0.01], 0.047, 0.042, M.peau, buste);
+  P.add(buste);
+
+  // Tête (repère : origine au centre du crâne, +z devant) — comme BuildHead
+  const tete = new THREE.Group();
+  tete.position.set(0, -0.15 + 0.72, 0.01);
+  ellipsoide([0, 0, 0], [0.076, 0.100, 0.094], M.peau, tete);                       // crâne
+  ellipsoide([0, -0.052, 0.028], [femme ? 0.054 : 0.060, 0.050, 0.062], M.peau, tete); // mâchoire
+  ellipsoide([0, -0.010, 0.092], [0.0135, 0.024, 0.021], M.peau, tete);             // nez
+  ellipsoide([0, -0.088, 0.070], [0.026, 0.018, 0.020], M.peau, tete);              // menton
+  for (const s of [-1, 1]) {
+    ellipsoide([s * 0.040, -0.018, 0.068], [0.026, 0.020, 0.022], M.peau, tete);    // pommettes
+    ellipsoide([s * 0.030, 0.030, 0.080], [0.026, 0.010, 0.016], M.peau, tete);     // arcades
+    ellipsoide([s * 0.077, 0.0, -0.005], [0.010, 0.027, 0.018], M.peau, tete);      // oreilles
+  }
+  // lèvres
+  const lk = femme ? 1.2 : 1;
+  ellipsoide([0, -0.048, 0.088], [0.019 * lk, 0.004, 0.007 * lk], M.levres, tete);
+  ellipsoide([0, -0.056, 0.086], [0.016 * lk, 0.004, 0.007 * lk], M.levres, tete);
+  // YEUX : absents de la version actuelle, ajoutés dans la proposition
+  if (cfg.yeux) {
+    for (const s of [-1, 1]) {
+      ellipsoide([s * 0.034, -0.006, 0.084], [0.0105, 0.008, 0.006], M.blanc, tete);
+      ellipsoide([s * 0.034, -0.006, 0.0895], [0.0042, 0.0042, 0.0022], M.iris, tete);
+    }
+  }
+  // cheveux : calotte + mèches (longueur selon la coiffure)
+  ellipsoide([0, 0.026, -0.008], [0.089, 0.113, 0.107], M.cheveux, tete);
+  const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
+  const longueur = longueurs[cfg.coiffure];
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 0.0155, bend = 1 - Math.abs(i) * 0.08;
+    const pts = [new THREE.Vector3(x * 0.9, 0.098, -0.030), new THREE.Vector3(x * 1.05, 0.068, -0.080),
+                 new THREE.Vector3(x * 1.15 * bend, -0.02, -0.112), new THREE.Vector3(x * 1.2 * bend, -longueur, -0.122 + longueur * 0.05)];
+    const meche = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0085, 6), M.cheveux);
+    meche.castShadow = true;
+    tete.add(meche);
+  }
+  // casque / casquette
+  if (cfg.tetiere === 'casque') {
+    const coque = ellipsoide([0, 0.020, -0.012], [0.106, 0.135, 0.124], M.casque, tete);
+    coque.geometry = new THREE.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62);
+    ellipsoide([0, 0.018, 0.09], [0.10, 0.05, 0.03], M.visiere, tete);
+  } else if (cfg.tetiere === 'casquette') {
+    const calotte = ellipsoide([0, 0.024, -0.010], [0.097, 0.122, 0.115], M.casquette, tete);
+    calotte.geometry = new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    const visiere = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.005, 0.08), M.casquette);
+    visiere.position.set(0, 0.045, 0.12);
+    tete.add(visiere);
+  }
+  // lunettes de soleil
+  if (cfg.lunettes) for (const s of [-1, 1]) ellipsoide([s * 0.036, -0.006, 0.096], [0.026, 0.014, 0.0045], M.visiere, tete);
+  P.add(tete);
+
+  // Bras (longueur selon la morphologie, rayons selon la carrure) — tenu des freins en vol
+  const bras = [];
+  const longBras = { haut: 0.30 * al, avant: 0.27 * al };
+  for (const s of [-1, 1]) {
+    const rg = new THREE.Group();
+    const epaule = new THREE.Vector3(s * ecartEpaule, 0.37, -0.08);
+    // cible main : descente le long du frein selon la course (0 % menton, 100 % hanche) — comme BrakeHandTravelCm
+    const course = cfg.pose.freins / 100;
+    const main = new THREE.Vector3(s * (0.24 + 0.03 * course), 0.38 - 0.44 * course, 0.05 + 0.04 * course);
+    const coude = new THREE.Vector3(s * (ecartEpaule + 0.06), (epaule.y + main.y) / 2 - 0.05, -0.02);
+    const haut = membre(epaule.toArray(), coude.toArray(), 0.050 * (1 + (bw - 1) * 0.7), 0.045 * (1 + (bw - 1) * 0.7), M.veste, rg);
+    const avant = membre(coude.toArray(), main.toArray(), 0.039 * (1 + (bw - 1) * 0.7), 0.030 * (1 + (bw - 1) * 0.7), M.veste, rg);
+    const gant = ellipsoide(main.toArray(), [0.032, 0.024, 0.040], M.gants, rg);
+    bras.push({ rg, epaule, coude, main, gant, s });
+    P.add(rg);
+  }
+
+  // Jambes (longueur fixe : les pieds restent au sol — choix documenté du patch)
+  const jambes = [];
+  for (const s of [-1, 1]) {
+    const rg = new THREE.Group();
+    const hanche = new THREE.Vector3(s * 0.095, -0.15, 0.02);
+    const cheville = new THREE.Vector3(s * 0.11, -0.86, 0.02);
+    const genou = new THREE.Vector3(s * 0.105, -0.50, 0.24);
+    membre(hanche.toArray(), genou.toArray(), 0.084, 0.058, M.pantalon, rg);
+    membre(genou.toArray(), cheville.toArray(), 0.056, 0.044, M.pantalon, rg);
+    const botte = new THREE.Group();
+    botte.position.copy(cheville);
+    const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.051, 0.056, 0.165, 12), M.bottes);
+    tige.position.y = 0.05;
+    const pied = ellipsoide([0, -0.075, 0.10], [0.048, 0.028, 0.115], M.bottes, botte);
+    botte.children.forEach(o => o.castShadow = true);
+    rg.add(botte);
+    jambes.push({ rg, hanche, genou, cheville, botte, s });
+    P.add(rg);
+  }
+
+  // barreau d'accélérateur
+  const barreau = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.38, 10), M.metal);
+  barreau.rotation.z = Math.PI / 2;
+  barreau.position.set(0, -0.30 - 0.25 * (cfg.pose.speed / 100), 0.55);
+  P.add(barreau);
+
+  // Application de la pose (roulis sellette + buste, marche, accélérateur)
+  function appliquerPose(t) {
+    const { freins, speed, roulis, marche } = cfg.pose;
+    const ws = roulis / 100;
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-14 * (speed / 100), 0, -8 * ws));
+    sellette.quaternion.copy(q);
+    buste.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -12 * ws)));
+    tete.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -12 * ws * 0.4)));
+    const ph = marche ? t * 2 * Math.PI * 1.1 : 0;
+    const amp = marche ? 1 : 0;
+    for (let i = 0; i < 2; i++) {
+      const b = bras[i], j = jambes[i], s = b.s;
+      // jambes : debout / marche (foulée) — sinon fléchies vers le barreau selon l'accélérateur
+      if (marche) {
+        const a = ph + (i === 0 ? 0 : Math.PI);
+        const cible = new THREE.Vector3(s * 0.11, -0.86 + 0.05 * Math.max(0, Math.cos(a)), 0.02 + 0.17 * Math.sin(a));
+        j.genou.lerp(new THREE.Vector3(s * 0.105, -0.50, 0.24 + 0.06 * Math.max(0, Math.sin(a))), 1);
+        orienterMembre(j, j.hanche, j.genou, cible);
+      } else {
+        const pousse = speed / 100;
+        const chev = new THREE.Vector3(s * (0.12 + ws * 0.10) - ws * 0.02 * s, -0.45 + 0.18 * pousse, 0.46 + 0.37 * pousse);
+        j.genou.lerp(new THREE.Vector3(s * 0.105, -0.50 + 0.06 * pousse, 0.30 + 0.15 * pousse), 1);
+        orienterMembre(j, j.hanche, j.genou, chev);
+      }
+      // bras : tenue des freins + balancement en marche
+      const bal = marche ? 0.25 * Math.sin(ph + (i === 0 ? Math.PI : 0)) : 0;
+      const main = b.main.clone();
+      main.y += bal * 0.3; main.z += bal * 0.2;
+      b.coude.lerp(new THREE.Vector3(s * (ecartEpaule + 0.06 + bal * 0.05), (b.epaule.y + main.y) / 2 - 0.05, -0.02 + bal * 0.1), 1);
+      orienterMembre(b, b.epaule, b.coude, main);
+      b.gant.position.copy(main);
+    }
+  }
+  P.userData.appliquerPose = appliquerPose;
+  appliquerPose(0);
+  return P;
+}
+
+// Repositionne les deux segments d'un membre (cuisse/tibia ou bras/avant-bras) vers de nouvelles cibles
+function orienterMembre(j, hanche, genou, cheville) {
+  function poser(objet, a, b) {
+    const A = new THREE.Vector3(a.x, a.y, a.z), B = new THREE.Vector3(b.x, b.y, b.z);
+    const len = Math.max(A.distanceTo(B), 0.001);
+    objet.position.copy(A);
+    objet.lookAt(B);
+    const cyl = objet.children[0], s1 = objet.children[2];
+    cyl.position.z = len / 2;
+    cyl.scale.y = Math.max(len / cyl.userData.len0, 0.001);
+    s1.position.z = len;
+  }
+  poser(j.rg.children[0], hanche, genou);
+  poser(j.rg.children[1], genou, cheville);
+}
+
+// --- Deux pilotes côte à côte : actuel (figé) vs amélioré (contrôles) ---
+const cfgActuel = { carrure: 1, membres: 1, femme: false, coiffure: 'milieu', tetiere: 'casque', lunettes: false, yeux: false, pose: { freins: 0, speed: 0, roulis: 0, marche: false } };
+let cfgAmeliore = { ...cfgActuel, yeux: true, pose: { ...cfgActuel.pose } };
+
+const piloteActuel = construirePilote(cfgActuel);
+piloteActuel.position.x = -0.85;
+scene.add(piloteActuel);
+let piloteAmeliore = construirePilote(cfgAmeliore);
+piloteAmeliore.position.x = 0.85;
+scene.add(piloteAmeliore);
+
+// --- Contrôles ---
+const $ = id => document.getElementById(id);
+function relire() {
+  const coiffureSel = $('coiffure').value;
+  const femme = $('sexe').value === 'femme';
+  const coiffure = coiffureSel === 'auto' ? (femme ? 'longue' : 'milieu') : { courte: 'courte', milieu: 'milieu', longue: 'longue' }[coiffureSel];
+  cfgAmeliore = {
+    carrure: +$('carrure').value, membres: +$('membres').value, femme, coiffure,
+    tetiere: $('tetiere').value, lunettes: $('lunettes').checked, yeux: true,
+    pose: { freins: +$('freins').value, speed: +$('speed').value, roulis: +$('roulis').value, marche: $('marche').checked },
+  };
+  $('v-carrure').textContent = cfgAmeliore.carrure.toFixed(2);
+  $('v-membres').textContent = cfgAmeliore.membres.toFixed(2);
+  $('v-freins').textContent = cfgAmeliore.pose.freins;
+  $('v-speed').textContent = cfgAmeliore.pose.speed;
+  $('v-roulis').textContent = cfgAmeliore.pose.roulis;
+  M.veste.color.set($('c-veste').value);
+  M.pantalon.color.set($('c-pantalon').value);
+  M.casque.color.set($('c-casque').value);
+  M.casquette.color.set($('c-casque').value);
+  M.peau.color.set($('c-peau').value);
+  M.levres.color.set(new THREE.Color($('c-peau').value).lerp(new THREE.Color(0x9e3838), 0.5));
+  M.cheveux.color.set($('c-cheveux').value);
+  scene.remove(piloteAmeliore);
+  piloteAmeliore = construirePilote(cfgAmeliore);
+  piloteAmeliore.position.x = 0.85;
+  scene.add(piloteAmeliore);
+}
+document.querySelectorAll('#panneau input, #panneau select').forEach(e => e.addEventListener('input', relire));
+relire();
+
+// --- Boucle ---
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+const horloge = new THREE.Clock();
+function boucle() {
+  requestAnimationFrame(boucle);
+  const t = horloge.getElapsedTime();
+  piloteActuel.userData.appliquerPose(t);
+  piloteAmeliore.userData.appliquerPose(t);
+  controls.update();
+  renderer.render(scene, camera);
+}
+boucle();
+</script>
+</body>
+</html>
