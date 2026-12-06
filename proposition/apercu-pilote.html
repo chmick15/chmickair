@@ -446,7 +446,7 @@ function construirePilote(cfg) {
     const paup = ellipsoide(teteG, [s * 0.034, 0.001, 0.085], [0.0105, 0.003, 0.006], M.peau); // paupière
     paup.scale.set(0.0105, 0.003, 0.006);
     const iris = ellipsoide(teteG, [s * 0.034, -0.006, 0.0895], [0.0042, 0.0042, 0.0022], M.iris); // iris (se déplace avec le regard)
-    ipos.push({ iris, s });
+    ipos.push({ iris, paup, s });
   }
   ellipsoide(teteG, [0, 0.026, -0.008], [0.089, 0.113, 0.107], M.cheveux);
   const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
@@ -520,8 +520,11 @@ function construirePilote(cfg) {
     freins.push(ligneDyn(P));
   }
 
-  function orienterBotte(botte, dTibia, toePitch, s) {
-    const y = dTibia.clone().normalize();
+  // Orientation de la botte : axe de tige = cheville → genou (sinon la botte est inversée, semelle en haut),
+  // redressé vers la verticale au sol (plat = 1 → semelle parfaitement à plat, la cheville absorbe l'angle du tibia).
+  function orienterBotte(botte, dTibia, toePitch, s, plat) {
+    const yShin = dTibia.clone().negate().normalize();
+    const y = plat ? yShin.lerp(new THREE.Vector3(0, 1, 0), plat).normalize() : yShin;
     let z = new THREE.Vector3(0, 0, 1).projectOnPlane(y);
     if (z.lengthSq() < 1e-6) z = new THREE.Vector3(0, 1, 0).projectOnPlane(y);
     z.normalize();
@@ -547,12 +550,17 @@ function construirePilote(cfg) {
     // sellette : roulis + couché à l'accélérateur ; buste : + dossier incliné en vol, penché au gonflage
     selletteG.quaternion.setFromEuler(new THREE.Euler(-14 * sb * PAL, 0, -8 * ws * PAL));
     let bustePitch = enVol ? 12 + 8 * sb : atterrissage ? 4 : gonflage ? -25 : 2;   // buste assez droit en vol (références photo)
+    if (enVol) bustePitch += 1.2 * Math.sin(t * 0.8);   // ondulation discrète du buste : casse la raideur robotique
     busteG.position.set(0, -0.15 + bob + respi, 0.02);
     busteG.quaternion.copy(selletteG.quaternion)
       .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-bustePitch * PAL, 0, -12 * ws * PAL - 2.5 * (marcheActif ? Math.sin(ph) : 0) * PAL)));
     // tête : contre-inclinaison (regarde l'horizon) + contre-roulis partiel + orientation du regard
     teteG.quaternion.setFromEuler(new THREE.Euler(bustePitch * 0.55 * PAL, regard / 100 * 25 * PAL, 5 * ws * PAL));
-    for (const { iris, s } of ipos) iris.position.x = s * 0.034 + regard / 100 * 0.0035;
+    const cyc = (t % 4) / 4, bl = cyc < 0.045 ? Math.sin(cyc / 0.045 * Math.PI) : 0;   // clignement des yeux ~ toutes les 4 s
+    for (const { iris, paup, s } of ipos) {
+      iris.position.x = s * 0.034 + regard / 100 * 0.0035;
+      paup.scale.y = 0.003 + 0.011 * bl;
+    }
 
     // mains : cibles dans le repère P (élévateurs/freins), converties dans le repère du buste pour l'IK
     const invQ = busteG.quaternion.clone().invert();
@@ -562,10 +570,12 @@ function construirePilote(cfg) {
       if (enVol) {
         const c = (s < 0 ? freinG : freinD) / 100;
         gripP = new THREE.Vector3(s * (0.26 + 0.03 * c), 0.46 - 0.55 * c, 0.28 - 0.10 * c);   // mains à hauteur des épaules, avant-bras vers l'avant (références photo) ; mains basses à 100 %
+        gripP.y += 0.010 * Math.sin(t * 2.1 + i * 2.4);                                       // micro-corrections de pilotage (main vivante)
+        gripP.x += s * 0.007 * Math.sin(t * 1.55 + i * 1.1);
         poleP = new THREE.Vector3(s * 0.8, -0.5, -0.3);                                       // coudes semi-écartés, coude bas et en arrière
         rollK = 0.6;
       } else if (gonflage) {
-        gripP = new THREE.Vector3(s * 0.20, 0.62, 0.38);          // mains hautes sur les élévateurs A
+        gripP = new THREE.Vector3(s * 0.24, 0.60, 0.44);          // mains hautes sur les élévateurs A, écartées pour ne pas toucher la tête
         poleP = new THREE.Vector3(s * 0.9, 0.8, 0.3);
         rollK = 0.7;
       } else if (atterrissage) {
@@ -595,11 +605,15 @@ function construirePilote(cfg) {
       let chev, toePitch = 0, poleJambe;
       if (enVol) {
         chev = new THREE.Vector3(s * (0.12 + ws * 0.06), -0.32 + 0.13 * sb, 0.50 + 0.22 * sb);   // jambes tendues vers l'avant, pointes relâchées
-        // détente en vol droit : chevilles légèrement croisées, genoux fléchis (posture relâchée des références)
+        chev.z += 0.03 * Math.sin(t * 1.25 + s * 1.7);           // balancement discret des jambes pendantes, désynchronisé gauche/droite
+        chev.y += 0.012 * Math.sin(t * 1.7 + s * 2.3);
+        toePitch = -14;                                          // pointe naturellement vers le bas (pied détendu)
+        // détente en vol droit : chevilles légèrement croisées, l'une posée sur l'autre sans interpénétration
         const wR = (1 - THREE.MathUtils.smoothstep(Math.abs(dissym), 0.05, 0.25)) * (1 - THREE.MathUtils.smoothstep(sb, 0.2, 0.5));
         if (wR > 0) {
           chev.x = chev.x * (1 - wR) + s * 0.045 * wR;
-          chev.z += (s > 0 ? 0.06 : -0.012) * wR;
+          chev.z += (s > 0 ? 0.075 : -0.015) * wR;
+          chev.y += (s > 0 ? 0.02 : 0) * wR;
           toePitch += 3 * wR;
         }
         // virage appuyé : la jambe intérieure au virage croise par-dessus l'autre pour accentuer l'appui
@@ -629,7 +643,7 @@ function construirePilote(cfg) {
       orienter(j.cuisse, hipJ, ikJ.joint);
       orienter(j.tibia, ikJ.joint, ikJ.end);
       j.botte.position.copy(ikJ.end);
-      orienterBotte(j.botte, ikJ.end.clone().sub(ikJ.joint), toePitch, s);
+      orienterBotte(j.botte, ikJ.end.clone().sub(ikJ.joint), toePitch, s, auSol ? 1 : 0.5);
     }
     barreau.position.copy(enVol ? new THREE.Vector3(0, -0.40 - 0.10 * sb, 0.60 + 0.06 * sb) : new THREE.Vector3(0, Y_SOL + 0.09, 0.42));
 

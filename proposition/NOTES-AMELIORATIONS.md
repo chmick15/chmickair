@@ -88,6 +88,32 @@ Analyse des 4 images envoyées (pilote en sellette, vues de trois-quarts/profil)
 
 Tests v8 : node --check ✅ · eslint 0 erreur ✅ · audit 1 900 cas, 0 défaut (portées clampées, semelle −0,95).
 
+## Aperçu v9 — correction du bug de orientation des bottes, fin des collisions, vie du personnage
+
+### Bug critique trouvé et corrigé : bottes inversées
+`orienterBotte()` construisait son repère avec la direction **genou → cheville** (qui pointe vers le bas)
+comme axe « haut » de la botte : la semelle se retrouvait **au-dessus** de la cheville et la tige vers le
+sol — d'où « pieds extrêmement bizarres » et déjà le faux « talon » signalé en v4. Correctif :
+- axe de tige = **cheville → genou** (vers le haut) ;
+- au sol, l'axe est **aligné sur la verticale** (`plat = 1`) : semelle parfaitement à plat à −0,95, la
+  cheville absorbe l'angle du tibia (comme en vrai) ; en vol, mix 50 % (tige suit le tibia) ;
+- vérifié numériquement sur les 1 900 cas de l'audit : plus aucune botte inversée, semelle plate
+  exactement à −0,95 dans les 150 cas sol.
+
+### Collisions de membres supprimées
+- Chevilles croisées au repos : pied droit **posé sur** l'autre (+2 cm) et décalé en avant (7,5 cm),
+  plus d'interpénétration des semelles ; en virage la jambe passe nettement au-dessus (+15 cm).
+- Gonflage : mains écartées (±0,24) pour ne plus toucher la tête.
+
+### Anti-robotique
+- **Clignement des yeux** toutes les ~4 s (paupières animées).
+- **Jambes pendantes** en vol : balancement lent désynchronisé gauche/droite (amplitude 3 cm),
+  pointe de pied naturellement vers le bas.
+- **Micro-corrections de pilotage** des mains en vol (±1 cm, fréquences différentes par main).
+- **Ondulation du buste** en vol (±1,2°, période 8 s) en plus de la respiration existante.
+
+Tests : node --check ✅ · eslint 0 erreur ✅ · audit 1 900 cas, 0 défaut (portées, semelle, orientation bottes).
+
 ## Recommandation « assets ou pas »
 Rester **100 % procédural** pour ce périmètre : le projet n'a aucune dépendance d'asset pour les
 personnages, le pipeline actuel (MeshKit + matériaux générés) est cohérent et léger en mémoire.
