@@ -31,12 +31,18 @@
 <body>
 <header>
   <h1>ChMickair — proposition d'amélioration du pilote (PilotRig v27)</h1>
-  <p>À gauche : rendu fidèle à la version actuelle. À droite : proposition (yeux, morphologie, coiffure, teintes, pose enrichie). Glisser pour tourner, molette pour zoomer.</p>
+  <p>À gauche : version actuelle. À droite : proposition (yeux, morphologie, coiffure, teintes). Glisser pour tourner, molette pour zoomer.</p>
 </header>
 <div class="etiquette" id="et-gauche">Actuel (v26)</div>
 <div class="etiquette" id="et-droite">Amélioré (proposition)</div>
 <div id="zone"></div>
 <div id="panneau">
+  <h2>Position</h2>
+  <div class="ligne"><label>Position</label><select id="position"><option value="debout">Debout (au sol)</option><option value="vol">En vol (assis)</option></select></div>
+  <div class="ligne"><label>Marche</label><input type="checkbox" id="marche"></div>
+  <div class="ligne"><label>Freins (%)</label><input type="range" id="freins" min="0" max="100" step="1" value="0"><span class="valeur" id="v-freins">0</span></div>
+  <div class="ligne"><label>Accélérateur (%)</label><input type="range" id="speed" min="0" max="100" step="1" value="0"><span class="valeur" id="v-speed">0</span></div>
+  <div class="ligne"><label>Roulis (virage)</label><input type="range" id="roulis" min="-100" max="100" step="1" value="0"><span class="valeur" id="v-roulis">0</span></div>
   <h2>Morphologie</h2>
   <div class="ligne"><label>Carrure</label><input type="range" id="carrure" min="0.85" max="1.20" step="0.01" value="1"><span class="valeur" id="v-carrure">1.00</span></div>
   <div class="ligne"><label>Longueur des bras</label><input type="range" id="membres" min="0.94" max="1.06" step="0.01" value="1"><span class="valeur" id="v-membres">1.00</span></div>
@@ -51,13 +57,8 @@
   <div class="ligne"><label>Casque</label><input type="color" id="c-casque" value="#ebebe3"></div>
   <div class="ligne"><label>Peau</label><input type="color" id="c-peau" value="#dba887"></div>
   <div class="ligne"><label>Cheveux</label><input type="color" id="c-cheveux" value="#4d301c"></div>
-  <h2>Position</h2>
-  <div class="ligne"><label>Marche</label><input type="checkbox" id="marche"></div>
-  <div class="ligne"><label>Freins (%)</label><input type="range" id="freins" min="0" max="100" step="1" value="0"><span class="valeur" id="v-freins">0</span></div>
-  <div class="ligne"><label>Accélérateur (%)</label><input type="range" id="speed" min="0" max="100" step="1" value="0"><span class="valeur" id="v-speed">0</span></div>
-  <div class="ligne"><label>Roulis (virage)</label><input type="range" id="roulis" min="-100" max="100" step="1" value="0"><span class="valeur" id="v-roulis">0</span></div>
 </div>
-<div id="note">Maquette d'aperçu (Three.js) — ne représente pas le rendu Unity au vertex près, mais les mêmes choix géométriques : yeux ajoutés, proportions pilotées par la morphologie, coiffure et teintes paramétrables. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
+<div id="note">Maquette d'aperçu (Three.js) — hiérarchie articulaire : sellette (roulis/accélérateur) → jambes ; hanches → buste → bras et tête. Semelle des pieds posée exactement au sol (y = −0,95 m, comme FeetLocalY dans le jeu). Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
 
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -91,38 +92,43 @@ soleil.castShadow = true;
 soleil.shadow.mapSize.set(1024, 1024);
 scene.add(soleil);
 
+const Y_SOL = -0.95;                       // hauteur du sol dans le repère pilote (= FeetLocalY)
+const CHEVILLE = -0.86;                    // cheville debout : semelle à −0,95 exactement
 const sol = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshStandardMaterial({ color: 0x55684a, roughness: 1 }));
 sol.rotation.x = -Math.PI / 2;
+sol.position.y = Y_SOL;
 sol.receiveShadow = true;
 scene.add(sol);
 const grille = new THREE.GridHelper(12, 24, 0x2e3a2a, 0x44553e);
-grille.position.y = 0.002;
+grille.position.y = Y_SOL + 0.002;
 scene.add(grille);
 
 function mat(c, r = 0.75, mtl = 0) { return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mtl }); }
 
-// --- matériaux partagés, mis à jour par les contrôles (comme GliderMaterials dans le jeu) ---
 const M = {
   veste: mat(0x295cc7, 0.7), pantalon: mat(0x383d45, 0.7), peau: mat(0xdba887, 0.55),
   cheveux: mat(0x4d301c, 0.6), casque: mat(0xebebe3, 0.35), casquette: mat(0x1a3326, 0.5),
   levres: mat(0xa96a63, 0.5), blanc: mat(0xf2f2ee, 0.3), iris: mat(0x3a2a1c, 0.25),
-  sellette: mat(0x40454d, 0.85), accent: mat(0xff7314, 0.7), sangle: mat(0x0b0b0d, 0.8),
+  sellette: mat(0x40454d, 0.85), sangle: mat(0x0b0b0d, 0.8),
   metal: mat(0xc7c9cf, 0.25, 0.9), gants: mat(0x0d0d0e, 0.8), bottes: mat(0x8c6e4f, 0.8),
-  semelle: mat(0x171310, 0.9), visiere: mat(0x1a2026, 0.4, 0.3), plastique: mat(0x0f0f12, 0.45),
+  semelle: mat(0x171310, 0.9), visiere: mat(0x1a2026, 0.4, 0.3),
 };
 
-// Ellipsoïde : sphère redimensionnée (équivalent MeshKit.Ellipsoid)
-function ellipsoide(c, r, m, parent) {
+function ellipsoide(parent, c, r, m) {
   const g = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m);
   g.position.set(...c); g.scale.set(...r);
   g.castShadow = true;
   parent.add(g);
   return g;
 }
-// Segment de membre (capsule simplifiée : cylindre + sphères) orienté de a vers b
-function membre(a, b, ra, rb, m, parent) {
+
+const Z_AX = new THREE.Vector3(0, 0, 1);
+// Segment de membre (cylindre + sphères d'articulation) dans le repère LOCAL du parent,
+// orienté de a vers b. Comme les deux segments partagent leurs points d'articulation,
+// les membres restent solidaires quel que soit le mouvement.
+function segment(parent, a, b, ra, rb, m) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
-  const d = B.clone().sub(A), len = d.length();
+  const len = Math.max(A.distanceTo(B), 0.001);
   const g = new THREE.Group();
   const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rb, ra, len, 14), m);
   cyl.rotation.x = Math.PI / 2; cyl.position.z = len / 2;
@@ -133,79 +139,107 @@ function membre(a, b, ra, rb, m, parent) {
   g.add(cyl, s0, s1);
   g.children.forEach(o => o.castShadow = true);
   g.position.copy(A);
-  g.lookAt(B);
+  g.quaternion.setFromUnitVectors(Z_AX, B.sub(A).normalize());
   parent.add(g);
-  return g;
+  return { g, cyl, s1 };
+}
+// Ré-oriente un segment existant vers de nouvelles articulations (repère local du parent)
+function orienter(seg, a, b) {
+  const A = new THREE.Vector3(a.x, a.y, a.z), B = new THREE.Vector3(b.x, b.y, b.z);
+  const len = Math.max(A.distanceTo(B), 0.001);
+  seg.g.position.copy(A);
+  seg.g.quaternion.setFromUnitVectors(Z_AX, B.sub(A).normalize());
+  seg.cyl.position.z = len / 2;
+  seg.cyl.scale.y = Math.max(len / seg.cyl.userData.len0, 0.001);
+  seg.s1.position.z = len;
 }
 
-// --- Pilote paramétrique ---
-// cfg : { carrure, membres, femme, coiffure ('courte'|'milieu'|'longue'), tetiere ('casque'|'casquette'|'rien'),
-//         lunettes, yeux (bool), pose: { freins, speed, roulis, marche, t } }
+// --- Pilote paramétrique, hiérarchie articulaire ---
+// P (origine = centre de masse, comme en jeu)
+//  ├─ selletteG (rotation qH : roulis + accélérateur) → coque, jambes, barreau
+//  └─ busteG (position hanches, rotation qBack : roulis + dossier) → buste, épaules, bras, cou, tête
 function construirePilote(cfg) {
-  const P = new THREE.Group();                 // racine pilote (origine = centre de masse, comme en jeu)
-  const bw = cfg.carrure, al = cfg.membres;    // carrure / longueur des bras (comme PilotMorphology)
+  const P = new THREE.Group();
+  const bw = cfg.carrure, al = cfg.membres;
   const femme = cfg.femme;
+  const ecartEpaule = 0.22 * bw;
+  const PAL = Math.PI / 180;
 
-  // Sellette simplifiée (coque + sangles), assise flottante en vol
-  const sellette = new THREE.Group();
-  ellipsoide([0, -0.32, -0.12], [0.20 * bw, 0.16, 0.22], M.sellette, sellette);
-  ellipsoide([0, -0.16, -0.34], [0.21 * bw, 0.24, 0.12], M.sellette, sellette);
-  ellipsoide([0.15 * bw, -0.30, -0.10], [0.045, 0.18, 0.2], M.sellette, sellette);
-  ellipsoide([-0.15 * bw, -0.30, -0.10], [0.045, 0.18, 0.2], M.sellette, sellette);
-  P.add(sellette);
+  // --- sellette (enfant de P) ---
+  const selletteG = new THREE.Group();
+  P.add(selletteG);
+  ellipsoide(selletteG, [0, -0.32, -0.12], [0.20 * bw, 0.16, 0.22], M.sellette);
+  ellipsoide(selletteG, [0, -0.16, -0.34], [0.21 * bw, 0.24, 0.12], M.sellette);
+  for (const s of [-1, 1]) ellipsoide(selletteG, [s * 0.15 * bw, -0.30, -0.10], [0.045, 0.18, 0.2], M.sellette);
 
-  // Buste (sections progressives, repère hanches — comme BuildTorso)
-  const buste = new THREE.Group();
-  buste.position.set(0, -0.15, 0.02);
+  // --- jambes (enfants de la sellette : suivent son roulis) ---
+  // longueur fixe : hanche (−0,15) → genou (−0,50) → cheville (−0,86), semelle à −0,95.
+  const jambes = [];
+  for (const s of [-1, 1]) {
+    const hanche = new THREE.Vector3(s * 0.095, -0.15, 0.02);
+    const genou0 = new THREE.Vector3(s * 0.105, -0.50, 0.24);
+    const cheville0 = new THREE.Vector3(s * 0.11, CHEVILLE, 0.02);
+    const cuisse = segment(selletteG, hanche.toArray(), genou0.toArray(), 0.084, 0.058, M.pantalon);
+    const tibia = segment(selletteG, genou0.toArray(), cheville0.toArray(), 0.056, 0.044, M.pantalon);
+    const botte = new THREE.Group();
+    botte.position.copy(cheville0);
+    const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.051, 0.056, 0.165, 12), M.bottes);
+    tige.position.y = 0.048; tige.castShadow = true;
+    botte.add(tige);
+    ellipsoide(botte, [0, -0.062, 0.10], [0.048, 0.028, 0.115], M.bottes);   // pied : dessous à −0,09 → semelle au sol
+    selletteG.add(botte);
+    jambes.push({ cuisse, tibia, botte, hanche, genou: genou0.clone(), s });
+  }
+  const barreau = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.38, 10), M.metal);
+  barreau.rotation.z = Math.PI / 2;
+  barreau.position.set(0, -0.30, 0.55);
+  selletteG.add(barreau);
+
+  // --- buste (enfant de P, position hanches) ---
+  const busteG = new THREE.Group();
+  busteG.position.set(0, -0.15, 0.02);
+  P.add(busteG);
   const wk = (femme ? 0.84 : 1) * bw, dk = (femme ? 0.92 : 1) * (1 + (bw - 1) * 0.5);
   const sections = [[-0.03, .150, .115], [.08, .155, .118], [.20, .148, .110], [.32, .165, .122], [.42, .176, .116], [.49, .168, .098]]
     .map(([y, w, d]) => [y, w * wk, d * dk]);
   for (let i = 0; i < sections.length - 1; i++) {
     const [y0, w0, d0] = sections[i], [y1, w1, d1] = sections[i + 1];
-    const n = 3;
-    for (let k = 0; k < n; k++) {
-      const t = k / n, y = y0 + (y1 - y0) * t, w = w0 + (w1 - w0) * t, d = d0 + (d1 - d0) * t;
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(d, d, (y1 - y0) / n + 0.012, 18), M.veste);
+    for (let k = 0; k < 3; k++) {
+      const t = k / 3, y = y0 + (y1 - y0) * t, w = w0 + (w1 - w0) * t, d = d0 + (d1 - d0) * t;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(d, d, (y1 - y0) / 3 + 0.012, 18), M.veste);
       seg.scale.set(w / d, 1, 1);
-      seg.position.y = y + (y1 - y0) / (2 * n);
+      seg.position.y = y + (y1 - y0) / 6;
       seg.castShadow = true;
-      buste.add(seg);
+      busteG.add(seg);
     }
   }
-  const sommet = sections[sections.length - 1];
-  // épaules (deltoïdes), écart selon la carrure
-  const ecartEpaule = 0.22 * bw;
-  for (const s of [-1, 1]) ellipsoide([s * ecartEpaule, 0.52, -0.06], [0.056 * bw, 0.06, 0.062], M.veste, buste);
-  if (femme) for (const s of [-1, 1]) ellipsoide([s * 0.056, 0.40, 0.095], [0.055, 0.045, 0.045], M.veste, buste);
-  // cou
-  membre([0, 0.50, -0.01], [0, 0.62, 0.01], 0.047, 0.042, M.peau, buste);
-  P.add(buste);
+  for (const s of [-1, 1]) ellipsoide(busteG, [s * ecartEpaule, 0.52, -0.08], [0.056 * bw, 0.06, 0.062], M.veste);
+  if (femme) for (const s of [-1, 1]) ellipsoide(busteG, [s * 0.056, 0.40, 0.095], [0.055, 0.045, 0.045], M.veste);
+  segment(busteG, [0, 0.50, -0.01], [0, 0.62, 0.01], 0.047, 0.042, M.peau);   // cou
 
-  // Tête (repère : origine au centre du crâne, +z devant) — comme BuildHead
-  const tete = new THREE.Group();
-  tete.position.set(0, -0.15 + 0.72, 0.01);
-  ellipsoide([0, 0, 0], [0.076, 0.100, 0.094], M.peau, tete);                       // crâne
-  ellipsoide([0, -0.052, 0.028], [femme ? 0.054 : 0.060, 0.050, 0.062], M.peau, tete); // mâchoire
-  ellipsoide([0, -0.010, 0.092], [0.0135, 0.024, 0.021], M.peau, tete);             // nez
-  ellipsoide([0, -0.088, 0.070], [0.026, 0.018, 0.020], M.peau, tete);              // menton
+  // --- tête (enfant du buste : suit le buste, avec contre-roulis partiel) ---
+  const teteG = new THREE.Group();
+  teteG.position.set(0, 0.72, 0.01);
+  busteG.add(teteG);
+  ellipsoide(teteG, [0, 0, 0], [0.076, 0.100, 0.094], M.peau);
+  ellipsoide(teteG, [0, -0.052, 0.028], [femme ? 0.054 : 0.060, 0.050, 0.062], M.peau);
+  ellipsoide(teteG, [0, -0.010, 0.092], [0.0135, 0.024, 0.021], M.peau);
+  ellipsoide(teteG, [0, -0.088, 0.070], [0.026, 0.018, 0.020], M.peau);
   for (const s of [-1, 1]) {
-    ellipsoide([s * 0.040, -0.018, 0.068], [0.026, 0.020, 0.022], M.peau, tete);    // pommettes
-    ellipsoide([s * 0.030, 0.030, 0.080], [0.026, 0.010, 0.016], M.peau, tete);     // arcades
-    ellipsoide([s * 0.077, 0.0, -0.005], [0.010, 0.027, 0.018], M.peau, tete);      // oreilles
+    ellipsoide(teteG, [s * 0.040, -0.018, 0.068], [0.026, 0.020, 0.022], M.peau);
+    ellipsoide(teteG, [s * 0.030, 0.030, 0.080], [0.026, 0.010, 0.016], M.peau);
+    ellipsoide(teteG, [s * 0.077, 0.0, -0.005], [0.010, 0.027, 0.018], M.peau);
   }
-  // lèvres
   const lk = femme ? 1.2 : 1;
-  ellipsoide([0, -0.048, 0.088], [0.019 * lk, 0.004, 0.007 * lk], M.levres, tete);
-  ellipsoide([0, -0.056, 0.086], [0.016 * lk, 0.004, 0.007 * lk], M.levres, tete);
-  // YEUX : absents de la version actuelle, ajoutés dans la proposition
+  ellipsoide(teteG, [0, -0.048, 0.088], [0.019 * lk, 0.004, 0.007 * lk], M.levres);
+  ellipsoide(teteG, [0, -0.056, 0.086], [0.016 * lk, 0.004, 0.007 * lk], M.levres);
   if (cfg.yeux) {
     for (const s of [-1, 1]) {
-      ellipsoide([s * 0.034, -0.006, 0.084], [0.0105, 0.008, 0.006], M.blanc, tete);
-      ellipsoide([s * 0.034, -0.006, 0.0895], [0.0042, 0.0042, 0.0022], M.iris, tete);
+      ellipsoide(teteG, [s * 0.034, -0.006, 0.084], [0.0105, 0.008, 0.006], M.blanc);
+      ellipsoide(teteG, [s * 0.034, -0.006, 0.0895], [0.0042, 0.0042, 0.0022], M.iris);
     }
   }
-  // cheveux : calotte + mèches (longueur selon la coiffure)
-  ellipsoide([0, 0.026, -0.008], [0.089, 0.113, 0.107], M.cheveux, tete);
+  ellipsoide(teteG, [0, 0.026, -0.008], [0.089, 0.113, 0.107], M.cheveux);
   const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
   const longueur = longueurs[cfg.coiffure];
   for (let i = -5; i <= 5; i++) {
@@ -214,123 +248,108 @@ function construirePilote(cfg) {
                  new THREE.Vector3(x * 1.15 * bend, -0.02, -0.112), new THREE.Vector3(x * 1.2 * bend, -longueur, -0.122 + longueur * 0.05)];
     const meche = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0085, 6), M.cheveux);
     meche.castShadow = true;
-    tete.add(meche);
+    teteG.add(meche);
   }
-  // casque / casquette
   if (cfg.tetiere === 'casque') {
-    const coque = ellipsoide([0, 0.020, -0.012], [0.106, 0.135, 0.124], M.casque, tete);
+    const coque = ellipsoide(teteG, [0, 0.020, -0.012], [0.106, 0.135, 0.124], M.casque);
     coque.geometry = new THREE.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62);
-    ellipsoide([0, 0.018, 0.09], [0.10, 0.05, 0.03], M.visiere, tete);
+    ellipsoide(teteG, [0, 0.018, 0.09], [0.10, 0.05, 0.03], M.visiere);
   } else if (cfg.tetiere === 'casquette') {
-    const calotte = ellipsoide([0, 0.024, -0.010], [0.097, 0.122, 0.115], M.casquette, tete);
+    const calotte = ellipsoide(teteG, [0, 0.024, -0.010], [0.097, 0.122, 0.115], M.casquette);
     calotte.geometry = new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
     const visiere = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.005, 0.08), M.casquette);
     visiere.position.set(0, 0.045, 0.12);
-    tete.add(visiere);
+    teteG.add(visiere);
   }
-  // lunettes de soleil
-  if (cfg.lunettes) for (const s of [-1, 1]) ellipsoide([s * 0.036, -0.006, 0.096], [0.026, 0.014, 0.0045], M.visiere, tete);
-  P.add(tete);
+  if (cfg.lunettes) for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.036, -0.006, 0.096], [0.026, 0.014, 0.0045], M.visiere);
 
-  // Bras (longueur selon la morphologie, rayons selon la carrure) — tenu des freins en vol
+  // --- bras (enfants du buste : épaules suivent le buste) ---
   const bras = [];
-  const longBras = { haut: 0.30 * al, avant: 0.27 * al };
   for (const s of [-1, 1]) {
-    const rg = new THREE.Group();
-    const epaule = new THREE.Vector3(s * ecartEpaule, 0.37, -0.08);
-    // cible main : descente le long du frein selon la course (0 % menton, 100 % hanche) — comme BrakeHandTravelCm
+    const epaule = new THREE.Vector3(s * ecartEpaule, 0.52, -0.08);
     const course = cfg.pose.freins / 100;
-    const main = new THREE.Vector3(s * (0.24 + 0.03 * course), 0.38 - 0.44 * course, 0.05 + 0.04 * course);
-    const coude = new THREE.Vector3(s * (ecartEpaule + 0.06), (epaule.y + main.y) / 2 - 0.05, -0.02);
-    const haut = membre(epaule.toArray(), coude.toArray(), 0.050 * (1 + (bw - 1) * 0.7), 0.045 * (1 + (bw - 1) * 0.7), M.veste, rg);
-    const avant = membre(coude.toArray(), main.toArray(), 0.039 * (1 + (bw - 1) * 0.7), 0.030 * (1 + (bw - 1) * 0.7), M.veste, rg);
-    const gant = ellipsoide(main.toArray(), [0.032, 0.024, 0.040], M.gants, rg);
-    bras.push({ rg, epaule, coude, main, gant, s });
-    P.add(rg);
+    const main0 = new THREE.Vector3(s * (0.24 + 0.03 * course), 0.53 - 0.44 * course, 0.05);
+    const coude0 = new THREE.Vector3(s * (ecartEpaule + 0.06), (epaule.y + main0.y) / 2 - 0.05, -0.02);
+    const haut = segment(busteG, epaule.toArray(), coude0.toArray(), 0.050 * (1 + (bw - 1) * 0.7), 0.045 * (1 + (bw - 1) * 0.7), M.veste);
+    const avant = segment(busteG, coude0.toArray(), main0.toArray(), 0.039 * (1 + (bw - 1) * 0.7), 0.030 * (1 + (bw - 1) * 0.7), M.veste);
+    const gant = ellipsoide(busteG, main0.toArray(), [0.032, 0.024, 0.040], M.gants);
+    bras.push({ haut, avant, gant, epaule, coude: coude0.clone(), main: main0.clone(), s });
   }
 
-  // Jambes (longueur fixe : les pieds restent au sol — choix documenté du patch)
-  const jambes = [];
-  for (const s of [-1, 1]) {
-    const rg = new THREE.Group();
-    const hanche = new THREE.Vector3(s * 0.095, -0.15, 0.02);
-    const cheville = new THREE.Vector3(s * 0.11, -0.86, 0.02);
-    const genou = new THREE.Vector3(s * 0.105, -0.50, 0.24);
-    membre(hanche.toArray(), genou.toArray(), 0.084, 0.058, M.pantalon, rg);
-    membre(genou.toArray(), cheville.toArray(), 0.056, 0.044, M.pantalon, rg);
-    const botte = new THREE.Group();
-    botte.position.copy(cheville);
-    const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.051, 0.056, 0.165, 12), M.bottes);
-    tige.position.y = 0.05;
-    const pied = ellipsoide([0, -0.075, 0.10], [0.048, 0.028, 0.115], M.bottes, botte);
-    botte.children.forEach(o => o.castShadow = true);
-    rg.add(botte);
-    jambes.push({ rg, hanche, genou, cheville, botte, s });
-    P.add(rg);
-  }
-
-  // barreau d'accélérateur
-  const barreau = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.38, 10), M.metal);
-  barreau.rotation.z = Math.PI / 2;
-  barreau.position.set(0, -0.30 - 0.25 * (cfg.pose.speed / 100), 0.55);
-  P.add(barreau);
-
-  // Application de la pose (roulis sellette + buste, marche, accélérateur)
+  // --- pose : rotations hiérarchiques, les articulations restent soudées ---
   function appliquerPose(t) {
-    const { freins, speed, roulis, marche } = cfg.pose;
-    const ws = roulis / 100;
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-14 * (speed / 100), 0, -8 * ws));
-    sellette.quaternion.copy(q);
-    buste.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -12 * ws)));
-    tete.quaternion.copy(q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -12 * ws * 0.4)));
-    const ph = marche ? t * 2 * Math.PI * 1.1 : 0;
-    const amp = marche ? 1 : 0;
+    const { position, freins, speed, roulis, marche } = cfg.pose;
+    const enVol = position === 'vol';
+    const ws = enVol ? roulis / 100 : (marche ? 0 : roulis / 100 * 0.3);
+    const sb = enVol ? speed / 100 : 0;
+    // sellette : roulis (virage) + couché à l'accélérateur
+    selletteG.quaternion.setFromEuler(new THREE.Euler(-14 * sb * PAL, 0, -8 * ws * PAL));
+    // buste : suit la sellette + dossier incliné en vol (18° + 8°·accélérateur) + penché du côté du virage
+    const recline = enVol ? 18 + 8 * sb : 0;
+    busteG.quaternion.copy(selletteG.quaternion)
+      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-recline * PAL, 0, -12 * ws * PAL)));
+    // tête : contre-roulis partiel (regard stable, comme HeadStabilize)
+    teteG.quaternion.setFromEuler(new THREE.Euler(0, 0, 5 * ws * PAL));
+
+    const ph = t * 2 * Math.PI * 1.1;
     for (let i = 0; i < 2; i++) {
-      const b = bras[i], j = jambes[i], s = b.s;
-      // jambes : debout / marche (foulée) — sinon fléchies vers le barreau selon l'accélérateur
-      if (marche) {
-        const a = ph + (i === 0 ? 0 : Math.PI);
-        const cible = new THREE.Vector3(s * 0.11, -0.86 + 0.05 * Math.max(0, Math.cos(a)), 0.02 + 0.17 * Math.sin(a));
-        j.genou.lerp(new THREE.Vector3(s * 0.105, -0.50, 0.24 + 0.06 * Math.max(0, Math.sin(a))), 1);
-        orienterMembre(j, j.hanche, j.genou, cible);
+      const j = jambes[i], s = j.s;
+      if (enVol) {
+        // assis en vol : genoux pliés, chevilles remontées vers le barreau à l'accélérateur
+        const chev = new THREE.Vector3(s * (0.12 + ws * 0.06), -0.45 + 0.18 * sb, 0.46 + 0.37 * sb);
+        const gen = new THREE.Vector3(s * 0.105, -0.50 + 0.06 * sb, 0.30 + 0.15 * sb);
+        orienter(j.cuisse, j.hanche, gen);
+        orienter(j.tibia, gen, chev);
+        j.botte.position.copy(chev);
+        orienterBotte(j.botte, chev.clone().sub(gen));
       } else {
-        const pousse = speed / 100;
-        const chev = new THREE.Vector3(s * (0.12 + ws * 0.10) - ws * 0.02 * s, -0.45 + 0.18 * pousse, 0.46 + 0.37 * pousse);
-        j.genou.lerp(new THREE.Vector3(s * 0.105, -0.50 + 0.06 * pousse, 0.30 + 0.15 * pousse), 1);
-        orienterMembre(j, j.hanche, j.genou, chev);
+        // debout / marche : cheville au sol (semelle à −0,95), foulée avant/arrière et levé du pied
+        const a = marche ? ph + (i === 0 ? 0 : Math.PI) : 0;
+        const lift = marche ? 0.05 * Math.max(0, Math.cos(a)) : 0;
+        const chev = new THREE.Vector3(s * 0.11, CHEVILLE + lift, 0.02 + (marche ? 0.17 * Math.sin(a) : 0));
+        const gen = new THREE.Vector3(s * 0.105, -0.50, 0.24 + (marche ? 0.06 * Math.max(0, Math.sin(a)) : 0));
+        orienter(j.cuisse, j.hanche, gen);
+        orienter(j.tibia, gen, chev);
+        j.botte.position.copy(chev);
+        orienterBotte(j.botte, chev.clone().sub(gen));
       }
-      // bras : tenue des freins + balancement en marche
-      const bal = marche ? 0.25 * Math.sin(ph + (i === 0 ? Math.PI : 0)) : 0;
-      const main = b.main.clone();
-      main.y += bal * 0.3; main.z += bal * 0.2;
-      b.coude.lerp(new THREE.Vector3(s * (ecartEpaule + 0.06 + bal * 0.05), (b.epaule.y + main.y) / 2 - 0.05, -0.02 + bal * 0.1), 1);
-      orienterMembre(b, b.epaule, b.coude, main);
+      // bras : en vol, mains sur les freins (descente le long de la course) ; debout, le long du corps
+      const b = bras[i];
+      let main, coude;
+      if (enVol) {
+        const course = freins / 100;
+        main = new THREE.Vector3(s * (0.24 + 0.03 * course), 0.53 - 0.44 * course, 0.05);
+        coude = new THREE.Vector3(s * (ecartEpaule + 0.06), (b.epaule.y + main.y) / 2 - 0.05, -0.02);
+      } else {
+        const bal = marche ? 0.25 * Math.sin(ph + (i === 0 ? Math.PI : 0)) : 0;
+        main = new THREE.Vector3(s * (ecartEpaule + 0.04), 0.14, 0.03 + bal * 0.25);
+        coude = new THREE.Vector3(s * (ecartEpaule + 0.05), 0.33, -0.04 + bal * 0.10);
+      }
+      orienter(b.haut, b.epaule, coude);
+      orienter(b.avant, coude, main);
       b.gant.position.copy(main);
     }
+    // barreau : descendu à l'accélérateur, sinon devant les pieds au sol
+    if (enVol) barreau.position.set(0, -0.30 - 0.25 * sb, 0.55);
+    else barreau.position.set(0, Y_SOL + 0.09, 0.42);
   }
+
+  function orienterBotte(botte, dTibia) {
+    const y = dTibia.clone().normalize();
+    let z = new THREE.Vector3(0, 0, 1).projectOnPlane(y);
+    if (z.lengthSq() < 1e-6) z = new THREE.Vector3(0, 1, 0).projectOnPlane(y);
+    z.normalize();
+    const x = new THREE.Vector3().crossVectors(y, z);
+    botte.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+  }
+
   P.userData.appliquerPose = appliquerPose;
   appliquerPose(0);
   return P;
 }
 
-// Repositionne les deux segments d'un membre (cuisse/tibia ou bras/avant-bras) vers de nouvelles cibles
-function orienterMembre(j, hanche, genou, cheville) {
-  function poser(objet, a, b) {
-    const A = new THREE.Vector3(a.x, a.y, a.z), B = new THREE.Vector3(b.x, b.y, b.z);
-    const len = Math.max(A.distanceTo(B), 0.001);
-    objet.position.copy(A);
-    objet.lookAt(B);
-    const cyl = objet.children[0], s1 = objet.children[2];
-    cyl.position.z = len / 2;
-    cyl.scale.y = Math.max(len / cyl.userData.len0, 0.001);
-    s1.position.z = len;
-  }
-  poser(j.rg.children[0], hanche, genou);
-  poser(j.rg.children[1], genou, cheville);
-}
-
 // --- Deux pilotes côte à côte : actuel (figé) vs amélioré (contrôles) ---
-const cfgActuel = { carrure: 1, membres: 1, femme: false, coiffure: 'milieu', tetiere: 'casque', lunettes: false, yeux: false, pose: { freins: 0, speed: 0, roulis: 0, marche: false } };
+const cfgActuel = { carrure: 1, membres: 1, femme: false, coiffure: 'milieu', tetiere: 'casque', lunettes: false, yeux: false, pose: { position: 'debout', freins: 0, speed: 0, roulis: 0, marche: false } };
 let cfgAmeliore = { ...cfgActuel, yeux: true, pose: { ...cfgActuel.pose } };
 
 const piloteActuel = construirePilote(cfgActuel);
@@ -349,7 +368,7 @@ function relire() {
   cfgAmeliore = {
     carrure: +$('carrure').value, membres: +$('membres').value, femme, coiffure,
     tetiere: $('tetiere').value, lunettes: $('lunettes').checked, yeux: true,
-    pose: { freins: +$('freins').value, speed: +$('speed').value, roulis: +$('roulis').value, marche: $('marche').checked },
+    pose: { position: $('position').value, freins: +$('freins').value, speed: +$('speed').value, roulis: +$('roulis').value, marche: $('marche').checked },
   };
   $('v-carrure').textContent = cfgAmeliore.carrure.toFixed(2);
   $('v-membres').textContent = cfgAmeliore.membres.toFixed(2);
