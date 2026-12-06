@@ -546,7 +546,7 @@ function construirePilote(cfg) {
 
     // sellette : roulis + couché à l'accélérateur ; buste : + dossier incliné en vol, penché au gonflage
     selletteG.quaternion.setFromEuler(new THREE.Euler(-14 * sb * PAL, 0, -8 * ws * PAL));
-    let bustePitch = enVol ? 18 + 8 * sb : atterrissage ? 4 : gonflage ? -25 : 2;
+    let bustePitch = enVol ? 12 + 8 * sb : atterrissage ? 4 : gonflage ? -25 : 2;   // buste assez droit en vol (références photo)
     busteG.position.set(0, -0.15 + bob + respi, 0.02);
     busteG.quaternion.copy(selletteG.quaternion)
       .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-bustePitch * PAL, 0, -12 * ws * PAL - 2.5 * (marcheActif ? Math.sin(ph) : 0) * PAL)));
@@ -561,9 +561,9 @@ function construirePilote(cfg) {
       let gripP, poleP, rollK;
       if (enVol) {
         const c = (s < 0 ? freinG : freinD) / 100;
-        gripP = new THREE.Vector3(s * (0.22 + 0.04 * c), 0.30 - 0.52 * c, 0.10 + 0.03 * c);   // mains basses relâchées à 0 %, près des hanches à 100 %
-        poleP = new THREE.Vector3(s * 0.35, -1.0, -0.3);                                      // coudes rentrés le long du buste
-        rollK = 0.5;
+        gripP = new THREE.Vector3(s * (0.26 + 0.03 * c), 0.46 - 0.55 * c, 0.28 - 0.10 * c);   // mains à hauteur des épaules, avant-bras vers l'avant (références photo) ; mains basses à 100 %
+        poleP = new THREE.Vector3(s * 0.8, -0.5, -0.3);                                       // coudes semi-écartés, coude bas et en arrière
+        rollK = 0.6;
       } else if (gonflage) {
         gripP = new THREE.Vector3(s * 0.20, 0.62, 0.38);          // mains hautes sur les élévateurs A
         poleP = new THREE.Vector3(s * 0.9, 0.8, 0.3);

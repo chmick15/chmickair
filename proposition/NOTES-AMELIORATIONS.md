@@ -73,6 +73,21 @@ limitée aux fichiers locaux) → sources **textuelles expertes** exploitées :
 - `node --check` ✅ · eslint **0 erreur** ✅ · audit numérique **1 900 cas, 0 défaut**
   (5 freins × 5 accél. × 5 roulis × 7 dissymétries × 2 côtés × 4 poses ; semelle vérifiée sur 150 cas sol).
 
+## Aperçu v8 — posture vol calée sur les 4 photos de référence fournies
+
+Analyse des 4 images envoyées (pilote en sellette, vues de trois-quarts/profil) :
+
+| Observation sur les photos | Décision v8 |
+|---|---|
+| Mains à **hauteur des épaules**, avant-bras vers l'avant (2 images) | Grips vol remontés : `y = 0,46 − 0,55·c` (au lieu de 0,30 − 0,52·c), `z = 0,28 − 0,10·c` — mains devant, à hauteur d'épaule à 0 % de frein, près des hanches à 100 % |
+| Coudes **semi-écartés** (~90°), coude bas et en arrière | Pole IK bras : `(s·0,8, −0,5, −0,3)` (compromis entre « coudes rentrés » texte White Cloud et photos) |
+| Buste **assez droit** (10-15° de penché), pas très couché | `bustePitch` vol : 18°+8°/accél. → **12°+8°/accél.** |
+| Cuisses fléchies, genoux ~90°, pieds tendus vers l'avant | Déjà conforme en v7 (angle de genou calculé ~97°, pointes relâchées) — conservé |
+| 2 images « mains au-dessus de la tête, bras tendus » | Correspond aux poses **gonflage** (élévateurs A) et **atterrissage** (élévateurs tendus) déjà présentes |
+| Regard vers l'avant / légèrement bas | Conservé : tête contre-inclinée vers l'horizon |
+
+Tests v8 : node --check ✅ · eslint 0 erreur ✅ · audit 1 900 cas, 0 défaut (portées clampées, semelle −0,95).
+
 ## Recommandation « assets ou pas »
 Rester **100 % procédural** pour ce périmètre : le projet n'a aucune dépendance d'asset pour les
 personnages, le pipeline actuel (MeshKit + matériaux générés) est cohérent et léger en mémoire.
