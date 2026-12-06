@@ -274,6 +274,35 @@ function construireBotte() {
   return b;
 }
 
+// Main gantée : paume + pouce + 4 doigts refermés sur la poignée de frein (tenue « dernière phalange »).
+// Origine = centre du poignet, +Z = prolongement de l'avant-bras : enfant de l'avant-bras → soudure structurelle,
+// le poignet suit exactement ik.end quel que soit l'IK, sans calcul supplémentaire.
+function construireMain(s) {
+  const main = new THREE.Group();
+  const paume = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), M.gants);
+  paume.position.set(0, 0, 0.030);
+  paume.scale.set(0.032, 0.014, 0.036);
+  main.add(paume);
+  for (let i = 0; i < 4; i++) {
+    const x = -0.021 + i * 0.014;
+    const pts = [new THREE.Vector3(x, 0.006, 0.052), new THREE.Vector3(x, 0.013, 0.070),
+                 new THREE.Vector3(x, 0.010, 0.081), new THREE.Vector3(x, -0.006, 0.079), new THREE.Vector3(x, -0.014, 0.066)];
+    const d = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.0072, 7), M.gants);
+    d.castShadow = true;
+    main.add(d);
+  }
+  const ptsP = [new THREE.Vector3(s * 0.024, -0.002, 0.012), new THREE.Vector3(s * 0.034, 0.004, 0.038),
+                new THREE.Vector3(s * 0.024, 0.012, 0.058), new THREE.Vector3(s * 0.010, 0.010, 0.064)];
+  const pouce = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsP), 10, 0.0092, 7), M.gants);
+  pouce.castShadow = true;
+  main.add(pouce);
+  const poignee = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.032, 8), M.plastique);
+  poignee.rotation.z = Math.PI / 2;
+  poignee.position.set(0, 0.004, 0.068);
+  main.add(poignee);
+  return main;
+}
+
 function ellipsoide(parent, c, r, m) {
   const g = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m);
   g.position.set(...c); g.scale.set(...r);
@@ -449,8 +478,10 @@ function construirePilote(cfg) {
     const epaule = new THREE.Vector3(s * ecartEpaule, 0.52, -0.08);
     const haut = segment(busteG, epaule.toArray(), [s * (ecartEpaule + 0.06), 0.30, 0.0], 0.050 * (1 + (bw - 1) * 0.7), 0.045 * (1 + (bw - 1) * 0.7), M.veste);
     const avant = segment(busteG, [s * (ecartEpaule + 0.06), 0.30, 0.0], [s * 0.26, 0.05, 0.05], 0.039 * (1 + (bw - 1) * 0.7), 0.030 * (1 + (bw - 1) * 0.7), M.veste);
-    const gant = ellipsoide(busteG, [s * 0.26, 0.05, 0.05], [0.032, 0.024, 0.040], M.gants);
-    bras.push({ haut, avant, gant, epaule, s });
+    const main = construireMain(s);
+    main.position.set(0, 0, AVBRAS);            // soudée au poignet : suit l'avant-bras sans recalcul
+    avant.g.add(main);
+    bras.push({ haut, avant, main, epaule, s });
   }
 
   // --- jambes (segments dans le repère P : pieds ancrés au sol, indépendants du roulis de la sellette) ---
@@ -527,22 +558,27 @@ function construirePilote(cfg) {
     const invQ = busteG.quaternion.clone().invert();
     for (let i = 0; i < 2; i++) {
       const b = bras[i], s = b.s;
-      let gripP, poleP;
+      let gripP, poleP, rollK;
       if (enVol) {
         const c = (s < 0 ? freinG : freinD) / 100;
-        gripP = new THREE.Vector3(s * (0.24 + 0.03 * c), 0.38 - 0.50 * c, 0.05 + 0.03 * c);
-        poleP = new THREE.Vector3(s * 0.7, -1.0, -0.2);
+        gripP = new THREE.Vector3(s * (0.22 + 0.04 * c), 0.30 - 0.52 * c, 0.10 + 0.03 * c);   // mains basses relâchées à 0 %, près des hanches à 100 %
+        poleP = new THREE.Vector3(s * 0.35, -1.0, -0.3);                                      // coudes rentrés le long du buste
+        rollK = 0.5;
       } else if (gonflage) {
         gripP = new THREE.Vector3(s * 0.20, 0.62, 0.38);          // mains hautes sur les élévateurs A
         poleP = new THREE.Vector3(s * 0.9, 0.8, 0.3);
+        rollK = 0.7;
       } else if (atterrissage) {
         gripP = new THREE.Vector3(s * 0.26, 0.72, 0.12);          // bras hauts, élévateurs tendus
         poleP = new THREE.Vector3(s * 0.8, 0.6, 0.2);
+        rollK = 0.9;
       } else {
         const bal = marcheActif ? 0.25 * Math.sin(ph + (i === 0 ? Math.PI : 0)) : 0;
         gripP = new THREE.Vector3(s * (ecartEpaule + 0.05), 0.03, 0.09 + bal * 0.28);   // bras le long du corps, coude légèrement plié
         poleP = new THREE.Vector3(s * 0.6, 0.2, -1.0);
+        rollK = 1.0;
       }
+      b.main.rotation.z = s * rollK * 90 * PAL;   // paume tournée vers l'intérieur (position naturelle de la main)
       const epauleP = busteG.position.clone().add(b.epaule.clone().applyQuaternion(busteG.quaternion));
       const reachA = (LBRAS + AVBRAS) * 0.97;   // cible toujours à portée : soudure garantie
       if (gripP.distanceTo(epauleP) > reachA) gripP = epauleP.clone().addScaledVector(gripP.clone().sub(epauleP).normalize(), reachA);
@@ -551,18 +587,26 @@ function construirePilote(cfg) {
       const ik = solveIK(b.epaule, gripL, LBRAS, AVBRAS, poleL);
       orienter(b.haut, b.epaule, ik.joint);
       orienter(b.avant, ik.joint, ik.end);
-      b.gant.position.copy(ik.end);
+      b.poignet = ik.end.clone();                          // repère du poignet (repère buste) pour la ligne de frein
+      b.dirL = ik.end.clone().sub(ik.joint).normalize();
 
       // jambes : IK rigide, cibles cheville dans le repère P (pieds ancrés au sol)
       const j = jambes[i];
       let chev, toePitch = 0, poleJambe;
       if (enVol) {
         chev = new THREE.Vector3(s * (0.12 + ws * 0.06), -0.32 + 0.13 * sb, 0.50 + 0.22 * sb);   // jambes tendues vers l'avant, pointes relâchées
+        // détente en vol droit : chevilles légèrement croisées, genoux fléchis (posture relâchée des références)
+        const wR = (1 - THREE.MathUtils.smoothstep(Math.abs(dissym), 0.05, 0.25)) * (1 - THREE.MathUtils.smoothstep(sb, 0.2, 0.5));
+        if (wR > 0) {
+          chev.x = chev.x * (1 - wR) + s * 0.045 * wR;
+          chev.z += (s > 0 ? 0.06 : -0.012) * wR;
+          toePitch += 3 * wR;
+        }
         // virage appuyé : la jambe intérieure au virage croise par-dessus l'autre pour accentuer l'appui
         const wC = THREE.MathUtils.smoothstep(Math.abs(dissym), 0.15, 0.7);
         if (wC > 0 && -Math.sign(dissym) * s > 0) {
           chev.lerp(new THREE.Vector3(-s * 0.06, -0.32 + 0.13 * sb + 0.15 * wC, 0.44 + 0.22 * sb), wC);
-          toePitch = 8 * wC;
+          toePitch += 8 * wC;
         }
         poleJambe = new THREE.Vector3(0, 0.3, 1);
       } else if (gonflage) {
@@ -602,7 +646,8 @@ function construirePilote(cfg) {
         eleveurs[k].call(null, carab, maillon);
         for (let f = 0; f < 3; f++) suspentes[k * 3 + f](maillon, suspentes[k * 3 + f].attache.clone().add(voileG.position));
         const poulie = carab.clone().addScaledVector(maillon.clone().sub(carab).normalize(), 0.42);
-        const gantP = busteG.position.clone().add(bras[k].gant.position.clone().applyQuaternion(busteG.quaternion));
+        const gripL = bras[k].poignet.clone().addScaledVector(bras[k].dirL, 0.055);   // extrémité de la poignée tenue en main
+        const gantP = busteG.position.clone().add(gripL.applyQuaternion(busteG.quaternion));
         freins[k](poulie, gantP);
         k++;
       }

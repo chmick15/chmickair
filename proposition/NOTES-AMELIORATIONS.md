@@ -39,6 +39,40 @@ aucun nouvel asset, API publique inchangée (tout ce qui existait reste appelabl
   et les tableaux de points de prise sont réutilisés d'une image à l'autre (avant : 2 listes + 4 tableaux
   alloués par image et par pilote).
 
+## Aperçu v7 — mains détaillées, posture et regard d'après références photo
+
+Recherche de références (photos non téléchargeables dans le sandbox : curl bloqué, analyse d'image
+limitée aux fichiers locaux) → sources **textuelles expertes** exploitées :
+
+| Source | Observation | Changement dans l'aperçu |
+|---|---|---|
+| [White Cloud Adventures — harness posture](https://whitecloudadventures.com/paragliding-harness-posture/) | Chevilles croisées, genoux fléchis, **coudes rentrés**, yeux sur l'horizon, freins tenus dans la **dernière phalange** | Chevilles légèrement croisées au repos en vol droit ; poles IK rapprochés du buste ; doigts refermés sur la poignée ; regard horizon conservé |
+| [Flybubble — Grab that brake](https://flybubble.com/blogs/blog/paraglider-control-grab-that-brake) | Position « touriste » = mains basses relâchées ; en virage serré « la main finit très bas » ; grip à l'extérieur de la poignée | Mains à hauteur des hanches à 0 % de frein (y 0,38 → 0,30), descente jusqu'à −0,22 à 100 % (course plus ample qu'en v6) |
+| [Kortel Design — position de pilotage](https://www.korteldesign.com/gb/content/32-reflexion-sur-la-position-de-pilotage) | Assis : dos assez droit, jambes pendantes sous la sellette | Posture vol inchangée (buste 18° + 8°/accél.), cohérente avec la référence |
+| [Level Wings (speedfly) — FURY/FIZZ](https://www.speedfly.com/products/furymax) | Mains en position « médiane latérale » : ni trop hautes ni trop basses, course de frein conservée | Course de mains 0,52 m entre les deux butées, grips à mi-course à 50 % de frein |
+
+### Mains (remplacent l'ellipsoïde « gant »)
+- `construireMain(s)` : paume (ellipsoïde aplati), **4 doigts** (tubes courbés refermés sur la poignée,
+  tenue « dernière phalange »), **pouce** (tube courbé côté interne), **poignée de frein visible**
+  (cylindre tenu entre paume et doigts) — la ligne de frein aboutit maintenant à la poignée.
+- **Soudure structurelle** : la main est **enfant du groupe avant-bras**, positionnée à
+  `(0, 0, AVBRAS)` dans son repère. Comme `orienter()` place l'avant-bras de `ik.joint` vers `ik.end`
+  et que `solveIK` garantit `|joint−end| = AVBRAS` (démontré analytiquement), le poignet coïncide
+  **exactement** avec `ik.end` à chaque image, sans aucun calcul supplémentaire.
+- Rotation du poignet par pose (`rollK`) : paume vers l'intérieur au sol, orientée prise de frein en vol.
+
+### Posture
+- **Coudes rentrés** en vol (pole IK `s·0,7 → s·0,35`).
+- **Mains basses relâchées** à 0 % de frein (référence Flybubble « tourist position »).
+- **Chevilles légèrement croisées au repos** en vol droit (fondu `wR` qui disparaît dès que le pilote
+  freine, accélère ou engage un virage — le **croisement de jambe en virage v5 est conservé** et les
+  deux effets se relaient continûment).
+- Semelle toujours exactement à −0,95 et clamps de portée inchangés.
+
+### Tests
+- `node --check` ✅ · eslint **0 erreur** ✅ · audit numérique **1 900 cas, 0 défaut**
+  (5 freins × 5 accél. × 5 roulis × 7 dissymétries × 2 côtés × 4 poses ; semelle vérifiée sur 150 cas sol).
+
 ## Recommandation « assets ou pas »
 Rester **100 % procédural** pour ce périmètre : le projet n'a aucune dépendance d'asset pour les
 personnages, le pipeline actuel (MeshKit + matériaux générés) est cohérent et léger en mémoire.
