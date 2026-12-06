@@ -56,6 +56,9 @@
   <div class="ligne"><label>Lunettes</label><input type="checkbox" id="lunettes"></div>
   <div class="ligne"><label>Équipement complet</label><input type="checkbox" id="equipement" checked></div>
   <div class="ligne"><label>Voile &amp; suspentes</label><input type="checkbox" id="voile" checked></div>
+  <h2>Studio</h2>
+  <div class="ligne"><label>Auto-rotation</label><input type="checkbox" id="autorot"></div>
+  <div class="ligne"><label>Vue</label><select id="vue"><option value="34">Trois-quarts</option><option value="face">Face</option><option value="profil">Profil</option><option value="dos">Dos</option><option value="plongee">Plongée</option><option value="pieds">Niveau des pieds</option></select></div>
   <h2>Couleurs</h2>
   <div class="ligne"><label>Veste</label><input type="color" id="c-veste" value="#295cc7"></div>
   <div class="ligne"><label>Pantalon</label><input type="color" id="c-pantalon" value="#383d45"></div>
@@ -191,29 +194,73 @@ const M = {
   voile: matT(0xe8542a, T.toile, T.toile, 0.25, 0.8), voile2: matT(0xf2f0e8, T.toile, T.toile, 0.25, 0.8), ligne: new THREE.LineBasicMaterial({ color: 0x1c1c1e }),
 };
 
-// Chaussure de randonnée montante : semelle crantée épaisse, tige, col rembourré, languette, lacets croisés
-// Origine = centre de la cheville ; dessous de semelle à −0,09 → posée au sol quand la cheville est à −0,86
+// --- matériaux physiques (clearcoat/sheen) pour un rendu plus riche ---
+function phys(base, o) { const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: base }, o)); return m; }
+M.visiere = phys(0x1a2026, { roughness: 0.18, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.1 });
+M.casque.clearcoat = 0.55; M.casque.clearcoatRoughness = 0.35;
+M.peau = phys(0xdba887, { roughness: 0.5, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff9d80) });
+M.voile.sheen = 0.5; M.voile.sheenRoughness = 0.5; M.voile2.sheen = 0.5; M.voile2.sheenRoughness = 0.5;
+M.metal.envMapIntensity = 1.4;
+
+// --- studio : fond dégradé, sol texturé, ombre de contact, contre-jour ---
+const fond = texProc((x, w) => {
+  const g = x.createLinearGradient(0, 0, 0, w);
+  g.addColorStop(0, '#232b34'); g.addColorStop(0.55, '#161c22'); g.addColorStop(1, '#0c1014');
+  x.fillStyle = g; x.fillRect(0, 0, w, w);
+});
+fond.repeat.set(1, 1); fond.wrapS = fond.wrapT = THREE.ClampToEdgeWrapping;
+scene.background = fond;
+
+const texSol = texProc((x, w) => {
+  x.fillStyle = '#9aa88d'; x.fillRect(0, 0, w, w);
+  bruit(x, 2600, w, .05, true); bruit(x, 2600, w, .06, false);
+  const v = x.createRadialGradient(w / 2, w / 2, w * 0.18, w / 2, w / 2, w * 0.52);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)');
+  x.fillStyle = v; x.fillRect(0, 0, w, w);
+}, 1, 1);
+texSol.wrapS = texSol.wrapT = THREE.ClampToEdgeWrapping;
+sol.material = new THREE.MeshStandardMaterial({ map: texSol, roughness: 1 });
+
+const texAO = texProc((x, w) => {                 // halo d'ombre douce sous chaque pilote
+  const g = x.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2);
+  g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(0.6, 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, w, w);
+});
+function ombreContact(xp) {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: texAO, transparent: true, depthWrite: false }));
+  o.rotation.x = -Math.PI / 2;
+  o.position.set(xp, Y_SOL + 0.004, 0.05);
+  scene.add(o);
+}
+const rim = new THREE.DirectionalLight(0x9fc0ff, 0.7);
+rim.position.set(-4, 3, -4);
+scene.add(rim);
+soleil.shadow.camera.left = soleil.shadow.camera.bottom = -4;
+soleil.shadow.camera.right = soleil.shadow.camera.top = 4;
+soleil.shadow.camera.near = 0.5; soleil.shadow.camera.far = 20;
+soleil.shadow.bias = -0.0003;
+
+// Chaussure de randonnée montante : semelle plate continue (crantée), ressort de pointe, tige, col, languette, lacets croisés
+// Origine = centre de la cheville ; dessous de semelle à −0,09 → posée au sol quand la cheville est à −0,86. Aucun talon saillant.
 function construireBotte() {
   const b = new THREE.Group();
-  const semelle = new THREE.Mesh(new THREE.BoxGeometry(0.096, 0.020, 0.230), M.semelle);
-  semelle.position.set(0, -0.080, 0.075);
-  const talon = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.028, 0.078), M.semelle);
-  talon.position.set(0, -0.076, -0.030);
-  const embase = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.070, 0.225), M.bottes);
-  embase.position.set(0, -0.030, 0.070);
-  const pointe = new THREE.Mesh(new THREE.SphereGeometry(0.047, 14, 10), M.bottes);
-  pointe.scale.set(0.95, 0.72, 1.30); pointe.position.set(0, -0.038, 0.168);
-  const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.054, 0.150, 14), M.bottes);
-  tige.position.y = 0.020;
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.051, 0.047, 0.045, 14), M.bottes);
-  col.position.set(0, 0.096, -0.006); col.rotation.x = 0.16;
-  const langue = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.115, 0.014), M.bottes);
-  langue.position.set(0, 0.030, 0.052); langue.rotation.x = 0.30;
-  b.add(semelle, talon, embase, pointe, tige, col, langue);
+  const semelle = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.024, 0.245), M.semelle);
+  semelle.position.set(0, -0.078, 0.062);                          // dessous à −0,090, de −0,06 à 0,185 en z
+  const pointe = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.020, 0.075), M.semelle);
+  pointe.position.set(0, -0.068, 0.190); pointe.rotation.x = -0.28; // remontée de la pointe (toe spring), dessous ≥ −0,086
+  const embase = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.062, 0.230), M.bottes);
+  embase.position.set(0, -0.028, 0.055);                           // dessus de semelle, profil bas
+  const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.052, 0.135, 14), M.bottes);
+  tige.position.y = 0.022;
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.046, 0.042, 14), M.bottes);
+  col.position.set(0, 0.094, -0.004); col.rotation.x = 0.14;
+  const langue = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.110, 0.013), M.bottes);
+  langue.position.set(0, 0.028, 0.048); langue.rotation.x = 0.30;
+  b.add(semelle, pointe, embase, tige, col, langue);
   for (let i = 0; i < 4; i++) {
-    const y = 0.026 + i * 0.029, z = 0.042 + i * 0.009;
+    const y = 0.024 + i * 0.028, z = 0.040 + i * 0.008;
     for (const q of [1, -1]) {
-      const lac = new THREE.Mesh(new THREE.CylinderGeometry(0.0033, 0.0033, 0.058, 6), M.lacets);
+      const lac = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.056, 6), M.lacets);
       lac.rotation.z = Math.PI / 2;
       lac.rotation.x = q * 0.38;
       lac.position.set(0, y, z);
@@ -509,6 +556,12 @@ function construirePilote(cfg) {
       let chev, toePitch = 0, poleJambe;
       if (enVol) {
         chev = new THREE.Vector3(s * (0.12 + ws * 0.06), -0.32 + 0.13 * sb, 0.50 + 0.22 * sb);   // jambes tendues vers l'avant, pointes relâchées
+        // virage appuyé : la jambe intérieure au virage croise par-dessus l'autre pour accentuer l'appui
+        const wC = THREE.MathUtils.smoothstep(Math.abs(dissym), 0.15, 0.7);
+        if (wC > 0 && -Math.sign(dissym) * s > 0) {
+          chev.lerp(new THREE.Vector3(-s * 0.06, -0.32 + 0.13 * sb + 0.15 * wC, 0.44 + 0.22 * sb), wC);
+          toePitch = 8 * wC;
+        }
         poleJambe = new THREE.Vector3(0, 0.3, 1);
       } else if (gonflage) {
         chev = new THREE.Vector3(s * 0.12, CHEVILLE, 0.05 - s * 0.15);   // enjambée : un pied en avant
@@ -546,7 +599,6 @@ function construirePilote(cfg) {
         const maillon = new THREE.Vector3(s * 0.26, 0.90, 0.60).applyQuaternion(selletteG.quaternion);
         eleveurs[k].call(null, carab, maillon);
         for (let f = 0; f < 3; f++) suspentes[k * 3 + f](maillon, suspentes[k * 3 + f].attache.clone().add(voileG.position));
-        const c = (s < 0 ? freinG : freinD) / 100;
         const poulie = carab.clone().addScaledVector(maillon.clone().sub(carab).normalize(), 0.42);
         const gantP = busteG.position.clone().add(bras[k].gant.position.clone().applyQuaternion(busteG.quaternion));
         freins[k](poulie, gantP);
@@ -570,6 +622,8 @@ scene.add(piloteActuel);
 let piloteAmeliore = construirePilote(cfgAmeliore);
 piloteAmeliore.position.x = 0.85;
 scene.add(piloteAmeliore);
+ombreContact(-0.85);
+ombreContact(0.85);
 
 // --- Contrôles ---
 const $ = id => document.getElementById(id);
@@ -606,6 +660,26 @@ function relire() {
 document.querySelectorAll('#panneau input, #panneau select').forEach(e => e.addEventListener('input', relire));
 $('preset').addEventListener('change', () => { if ($('preset').value) { $('carrure').value = $('preset').value; relire(); } });
 relire();
+
+// --- Studio : auto-rotation et vues prédéfinies ---
+controls.autoRotateSpeed = 1.4;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.minDistance = 0.6; controls.maxDistance = 12;
+const VUES = {
+  '34':      { p: [3.1, 1.5, 3.1], c: [0, 0.75, 0] },
+  'face':    { p: [0, 0.9, 4.3],   c: [0, 0.75, 0] },
+  'profil':  { p: [4.3, 0.9, 0],   c: [0, 0.75, 0] },
+  'dos':     { p: [0, 0.9, -4.3],  c: [0, 0.75, 0] },
+  'plongee': { p: [0.6, 4.6, 2.4], c: [0, -0.3, 0.2] },
+  'pieds':   { p: [1.5, -0.55, 1.6], c: [0, -0.72, 0.05] },
+};
+$('autorot').addEventListener('change', () => { controls.autoRotate = $('autorot').checked; });
+$('vue').addEventListener('change', () => {
+  const v = VUES[$('vue').value];
+  camera.position.set(...v.p);
+  controls.target.set(...v.c);
+  controls.update();
+});
 
 // --- Boucle ---
 addEventListener('resize', () => {
