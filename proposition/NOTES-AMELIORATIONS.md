@@ -331,6 +331,50 @@ amélioration : la botte avancée s'éloigne du tibia adverse) ; HTML 31 546 cas
 Visible dans l'aperçu HTML : frein à fond en vol (dissymétrie > 0,15) → la jambe intérieure au virage
 monte ET penche du côté où le pilote se penche. Dans Unity : recompiler après pull.
 
+## v14 — croisement amplifié, bassin actif, fluidité, mains
+
+Retours : « exagérer le croisement de la jambe et baisser la rotation vers l'intérieur », « mouvement
+avec bassin également, fluidité entre les membres », « meilleure gestion des mains ».
+
+### Croisement amplifié, rotation intérieure réduite (C# + HTML)
+
+| Paramètre | Avant | v14 |
+|---|---|---|
+| Déclenchement du croisement | dissym > 0,15 (plein à 0,7) | **dissym > 0,10 (plein à 0,55)** : croise plus tôt et plus franchement |
+| Latéral de la cheville croisée | −4,5 cm du côté opposé | **−11 cm** : la cheville passe largement de l'autre côté |
+| Incline (rotation intérieure v13) | 0,04 + 0,06·\|dis\| | **0,02 + 0,03·\|dis\|** : divisé par deux |
+| Rotation du pied croisé | +8° (HTML) / +12° (C#) | **+4° / +6°** |
+| Surélévation | 0,32·wC / +0,26 m | **0,36·wC / +0,28 m** (garantit le passage au-dessus) |
+| Latéral C# | side·0,14 | **side·0,18** |
+
+Le geste vient désormais du bassin et de la hanche, plus d'une rotation du pied.
+
+### Bassin actif + fluidité (HTML)
+
+- **Transfert d'appui** : le bassin glisse de 5 cm vers l'intérieur du virage (`selletteG.position.x =
+  dissym·0,05`) et s'incline de +5° — le buste, les bras et les jambes suivent (même déplacement),
+  la chaîne bassin → buste → bras → jambes est cohérente.
+- **Lissage temporel** : freins, roulis, accélérateur et position du bassin passent par un filtre
+  exponentiel (`1 − e^(−7·dt)`) — plus aucun à-coup quand on bouge les curseurs ou change de mode :
+  tous les membres répondent ensemble, avec le même retard naturel.
+
+### Mains (HTML)
+
+- À la traction, la main descend **devant la hanche** (y min 0,06 au lieu de −0,09 : elle ne plonge
+  plus vers la cuisse/le bassin), reste en avant (z 0,20) et rentre légèrement vers l'axe.
+- Le **poignet s'articule** à la traction (−12° progressifs) : la main vivante suit le geste.
+- Les cibles de mains sont lissées par le même filtre : plus de téléportation des bras.
+
+### Validation
+
+| Audit | Cas | Défauts | Pire marge |
+|---|---|---|---|
+| C# (`PilotRig.cs`) | 6 480 | **0** | 2,6 cm |
+| HTML (`apercu-pilote.html`) | 31 546 | **0** | 13,2 cm |
+
+(pelvis décalé de dis·0,05 et incliné de 5·dis inclus dans l'audit HTML ; lint 0 erreur, équilibrage
+C# vérifié)
+
 ## Marche 1 — chantier démarré : enveloppe skinnée (Unity)
 
 Première pierre de la marche 1 (skinned mesh), **dans le pilote existant**, sans rien casser :
