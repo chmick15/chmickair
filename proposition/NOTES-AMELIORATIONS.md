@@ -310,8 +310,23 @@ segment-segment exacte) :
 
 | Audit | Cas | Défauts | Pire marge |
 |---|---|---|---|
-| C# (`PilotRig.cs`) | 6 480 | **0** | 2,2 cm (`botteR-tibia`, sb=0, ws=−1, dissym=−0,45) |
-| HTML (`apercu-pilote.html`) | 31 546 | **0** | 11,9 cm (min toutes paires, vol) |
+| C# (`PilotRig.cs`) | 6 480 | **0** | 2,6 cm |
+| HTML (`apercu-pilote.html`) | 31 546 | **0** | 12,7 cm (min toutes paires, vol) |
+
+### Assouplissement de la jambe croisée (v13, retour « plus dépliées, plus relâché »)
+
+La jambe croisée restait trop repliée (genou ~100° sans accélérateur). Correctif :
+
+- **C#** : cible de croisement avancée de +22 à +30 cm en avant du pied extérieur — le genou s'ouvre
+  à ~118°, la jambe forme une ligne longue et détendue, le pied pend naturellement.
+- **HTML** : même extension (z 0,55 → 0,65) + **rétablissement de la porte d'accélérateur du C#**
+  (`wC × (1 − smoothstep(sb, 0,3, 0,7))`) : le HTML croisait encore à haute vitesse où la cible
+  dépassait la longueur de jambe → genou claqué raide (rendu « mou et tendu » à la fois).
+  Désormais plus de croisement au-delà de sb ≈ 0,5, comme dans `PilotRig.cs`.
+- L'inclinaison vers l'appui (formules ci-dessus) est conservée.
+
+Audit inchangé au vert après extension : C# 6 480 cas / 0 défaut / pire marge **2,6 cm** (en
+amélioration : la botte avancée s'éloigne du tibia adverse) ; HTML 31 546 cas / 0 défaut.
 
 Visible dans l'aperçu HTML : frein à fond en vol (dissymétrie > 0,15) → la jambe intérieure au virage
 monte ET penche du côté où le pilote se penche. Dans Unity : recompiler après pull.
