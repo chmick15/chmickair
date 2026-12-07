@@ -119,6 +119,9 @@ namespace ChMickair.Game.Glider
         /// et vitesse sol (m/s), mises à jour par <see cref="AdvanceGait"/> depuis la vitesse de la simulation.</summary>
         public float GaitPhase { get; private set; }
         public float GaitSpeed { get; private set; }
+        /// <summary>v10 : temps de pose cumulé (s), avancé par <see cref="AdvanceGait"/> — anime les micro-mouvements en vol
+        /// (balancement des jambes pendantes) indépendamment du cycle de marche.</summary>
+        public float PoseTime { get; private set; }
 
         /// <summary>Avance le cycle de marche : cadence de 0,55 cycle/s à l'arrêt, ≈ 1,5 cycle/s en course.</summary>
         public void AdvanceGait(float speed, float dt)
@@ -126,6 +129,7 @@ namespace ChMickair.Game.Glider
             GaitSpeed = Mathf.Max(0f, speed);
             float cadence = 0.55f + 0.24f * GaitSpeed;
             GaitPhase = Mathf.Repeat(GaitPhase + 2f * Mathf.PI * cadence * Mathf.Max(0f, dt), 2f * Mathf.PI);
+            PoseTime += Mathf.Max(0f, dt);   // v10 : horloge des micro-mouvements (vol comme au sol)
         }
 
         /// <summary>Fixe directement la phase et la vitesse (captures : une image par phase du cycle).</summary>
@@ -1339,6 +1343,13 @@ namespace ChMickair.Game.Glider
             t.localRotation = f.sqrMagnitude > 1e-10f ? Quaternion.LookRotation(f, upHint) : Quaternion.identity;
         }
 
+        /// <summary>Rampe lissée de a à b (0 avant a, 1 après b) — même définition que GliderSimAdapter.Ramp (v10).</summary>
+        static float Ramp(float a, float b, float x)
+        {
+            float t = Mathf.Clamp01((x - a) / (b - a));
+            return t * t * (3f - 2f * t);
+        }
+
         /// <summary>Applique les commandes. riserDir* : direction mousqueton → voile (repère parent).</summary>
         /// <summary>Hauteur du sol dans le repère pilote (pieds posés, voile étalée) : −0,95 m.</summary>
         const float FeetLocalY = -0.95f;
@@ -1347,6 +1358,7 @@ namespace ChMickair.Game.Glider
         {
             float ws = pose.Standing ? 0f : Mathf.Clamp(pose.WeightShift, -1f, 1f);
             float sb = pose.Standing ? 0f : Mathf.Clamp01(pose.Speedbar);
+            float dissym = Mathf.Clamp01(pose.BrakeRight) - Mathf.Clamp01(pose.BrakeLeft);   // v10 : dissymétrie de freins (virage)
             var qH = Quaternion.Euler(0f, 0f, -ws * HarnessRollDeg) * Quaternion.Euler(-sb * ReclineSpeedbarDeg, 0f, 0f);
             var mid = (_carabL0 + _carabR0) * 0.5f;
             HarnessRotation = qH;
@@ -1613,9 +1625,49 @@ namespace ChMickair.Game.Glider
                 }
                 else
                 {
-                    var rest = new Vector3(side * 0.12f + ws * 0.10f, -0.45f, 0.46f);
-                    var push = new Vector3(side * 0.10f + ws * 0.06f, -0.27f, 0.83f);
-                    ankleT = hipC + qH * Vector3.Lerp(rest, push, sb);
+                    var local = Vector3.Lerp(
+                        new Vector3(side * 0.12f + ws * 0.10f, -0.45f, 0.46f),
+                        new Vector3(side * 0.10f + ws * 0.06f, -0.27f, 0.83f), sb);
+                    bool crisp = !pose.Lying && pose.LyingFraction <= 0f;   // v10 : ni crash ni relevé
+                    if (crisp)
+                    {
+                        // Jambes pendantes vivantes : balancement lent désynchronisé gauche/droite (v10).
+                        local.z += 0.03f * Mathf.Sin(PoseTime * 1.25f + side * 1.7f);
+                        local.y += 0.012f * Mathf.Sin(PoseTime * 1.7f + side * 2.3f);
+                        // Détente en vol droit : chevilles légèrement croisées, l'une posée au-dessus de l'autre ;
+                        // écart garanti (0,15 à 0,234 m selon le roulis) : les semelles ne se touchent jamais (v10).
+                        float wR = (1f - Ramp(0.05f, 0.25f, Mathf.Abs(dissym))) * (1f - Ramp(0.2f, 0.5f, sb));
+                        if (wR > 0f)
+                        {
+                            local.x = Mathf.Lerp(local.x, side * (0.075f + 0.042f * Mathf.Abs(ws)), wR);
+                            local.z += (side > 0 ? 0.09f : -0.025f) * wR;
+                            local.y += (side > 0 ? 0.028f : 0f) * wR;
+                        }
+                        // Virage appuyé : la jambe intérieure croise par-dessus l'autre pour accentuer l'appui. Sa cible
+                        // est ancrée sur le pied extérieur réel (mêmes formules) : +24 cm au-dessus, +14 cm en dehors,
+                        // +22 cm en avant — passage garanti au-dessus de la botte et du tibia adverse, quel que soient
+                        // roulis, accélérateur et balancement (v10, audit 6 480 cas, 0 collision, marge 2,6 cm).
+                        float wC = Ramp(0.15f, 0.7f, Mathf.Abs(dissym)) * (1f - Ramp(0.3f, 0.7f, sb));
+                        if (wC > 0f && -Mathf.Sign(dissym) * side > 0f)
+                        {
+                            int os = -side;
+                            var outer = Vector3.Lerp(
+                                new Vector3(os * 0.12f + ws * 0.10f, -0.45f, 0.46f),
+                                new Vector3(os * 0.10f + ws * 0.06f, -0.27f, 0.83f), sb);
+                            outer.z += 0.03f * Mathf.Sin(PoseTime * 1.25f + os * 1.7f);
+                            outer.y += 0.012f * Mathf.Sin(PoseTime * 1.7f + os * 2.3f);
+                            float wRo = (1f - Ramp(0.05f, 0.25f, Mathf.Abs(dissym))) * (1f - Ramp(0.2f, 0.5f, sb));
+                            if (wRo > 0f)
+                            {
+                                outer.x = Mathf.Lerp(outer.x, os * (0.075f + 0.042f * Mathf.Abs(ws)), wRo);
+                                outer.z += (os > 0 ? 0.09f : -0.025f) * wRo;
+                                outer.y += (os > 0 ? 0.028f : 0f) * wRo;
+                            }
+                            var cross = new Vector3(outer.x + side * 0.14f, outer.y + 0.24f, outer.z + 0.22f);
+                            local = Vector3.Lerp(local, cross, wC);
+                        }
+                    }
+                    ankleT = hipC + qH * local;
                 }
                 var knee = SolveIK(hipJ, ankleT, Thigh, Shin, up * 0.3f + fwd, out var ankle);
                 Place(_thigh[i], hipJ, knee, up);

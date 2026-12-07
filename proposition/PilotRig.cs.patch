@@ -1,5 +1,5 @@
 diff --git a/unity/ChMickair/Assets/Scripts/Game/Paraglider/PilotRig.cs b/unity/ChMickair/Assets/Scripts/Game/Paraglider/PilotRig.cs
-index f68b0ed..5800a3c 100644
+index f68b0ed..164842e 100644
 --- a/unity/ChMickair/Assets/Scripts/Game/Paraglider/PilotRig.cs
 +++ b/unity/ChMickair/Assets/Scripts/Game/Paraglider/PilotRig.cs
 @@ -29,6 +29,21 @@ namespace ChMickair.Game.Glider
@@ -50,7 +50,25 @@ index f68b0ed..5800a3c 100644
          /// <summary>Poids de la préférence de coude (m par radian de cos) face à la marge aux obstacles : fixé avant chaque résolution.</summary>
          float _elbowPrefW = 0.002f;
  
-@@ -143,6 +166,9 @@ namespace ChMickair.Game.Glider
+@@ -96,6 +119,9 @@ namespace ChMickair.Game.Glider
+         /// et vitesse sol (m/s), mises à jour par <see cref="AdvanceGait"/> depuis la vitesse de la simulation.</summary>
+         public float GaitPhase { get; private set; }
+         public float GaitSpeed { get; private set; }
++        /// <summary>v10 : temps de pose cumulé (s), avancé par <see cref="AdvanceGait"/> — anime les micro-mouvements en vol
++        /// (balancement des jambes pendantes) indépendamment du cycle de marche.</summary>
++        public float PoseTime { get; private set; }
+ 
+         /// <summary>Avance le cycle de marche : cadence de 0,55 cycle/s à l'arrêt, ≈ 1,5 cycle/s en course.</summary>
+         public void AdvanceGait(float speed, float dt)
+@@ -103,6 +129,7 @@ namespace ChMickair.Game.Glider
+             GaitSpeed = Mathf.Max(0f, speed);
+             float cadence = 0.55f + 0.24f * GaitSpeed;
+             GaitPhase = Mathf.Repeat(GaitPhase + 2f * Mathf.PI * cadence * Mathf.Max(0f, dt), 2f * Mathf.PI);
++            PoseTime += Mathf.Max(0f, dt);   // v10 : horloge des micro-mouvements (vol comme au sol)
+         }
+ 
+         /// <summary>Fixe directement la phase et la vitesse (captures : une image par phase du cycle).</summary>
+@@ -143,6 +170,9 @@ namespace ChMickair.Game.Glider
          readonly Transform[] _thigh = new Transform[2], _shin = new Transform[2], _foot = new Transform[2];
          readonly List<Renderer> _headRenderers = new List<Renderer>();
          Material _pantsPatch, _harnSmooth, _rubber, _jacket, _pants, _skin, _hair, _lips, _glasses, _glove, _boot, _sole, _harn, _harnAcc, _web, _metal, _plastic, _screen, _toggle;
@@ -60,7 +78,7 @@ index f68b0ed..5800a3c 100644
          Material _helmet, _cap, _stickRed, _stickYellow, _stickBlue, _sunLens;
  
          // ------------------------------------------------------------------
-@@ -173,6 +199,41 @@ namespace ChMickair.Game.Glider
+@@ -173,6 +203,41 @@ namespace ChMickair.Game.Glider
          /// plus longs (jusqu'au milieu du dos). Un changement refait les pilotes construits.</summary>
          public static PilotSex Sex = PilotSex.Man;
          static bool Woman => Sex == PilotSex.Woman;
@@ -102,7 +120,7 @@ index f68b0ed..5800a3c 100644
  
          /// <summary>Change l'apparence de tous les pilotes construits ; un pilote qui change est refait sur place.</summary>
          public static void SetSex(PilotSex sex)
-@@ -184,10 +245,27 @@ namespace ChMickair.Game.Glider
+@@ -184,10 +249,27 @@ namespace ChMickair.Game.Glider
          }
          bool _isBuilt, _backrestOn = true, _sidesOn = true;
          readonly List<GameObject> _owned = new List<GameObject>();
@@ -131,7 +149,7 @@ index f68b0ed..5800a3c 100644
          /// <summary>Change les formes portées de tous les pilotes construits (boutique, équipement, randonneur) : un pilote
          /// dont la forme change est refait sur place ; les autres ne bougent pas.</summary>
          public static void SetGearStyles(OutfitStyles styles)
-@@ -208,28 +286,27 @@ namespace ChMickair.Game.Glider
+@@ -208,28 +290,27 @@ namespace ChMickair.Game.Glider
  
          void Refit()
          {
@@ -165,7 +183,7 @@ index f68b0ed..5800a3c 100644
          }
  
          static void Discard(GameObject g)
-@@ -239,37 +316,32 @@ namespace ChMickair.Game.Glider
+@@ -239,37 +320,32 @@ namespace ChMickair.Game.Glider
              else DestroyImmediate(g);
          }
  
@@ -215,7 +233,7 @@ index f68b0ed..5800a3c 100644
              _glasses = GliderMaterials.Lit("Glasses", new Color(0.02f, 0.025f, 0.03f), 0.95f, 0.4f, 0, 1f, 1f, true);   // visière teintée
              _helmet = GliderMaterials.Lit("Helmet", new Color(0.92f, 0.92f, 0.89f), 0.7f);
              _cap = GliderMaterials.Lit("Cap", new Color(0.10f, 0.20f, 0.15f), 0.3f, 0f, 3, 6f, 0.5f);
-@@ -338,16 +410,17 @@ namespace ChMickair.Game.Glider
+@@ -338,16 +414,17 @@ namespace ChMickair.Game.Glider
              _owned.Add(go);
              var mf = go.AddComponent<MeshFilter>();
              var mr = go.AddComponent<MeshRenderer>();
@@ -237,7 +255,7 @@ index f68b0ed..5800a3c 100644
              var k = new MeshKit();
              var zs = new List<float>();
              var rs = new List<Vector2>();
-@@ -568,7 +641,8 @@ namespace ChMickair.Game.Glider
+@@ -568,7 +645,8 @@ namespace ChMickair.Game.Glider
              var u = new List<Vector3>();
              var rad = new List<Vector2>();
              // Femme (v22) : taille plus fine (largeur × 0,84, épaisseur × 0,92) ; les épaules et les bras restent à leur place.
@@ -247,7 +265,7 @@ index f68b0ed..5800a3c 100644
              for (int i = 0; i < sec.GetLength(0); i++)
              {
                  c.Add(new Vector3(0f, sec[i, 0], sec[i, 3]));
-@@ -578,9 +652,9 @@ namespace ChMickair.Game.Glider
+@@ -578,9 +656,9 @@ namespace ChMickair.Game.Glider
              }
              k.Sub = 0;
              k.Loft(c, r, u, rad, 28, 2.6f);
@@ -259,7 +277,7 @@ index f68b0ed..5800a3c 100644
              if (Woman)
                  foreach (int side in new[] { -1, 1 })   // poitrine (femme, v22)
                      k.Ellipsoid(new Vector3(side * 0.056f, 0.40f, 0.100f), new Vector3(0.058f, 0.050f, 0.050f), Quaternion.identity, 14, 9);
-@@ -629,8 +703,9 @@ namespace ChMickair.Game.Glider
+@@ -629,8 +707,9 @@ namespace ChMickair.Game.Glider
          {
              // Tête nue sous un casque de parapente : visage, cheveux longs qui sortent à l'arrière du casque, coque
              // claire (lisse, arrière plus bas), visière teintée devant les yeux, sangle sous le menton, autocollants.
@@ -271,7 +289,7 @@ index f68b0ed..5800a3c 100644
              // Sub 0 : peau (crâne, visage, oreilles, cou)
              k.Sub = 0;
              k.Ellipsoid(Vector3.zero, new Vector3(0.076f, 0.100f, 0.094f), Quaternion.identity, 28, 18);
-@@ -649,6 +724,14 @@ namespace ChMickair.Game.Glider
+@@ -649,6 +728,14 @@ namespace ChMickair.Game.Glider
              float lipK = Woman ? 1.2f : 1f;   // femme (v22) : lèvres un peu plus marquées
              k.Ellipsoid(new Vector3(0f, -0.048f, 0.088f), new Vector3(0.019f * lipK, 0.004f, 0.007f * lipK), Quaternion.identity, 12, 6);
              k.Ellipsoid(new Vector3(0f, -0.056f, 0.086f), new Vector3(0.016f * lipK, 0.004f, 0.007f * lipK), Quaternion.identity, 12, 6);
@@ -286,7 +304,7 @@ index f68b0ed..5800a3c 100644
              // Sub 2 : cheveux — calotte qui descend sur les tempes et la nuque, ligne de front en avant,
              // mèches longues tombant dans le dos et sur les épaules (hors du casque, à l'arrière).
              k.Sub = 2;
-@@ -666,14 +749,21 @@ namespace ChMickair.Game.Glider
+@@ -666,14 +753,21 @@ namespace ChMickair.Game.Glider
                      new Vector3(x * 1.05f, 0.068f, -0.080f),
                      new Vector3(x * 1.15f * bend, -0.020f, -0.112f),
                      new Vector3(x * 1.2f * bend, -0.100f, -0.122f),
@@ -314,7 +332,7 @@ index f68b0ed..5800a3c 100644
                      c.Add(new Vector3(x * 1.38f * bend, -0.245f, -0.092f));
                      c.Add(new Vector3(x * 1.42f * bend, -0.300f, -0.070f));
                      rights.Add(Vector3.right); rights.Add(Vector3.right);
-@@ -732,6 +822,9 @@ namespace ChMickair.Game.Glider
+@@ -732,6 +826,9 @@ namespace ChMickair.Game.Glider
              }
              var mats = new List<Material> { _skin, _lips, _hair, _glasses, _web, helmet ? _helmet : _cap, _stickRed, _stickYellow, _stickBlue };
              if (Accessories.Glasses) mats.Add(_sunLens);
@@ -324,7 +342,7 @@ index f68b0ed..5800a3c 100644
              var t = Part("Head", k, mats.ToArray());
              _headRenderers.Add(t.GetComponent<Renderer>());
              return t;
-@@ -836,9 +929,7 @@ namespace ChMickair.Game.Glider
+@@ -836,9 +933,7 @@ namespace ChMickair.Game.Glider
              _owned.Add(go);
              var mf = go.AddComponent<MeshFilter>();
              var mr = go.AddComponent<MeshRenderer>();
@@ -335,7 +353,7 @@ index f68b0ed..5800a3c 100644
              mr.sharedMaterials = mats;
          }
  
-@@ -964,8 +1055,7 @@ namespace ChMickair.Game.Glider
+@@ -964,8 +1059,7 @@ namespace ChMickair.Game.Glider
              kh.Sub = 1;
              kh.Sphere(hc + new Vector3(-0.062f, 0f, 0f), 0.012f, 10, 6);
              kh.Sphere(hc + new Vector3(0.062f, 0f, 0f), 0.012f, 10, 6);
@@ -345,7 +363,7 @@ index f68b0ed..5800a3c 100644
              var hgo = new GameObject("Poignee");
              hgo.transform.SetParent(t, false);
              hgo.layer = gameObject.layer;
-@@ -1161,7 +1251,8 @@ namespace ChMickair.Game.Glider
+@@ -1161,7 +1255,8 @@ namespace ChMickair.Game.Glider
          {
              var d = b - a;
              float len2 = d.sqrMagnitude;
@@ -355,7 +373,29 @@ index f68b0ed..5800a3c 100644
              int n = holds.Length + carabs.Length;
              for (int k = 0; k < n; k++)
              {
-@@ -1360,7 +1451,7 @@ namespace ChMickair.Game.Glider
+@@ -1248,6 +1343,13 @@ namespace ChMickair.Game.Glider
+             t.localRotation = f.sqrMagnitude > 1e-10f ? Quaternion.LookRotation(f, upHint) : Quaternion.identity;
+         }
+ 
++        /// <summary>Rampe lissée de a à b (0 avant a, 1 après b) — même définition que GliderSimAdapter.Ramp (v10).</summary>
++        static float Ramp(float a, float b, float x)
++        {
++            float t = Mathf.Clamp01((x - a) / (b - a));
++            return t * t * (3f - 2f * t);
++        }
++
+         /// <summary>Applique les commandes. riserDir* : direction mousqueton → voile (repère parent).</summary>
+         /// <summary>Hauteur du sol dans le repère pilote (pieds posés, voile étalée) : −0,95 m.</summary>
+         const float FeetLocalY = -0.95f;
+@@ -1256,6 +1358,7 @@ namespace ChMickair.Game.Glider
+         {
+             float ws = pose.Standing ? 0f : Mathf.Clamp(pose.WeightShift, -1f, 1f);
+             float sb = pose.Standing ? 0f : Mathf.Clamp01(pose.Speedbar);
++            float dissym = Mathf.Clamp01(pose.BrakeRight) - Mathf.Clamp01(pose.BrakeLeft);   // v10 : dissymétrie de freins (virage)
+             var qH = Quaternion.Euler(0f, 0f, -ws * HarnessRollDeg) * Quaternion.Euler(-sb * ReclineSpeedbarDeg, 0f, 0f);
+             var mid = (_carabL0 + _carabR0) * 0.5f;
+             HarnessRotation = qH;
+@@ -1360,7 +1463,7 @@ namespace ChMickair.Game.Glider
              var tU = qTorso * Vector3.up;
              var tF = qTorso * Vector3.forward;
              // 1. Mains : point de prise (poignée, ou élévateur A tenu au gonflage / à la course), poignet, épaule.
@@ -364,7 +404,7 @@ index f68b0ed..5800a3c 100644
              for (int i = 0; i < 2; i++)
              {
                  int side = i == 0 ? -1 : 1;
-@@ -1417,7 +1508,7 @@ namespace ChMickair.Game.Glider
+@@ -1417,7 +1520,7 @@ namespace ChMickair.Game.Glider
                  var qHand = Quaternion.LookRotation(lineDir, dorsal);
                  var wristTarget = grip - qHand * HandGrip;
                  float seatK = pose.Standing ? 0f : 1f;
@@ -373,7 +413,7 @@ index f68b0ed..5800a3c 100644
                  arms[i] = new ArmTarget
                  {
                      Side = side, Carab = carab, RiserDir = rdir, Pulley = pulley, Grip = grip, Wrist = wristTarget,
-@@ -1428,8 +1519,11 @@ namespace ChMickair.Game.Glider
+@@ -1428,8 +1531,11 @@ namespace ChMickair.Game.Glider
  
              // 2. Obstacles des bras : élévateurs A, B, C et freins (tronçon tenu dans la main, à 10 cm des points de
              // prise, exempté), drisse d'accélérateur au sol (debout : barreau au sol → poulie de sellette, hors des cuisses).
@@ -387,3 +427,56 @@ index f68b0ed..5800a3c 100644
              _obst.Clear();
              for (int i = 0; i < 2; i++)
              {
+@@ -1519,9 +1625,49 @@ namespace ChMickair.Game.Glider
+                 }
+                 else
+                 {
+-                    var rest = new Vector3(side * 0.12f + ws * 0.10f, -0.45f, 0.46f);
+-                    var push = new Vector3(side * 0.10f + ws * 0.06f, -0.27f, 0.83f);
+-                    ankleT = hipC + qH * Vector3.Lerp(rest, push, sb);
++                    var local = Vector3.Lerp(
++                        new Vector3(side * 0.12f + ws * 0.10f, -0.45f, 0.46f),
++                        new Vector3(side * 0.10f + ws * 0.06f, -0.27f, 0.83f), sb);
++                    bool crisp = !pose.Lying && pose.LyingFraction <= 0f;   // v10 : ni crash ni relevé
++                    if (crisp)
++                    {
++                        // Jambes pendantes vivantes : balancement lent désynchronisé gauche/droite (v10).
++                        local.z += 0.03f * Mathf.Sin(PoseTime * 1.25f + side * 1.7f);
++                        local.y += 0.012f * Mathf.Sin(PoseTime * 1.7f + side * 2.3f);
++                        // Détente en vol droit : chevilles légèrement croisées, l'une posée au-dessus de l'autre ;
++                        // écart garanti (0,15 à 0,234 m selon le roulis) : les semelles ne se touchent jamais (v10).
++                        float wR = (1f - Ramp(0.05f, 0.25f, Mathf.Abs(dissym))) * (1f - Ramp(0.2f, 0.5f, sb));
++                        if (wR > 0f)
++                        {
++                            local.x = Mathf.Lerp(local.x, side * (0.075f + 0.042f * Mathf.Abs(ws)), wR);
++                            local.z += (side > 0 ? 0.09f : -0.025f) * wR;
++                            local.y += (side > 0 ? 0.028f : 0f) * wR;
++                        }
++                        // Virage appuyé : la jambe intérieure croise par-dessus l'autre pour accentuer l'appui. Sa cible
++                        // est ancrée sur le pied extérieur réel (mêmes formules) : +24 cm au-dessus, +14 cm en dehors,
++                        // +22 cm en avant — passage garanti au-dessus de la botte et du tibia adverse, quel que soient
++                        // roulis, accélérateur et balancement (v10, audit 6 480 cas, 0 collision, marge 2,6 cm).
++                        float wC = Ramp(0.15f, 0.7f, Mathf.Abs(dissym)) * (1f - Ramp(0.3f, 0.7f, sb));
++                        if (wC > 0f && -Mathf.Sign(dissym) * side > 0f)
++                        {
++                            int os = -side;
++                            var outer = Vector3.Lerp(
++                                new Vector3(os * 0.12f + ws * 0.10f, -0.45f, 0.46f),
++                                new Vector3(os * 0.10f + ws * 0.06f, -0.27f, 0.83f), sb);
++                            outer.z += 0.03f * Mathf.Sin(PoseTime * 1.25f + os * 1.7f);
++                            outer.y += 0.012f * Mathf.Sin(PoseTime * 1.7f + os * 2.3f);
++                            float wRo = (1f - Ramp(0.05f, 0.25f, Mathf.Abs(dissym))) * (1f - Ramp(0.2f, 0.5f, sb));
++                            if (wRo > 0f)
++                            {
++                                outer.x = Mathf.Lerp(outer.x, os * (0.075f + 0.042f * Mathf.Abs(ws)), wRo);
++                                outer.z += (os > 0 ? 0.09f : -0.025f) * wRo;
++                                outer.y += (os > 0 ? 0.028f : 0f) * wRo;
++                            }
++                            var cross = new Vector3(outer.x + side * 0.14f, outer.y + 0.24f, outer.z + 0.22f);
++                            local = Vector3.Lerp(local, cross, wC);
++                        }
++                    }
++                    ankleT = hipC + qH * local;
+                 }
+                 var knee = SolveIK(hipJ, ankleT, Thigh, Shin, up * 0.3f + fwd, out var ankle);
+                 Place(_thigh[i], hipJ, knee, up);

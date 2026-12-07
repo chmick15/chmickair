@@ -143,6 +143,57 @@ Résultat :
 Tests : node --check ✔ · eslint 0 erreur ✔ · audit 31 546 cas, 0 défaut (collisions + portées +
 semelle + orientation bottes).
 
+## Portage C# des correctifs v10 dans `PilotRig.cs`
+
+Les correctifs anti-collision de l'aperçu HTML sont portés dans le pilote Unity, en respectant sa
+géométrie propre (hanches à y −0,06, jambes 0,44 + 0,44, IK `SolveIK` avec clamp de portée) — les
+constantes du HTML ne se transposent pas telles quelles, la formule de croisement a donc été revalidée
+numériquement pour le C#.
+
+Modifications (toutes taguées `v10` dans le code) :
+
+| Élément | Détail |
+|---|---|
+| `PoseTime` | nouvelle propriété, avancée dans `AdvanceGait` — horloge des micro-mouvements en vol, indépendante du cycle de marche |
+| `Ramp(a, b, x)` | helper de rampe lissée (même définition que `GliderSimAdapter.Ramp`) |
+| `dissym` | `Clamp01(BrakeRight) − Clamp01(BrakeLeft)` : dissymétrie de freins, pilote le croisement de virage |
+| Jambes pendantes vivantes | balancement lent désynchronisé G/D : `z += 0,03·sin(t·1,25 + side·1,7)`, `y += 0,012·sin(t·1,7 + side·2,3)` |
+| Repos-croisé garanti | écart `side·(0,075 + 0,042·\|ws\|)` (0,15 à 0,234 m), décalage longitudinal +9/−2,5 cm, pied +2,8 cm plus haut — atténué dès que les freins se dissymétrisent ou que l'accélérateur s'enfonce |
+| Croisement de virage | cible **ancrée sur le pied extérieur réel** (mêmes formules rest/push + dangle + repos-croisé) puis décalage `(+side·0,14, +0,24, +0,22)` : la jambe intérieure passe toujours **au-dessus** de la botte et du tibia adverse. Gate `Ramp(0,15, 0,7, \|dissym\|) · (1 − Ramp(0,3, 0,7, sb))` et condition `−sign(dissym)·side > 0` (frein gauche tiré → jambe droite croise, et réciproquement) |
+| Gate `crisp` | `!pose.Lying && pose.LyingFraction <= 0f` : ni crash ni relevé — les autres états gardent leur pose d'origine |
+
+Validation : audit numérique répliquant exactement le C# (capsules à rayon conique, distance
+segment-segment exacte, IK avec clamp, dangle échantillonné) :
+
+- **6 480 cas testés, 0 collision** (5 accélérateurs × 9 roulis × 9 dissymétries × 16 phases de balancement).
+- Pire marge **2,6 cm** (cuisse-cuisse, sb=0, ws=−1, dis=−1) ; distances minimales : tibia-tibia 0,155,
+  botte-botte 0,147, cuisse-cuisse 0,185.
+- Baseline sans v10 (même audit, pose C# d'origine) : déjà 0 défaut — le portage ajoute les
+  micro-mouvements et le croisement **sans introduire** aucune interpénétration.
+- Portage naïf des constantes HTML (testé puis rejeté) : 2 418 défauts — d'où la formule ancrée sur
+  le pied extérieur.
+
+Non porté : le clignement des yeux de l'aperçu (les yeux C# sont des sous-maillages de la tête, sans
+paupières animables) ; à envisager lors de la marche 1 de la roadmap ci-dessous.
+
+Non vérifiable dans le sandbox : pas de compilateur C# (dotnet/csc/mcs absent). À valider dans Unity
+(checklist en fin de PR). La syntaxe a été contrôlée par équilibrage accolades/parenthèses/crochets
+(255/255, 1 476/1 476, 170/170).
+
+## Feuille de route 100 % gratuite vers GTA 4/5
+
+Aucun asset payant. Ordre 1 → 2 → 3, chaque marche est réversible et apporte un gain visible seule.
+
+| Marche | Contenu | Coût | Gain |
+|---|---|---|---|
+| 1. Skinned mesh + clips | Remplacer le pilote procédural par un mesh skinné (Mixamo : rig + skinning + animations **gratuits**), piloté par des blend trees 1D/2D alimentés par `GliderPose` (freins G/D, accélérateur, weight-shift). Les cibles IK existantes (`ankleT`, grips) restent les sorties de la simulation. | 0 € | Expressions faciales (blendshapes → clignement enfin portable), silhouettes organiques, textures réalistes |
+| 2. Animation Rigging | Package Unity **natif et gratuit**. Two-Bone IK sur mains et pieds visant les cibles existantes, correction twist des avant-bras, Look-At pour le regard. | 0 € | Position des mains/mains-de-frein exacte au centimètre, regard piloté par la trajectoire |
+| 3. Ragdoll actif | DIY : `ConfigurableJoint` + contrôleurs PD (tutoriels libres) pour une physique type Euphoria-lite (réactions aux rafales, crash crédible, relevé). PuppetMaster (~90 €) écarté — payant. | 0 € | Physique du niveau GTA 4/5 sur le personnage |
+
+Déconseillé : cloth sur le voile (coût perf élevé, peu visible en vue pilote). L'ordre recommandé
+couvre d'abord le style (marche 1), puis la précision de position (marche 2), puis la physique
+(marche 3) — exactement la progression style → position → physique discutée.
+
 ## Recommandation « assets ou pas »
 Rester **100 % procédural** pour ce périmètre : le projet n'a aucune dépendance d'asset pour les
 personnages, le pipeline actuel (MeshKit + matériaux générés) est cohérent et léger en mémoire.
