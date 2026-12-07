@@ -785,3 +785,61 @@ Validation : `node --check` OK ; eslint 0 erreur ; rendus casque / casquette / s
 lunettes × 2 modèles, vol et debout, plus le corps procédural (non-régression) : voir `apercu-v19.png`.
 Limites : en mode FBX, les couleurs Peau et Cheveux et le choix de coiffure n'agissent pas (ce sont
 le visage et la coiffure du modèle). Le corps procédural garde la tête sculptée v16f.
+
+## v20 — siège corrigé, garde-robe, couvre-chefs, style « Aventurière »
+
+Retours utilisateur : « la femme passe à travers le siège » ; style de la femme largement inspiré de
+Kim Possible ; série d'accessoires (casques dont un inspiré du TSG Pass Pro 2.0 marqué « NPB »,
+casquettes, bonnets, vestes, tee-shirts, pulls, pantalons, pantacourts, shorts, chaussures), en
+plusieurs couleurs.
+
+**Siège (mesuré : 0 sommet de jambe sous l'assise, 2 corps × 10 scénarios de vol)**
+- Cause principale : chez la femme, le rayon qui mesurait le dos au niveau du bassin traversait un
+  trou du gabarit et touchait le *devant* du corps. L'assise était avancée de 20 cm, sous les genoux.
+  On prend maintenant plusieurs rayons, le plus en arrière, avec un garde-fou à 80 mm derrière la hanche.
+- Cuisses posées **le long de l'assise** (repère du buste, qui bascule avec le dossier et
+  l'accélérateur). L'accélérateur ouvre le genou au lieu de faire plonger la cuisse. Assise
+  ramenée à 36 cm (les genoux dépassent du bord).
+- Jupe d'origine de la femme resserrée en jambes de pantalon (95 → 70 mm autour de l'axe de la
+  cuisse) ; fondu du genou élargi (±60 mm) : l'arrière du genou ne pivote plus sous la cuisse.
+
+**Garde-robe (corps importé)** — menus Haut / Bas / Chaussures / Couvre-chef, couleurs Haut / Bas /
+Chaussures / Couvre-chef / Cheveux, préréglages de tenue.
+- Hauts : veste zippée (col montant + fermeture éclair posée sur le torse), pull col roulé (maille),
+  tee-shirt (manches courtes + revers), haut court col montant (ventre découvert).
+- Bas : pantalon, cargo (toile + poches sur les cuisses), pantacourt, short (revers).
+- Découpe **exacte** des vêtements : chaque triangle est coupé le long de la ligne de coupe (champ
+  affine par sommet, le long de la chaîne hanche→genou→cheville ou depuis l'épaule) → bord droit.
+  Revers mesurés sur le maillage (intersection des arêtes avec la coupe : centre, axe et rayon
+  réels — le modèle est trop peu dense pour avoir des sommets pile à la coupe) et **accrochés à l'os
+  du modèle** (ils suivent exactement la peau, dans toutes les poses).
+- Peau découverte : teint moyen du visage du modèle (raccord harmonieux).
+- Correctif couleurs : les couleurs peintes étaient écrites en linéaire dans une texture sRGB (trop
+  sombres et trop saturées) ; conversion sRGB + albédo de tissu aligné sur les pièces 3D.
+- Chaussures : rando montantes, baskets (semelle blanche, liseré, bout renforcé), bottines (cuir,
+  zip latéral) ; couleur au choix.
+
+**Couvre-chefs** (sur la tête réelle, coques rigides sur ellipsoïde ajusté et lissé)
+- Casque ouvert (v18), en couleur au choix.
+- **Casque intégral « NPB »** inspiré du TSG Pass Pro 2.0 (casque intégral de descente : coque lisse
+  profilée en goutte, mentonnière enveloppante, grand écran fumé intégré avec joint, aérations
+  nasales, fentes d'oreilles, aérations hautes) ; logos « NPB » sur les flancs et à l'arrière
+  (pas de marque TSG).
+- Casquette ajustée, casquette à l'envers, bonnet, bonnet à pompon.
+
+**Cheveux** : « Teindre les cheveux » recolore la coiffure du modèle (séparation géométrique
+visage/coiffure — blond et peau ont des teintes trop proches —, plus la couleur pour les zones
+sombres et la barbe) ; « Coiffure : Longue » ajoute une chevelure longue posée sur la coiffure du
+modèle.
+
+**Préréglage « Aventurière (mission) »** : inspiré de la tenue de mission d'une héroïne de dessin
+animé — haut noir court à col montant, cargo vert olive à poches, gants et bottines noirs, longs
+cheveux auburn. C'est une inspiration de style : ni le nom, ni le visage, ni le logo du personnage
+ne sont repris. Autres préréglages : Pilote classique, Été, Hiver, Descente (intégral).
+
+Validation : `node --check` OK ; eslint 0 erreur ; pénétration de l'assise 0 sommet (femme et
+homme, vol neutre / virages / accélérateur / roulis / combinés, avec les préréglages) ; rendus :
+voir `apercu-v20.png`.
+Limites : hauts et bas variables seulement sur le corps importé (le corps procédural garde sa
+tenue, mais profite des chaussures et couvre-chefs) ; le pantacourt de l'homme suit l'évasement de
+son jean d'origine.

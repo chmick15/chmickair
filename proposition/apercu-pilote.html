@@ -47,9 +47,14 @@
   <div class="ligne"><label>Longueur des bras</label><input type="range" id="membres" min="0.94" max="1.06" step="0.01" value="1"><span class="valeur" id="v-membres">1.00</span></div>
   <div class="ligne"><label>Apparence</label><select id="sexe"><option value="homme">Homme</option><option value="femme">Femme</option></select></div>
   <div class="ligne"><label>Corps</label><select id="corps"><option value="fbx" selected>Importé (FBX)</option><option value="proc">Procédural</option></select></div>
-  <div class="ligne"><label>Coiffure</label><select id="coiffure"><option value="auto">Selon sexe</option><option value="courte">Courte</option><option value="milieu">Mi-longue</option><option value="longue">Longue</option></select></div>
+  <div class="ligne"><label>Coiffure</label><select id="coiffure"><option value="auto">Selon modèle</option><option value="courte">Courte</option><option value="milieu">Mi-longue</option><option value="longue">Longue</option></select></div>
   <h2>Tenue &amp; équipement</h2>
-  <div class="ligne"><label>Casque</label><select id="tetiere"><option value="casque">Casque</option><option value="casquette">Casquette</option><option value="rien">Rien</option></select></div>
+  <div class="ligne"><label>Préréglage tenue</label><select id="tenuePreset"><option value="">—</option><option value="classique">Pilote classique</option><option value="aventuriere">Aventurière (mission)</option><option value="ete">Été</option><option value="hiver">Hiver</option><option value="descente">Descente (intégral)</option></select></div>
+  <div class="ligne"><label>Haut</label><select id="haut"><option value="veste">Veste zippée</option><option value="pull">Pull col roulé</option><option value="tee">Tee-shirt</option><option value="court">Haut court col montant</option></select></div>
+  <div class="ligne"><label>Bas</label><select id="bas"><option value="pantalon">Pantalon</option><option value="cargo">Pantalon cargo</option><option value="pantacourt">Pantacourt</option><option value="short">Short</option></select></div>
+  <div class="ligne"><label>Chaussures</label><select id="chaussures"><option value="rando">Rando montantes</option><option value="basket">Baskets</option><option value="bottine">Bottines</option></select></div>
+  <div class="ligne"><label>Couvre-chef</label><select id="tetiere"><option value="casque">Casque ouvert</option><option value="integral">Casque intégral NPB</option><option value="casquette">Casquette</option><option value="casquetteInv">Casquette à l'envers</option><option value="bonnet">Bonnet</option><option value="bonnetPompon">Bonnet à pompon</option><option value="rien">Rien</option></select></div>
+  <div class="ligne"><label>Teindre les cheveux</label><input type="checkbox" id="teinte"></div>
   <div class="ligne"><label>Lunettes</label><input type="checkbox" id="lunettes"></div>
   <div class="ligne"><label>Équipement complet</label><input type="checkbox" id="equipement" checked></div>
   <div class="ligne"><label>Voile &amp; suspentes</label><input type="checkbox" id="voile" checked></div>
@@ -58,9 +63,10 @@
   <div class="ligne"><label>Cinéma (bloom + étalonnage)</label><input type="checkbox" id="cinema" checked></div>
   <div class="ligne"><label>Vue</label><select id="vue"><option value="34">Trois-quarts</option><option value="face">Face</option><option value="profil">Profil</option><option value="dos">Dos</option><option value="plongee">Plongée</option><option value="pieds">Niveau des pieds</option></select></div>
   <h2>Couleurs</h2>
-  <div class="ligne"><label>Veste</label><input type="color" id="c-veste" value="#295cc7"></div>
-  <div class="ligne"><label>Pantalon</label><input type="color" id="c-pantalon" value="#383d45"></div>
-  <div class="ligne"><label>Casque</label><input type="color" id="c-casque" value="#ebebe3"></div>
+  <div class="ligne"><label>Haut</label><input type="color" id="c-veste" value="#295cc7"></div>
+  <div class="ligne"><label>Bas</label><input type="color" id="c-pantalon" value="#383d45"></div>
+  <div class="ligne"><label>Chaussures</label><input type="color" id="c-chaussures" value="#8c6e4f"></div>
+  <div class="ligne"><label>Couvre-chef</label><input type="color" id="c-casque" value="#ebebe3"></div>
   <div class="ligne"><label>Peau</label><input type="color" id="c-peau" value="#dba887"></div>
   <div class="ligne"><label>Cheveux</label><input type="color" id="c-cheveux" value="#4d301c"></div>
   <div class="ligne"><label>Voile</label><input type="color" id="c-voile" value="#e8542a"></div>
@@ -417,6 +423,8 @@ const M = {
   sellette: matT(0x40454d, T.tissu, T.tissu, 0.6, 0.85), sangle: mat(0x0b0b0d, 0.8),
   metal: mat(0xc7c9cf, 0.25, 0.9), gants: matT(0x0d0d0e, T.daim, T.daim, 0.4, 0.75), bottes: matT(0x8c6e4f, T.daim, T.daim, 0.5, 0.68),
   semelle: matT(0x2c2c30, null, T.semelle, 1.2, 0.92), lacets: mat(0xd8d4c8, 0.85),
+  chaussure: matT(0x8c6e4f, T.daim, T.daim, 0.45, 0.6), chaussureAccent: mat(0x2a2a2e, 0.6), semelleBlanche: mat(0xf1efe8, 0.7),
+  bonnet: matT(0x2d6a8f, T.tissu, T.tissu, 0.7, 0.95), poche: matT(0x383d45, T.denim, T.denim, 0.4, 0.8),
   visiere: mat(0x1a2026, 0.4, 0.3), plastique: mat(0x0f0f12, 0.45), ecran: mat(0x18414f, 0.5),
   voile: matT(0xe8542a, T.toile, T.toile, 0.25, 0.8), voile2: matT(0xf2f0e8, T.toile, T.toile, 0.25, 0.8), ligne: new THREE.LineBasicMaterial({ color: 0x1c1c1e }),
   reflet: new THREE.MeshBasicMaterial({ color: 0xffffff }),
@@ -476,7 +484,9 @@ soleil.shadow.bias = -0.0003;
 
 // Chaussure de randonnée montante : semelle plate continue (crantée), ressort de pointe, tige, col, languette, lacets croisés
 // Origine = centre de la cheville ; dessous de semelle à −0,09 → posée au sol quand la cheville est à −0,86. Aucun talon saillant.
-function construireBotte() {
+function construireBotte(type = 'rando') {
+  if (type === 'basket') return construireBasket();
+  if (type === 'bottine') return construireBottine();
   const b = new THREE.Group();
   const semelle = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.024, 0.245), M.semelle);
   semelle.position.set(0, -0.078, 0.062);                          // dessous à −0,090, de −0,06 à 0,185 en z
@@ -501,6 +511,51 @@ function construireBotte() {
       lac.castShadow = true;
       b.add(lac);
     }
+  }
+  b.children.forEach(o => o.castShadow = true);
+  return b;
+}
+
+// Basket (v20) : chaussure basse — semelle blanche épaisse avec liseré, empeigne arrondie, bout renforcé, col rembourré
+// sous la cheville, lacets. Même origine que la botte (centre de cheville, dessous de semelle à −0,090).
+function construireBasket() {
+  const b = new THREE.Group();
+  const semelle = new THREE.Mesh(new RoundedBoxGeometry(0.096, 0.030, 0.250, 3, 0.010), M.semelleBlanche);
+  semelle.position.set(0, -0.075, 0.062);
+  const lisere = new THREE.Mesh(new RoundedBoxGeometry(0.099, 0.006, 0.253, 2, 0.003), M.chaussureAccent);
+  lisere.position.set(0, -0.064, 0.062);
+  const empeigne = new THREE.Mesh(new RoundedBoxGeometry(0.088, 0.060, 0.235, 4, 0.026), M.chaussure);
+  empeigne.position.set(0, -0.032, 0.058);
+  const bout = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.semelleBlanche);
+  bout.scale.set(0.045, 0.030, 0.040); bout.position.set(0, -0.060, 0.150); bout.rotation.x = 0.0;
+  const col = new THREE.Mesh(new THREE.TorusGeometry(0.044, 0.012, 8, 20), M.chaussure);
+  col.rotation.x = Math.PI / 2 - 0.25; col.position.set(0, 0.004, -0.010);
+  const languette = new THREE.Mesh(new RoundedBoxGeometry(0.046, 0.060, 0.012, 2, 0.005), M.chaussureAccent);
+  languette.position.set(0, 0.000, 0.045); languette.rotation.x = 0.5;
+  b.add(semelle, lisere, empeigne, bout, col, languette);
+  for (let i = 0; i < 4; i++) {
+    const lac = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.050, 6), M.lacets);
+    lac.rotation.z = Math.PI / 2; lac.position.set(0, 0.002 - i * 0.008, 0.060 + i * 0.024);
+    b.add(lac);
+  }
+  b.children.forEach(o => o.castShadow = true);
+  return b;
+}
+// Bottine (v20) : boots noires montantes, tige lisse (cuir), bout arrondi, semelle crantée sombre, zip latéral
+function construireBottine() {
+  const b = new THREE.Group();
+  const semelle = new THREE.Mesh(new RoundedBoxGeometry(0.094, 0.026, 0.245, 3, 0.008), M.semelle);
+  semelle.position.set(0, -0.077, 0.062);
+  const pied = new THREE.Mesh(new RoundedBoxGeometry(0.088, 0.062, 0.232, 4, 0.028), M.chaussure);
+  pied.position.set(0, -0.034, 0.058);
+  const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.053, 0.150, 18), M.chaussure);
+  tige.position.y = 0.035;
+  const ourlet = new THREE.Mesh(new THREE.TorusGeometry(0.049, 0.005, 6, 20), M.chaussure);
+  ourlet.rotation.x = Math.PI / 2; ourlet.position.y = 0.110;
+  b.add(semelle, pied, tige, ourlet);
+  for (const s of [-1, 1]) {
+    const zip = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.12, 0.006), M.metal);
+    zip.position.set(s * 0.050, 0.035, 0); b.add(zip);
   }
   b.children.forEach(o => o.castShadow = true);
   return b;
@@ -635,39 +690,86 @@ function zoneOs(n) {
   if (/neck/.test(n)) return 'cou';
   return 'veste';                                   // spine, chest, shoulder, upper_arm, forearm
 }
-// Recoloration de l'atlas d'origine : chaque triangle est rastérisé dans l'espace UV avec la couleur de sa zone ;
-// le détail du tissu (plis, coutures) est conservé par la luminance relative du texel d'origine.
-function peindreAtlas(img, tris, couleurs) {
+// Garde-robe (v20) : l'atlas d'origine est repeint triangle par triangle dans l'espace UV selon la ZONE de tenue du
+// triangle (haut / bas / peau / cheveux / d'origine), le relief du tissu étant conservé par la luminance relative du texel.
+// Les zones dépendent du vêtement : tee-shirt → avant-bras et bas du bras en peau ; short → sous la mi-cuisse en peau ;
+// haut court → ventre en peau ; etc. La peau découverte prend le teint MOYEN du visage du modèle (raccord harmonieux).
+function peindreAtlas(img, tris, couleurs, motifs = {}) {
   const W = img.width, H = img.height;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
-  const src = cx.getImageData(0, 0, W, H);
+  const src = cx.getImageData(0, 0, W, H), d = src.data;
+  const texel = (u, v) => { const x = Math.min(W - 1, Math.max(0, Math.floor(u * W))), y = Math.min(H - 1, Math.max(0, Math.floor((1 - v) * H))), i = (y * W + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+  // tête : cheveux ↔ visage par la couleur moyenne du triangle (cheveux = sombres, ou jaunes/blonds saturés)
+  const teint = [0, 0, 0, 0];
+  for (const t of tris) {
+    if (t.zone !== 'tete') continue;
+    const e = [t.uv[0], t.uv[1], t.uv[2], [(t.uv[0][0] + t.uv[1][0] + t.uv[2][0]) / 3, (t.uv[0][1] + t.uv[1][1] + t.uv[2][1]) / 3]].map(([u, v]) => texel(u, v));
+    const m = [0, 1, 2].map(k => e.reduce((a, c) => a + c[k], 0) / e.length / 255);
+    const hsl = new THREE.Color(m[0], m[1], m[2]).getHSL({});
+    // blond et peau ont des teintes trop proches (0,09 / 0,07) : séparation GÉOMÉTRIQUE (au-dessus du front, côtés,
+    // arrière = coiffure) + couleur pour les zones sombres (cheveux bruns, barbe)
+    t.cheveux = hsl.l < 0.30 || (couleurs.estCheveux ? couleurs.estCheveux(t.g0) : (hsl.h > 0.095 && hsl.h < 0.18 && hsl.s > 0.30));
+    if (!t.cheveux) { teint[0] += m[0]; teint[1] += m[1]; teint[2] += m[2]; teint[3]++; }
+  }
+  const peau = teint[3] ? new THREE.Color(teint[0] / teint[3], teint[1] / teint[3], teint[2] / teint[3]) : new THREE.Color(0.85, 0.66, 0.53);
   const mq = document.createElement('canvas'); mq.width = W; mq.height = H;
   const mx = mq.getContext('2d');
-  const code = { veste: '#ff0000', pantalon: '#00ff00' };
-  for (const passe of ['veste', 'pantalon']) for (const t of tris) {
-    if (t.zone !== passe) continue;
-    mx.fillStyle = mx.strokeStyle = code[passe]; mx.lineWidth = 2.5; mx.lineJoin = 'round';
+  const code = { haut: '#ff0000', bas: '#00ff00', peau: '#0000ff', cheveux: '#ffff00' };
+  // découpe d'un triangle par la ligne de coupe du vêtement (champ affine f par sommet) : bord DROIT, pas d'escalier
+  const decoupe = (uv, f, seuil, garderSous) => {
+    const P = uv.map((q, i) => [q[0], q[1], f[i]]), out = [];
+    const dedans = q => garderSous ? q[2] < seuil : q[2] >= seuil;
+    for (let i = 0; i < 3; i++) {
+      const A2 = P[i], B2 = P[(i + 1) % 3];
+      if (dedans(A2)) out.push(A2);
+      if (dedans(A2) !== dedans(B2)) { const k = (seuil - A2[2]) / (B2[2] - A2[2]); out.push([A2[0] + (B2[0] - A2[0]) * k, A2[1] + (B2[1] - A2[1]) * k, seuil]); }
+    }
+    return out;
+  };
+  const trace = (poly, passe, contour) => {
+    if (poly.length < 3) return;
+    mx.fillStyle = mx.strokeStyle = code[passe]; mx.lineWidth = contour ? 2.5 : 0.8; mx.lineJoin = 'round';
     mx.beginPath();
-    t.uv.forEach(([u, v], i) => (i ? mx.lineTo : mx.moveTo).call(mx, u * W, (1 - v) * H));
-    mx.closePath(); mx.fill(); mx.stroke();               // dilatation de 1 px : aucune couture d'origine ne transparaît
+    poly.forEach(([u, v], i) => (i ? mx.lineTo : mx.moveTo).call(mx, u * W, (1 - v) * H));
+    mx.closePath(); mx.fill(); mx.stroke();               // dilatation : aucune couture d'origine ne transparaît
+  };
+  for (const passe of ['haut', 'bas', 'peau', 'cheveux']) for (const t of tris) {
+    if (t.coupe) {
+      if (passe === t.coupe.a) trace(decoupe(t.uv, t.coupe.f, t.coupe.seuil, true), passe, false);
+      if (passe === t.coupe.b) trace(decoupe(t.uv, t.coupe.f, t.coupe.seuil, false), passe, false);
+      continue;
+    }
+    const z = t.zone === 'tete' ? (t.cheveux && couleurs.cheveux ? 'cheveux' : null) : t.zone;
+    if (z === passe) trace(t.uv, passe, true);
   }
-  const m = mx.getImageData(0, 0, W, H).data, d = src.data;
+  const m = mx.getImageData(0, 0, W, H).data;
   const lum = i => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-  const moy = { r: [0, 0], g: [0, 0] };                     // luminance moyenne par zone → détail relatif centré sur 1
-  for (let i = 0; i < d.length; i += 4) { const z = m[i] > 128 ? 'r' : m[i + 1] > 128 ? 'g' : null; if (z) { moy[z][0] += lum(i); moy[z][1]++; } }
-  const cible = { r: couleurs.veste, g: couleurs.pantalon };
+  const zoneDe = i => m[i] > 128 && m[i + 1] > 128 ? 'cheveux' : m[i] > 128 ? 'haut' : m[i + 1] > 128 ? 'bas' : m[i + 2] > 128 ? 'peau' : null;
+  const moy = {};
+  for (let i = 0; i < d.length; i += 4) { const z = zoneDe(i); if (z) { (moy[z] ||= [0, 0]); moy[z][0] += lum(i); moy[z][1]++; } }
+  // les couleurs du panneau sont stockées en LINÉAIRE par three.js ; la texture est en sRGB → conversion (sinon
+  // couleurs plus sombres et plus saturées que celles choisies). Le teint, lu dans la texture, est déjà en sRGB.
+  const srgb = c => c ? c.clone().convertLinearToSRGB() : c;
+  const cible = { haut: srgb(couleurs.haut), bas: srgb(couleurs.bas), peau, cheveux: srgb(couleurs.cheveux) };
   for (let i = 0; i < d.length; i += 4) {
-    const z = m[i] > 128 ? 'r' : m[i + 1] > 128 ? 'g' : null;
+    const z = zoneDe(i);
     if (!z) continue;
-    const det = Math.min(1.45, Math.max(0.55, 0.35 + 0.65 * lum(i) / (moy[z][0] / moy[z][1] || 1)));   // contraste adouci : la couleur choisie domine
+    const contraste = z === 'cheveux' ? 0.9 : z === 'peau' ? 0.35 : 0.65;
+    let det = Math.min(1.5, Math.max(0.5, 1 - contraste + contraste * lum(i) / (moy[z][0] / moy[z][1] || 1)));
+    const px = (i / 4) % W, py = Math.floor(i / 4 / W);
+    if (motifs[z] === 'tricot') det *= 0.86 + 0.14 * Math.abs(Math.sin(px * Math.PI / 2.2)) + 0.04 * ((py >> 1) & 1);   // côtes de maille
+    if (motifs[z] === 'toile') det *= 0.95 + 0.05 * (((px + py) >> 1) & 1);                                              // toile serrée (cargo)
+    // albédo des tissus : les pièces 3D (cols, revers, poches) multiplient leur couleur par une texture de tissu (~0,75) ;
+    // le corps peint suit le même facteur pour que vêtement peint et pièces 3D soient raccord
+    det *= z === 'haut' || z === 'bas' ? 0.76 : z === 'cheveux' ? 0.85 : 1;
     const c = cible[z];
     d[i] = Math.min(255, c.r * 255 * det); d[i + 1] = Math.min(255, c.g * 255 * det); d[i + 2] = Math.min(255, c.b * 255 * det);
   }
   cx.putImageData(src, 0, 0);
-  return cv;
+  return { canvas: cv, peau, cheveuxMoy: (() => { let n = 0; const c = [0, 0, 0]; for (const t of tris) if (t.zone === 'tete' && t.cheveux) { const e = texel(...t.uv[0]); c[0] += e[0]; c[1] += e[1]; c[2] += e[2]; n++; } return n ? new THREE.Color(c[0] / n / 255, c[1] / n / 255, c[2] / n / 255) : new THREE.Color(0x4d301c); })() };
 }
-function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes) {
+function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes, tenue = {}) {
   const A = CORPS_FBX[mdl];
   const bin = Uint8Array.from(atob(A.fbx), c => c.charCodeAt(0));
   const grp = new FBXLoader().parse(bin.buffer, '');
@@ -725,10 +827,35 @@ function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes) {
       sI.setXYZW(v, iT, 0, 0, 0); sW.setXYZW(v, 1, 0, 0, 0);
     }
   }
+  // Jupe du modèle femme (v20) → jambes de pantalon : les sommets de cuisse trop loin de l'axe hanche→genou sont
+  // ramenés à un rayon de cuisse (95 mm à la hanche → 70 mm au genou). Sinon l'ourlet pend sous les cuisses en vol et
+  // traverse l'assise (mesuré : 30 sommets à −57 mm). Retour en espace de liaison par la matrice de peau MÉLANGÉE du sommet.
+  const matPeau = (v) => {
+    const m = new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0), t = new THREE.Matrix4();
+    for (let c = 0; c < 4; c++) { const w = sW.getComponent(v, c); if (!w) continue; const b = sI.getComponent(v, c);
+      t.multiplyMatrices(peau.skeleton.bones[b].matrixWorld, peau.skeleton.boneInverses[b]);
+      for (let e = 0; e < 16; e++) m.elements[e] += w * t.elements[e]; }
+    return new THREE.Matrix4().multiplyMatrices(peau.bindMatrixInverse, m).multiply(peau.bindMatrix);
+  };
+  for (const c of A.cotes) {
+    const a = off(c.cuisse), b = off(c.tibia), ab = b.clone().sub(a), L = ab.length(); ab.divideScalar(L);
+    for (let v = 0; v < nV; v++) {
+      if (!/thigh|hips|pelvis/.test(osDominant(v))) continue;
+      peau.getVertexPosition(v, vR); peau.localToWorld(vR); busteG.worldToLocal(vR);
+      if (Math.sign(vR.x) !== Math.sign(a.x) && Math.abs(vR.x) > 0.012) continue;
+      const t = vR.clone().sub(a).dot(ab) / L;
+      if (t < 0.18 || t > 1.05) continue;                        // fesses et bassin inchangés
+      const axe = a.clone().addScaledVector(ab, t * L), rad = vR.clone().sub(axe), r = rad.length(), rMax = 0.095 - 0.025 * Math.min(1, t);
+      if (r <= rMax) continue;
+      const cible = axe.addScaledVector(rad, rMax / r);
+      const loc = peau.worldToLocal(busteG.localToWorld(cible.clone())).applyMatrix4(matPeau(v).invert());
+      pos.setXYZ(v, loc.x, loc.y, loc.z);
+    }
+  }
   pos.needsUpdate = true;
   // Re-pondération des membres (v18) : la femme mélange cuisse/tibia sur une large zone — genou plié en vol, le bas de
   // jambe se repliait et n'atteignait plus la botte. Chaque vertex de membre est ré-attribué par sa position de repos le
-  // long de la chaîne (au-delà de l'articulation → os inférieur), fondu court de ±35 mm autour du genou / du coude.
+  // long de la chaîne (au-delà de l'articulation → os inférieur), fondu court de ±35 mm autour du genou / du coude (élargi à ±60 mm en v20).
   {
     const iOs = n => nomsOs.indexOf(n), restP = n => off(n);
     const chaines = [];
@@ -745,12 +872,59 @@ function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes) {
       dAB.subVectors(ch.b, ch.a); const lAB = dAB.length(); dAB.divideScalar(lAB);
       dBC.subVectors(ch.c, ch.b).normalize();
       if (pR.clone().sub(ch.a).dot(dAB) < 0.07) continue;               // près de la hanche / de l'épaule : poids d'origine
-      const t = THREE.MathUtils.clamp((pR.clone().sub(ch.b).dot(dBC.clone().add(dAB).normalize()) + 0.035) / 0.07, 0, 1);
+      // fondu ±60 mm, décalé de 15 mm vers le bas : l'arrière du genou plié reste avec la cuisse (sinon il pivote sous la cuisse)
+      const t = THREE.MathUtils.clamp((pR.clone().sub(ch.b).dot(dBC.clone().add(dAB).normalize()) + 0.045) / 0.12, 0, 1);
       sI.setXYZW(v, ch.haut, ch.bas, 0, 0);
       sW.setXYZW(v, 1 - t, t, 0, 0);
     }
     sI.needsUpdate = sW.needsUpdate = true;
   }
+  // Section réelle d'un membre à la ligne de coupe d'un vêtement (pose de repos, repère buste) : la coupe est celle de la
+  // peinture (jambe : plan horizontal à la fraction t hanche→cheville ; bras : distance t·longueur depuis l'épaule).
+  // Centre, axe et rayon (80e centile) sont mesurés SUR LE MAILLAGE : chez l'homme l'os du tibia est incliné de 30° au
+  // repos alors que la jambe du maillage est droite — un revers aligné sur l'os penchait et paraissait trop large.
+  // fraction le long de la chaîne hanche→genou→cheville (repos) : coupe PERPENDICULAIRE à la jambe, même fléchie
+  const fracJambe = (c, q) => {
+    const h = off(c.cuisse), g = off(c.tibia), ch = off(c.pied), l1 = h.distanceTo(g), l2 = g.distanceTo(ch);
+    const dT = g.clone().sub(h).normalize(), dS = ch.clone().sub(g).normalize();
+    const sT = q.clone().sub(h).dot(dT);
+    return (sT <= l1 ? sT : l1 + q.clone().sub(g).dot(dS)) / (l1 + l2);
+  };
+  const coteDe = x => A.cotes.find(k => Math.sign(off(k.cuisse).x) === Math.sign(x)) || A.cotes[0];
+  const sectionCoupe = (c, membre, t) => {
+    const jambe = membre === 'jambe';
+    const sx = Math.sign(off(jambe ? c.cuisse : c.os1).x);
+    const lHaut = off(c.os1).distanceTo(off(c.os2)) / (off(c.os1).distanceTo(off(c.os2)) + off(c.os2).distanceTo(off(c.fin)));
+    const re = jambe ? /thigh|shin|foot/ : (t < lHaut ? new RegExp('^' + c.os1 + '$') : new RegExp('^' + c.os2 + '$'));   // bras : seulement l'os qui porte la coupe (bras pliés au repos)
+    const e = off(c.os1), lb = e.distanceTo(off(c.os2)) + off(c.os2).distanceTo(off(c.fin));
+    const f = q => jambe ? fracJambe(c, q) : q.distanceTo(e) / lb;
+    // section EXACTE : intersection des arêtes du maillage avec la surface de coupe (le modèle est trop peu dense pour
+    // trouver des sommets pile à la coupe — bras de la femme : anneaux à 10/20/40/47 %). Axe = direction moyenne des
+    // arêtes coupées, orientées dans le sens de la coupe.
+    const cache = new Map(), P = v => { if (!cache.has(v)) { peau.getVertexPosition(v, vR); peau.localToWorld(vR); const q = busteG.worldToLocal(vR).clone(); cache.set(v, [q, f(q)]); } return cache.get(v); };
+    const coupes = [], axe = new THREE.Vector3();
+    for (let k = 0; k < garde.length; k += 3) {
+      const vs = [garde[k], garde[k + 1], garde[k + 2]];
+      if (!vs.some(v => re.test(osDominant(v)))) continue;
+      for (let e2 = 0; e2 < 3; e2++) {
+        const [pa, fa] = P(vs[e2]), [pb, fb] = P(vs[(e2 + 1) % 3]);
+        if (Math.sign(pa.x) !== sx || (fa - t) * (fb - t) >= 0) continue;
+        const kk = (t - fa) / (fb - fa);
+        coupes.push(pa.clone().lerp(pb, kk));
+        axe.add(fb > fa ? pb.clone().sub(pa).normalize() : pa.clone().sub(pb).normalize());
+      }
+    }
+    if (!coupes.length) return { r: 0.06, centre: off(jambe ? c.cuisse : c.os1), axe: new THREE.Vector3(0, -1, 0), os: jambe ? c.cuisse : c.os1 };
+    axe.normalize();
+    const centre = coupes.reduce((acc, q) => acc.add(q), new THREE.Vector3()).divideScalar(coupes.length);
+    const rs = coupes.map(q => { const w = q.clone().sub(centre); return w.addScaledVector(axe, -w.dot(axe)).length(); }).sort((x, y) => x - y);
+    // segment porteur : cuisse / tibia / bras (origine = articulation de repos, axe = os au repos)
+    const dist = t * (jambe ? off(c.cuisse).distanceTo(off(c.tibia)) + off(c.tibia).distanceTo(off(c.pied)) : lb);
+    const l1 = jambe ? off(c.cuisse).distanceTo(off(c.tibia)) : e.distanceTo(off(c.os2));
+    const [o0, o1] = jambe ? (dist <= l1 ? [off(c.cuisse), off(c.tibia)] : [off(c.tibia), off(c.pied)]) : [e, off(c.os2)];
+    const os = jambe ? (dist <= l1 ? c.cuisse : c.tibia) : (t < lHaut ? c.os1 : c.os2);
+    return { r: rs[Math.floor(rs.length * 0.8)], centre, axe, origine: o0, axeOs: o1.clone().sub(o0).normalize(), os };
+  };
   const idx = geo.index ? Array.from(geo.index.array) : Array.from({ length: nV }, (_, i) => i);
   const tris = []; garde.length = 0;
   for (let f = 0; f < idx.length; f += 3) {
@@ -758,14 +932,42 @@ function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes) {
     const zs = vs.map(v => zoneOs(osDominant(v)));
     if (zs.includes('retire')) continue;
     garde.push(...vs);
-    const zone = zs.filter(z => z === 'pantalon').length >= 2 ? 'pantalon' : zs.filter(z => z === 'veste').length >= 2 ? 'veste' : zs.includes('cou') ? 'cou' : zs[0];
-    tris.push({ zone, uv: vs.map(v => [uvA.getX(v), uvA.getY(v)]) });
+    let zone = zs.filter(z => z === 'pantalon').length >= 2 ? 'pantalon' : zs.filter(z => z === 'veste').length >= 2 ? 'veste' : zs.includes('tete') ? 'tete' : zs.includes('cou') ? 'cou' : zs[0];
+    // position de repos du triangle (repère buste) → zone de tenue selon le vêtement choisi
+    const g0 = new THREE.Vector3();
+    for (const v of vs) { peau.getVertexPosition(v, vR); peau.localToWorld(vR); g0.add(busteG.worldToLocal(vR)); }
+    g0.divideScalar(3);
+    const dom = osDominant(vs[0]);
+    let coupe = null;
+    if (zone === 'veste') {
+      zone = 'haut';
+      const c = A.cotes.find(k => Math.sign(off(k.os1).x) === Math.sign(g0.x));
+      const brasOs = /arm|forearm/.test(dom);
+      if (brasOs && c && tenue.haut === 'tee') {              // fraction le long du bras (0 épaule → 1 poignet), PAR SOMMET
+        const e = off(c.os1), lb = e.distanceTo(off(c.os2)) + off(c.os2).distanceTo(off(c.fin));
+        coupe = { f: vs.map(v => { peau.getVertexPosition(v, vR); peau.localToWorld(vR); return busteG.worldToLocal(vR).distanceTo(e) / lb; }), seuil: 0.32, a: 'haut', b: 'peau' };
+      }
+      if (tenue.haut === 'court' && !brasOs && g0.y > 0.045 && g0.y < 0.215 && g0.z > -0.02) zone = 'peau';   // ventre découvert (devant)
+    } else if (zone === 'pantalon' || zone === 'cou') {
+      if (zone === 'cou') zone = tenue.haut === 'tee' ? 'peau' : 'cou';
+      else {
+        zone = 'bas';
+        const c = coteDe(g0.x);                                    // fraction le long de la jambe, PAR SOMMET
+        const seuil = tenue.bas === 'short' ? 0.37 : tenue.bas === 'pantacourt' ? 0.75 : null;
+        if (seuil) coupe = { f: vs.map(v => { peau.getVertexPosition(v, vR); peau.localToWorld(vR); return fracJambe(c, busteG.worldToLocal(vR).clone()); }), seuil, a: 'bas', b: 'peau' };
+      }
+    }
+    tris.push({ zone, coupe, g0, uv: vs.map(v => [uvA.getX(v), uvA.getY(v)]) });
   }
   geo.setIndex(garde);
   geo.clearGroups();
+  let estCheveuxGeo = null;                 // défini plus bas, une fois le centre et la ligne du front de la tête connus
   const img = new Image();
   img.onload = () => {
-    const tex = new THREE.CanvasTexture(peindreAtlas(img, tris, { veste: M.veste.color, pantalon: M.pantalon.color }));
+    const res = peindreAtlas(img, tris, { haut: M.veste.color, bas: M.pantalon.color, cheveux: tenue.teinte ? M.cheveux.color : null, estCheveux: estCheveuxGeo },
+      { haut: tenue.haut === 'pull' ? 'tricot' : null, bas: tenue.bas === 'cargo' ? 'toile' : null });
+    if (tenue.surCheveux) tenue.surCheveux(tenue.teinte ? M.cheveux.color : res.cheveuxMoy);
+    const tex = new THREE.CanvasTexture(res.canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     matCorps.map = tex; matCorps.needsUpdate = true;
   };
@@ -835,6 +1037,11 @@ function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes) {
     tete.bordFront = Math.sin(Math.atan2(yBord - centreT.y, tete.rayon(0, 0, 1)));
     tete.yYeux = yYeux;
   }
+  estCheveuxGeo = (g) => {
+    const d = g.clone().sub(centreT).normalize(), ph = Math.abs(Math.atan2(d.x, d.z));
+    if (d.y < -0.55) return false;                                      // cou / dessous du menton
+    return !(ph < 1.0 && d.y < tete.bordFront - 0.03);                  // visage = avant, sous la ligne du front
+  };
   // Surface lissée pour le casque : table latitude/longitude des rayons, flou par passes, les bosses des facettes de
   // la coiffure ne gardent que 35 % de leur saillie (coque nette, la coiffure reste dessous).
   {
@@ -875,7 +1082,20 @@ function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes) {
     },
   };
   return {
-    cotes, bones, grp, corpsG, cou, teteOs, mesure, tete,
+    cotes, bones, grp, corpsG, cou, teteOs, mesure, tete, sectionCoupe: (i, m, t) => sectionCoupe(A.cotes[i], m, t),
+    // accroche un objet à un os du modèle (pose de repos → repère local de l'os, échelle de l'os compensée) :
+    // l'objet suit ensuite EXACTEMENT la peau de cet os, quelle que soit la pose
+    accrocher(nomOs, obj, centreRepos, axeRepos) {
+      const os = bones[nomOs];
+      corpsG.updateMatrixWorld(true);
+      const pW = busteG.localToWorld(centreRepos.clone()), qB = busteG.getWorldQuaternion(new THREE.Quaternion());
+      const qW = qB.multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axeRepos.clone().normalize()));
+      const sW = os.getWorldScale(new THREE.Vector3());
+      obj.position.copy(os.worldToLocal(pW));
+      obj.quaternion.copy(os.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qW));
+      obj.scale.set(1 / sW.x, 1 / sW.y, 1 / sW.z);
+      os.add(obj);
+    },
     orienterTete(qTeteLocale) {                     // la tête du modèle suit la contre-inclinaison / le regard du preview
       tete.os.quaternion.copy(tete.qParent0).invert().multiply(qTeteLocale).multiply(tete.qTete0);
     },
@@ -913,18 +1133,21 @@ function lisser(pts, n) {                                       // ré-échantil
 function construireHarnais(busteG, mes, jambes, bw) {
   const H = new THREE.Group();
   busteG.add(H);
-  const yF = mes.basFesses, zDos = mes.arriere(0, 0.02);
+  // dos au niveau du bassin : plusieurs rayons, le plus en arrière, garde-fou 80 mm derrière la hanche (v20 : chez la
+  // femme, un trou du gabarit faisait toucher le DEVANT du corps → assise avancée de 20 cm, sous les genoux)
+  const yF = mes.basFesses;
+  const zDos = Math.min(-0.08, ...[[0, 0.02], [0, 0.10], [0.06, 0.05], [-0.06, 0.05], [0, 0.18]].map(([x, y]) => mes.arriere(x, y)));
   const demiL = 0.205 * Math.max(1, bw);
   // assise (planchette + mousse) articulée sur son bord arrière : à plat en vol, pendante derrière les cuisses au sol
   const assiseG = new THREE.Group();
   assiseG.position.set(0, yF - 0.004, zDos + 0.01);
   H.add(assiseG);
-  const mousse = new THREE.Mesh(new RoundedBoxGeometry(demiL * 2, 0.055, 0.44, 3, 0.02), M.sellette);
-  mousse.position.set(0, -0.028, 0.21);
-  const planche = new THREE.Mesh(new RoundedBoxGeometry(demiL * 2 - 0.03, 0.012, 0.40, 2, 0.005), M.plastique);
-  planche.position.set(0, -0.062, 0.21);
+  const mousse = new THREE.Mesh(new RoundedBoxGeometry(demiL * 2, 0.055, 0.36, 3, 0.02), M.sellette);   // assise 36 cm : les genoux dépassent du bord
+  mousse.position.set(0, -0.028, 0.17);
+  const planche = new THREE.Mesh(new RoundedBoxGeometry(demiL * 2 - 0.03, 0.012, 0.32, 2, 0.005), M.plastique);
+  planche.position.set(0, -0.062, 0.17);
   const passepoil = new THREE.Mesh(new RoundedBoxGeometry(demiL * 2 + 0.006, 0.012, 0.012, 2, 0.005), M.sangle);
-  passepoil.position.set(0, -0.004, 0.43);
+  passepoil.position.set(0, -0.004, 0.35);
   assiseG.add(mousse, planche, passepoil);
   // dossier (protection dorsale mousse) : de l'assise aux omoplates, cintré en largeur
   const hDos = 0.56;
@@ -1270,12 +1493,128 @@ function construirePilote(cfg) {
   // Casque / casquette / lunettes : construits autour d'une surface de tête donnée (rBase = crâne + cheveux,
   // rVisage = peau) — tête sculptée v16f ou tête du modèle importé (surface mesurée par lancers de rayons).
   function habillerTete(parent, rBase, rVisage, bordFront = 0.24) {
-    if (cfg.tetiere === 'casque') {
+    // coque générique : sphère déformée sur la surface r(u), rabattue sous le bord bas(u), au-dessus du bord haut(u)
+    // (bande) ; garder(u) retire des triangles (ouverture de visage). Utilisée par casque intégral, bonnet, revers.
+    const coque = (r, bas, haut = null, garder = null, seg = [64, 44]) => {
+      const g = new THREE.SphereGeometry(1, seg[0], seg[1]), pp = g.attributes.position, dirs = [];
+      for (let i = 0; i < pp.count; i++) {
+        let ux = pp.getX(i), uy = pp.getY(i), uz = pp.getZ(i);
+        const n = Math.hypot(ux, uy, uz); ux /= n; uy /= n; uz /= n;
+        dirs.push([ux, uy, uz]);
+        const e = bas(ux, uz), f = haut ? haut(ux, uz) : 2;
+        const yy = Math.min(Math.max(uy, e), f);
+        if (yy !== uy) { const hz = Math.hypot(ux, uz) || 1, h = Math.sqrt(1 - yy * yy); ux = ux / hz * h; uz = uz / hz * h; uy = yy; }
+        const rr = r(ux, uy, uz);
+        pp.setXYZ(i, ux * rr, uy * rr, uz * rr);
+      }
+      if (garder) {
+        const ix = g.index.array, keep = [];
+        for (let f = 0; f < ix.length; f += 3) {
+          const c = [0, 1, 2].map(k => (dirs[ix[f]][k] + dirs[ix[f + 1]][k] + dirs[ix[f + 2]][k]) / 3);
+          if (garder(c[0], c[1], c[2])) keep.push(ix[f], ix[f + 1], ix[f + 2]);
+        }
+        g.setIndex(keep);
+      }
+      g.computeVertexNormals();
+      return g;
+    };
+    const phiDe = (ux, uz) => Math.abs(Math.atan2(ux, uz));
+    // Coques RIGIDES (casques) : ellipsoïde asymétrique ajusté à la tête (demi-axes avant/arrière/haut/côtés mesurés),
+    // agrandi juste assez pour passer partout à « marge » au-dessus du crâne + coiffure ; en bas (couvre-oreilles,
+    // mentonnière) on garde au moins la tête + marge. Surface lisse : plus de bosses héritées des facettes de coiffure.
+    const rigide = (marge) => {
+      const ax = (rBase(1, 0, 0) + rBase(-1, 0, 0)) / 2, ay = rBase(0, 1, 0), azF = rBase(0, 0, 1), azB = rBase(0, 0, -1);
+      const E = (ux, uy, uz) => 1 / Math.sqrt((ux / ax) ** 2 + (uy / ay) ** 2 + (uz / (uz > 0 ? azF : azB)) ** 2);
+      let k = 1;
+      for (let a = 0; a < 24; a++) for (let b = 0; b < 48; b++) {
+        const th = a / 24 * Math.PI * 0.62, ph = b / 48 * Math.PI * 2, u = [Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)];
+        k = Math.max(k, (rBase(...u) + marge) / E(...u));
+      }
+      return (ux, uy, uz) => Math.max(k * E(ux, uy, uz), uy < -0.1 ? rBase(ux, uy, uz) + marge * dv(-uy, 0.1, 0.4) : 0);
+    };
+    const surNormale = (o, u) => o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), u.clone().normalize());
+    const decal = (texte, u, r, larg) => {                       // logo texte posé à plat sur la coque, lisible de l'extérieur
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
+      const c2 = cv.getContext('2d');
+      c2.font = 'italic 900 76px system-ui, sans-serif'; c2.textAlign = 'center'; c2.textBaseline = 'middle';
+      c2.lineWidth = 8; c2.strokeStyle = 'rgba(0,0,0,.85)'; c2.strokeText(texte, 128, 50);
+      c2.fillStyle = '#ffffff'; c2.fillText(texte, 128, 50);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(larg, larg * 0.375), new THREE.MeshStandardMaterial({ map: tx, transparent: true, roughness: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+      const z = u.clone().normalize(), x = new THREE.Vector3(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x);
+      pl.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+      pl.position.copy(z).multiplyScalar(r + 0.004);
+      parent.add(pl);
+    };
+    if (cfg.tetiere === 'integral') {
+      // Casque intégral de descente inspiré du TSG Pass Pro 2.0 : coque lisse et profilée (goutte vers l'arrière),
+      // mentonnière enveloppante, grand écran fumé intégré (le visage reste visible au travers), aérations nasales,
+      // fentes d'oreilles, aérations hautes, logos « NPB » sur les flancs et à l'arrière.
+      const rIr = rigide(0.024);
+      const rI = (ux, uy, uz) => rIr(ux, uy, uz) + 0.022 * dv(uz, 0.15, 0.8) * (1 - dv(uy, -0.15, 0.25))   // mentonnière avancée
+        + 0.014 * dv(-uz, 0.3, 1) * dv(uy, -0.3, 0.4) + 0.004 * Math.max(0, uy);                        // profil en goutte
+      const basI = (ux, uz) => { const ph = phiDe(ux, uz); return -0.92 + 0.14 * dv(ph, 0.4, 1.6) + 0.16 * dv(ph, 1.6, 3.0); };
+      const fen = (ux, uy, uz) => phiDe(ux, uz) < 0.92 && uy > -0.40 && uy < bordFront + 0.01;   // grande ouverture (écran du Pass)
+      const matI = M.casque.clone(); matI.side = THREE.DoubleSide;
+      const coqueI = new THREE.Mesh(coque(rI, basI, null, (x, y, z) => !fen(x, y, z), [128, 88]), matI);
+      coqueI.castShadow = true;
+      parent.add(coqueI);
+      const ecran = new THREE.Mesh(coque((x, y, z) => rI(x, y, z) + 0.004, basI, null,
+        (x, y, z) => phiDe(x, z) < 1.02 && y > -0.45 && y < bordFront + 0.06),
+        new THREE.MeshPhysicalMaterial({ color: 0x3a4652, transparent: true, opacity: 0.30, roughness: 0.04, metalness: 0.4, clearcoat: 1, side: THREE.DoubleSide, depthWrite: false }));
+      parent.add(ecran);
+      { // joint caoutchouc du pourtour de l'ouverture (masque l'escalier des triangles, comme le joint d'écran du vrai casque)
+        const yH = bordFront + 0.01, yB = -0.40, pM = 0.92, pts = [];
+        const sur = (ph, uy) => { const h = Math.sqrt(1 - uy * uy), u = new THREE.Vector3(Math.sin(ph) * h, uy, Math.cos(ph) * h); return u.multiplyScalar(rI(u.x, u.y, u.z) + 0.001); };
+        for (let i = 0; i <= 20; i++) pts.push(sur(-pM + 2 * pM * i / 20, yH));
+        for (let i = 1; i <= 10; i++) pts.push(sur(pM, yH + (yB - yH) * i / 10));
+        for (let i = 1; i <= 20; i++) pts.push(sur(pM - 2 * pM * i / 20, yB));
+        for (let i = 1; i < 10; i++) pts.push(sur(-pM, yB + (yH - yB) * i / 10));
+        parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true, 'centripetal'), 200, 0.0075, 6, true), M.sangle));
+      }
+      const ptsB = Array.from({ length: 96 }, (_, i) => { const ph = i / 96 * Math.PI * 2 - Math.PI, e = basI(Math.sin(ph), Math.cos(ph)), h = Math.sqrt(1 - e * e);
+        const u = new THREE.Vector3(Math.sin(ph) * h, e, Math.cos(ph) * h); return u.multiplyScalar(rI(u.x, u.y, u.z)); });
+      parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsB, true), 160, 0.006, 6, true), M.sangle));   // bord caoutchouc
+      for (const [x, y] of [[-0.10, -0.66], [0, -0.70], [0.10, -0.66], [-0.20, -0.58], [0.20, -0.58]]) {   // aérations nasales (mentonnière)
+        const u = new THREE.Vector3(x, y, Math.sqrt(1 - x * x - y * y));
+        surNormale(ellipsoide(parent, u.clone().multiplyScalar(rI(u.x, u.y, u.z) - 0.001).toArray(), [0.010, 0.004, 0.006], M.plastique), u);
+      }
+      for (const sx of [-1, 1]) {                                   // fentes d'oreilles
+        const u = new THREE.Vector3(sx * 0.97, -0.20, -0.12).normalize();
+        surNormale(ellipsoide(parent, u.clone().multiplyScalar(rI(u.x, u.y, u.z) - 0.001).toArray(), [0.004, 0.003, 0.020], M.plastique), u);
+        const uL = new THREE.Vector3(sx * 0.95, 0.18, -0.25).normalize();
+        decal('NPB', uL, rI(uL.x, uL.y, uL.z), 0.062);
+      }
+      for (const [x, z] of [[-0.25, 0.2], [0.25, 0.2], [-0.22, -0.3], [0.22, -0.3]]) {   // aérations hautes
+        const u = new THREE.Vector3(x, Math.sqrt(1 - x * x - z * z), z);
+        surNormale(ellipsoide(parent, u.clone().multiplyScalar(rI(u.x, u.y, u.z) - 0.001).toArray(), [0.008, 0.004, 0.026], M.plastique), u);
+      }
+      const uDos = new THREE.Vector3(0, 0.25, -1).normalize();
+      decal('NPB', uDos, rI(uDos.x, uDos.y, uDos.z), 0.06);
+    } else if (cfg.tetiere === 'bonnet' || cfg.tetiere === 'bonnetPompon') {
+      // Bonnet en maille : calotte ajustée (+10 mm, léger volume au sommet), bord sur le front et le haut des oreilles,
+      // revers épais (+8 mm) sur 6 cm, pompon optionnel.
+      const rB = (ux, uy, uz) => rBase(ux, uy, uz) + 0.010 + 0.022 * Math.max(0, uy - 0.35);   // dôme souple au sommet
+      const basB = (ux, uz) => bordFront + 0.04 - 0.46 * dv(phiDe(ux, uz), 0.5, 1.5) - 0.12 * dv(phiDe(ux, uz), 1.8, 3.0);
+      const matB = M.bonnet.clone(); matB.side = THREE.DoubleSide;
+      const cal = new THREE.Mesh(coque(rB, basB), matB); cal.castShadow = true; parent.add(cal);
+      const revers = new THREE.Mesh(coque((x, y, z) => rB(x, y, z) + 0.005, basB, (x, z) => basB(x, z) + 0.24), matB);
+      revers.castShadow = true; parent.add(revers);
+      if (cfg.tetiere === 'bonnetPompon') {
+        const u = new THREE.Vector3(0, 1, -0.12).normalize();
+        const pom = new THREE.Mesh(new THREE.IcosahedronGeometry(0.036, 3), matB);
+        const pp = pom.geometry.attributes.position;
+        for (let i = 0; i < pp.count; i++) { const k = 1 + 0.12 * (hash2(pp.getX(i) * 91, pp.getY(i) * 57) - 0.5); pp.setXYZ(i, pp.getX(i) * k, pp.getY(i) * k, pp.getZ(i) * k); }
+        pom.geometry.computeVertexNormals();
+        pom.position.copy(u).multiplyScalar(rB(u.x, u.y, u.z) + 0.030);
+        pom.castShadow = true; parent.add(pom);
+      }
+    } else if (cfg.tetiere === 'casque') {
       // Casque de parapente (v18) : coque ouverte qui épouse le crâne ET la masse capillaire (+16 mm), front dégagé
       // au-dessus des sourcils, couvre-oreilles, bord caoutchouc, petite visière, aérations, bande centrale, jugulaire.
       // Le visage reste entièrement visible (plus d'écran sombre devant les yeux).
       const bord = (ux, uz) => bordFront - (bordFront + 0.56) * dv(Math.abs(Math.atan2(ux, uz)), 0.62, 1.45);   // hauteur du bord (direction unitaire)
-      const rH = (ux, uy, uz) => rBase(ux, uy, uz) + 0.016 + 0.004 * Math.max(0, uy);
+      const rR = rigide(0.016), rH = (ux, uy, uz) => rR(ux, uy, uz) + 0.003 * Math.max(0, uy);
       const surBord = (phi) => { const e = bord(Math.sin(phi), Math.cos(phi)), h = Math.sqrt(1 - e * e);
         const u = new THREE.Vector3(Math.sin(phi) * h, e, Math.cos(phi) * h); return u.multiplyScalar(rH(u.x, u.y, u.z)); };
       const geoC = new THREE.SphereGeometry(1, 72, 48), pC = geoC.attributes.position;
@@ -1324,7 +1663,7 @@ function construirePilote(cfg) {
       }
       const um = new THREE.Vector3(0, -0.95, 0.27).normalize();
       boite(parent, um.multiplyScalar(rVisage(um.x, um.y, um.z) + 0.008).toArray(), [0.010, 0.004, 0.007], null, M.plastique);   // boucle
-    } else if (cfg.tetiere === 'casquette') {
+    } else if (cfg.tetiere === 'casquette' || cfg.tetiere === 'casquetteInv') {
       // Casquette ajustée (v19) : calotte qui épouse la tête (+7 mm), bord à hauteur du front à l'avant, descend un
       // peu vers la nuque ; visière cintrée posée sur le bord avant (plus de calotte flottante aux dimensions fixes).
       const bordK = (ux, uz) => bordFront + 0.02 - 0.30 * dv(Math.abs(Math.atan2(ux, uz)), 0.4, 2.6);
@@ -1348,6 +1687,12 @@ function construirePilote(cfg) {
       visK.scale.set(0.085, 0.010, 0.075);
       visK.position.set(0, pF.y - 0.002, pF.z - 0.010);
       visK.rotation.x = 0.10;
+      if (cfg.tetiere === 'casquetteInv') {                       // portée à l'envers : visière sur la nuque, bande de réglage au front
+        const eB = bordK(0, -1), uB = new THREE.Vector3(0, eB, -Math.sqrt(1 - eB * eB)), pB = uB.multiplyScalar(rK(uB.x, uB.y, uB.z));
+        visK.position.set(0, pB.y - 0.002, pB.z + 0.010);
+        visK.rotation.set(0.10, Math.PI, 0);
+        boite(parent, [0, pF.y + 0.012, pF.z - 0.001], [0.022, 0.006, 0.003], null, M.metal);   // boucle de réglage
+      }
       visK.castShadow = true;
       parent.add(visK);
     }
@@ -1372,7 +1717,7 @@ function construirePilote(cfg) {
   for (const s of [-1, 1]) {
     const cuisse = segment(P, [s * 0.095, -0.15, 0.02], [s * 0.105, -0.50, 0.24], 0.084, 0.058, M.pantalon);
     const tibia = segment(P, [s * 0.105, -0.50, 0.24], [s * 0.12, CHEVILLE, 0.05], 0.056, 0.044, M.pantalon);
-    const botte = construireBotte();
+    const botte = construireBotte(cfg.tenue ? cfg.tenue.chaussures : 'rando');
     botte.position.set(s * 0.12, CHEVILLE, 0.05);
     P.add(botte);
     jambes.push({ cuisse, tibia, botte, s });
@@ -1382,7 +1727,7 @@ function construirePilote(cfg) {
   // tête v16f, sellette, bottes, gants et voile conservés ; IK aux longueurs naturelles des membres ---
   let fbx = null, harnais = null;
   if (cfg.corpsFbx) {
-    fbx = monterCorpsFbx(cfg.femme ? 'femme' : 'homme', busteG, teteG, torseProc, bras, jambes);
+    fbx = monterCorpsFbx(cfg.femme ? 'femme' : 'homme', busteG, teteG, torseProc, bras, jambes, cfg.tenue);
     // v19 : visage et coiffure DU MODÈLE (harmonieux, même style que le corps) ; la tête sculptée v16f est masquée.
     // teteG pivote à l'os de tête du rig ; casque / casquette / lunettes sont construits autour de la tête réelle.
     for (const o of teteG.children) o.visible = false;
@@ -1392,13 +1737,91 @@ function construirePilote(cfg) {
     casqueG.position.copy(fbx.tete.centre).sub(fbx.tete.osTete);
     teteG.add(casqueG);
     habillerTete(casqueG, fbx.tete.rayonLisse, fbx.tete.rayon, fbx.tete.bordFront);
-    // col montant de la veste : jonction corps ↔ cou
+    if (cfg.coiffureChoix === 'longue') {
+      // Cheveux longs (v20) sur la tête du modèle : nappe continue qui part de la coiffure à l'arrière (sous sa surface),
+      // quitte le crâne à la nuque et tombe dans le dos, bas irrégulier, mèches effilées en relief. Teinte : couleur
+      // « Cheveux » si la teinture est cochée, sinon la couleur moyenne des cheveux du modèle.
+      const rT = fbx.tete.rayon, L = 0.32, U = 40, V = 22, v1 = 0.30;
+      const pt = (u, t, sur = 0) => {
+        const phi = 0.55 * Math.PI + u * 0.90 * Math.PI, sx = Math.sin(phi), cz = Math.cos(phi);
+        const dir = (uy) => { const h = Math.sqrt(1 - uy * uy); return new THREE.Vector3(sx * h, uy, cz * h); };
+        const yN = -0.30 + 0.10 * dv(cz, -0.4, 0.4);
+        if (t <= v1) { const d = dir(0.35 + (yN - 0.35) * (t / v1)); return d.multiplyScalar(rT(d.x, d.y, d.z) + 0.003 + sur); }   // posée SUR la coiffure du modèle
+        const k = (t - v1) / (1 - v1), Lk = L * (1 + 0.22 * (vnoise(u * 9, 2.1) - 0.5));
+        const d0 = dir(yN), q = d0.multiplyScalar(rT(d0.x, d0.y, d0.z) + 0.004 + sur);
+        q.addScaledVector(new THREE.Vector3(sx, 0, cz), (0.008 + 0.024 * k * (1 - 0.45 * k)) * (1 + sur * 40)).add(new THREE.Vector3(0, -Lk * k, -0.03 * k));
+        q.x *= 1 - 0.18 * k;
+        return q;
+      };
+      const posC = [], idxC = [];
+      for (let a = 0; a <= V; a++) for (let b = 0; b <= U; b++) { const q = pt(b / U, a / V); posC.push(q.x, q.y, q.z); }
+      for (let a = 0; a < V; a++) for (let b = 0; b < U; b++) { const i0 = a * (U + 1) + b; idxC.push(i0, i0 + U + 1, i0 + 1, i0 + 1, i0 + U + 1, i0 + U + 2); }
+      const gC = new THREE.BufferGeometry(); gC.setAttribute('position', new THREE.Float32BufferAttribute(posC, 3)); gC.setIndex(idxC); gC.computeVertexNormals();
+      const matL = M.cheveux.clone(); matL.side = THREE.DoubleSide; matL.roughness = 0.55;
+      const nappe = new THREE.Mesh(gC, matL); nappe.castShadow = true; casqueG.add(nappe);
+      for (let i = 0; i < 20; i++) {
+        const u = (i + 0.5) / 20 + (hash2(i * 3.1, 7.7) - 0.5) * 0.03;
+        const c = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, a) => pt(u, 0.15 + 0.83 * a / 8 * (0.85 + 0.15 * hash2(i, 3.3)), 0.002)));
+        const TS = 16, RS = 5, g = new THREE.TubeGeometry(c, TS, 0.005, RS), pg = g.attributes.position, cc = new THREE.Vector3(), vv = new THREE.Vector3();
+        for (let a = 0; a <= TS; a++) { c.getPointAt(a / TS, cc); const f = 1 - 0.8 * Math.pow(a / TS, 1.4);
+          for (let r = 0; r <= RS; r++) { const k = a * (RS + 1) + r; vv.fromBufferAttribute(pg, k).sub(cc).multiplyScalar(f).add(cc); pg.setXYZ(k, vv.x, vv.y, vv.z); } }
+        g.computeVertexNormals();
+        casqueG.add(new THREE.Mesh(g, matL));
+      }
+      cfg.tenue.surCheveux = (c) => matL.color.copy(c);
+    }
+    // col selon le haut (v20) : veste = col montant zippé, haut court = col montant cheminée, pull = col roulé,
+    // tee-shirt = col rond fin. Jonction corps ↔ cou dans tous les cas.
+    const haut = (cfg.tenue && cfg.tenue.haut) || 'veste';
     const matCol = M.veste.clone(); matCol.side = THREE.DoubleSide;
-    const colV = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.080, 0.075, 24, 1, true), matCol);
-    colV.position.set(0, fbx.cou.y - 0.012, fbx.cou.z - 0.008);
-    colV.rotation.x = -0.10;
-    colV.castShadow = true;
-    busteG.add(colV);
+    const yCol = fbx.cou.y - 0.012, zCol = fbx.cou.z - 0.008;
+    if (haut === 'veste' || haut === 'court') {
+      const h = haut === 'veste' ? 0.075 : 0.060;
+      const colV = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.080, h, 24, 1, true), matCol);
+      colV.position.set(0, yCol - (0.075 - h) / 2, zCol);
+      colV.rotation.x = -0.10;
+      colV.castShadow = true;
+      busteG.add(colV);
+    } else {
+      const roule = haut === 'pull';
+      const colR = new THREE.Mesh(new THREE.TorusGeometry(roule ? 0.060 : 0.066, roule ? 0.020 : 0.008, 10, 28), matCol);
+      colR.rotation.x = Math.PI / 2 - 0.10;
+      colR.position.set(0, roule ? yCol + 0.005 : yCol - 0.020, zCol);
+      colR.scale.set(1, 0.92, roule ? 1.6 : 1);
+      colR.castShadow = true;
+      busteG.add(colR);
+    }
+    if (haut === 'veste') {                         // fermeture éclair posée sur la surface du torse (lancers de rayons)
+      const ptsZ = [];
+      for (let y = 0.07; y <= fbx.cou.y - 0.03; y += 0.02) ptsZ.push(new THREE.Vector3(0, y, fbx.mesure.avant(0, y) + 0.004));
+      busteG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsZ), 40, 0.0035, 5), M.metal));
+      const tir = ptsZ[ptsZ.length - 1];
+      boite(busteG, [0, tir.y - 0.012, tir.z + 0.004], [0.005, 0.014, 0.003], null, M.metal);
+    }
+    // ourlets (v20) : anneaux de tissu aux bords des vêtements courts, portés par les segments de membres (suivent l'IK)
+    // revers : bande de tissu de 5 cm centrée sur la coupe, rayon = rayon MESURÉ du membre + 6 mm
+    // revers posé dans le repère du segment : position et axe de la section mesurée, ramenés du repère de repos
+    // (os au repos) au repère du segment (axe Z le long de l'os) — il suit ensuite le membre via l'IK
+    const ourlet = (seg, mes, mat) => {
+      const m2 = mat.clone(); m2.side = THREE.DoubleSide;
+      const o = new THREE.Mesh(new THREE.CylinderGeometry(mes.r + 0.005, mes.r + 0.007, 0.06, 26, 1, true), m2);
+      o.castShadow = true;
+      fbx.accrocher(mes.os, o, mes.centre, mes.axe);          // porté par l'os du modèle (suit exactement la peau)
+    };
+    const tenueC = cfg.tenue || {};
+    for (let i = 0; i < 2; i++) {
+      if (tenueC.haut === 'tee') ourlet(bras[i].haut, fbx.sectionCoupe(i, 'bras', 0.32), M.veste);
+      if (tenueC.bas === 'short') ourlet(jambes[i].cuisse, fbx.sectionCoupe(i, 'jambe', 0.37), M.pantalon);
+      if (tenueC.bas === 'pantacourt') ourlet(jambes[i].tibia, fbx.sectionCoupe(i, 'jambe', 0.75), M.pantalon);
+    }
+    if (cfg.tenue && cfg.tenue.bas === 'cargo') for (const j of jambes) {   // poches cargo sur l'extérieur des cuisses
+      const poche = new THREE.Mesh(new RoundedBoxGeometry(0.022, 0.085, 0.10, 2, 0.006), M.poche);
+      poche.position.set(j.s * 0.082, -0.005, 0.24);
+      const rabat = new THREE.Mesh(new RoundedBoxGeometry(0.026, 0.087, 0.025, 2, 0.006), M.poche);
+      rabat.position.set(j.s * 0.084, -0.005, 0.19);
+      poche.castShadow = rabat.castShadow = true;
+      j.cuisse.g.add(poche, rabat);
+    }
     selClassique.visible = false;
     harnais = construireHarnais(busteG, fbx.mesure, jambes, bw);
     for (const b of bras) for (const seg of [b.haut, b.avant]) { seg.cyl.visible = false; seg.s1.visible = false; seg.g.children[1].visible = false; }
@@ -1558,10 +1981,17 @@ function construirePilote(cfg) {
           toePitch += 4 * wC;
           crois = wC;
         }
-        if (fbx) {                                   // corps importé : cuisses posées sur l'assise (≈ +8°), tibias pendants à ~60°
-          const lj0 = fbx.cotes[i], hy = -0.15 + jambes[i].hancheFbx.y, hz = 0.02 + jambes[i].hancheFbx.z;
-          chev.y += (hy + lj0.j1 * Math.sin(8 * PAL) - lj0.j2 * Math.sin(58 * PAL)) - (-0.32);
-          chev.z += (hz + lj0.j1 * Math.cos(8 * PAL) + lj0.j2 * Math.cos(58 * PAL)) - 0.50;
+        if (fbx) {
+          // corps importé (v20) : la cuisse est posée LE LONG DE L'ASSISE (+4° dans le repère du buste, qui bascule en
+          // arrière avec le dossier et l'accélérateur) — elle ne traverse plus la planche ; le tibia pend à 58° sous
+          // l'horizontale, l'accélérateur l'étend (jusqu'à 18°). Les décalages de virage / croisement sont conservés.
+          const lj0 = fbx.cotes[i];
+          const genouL = jambes[i].hancheFbx.clone().add(new THREE.Vector3(0, Math.sin(4 * PAL), Math.cos(4 * PAL)).multiplyScalar(lj0.j1));
+          const genouP = busteG.position.clone().add(genouL.applyQuaternion(busteG.quaternion));
+          const phiT = (58 - 40 * sb) * PAL;
+          const chevBase = genouP.addScaledVector(new THREE.Vector3(0, -Math.sin(phiT), Math.cos(phiT)), lj0.j2);
+          chev.y += chevBase.y - (-0.32 + 0.13 * sb);
+          chev.z += chevBase.z - (0.50 + 0.22 * sb);
         }
         poleJambe = new THREE.Vector3(s * 0.18 * (1 - crois), 0.3, 1);   // composante latérale qui s'efface au croisement : le genou reste dans l'axe, la jambe glisse vers l'intérieur (comme le C#)
       } else if (gonflage) {
@@ -1625,7 +2055,7 @@ function construirePilote(cfg) {
   }
 
   P.userData.appliquerPose = appliquerPose;
-  P.userData.dbg = { jambes, bras, teteG, busteG, selletteG, fbx };
+  P.userData.dbg = { jambes, bras, teteG, busteG, selletteG, fbx, harnais };
   appliquerPose(0);
   return P;
 }
@@ -1644,7 +2074,8 @@ function relire() {
   const coiffure = coiffureSel === 'auto' ? (femme ? 'longue' : 'milieu') : { courte: 'courte', milieu: 'milieu', longue: 'longue' }[coiffureSel];
   cfgPilote = {
     carrure: +$('carrure').value, membres: +$('membres').value, femme, coiffure,
-    corpsFbx: $('corps').value === 'fbx',
+    corpsFbx: $('corps').value === 'fbx', coiffureChoix: coiffureSel,
+    tenue: { haut: $('haut').value, bas: $('bas').value, chaussures: $('chaussures').value, teinte: $('teinte').checked },
     tetiere: $('tetiere').value, lunettes: $('lunettes').checked, yeux: true,
     equipement: $('equipement').checked, voile: $('voile').checked,
     pose: { position: $('position').value, freinG: +$('freinG').value, freinD: +$('freinD').value, speed: +$('speed').value, roulis: +$('roulis').value, regard: +$('regard').value, marche: $('marche').checked },
@@ -1660,6 +2091,10 @@ function relire() {
   M.vesteBuste.color.set($('c-veste').value);
   M.pantalon.color.set($('c-pantalon').value);
   M.casque.color.set($('c-casque').value);
+  M.bonnet.color.set($('c-casque').value);
+  M.bottes.color.set($('c-chaussures').value);
+  M.chaussure.color.set($('c-chaussures').value);
+  M.poche.color.set($('c-pantalon').value).multiplyScalar(0.82);
   M.casquette.color.set($('c-casque').value);
   M.peau.color.set($('c-peau').value);
   if (M.peauTete) M.peauTete.color.set($('c-peau').value);   // la tête suit le même teint (texture en espace « teinte »)
@@ -1672,6 +2107,24 @@ function relire() {
   scene.add(pilote);
 }
 document.querySelectorAll('#panneau input, #panneau select').forEach(e => e.addEventListener('input', relire));
+// Préréglages de tenue : remplissent les menus et couleurs (modifiables ensuite). « Aventurière » : inspiration
+// tenue de mission de dessin animé (haut noir court à col montant, cargo vert olive, bottines et gants noirs,
+// longs cheveux auburn) — une inspiration de style, pas la reproduction d'un personnage.
+const TENUES = {
+  classique:   { haut: 'veste', bas: 'pantalon', chaussures: 'rando',   tetiere: 'casque',       teinte: false, coiffure: 'auto',   c: { veste: '#295cc7', pantalon: '#383d45', chaussures: '#8c6e4f', casque: '#ebebe3' } },
+  aventuriere: { haut: 'court', bas: 'cargo',    chaussures: 'bottine', tetiere: 'casque',       teinte: true,  coiffure: 'longue', c: { veste: '#151518', pantalon: '#46512c', chaussures: '#141416', casque: '#22252a', cheveux: '#8c3b19' } },
+  ete:         { haut: 'tee',   bas: 'short',    chaussures: 'basket',  tetiere: 'casquette',    teinte: false, coiffure: 'auto',   c: { veste: '#e9e3d2', pantalon: '#3d5f8c', chaussures: '#f4f4f2', casque: '#c0392b' } },
+  hiver:       { haut: 'pull',  bas: 'pantalon', chaussures: 'bottine', tetiere: 'bonnetPompon', teinte: false, coiffure: 'auto',   c: { veste: '#7a1f2b', pantalon: '#2b2f36', chaussures: '#3b2a20', casque: '#2d6a8f' } },
+  descente:    { haut: 'veste', bas: 'cargo',    chaussures: 'basket',  tetiere: 'integral',     teinte: false, coiffure: 'auto',   c: { veste: '#e1541e', pantalon: '#26292e', chaussures: '#1d1f22', casque: '#f2f2ee' } },
+};
+$('tenuePreset').addEventListener('change', () => {
+  const t = TENUES[$('tenuePreset').value];
+  if (!t) return;
+  for (const k of ['haut', 'bas', 'chaussures', 'tetiere', 'coiffure']) $(k).value = t[k];
+  $('teinte').checked = t.teinte;
+  for (const [k, v] of Object.entries(t.c)) $('c-' + k).value = v;
+  relire();
+});
 $('preset').addEventListener('change', () => { if ($('preset').value) { $('carrure').value = $('preset').value; relire(); } });
 relire();
 
