@@ -246,6 +246,19 @@ Règle respectée : **aucun élément payant, aucun abonnement obligatoire, aucu
 Tout ce qui entre dans le repo reste 100 % procédural ou licence CC0/CC-BY avec attribution en
 README.
 
+### v12 — rendu : le mode « Cinéma » devient réellement visible
+
+Retour utilisateur : bloom quasi invisible (seuil 0,92, intensité 0,22). Corrigé et élargi :
+
+- **Étalonnage filmique** (ShaderPass) : contraste 1,07, saturation 1,12, **vignettage** — la différence
+  cochée/décochée est maintenant évidente ; le bloom passe à intensité 0,45 / seuil 0,8.
+- **Anticrénelage rétabli** : l'EffectComposer court-circuitait le MSAA du renderer → cible de rendu
+  multisamplée (4x, HalfFloat) — les contours (notamment la peau et les lacets) sont nets.
+- **Cyclorama** : mur incurvé de studio (rayon 13,5 m) qui fonde le sol dans le fond — effet plateau
+  photo, la brume fait le dégradé.
+- **Maillage plus fin** : ellipsoïdes 20×14 → 28×20 segments, cylindres/sphères de membres 14 → 18 —
+  arêtes des coudes/genoux/épaules lissées.
+
 ### Indispensable vs facultatif
 - **Indispensable** (fait en v11) : éclairage 3 points + bloom, peau texturée, visage anatomique,
   plis/zip/ceinture, pilote unique.

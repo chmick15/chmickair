@@ -53,7 +53,7 @@
   <div class="ligne"><label>Voile &amp; suspentes</label><input type="checkbox" id="voile" checked></div>
   <h2>Studio</h2>
   <div class="ligne"><label>Auto-rotation</label><input type="checkbox" id="autorot"></div>
-  <div class="ligne"><label>Cinéma (bloom + contraste)</label><input type="checkbox" id="cinema" checked></div>
+  <div class="ligne"><label>Cinéma (bloom + étalonnage)</label><input type="checkbox" id="cinema" checked></div>
   <div class="ligne"><label>Vue</label><select id="vue"><option value="34">Trois-quarts</option><option value="face">Face</option><option value="profil">Profil</option><option value="dos">Dos</option><option value="plongee">Plongée</option><option value="pieds">Niveau des pieds</option></select></div>
   <h2>Couleurs</h2>
   <div class="ligne"><label>Veste</label><input type="color" id="c-veste" value="#295cc7"></div>
@@ -76,6 +76,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const scene = new THREE.Scene();
@@ -97,11 +98,30 @@ document.getElementById('zone').appendChild(renderer.domElement);
 
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
-// Post-traitement cinéma (GTA V : bloom discret, tonemap filmique) — contournable via la case « Cinéma »
-const compositeur = new EffectComposer(renderer);
+// Post-traitement cinéma (GTA V : bloom visible, étalonnage contraste/saturation, vignettage)
+// cible multisamplée : l'EffectComposer court-circuite l'anticrénelage du renderer, on le réintègre ici
+const cibleMSAA = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+const compositeur = new EffectComposer(renderer, cibleMSAA);
 compositeur.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.55, 0.92);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.6, 0.8);
 compositeur.addPass(bloom);
+const etalonnage = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, contraste: { value: 1.07 }, saturation: { value: 1.12 }, vignette: { value: 0.5 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float contraste; uniform float saturation; uniform float vignette;
+    varying vec2 vUv;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      c.rgb = (c.rgb - 0.5) * contraste + 0.5;
+      float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = mix(vec3(lum), c.rgb, saturation);
+      vec2 d = vUv - 0.5;
+      c.rgb *= 1.0 - vignette * dot(d, d) * 2.0;
+      gl_FragColor = c;
+    }`,
+});
+compositeur.addPass(etalonnage);
 compositeur.addPass(new OutputPass());
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -139,6 +159,15 @@ scene.add(sol);
 const grille = new THREE.GridHelper(14, 28, 0x2e3a2a, 0x44553e);
 grille.position.y = Y_SOL + 0.002;
 scene.add(grille);
+
+// Cyclorama : mur incurvé de studio (fonde le sol dans le fond, style plateau photo GTA)
+const cyclo = new THREE.Mesh(
+  new THREE.CylinderGeometry(13.5, 13.5, 11, 48, 1, true, Math.PI * -0.85, Math.PI * 1.7),
+  new THREE.MeshStandardMaterial({ color: 0x2b333c, roughness: 0.95, side: THREE.BackSide })
+);
+cyclo.position.y = Y_SOL + 5.5 - 0.01;
+cyclo.receiveShadow = true;
+scene.add(cyclo);
 
 function mat(c, r = 0.75, mtl = 0) { return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mtl }); }
 
@@ -356,7 +385,7 @@ function construireMain(s) {
 }
 
 function ellipsoide(parent, c, r, m) {
-  const g = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), m);
+  const g = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), m);
   g.position.set(...c); g.scale.set(...r);
   g.castShadow = true;
   parent.add(g);
@@ -377,10 +406,10 @@ function segment(parent, a, b, ra, rb, m) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
   const len = Math.max(A.distanceTo(B), 0.001);
   const g = new THREE.Group();
-  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rb, ra, len, 14), m);
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rb, ra, len, 18), m);
   cyl.rotation.x = Math.PI / 2; cyl.position.z = len / 2;
-  const s0 = new THREE.Mesh(new THREE.SphereGeometry(ra, 14, 10), m);
-  const s1 = new THREE.Mesh(new THREE.SphereGeometry(rb, 14, 10), m);
+  const s0 = new THREE.Mesh(new THREE.SphereGeometry(ra, 18, 14), m);
+  const s1 = new THREE.Mesh(new THREE.SphereGeometry(rb, 18, 14), m);
   s1.position.z = len;
   g.add(cyl, s0, s1);
   g.children.forEach(o => o.castShadow = true);
@@ -832,7 +861,7 @@ function appliquerVue() {
   controls.update();
 }
 $('autorot').addEventListener('change', () => { controls.autoRotate = $('autorot').checked; });
-$('cinema').addEventListener('change', () => { bloom.enabled = $('cinema').checked; });
+$('cinema').addEventListener('change', () => { const on = $('cinema').checked; bloom.enabled = on; etalonnage.enabled = on; });
 $('vue').addEventListener('change', appliquerVue);
 
 // --- Boucle ---
