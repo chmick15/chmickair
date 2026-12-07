@@ -759,3 +759,29 @@ procédural (non-régression) : voir `apercu-v18.png`. Accès de débogage : `wi
 (caméra, scène, pilote) et `pilote.userData.dbg`.
 Limites : le slider « Longueur des bras » reste sans effet en mode FBX (longueurs du rig).
 Licence des modèles fournis : toujours à vérifier.
+
+## v19 — visage harmonieux : tête des modèles fournis
+
+Retour utilisateur : « corrige le visage, il est laid ; visage harmonieux, inspire-toi de male_casual
+et female_secretary ».
+
+- En mode « Importé (FBX) », le pilote garde **le visage et la coiffure du modèle** (texture peinte
+  d'origine : traits réguliers, yeux, barbe de l'homme, queue de cheval de la femme). Visage et corps
+  ont ainsi le même style. La tête sculptée v16f est masquée dans ce mode.
+- La tête du modèle **suit la pose** du preview (contre-inclinaison en vol, regard, roulis) : l'os de
+  tête est conduit par la rotation de `teteG`, qui pivote à l'articulation réelle du cou.
+- **Casque et casquette ajustés à la tête réelle** (`habillerTete`, code commun aux deux têtes) :
+  - surface mesurée par lancers de rayons sur la tête du modèle, puis lissée (les facettes de la
+    coiffure ne ressortent pas sur la coque) ;
+  - plafond vers la nuque : la queue de cheval et l'évasement des cheveux sortent sous le bord ;
+  - centre du crâne et ligne des yeux pris sur des repères anatomiques (front, menton, canon des
+    yeux à mi-hauteur), parce que le volume de la coiffure faussait la boîte englobante ; bord avant
+    au-dessus des sourcils : les yeux restent visibles.
+- La casquette est maintenant une calotte ajustée avec une visière (avant : dimensions fixes,
+  calotte flottante). Cela vaut pour les deux têtes.
+- « Importé (FBX) » devient le **corps par défaut** à l'ouverture de la page.
+
+Validation : `node --check` OK ; eslint 0 erreur ; rendus casque / casquette / sans casque /
+lunettes × 2 modèles, vol et debout, plus le corps procédural (non-régression) : voir `apercu-v19.png`.
+Limites : en mode FBX, les couleurs Peau et Cheveux et le choix de coiffure n'agissent pas (ce sont
+le visage et la coiffure du modèle). Le corps procédural garde la tête sculptée v16f.

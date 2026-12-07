@@ -46,7 +46,7 @@
   <div class="ligne"><label>Carrure</label><input type="range" id="carrure" min="0.85" max="1.20" step="0.01" value="1"><span class="valeur" id="v-carrure">1.00</span></div>
   <div class="ligne"><label>Longueur des bras</label><input type="range" id="membres" min="0.94" max="1.06" step="0.01" value="1"><span class="valeur" id="v-membres">1.00</span></div>
   <div class="ligne"><label>Apparence</label><select id="sexe"><option value="homme">Homme</option><option value="femme">Femme</option></select></div>
-  <div class="ligne"><label>Corps</label><select id="corps"><option value="proc">Procédural</option><option value="fbx">Importé (FBX)</option></select></div>
+  <div class="ligne"><label>Corps</label><select id="corps"><option value="fbx" selected>Importé (FBX)</option><option value="proc">Procédural</option></select></div>
   <div class="ligne"><label>Coiffure</label><select id="coiffure"><option value="auto">Selon sexe</option><option value="courte">Courte</option><option value="milieu">Mi-longue</option><option value="longue">Longue</option></select></div>
   <h2>Tenue &amp; équipement</h2>
   <div class="ligne"><label>Casque</label><select id="tetiere"><option value="casque">Casque</option><option value="casquette">Casquette</option><option value="rien">Rien</option></select></div>
@@ -628,7 +628,7 @@ function conduireMembre(os1, os2, rest, busteQ, A, B, C) {
 // Zone vestimentaire d'un os (os dominant du vertex) : la tenue du pilote est peinte sur le corps du modèle ;
 // tête, mains et pieds du modèle sont RETIRÉS du maillage (tête v16f, gants et bottes prennent leur place).
 function zoneOs(n) {
-  if (/head/.test(n)) return 'retire';
+  if (/head/.test(n)) return 'tete';               // v19 : visage et coiffure du modèle conservés (texture d'origine)
   if (/hand|thumb|f_|finger/.test(n)) return 'retire';
   if (/foot|toe/.test(n)) return 'pantalon';       // au-dessus de la cheville : bas de jambe (le dessous est retiré par la hauteur)
   if (/thigh|shin|hips|pelvis/.test(n)) return 'pantalon';
@@ -797,6 +797,67 @@ function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes) {
   gabarit.updateMatrixWorld(true);
   const rc = new THREE.Raycaster();
   const lancer = (o, dir) => { rc.set(o, dir.clone().normalize()); const h = rc.intersectObject(gabarit)[0]; return h ? h.point : null; };
+  // --- tête du modèle (v19) : gabarit visage + coiffure, centre, rotation de repos de l'os de tête ---
+  const posH = [];
+  let hMin = new THREE.Vector3(9, 9, 9), hMax = new THREE.Vector3(-9, -9, -9);
+  for (let f = 0; f < garde.length; f += 3) {
+    const vs = [garde[f], garde[f + 1], garde[f + 2]];
+    if (!vs.some(v => /head/.test(osDominant(v)))) continue;
+    for (const v of vs) { peau.getVertexPosition(v, vT); peau.localToWorld(vT); busteG.worldToLocal(vT); posH.push(vT.x, vT.y, vT.z);
+      if (/head/.test(osDominant(v))) { hMin.min(vT); hMax.max(vT); } }
+  }
+  const geoH = new THREE.BufferGeometry(); geoH.setAttribute('position', new THREE.Float32BufferAttribute(posH, 3));
+  const gabTete = new THREE.Mesh(geoH, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  gabTete.updateMatrixWorld(true);
+  const centreT = new THREE.Vector3(0, (hMin.y + hMax.y) / 2, (hMin.z + hMax.z) / 2);
+  const osT = bones[A.tete];
+  const tete = {
+    os: osT, osTete: off(A.tete), centre: centreT,
+    qParent0: osT.parent.getWorldQuaternion(new THREE.Quaternion()), qTete0: osT.getWorldQuaternion(new THREE.Quaternion()),
+    // rayon de la surface (peau ou cheveux) dans une direction unitaire, depuis le centre de la tête
+    rayon(ux, uy, uz) {
+      const d = new THREE.Vector3(ux, uy, uz);
+      rc.set(centreT.clone().addScaledVector(d, 0.5), d.clone().negate());
+      const h = rc.intersectObject(gabTete)[0];
+      return h ? 0.5 - h.distance : 0.09;
+    },
+  };
+  // Centre de la tête et bord avant du casque sur des REPÈRES ANATOMIQUES (la boîte englobante est faussée par le volume
+  // arrière de la coiffure de la femme) : front du visage, menton (points avant proches de l'axe), ligne des yeux ≈
+  // mi-hauteur menton ↔ haut du crâne (canon), centre du crâne 95 mm derrière le front, au niveau des yeux (+10 mm).
+  // Bord du casque : sourcils (+25 mm) + 18 mm — le front reste dégagé, les yeux toujours visibles.
+  {
+    const zFront = centreT.z + tete.rayon(0, 0, 1);
+    let yMenton = 9;
+    for (let i = 0; i < posH.length; i += 3) if (Math.abs(posH[i]) < 0.02 && posH[i + 2] > zFront - 0.045) yMenton = Math.min(yMenton, posH[i + 1]);
+    const yYeux = (yMenton + hMax.y - 0.012) / 2, yBord = yYeux + 0.025 + 0.018;
+    centreT.set(0, yYeux + 0.010, zFront - 0.095);
+    tete.bordFront = Math.sin(Math.atan2(yBord - centreT.y, tete.rayon(0, 0, 1)));
+    tete.yYeux = yYeux;
+  }
+  // Surface lissée pour le casque : table latitude/longitude des rayons, flou par passes, les bosses des facettes de
+  // la coiffure ne gardent que 35 % de leur saillie (coque nette, la coiffure reste dessous).
+  {
+    const NL = 36, NG = 72, brut = [], tab = [];
+    for (let a = 0; a <= NL; a++) { brut.push([]); for (let b = 0; b < NG; b++) {
+      const th = a / NL * Math.PI, ph = b / NG * Math.PI * 2;
+      brut[a].push(tete.rayon(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph))); } }
+    let cur = brut.map(r => r.slice());
+    for (let k = 0; k < 6; k++) cur = cur.map((r, a) => r.map((_, b) => {
+      const A0 = Math.max(0, a - 1), A1 = Math.min(NL, a + 1);
+      return (cur[A0][b] + cur[A1][b] + r[(b + 1) % NG] + r[(b + NG - 1) % NG] + 2 * r[b]) / 6; }));
+    // plafond vers la nuque seulement (112 mm sous l'équateur → libre au-dessus de +0,35) : le casque couvre toute la
+    // coiffure du crâne mais n'englobe pas l'évasement / la queue de cheval, qui sortent sous le bord
+    for (let a = 0; a <= NL; a++) {
+      const uy = Math.cos(a / NL * Math.PI), plafond = 0.112 + 0.06 * THREE.MathUtils.smoothstep(uy, -0.05, 0.35);
+      tab.push(cur[a].map((m, b) => Math.min(plafond, Math.max(brut[a][b] * (uy > 0.2 ? 1 : 0), m + 0.35 * Math.max(0, brut[a][b] - m)))));
+    }
+    tete.rayonLisse = (ux, uy, uz) => {
+      const th = Math.acos(THREE.MathUtils.clamp(uy, -1, 1)) / Math.PI * NL, ph = ((Math.atan2(ux, uz) / (Math.PI * 2)) + 1) % 1 * NG;
+      const a0 = Math.floor(th), a1 = Math.min(NL, a0 + 1), b0 = Math.floor(ph) % NG, b1 = (b0 + 1) % NG, ta = th - a0, tb = ph - Math.floor(ph);
+      return (tab[a0][b0] * (1 - tb) + tab[a0][b1] * tb) * (1 - ta) + (tab[a1][b0] * (1 - tb) + tab[a1][b1] * tb) * ta;
+    };
+  }
   const mesure = {
     basFesses,
     avant: (x, y) => (lancer(new THREE.Vector3(x, y, 1), new THREE.Vector3(0, 0, -1)) || { z: 0.13 }).z,
@@ -814,7 +875,10 @@ function monterCorpsFbx(mdl, busteG, teteG, torseProc, bras, jambes) {
     },
   };
   return {
-    cotes, bones, grp, corpsG, cou, teteOs, mesure,
+    cotes, bones, grp, corpsG, cou, teteOs, mesure, tete,
+    orienterTete(qTeteLocale) {                     // la tête du modèle suit la contre-inclinaison / le regard du preview
+      tete.os.quaternion.copy(tete.qParent0).invert().multiply(qTeteLocale).multiply(tete.qTete0);
+    },
     piloter(i, epauleP, coudeW, poignetW, hipJ, genouW, chevW, busteQ) {
       conduireMembre(pilot.bras[i].os1, pilot.bras[i].os2, pilot.bras[i].rest, busteQ, epauleP, coudeW, poignetW);
       conduireMembre(pilot.jambes[i].os1, pilot.jambes[i].os2, pilot.jambes[i].rest, busteQ, hipJ, genouW, chevW);
@@ -1203,70 +1267,93 @@ function construirePilote(cfg) {
       teteG.add(new THREE.Mesh(g, M.cheveux));
     }
   }
-  if (cfg.tetiere === 'casque') {
-    // Casque de parapente (v18) : coque ouverte qui épouse le crâne ET la masse capillaire (+16 mm), front dégagé
-    // au-dessus des sourcils, couvre-oreilles, bord caoutchouc, petite visière, aérations, bande centrale, jugulaire.
-    // Le visage reste entièrement visible (plus d'écran sombre devant les yeux).
-    const bord = (ux, uz) => 0.24 - 0.80 * dv(Math.abs(Math.atan2(ux, uz)), 0.62, 1.45);   // hauteur du bord (direction unitaire)
-    const rH = (ux, uy, uz) => Math.max(rcCoque(ux, uy, uz), rayonTete(ux, uy, uz)) + 0.016 + 0.004 * Math.max(0, uy);
-    const surBord = (phi) => { const e = bord(Math.sin(phi), Math.cos(phi)), h = Math.sqrt(1 - e * e);
-      const u = new THREE.Vector3(Math.sin(phi) * h, e, Math.cos(phi) * h); return u.multiplyScalar(rH(u.x, u.y, u.z)); };
-    const geoC = new THREE.SphereGeometry(1, 72, 48), pC = geoC.attributes.position;
-    for (let i = 0; i < pC.count; i++) {
-      let ux = pC.getX(i), uy = pC.getY(i), uz = pC.getZ(i);
-      const n = Math.hypot(ux, uy, uz); ux /= n; uy /= n; uz /= n;
-      const e = bord(ux, uz);
-      if (uy < e) { const hz = Math.hypot(ux, uz) || 1, h = Math.sqrt(1 - e * e); ux = ux / hz * h; uz = uz / hz * h; uy = e; }   // rabattu sur le bord : coque nette
-      const r = rH(ux, uy, uz);
-      pC.setXYZ(i, ux * r, uy * r, uz * r);
-    }
-    geoC.computeVertexNormals();
-    const matC = M.casque.clone(); matC.side = THREE.DoubleSide;
-    const coqueC = new THREE.Mesh(geoC, matC);
-    coqueC.castShadow = true;
-    teteG.add(coqueC);
-    const ptsBord = Array.from({ length: 96 }, (_, i) => surBord(i / 96 * Math.PI * 2 - Math.PI));
-    const jonc = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsBord, true), 160, 0.0055, 6, true), M.sangle);
-    teteG.add(jonc);                                                 // bord caoutchouc
-    const pF = surBord(0);                                           // petite visière (anneau plat cintré au-dessus du front)
-    const visC = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), matC);   // demi-ellipsoïde aplati : a du volume vu de profil
-    visC.scale.set(0.066, 0.008, 0.034);
-    visC.position.set(0, pF.y + 0.001, pF.z - 0.004);
-    visC.rotation.x = -0.12;
-    visC.castShadow = true;
-    teteG.add(visC);
-    const ptsBande = [];                                             // bande centrale couleur voile (avant → arrière)
-    for (let i = 0; i <= 24; i++) {
-      const a = (i / 24) * Math.PI, u = new THREE.Vector3(0, Math.sin(a), Math.cos(a));   // méridien front → nuque
-      if (u.y < bord(0, u.z) + 0.03) continue;
-      ptsBande.push(u.multiplyScalar(rH(u.x, u.y, u.z) + 0.0015));
-    }
-    if (ptsBande.length > 3) teteG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsBande), 40, 0.009, 6), M.voile));
-    for (const [x, z] of [[-0.35, 0.1], [0.35, 0.1], [-0.3, -0.35], [0.3, -0.35]]) {   // aérations
-      const u = new THREE.Vector3(x, Math.sqrt(Math.max(0, 1 - x * x - z * z)), z);
-      const ae = ellipsoide(teteG, u.clone().multiplyScalar(rH(u.x, u.y, u.z) - 0.001).toArray(), [0.007, 0.0035, 0.024], M.plastique);
-      ae.lookAt(teteG.localToWorld(u.clone().multiplyScalar(2)));
-      ae.rotateX(Math.PI / 2);
-    }
-    for (const s of [-1, 1]) {                                       // jugulaire : du bas des couvre-oreilles, le long de la mâchoire, sous le menton
-      const pts = [surBord(s * Math.PI * 0.52)];
-      for (const d of [[s * 0.82, -0.52, 0.22], [s * 0.55, -0.80, 0.25], [s * 0.18, -0.95, 0.27]]) {
-        const u = new THREE.Vector3(...d).normalize(); pts.push(u.multiplyScalar(rayonTete(u.x, u.y, u.z) + 0.004));
+  // Casque / casquette / lunettes : construits autour d'une surface de tête donnée (rBase = crâne + cheveux,
+  // rVisage = peau) — tête sculptée v16f ou tête du modèle importé (surface mesurée par lancers de rayons).
+  function habillerTete(parent, rBase, rVisage, bordFront = 0.24) {
+    if (cfg.tetiere === 'casque') {
+      // Casque de parapente (v18) : coque ouverte qui épouse le crâne ET la masse capillaire (+16 mm), front dégagé
+      // au-dessus des sourcils, couvre-oreilles, bord caoutchouc, petite visière, aérations, bande centrale, jugulaire.
+      // Le visage reste entièrement visible (plus d'écran sombre devant les yeux).
+      const bord = (ux, uz) => bordFront - (bordFront + 0.56) * dv(Math.abs(Math.atan2(ux, uz)), 0.62, 1.45);   // hauteur du bord (direction unitaire)
+      const rH = (ux, uy, uz) => rBase(ux, uy, uz) + 0.016 + 0.004 * Math.max(0, uy);
+      const surBord = (phi) => { const e = bord(Math.sin(phi), Math.cos(phi)), h = Math.sqrt(1 - e * e);
+        const u = new THREE.Vector3(Math.sin(phi) * h, e, Math.cos(phi) * h); return u.multiplyScalar(rH(u.x, u.y, u.z)); };
+      const geoC = new THREE.SphereGeometry(1, 72, 48), pC = geoC.attributes.position;
+      for (let i = 0; i < pC.count; i++) {
+        let ux = pC.getX(i), uy = pC.getY(i), uz = pC.getZ(i);
+        const n = Math.hypot(ux, uy, uz); ux /= n; uy /= n; uz /= n;
+        const e = bord(ux, uz);
+        if (uy < e) { const hz = Math.hypot(ux, uz) || 1, h = Math.sqrt(1 - e * e); ux = ux / hz * h; uz = uz / hz * h; uy = e; }   // rabattu sur le bord : coque nette
+        const r = rH(ux, uy, uz);
+        pC.setXYZ(i, ux * r, uy * r, uz * r);
       }
-      pts.push(new THREE.Vector3(0, pts[3].y - 0.002, pts[3].z));
-      teteG.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0032, 5), M.sangle));
+      geoC.computeVertexNormals();
+      const matC = M.casque.clone(); matC.side = THREE.DoubleSide;
+      const coqueC = new THREE.Mesh(geoC, matC);
+      coqueC.castShadow = true;
+      parent.add(coqueC);
+      const ptsBord = Array.from({ length: 96 }, (_, i) => surBord(i / 96 * Math.PI * 2 - Math.PI));
+      const jonc = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsBord, true), 160, 0.0055, 6, true), M.sangle);
+      parent.add(jonc);                                                 // bord caoutchouc
+      const pF = surBord(0);                                           // petite visière (anneau plat cintré au-dessus du front)
+      const visC = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2), matC);   // demi-ellipsoïde aplati : a du volume vu de profil
+      visC.scale.set(0.066, 0.008, 0.034);
+      visC.position.set(0, pF.y + 0.001, pF.z - 0.004);
+      visC.rotation.x = -0.12;
+      visC.castShadow = true;
+      parent.add(visC);
+      const ptsBande = [];                                             // bande centrale couleur voile (avant → arrière)
+      for (let i = 0; i <= 24; i++) {
+        const a = (i / 24) * Math.PI, u = new THREE.Vector3(0, Math.sin(a), Math.cos(a));   // méridien front → nuque
+        if (u.y < bord(0, u.z) + 0.03) continue;
+        ptsBande.push(u.multiplyScalar(rH(u.x, u.y, u.z) + 0.0015));
+      }
+      if (ptsBande.length > 3) parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsBande), 40, 0.009, 6), M.voile));
+      for (const [x, z] of [[-0.35, 0.1], [0.35, 0.1], [-0.3, -0.35], [0.3, -0.35]]) {   // aérations
+        const u = new THREE.Vector3(x, Math.sqrt(Math.max(0, 1 - x * x - z * z)), z);
+        const ae = ellipsoide(parent, u.clone().multiplyScalar(rH(u.x, u.y, u.z) - 0.001).toArray(), [0.007, 0.0035, 0.024], M.plastique);
+        ae.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), u.clone().normalize());   // axe fin selon la normale
+      }
+      for (const s of [-1, 1]) {                                       // jugulaire : du bas des couvre-oreilles, le long de la mâchoire, sous le menton
+        const pts = [surBord(s * Math.PI * 0.52)];
+        for (const d of [[s * 0.82, -0.52, 0.22], [s * 0.55, -0.80, 0.25], [s * 0.18, -0.95, 0.27]]) {
+          const u = new THREE.Vector3(...d).normalize(); pts.push(u.multiplyScalar(rVisage(u.x, u.y, u.z) + 0.004));
+        }
+        pts.push(new THREE.Vector3(0, pts[3].y - 0.002, pts[3].z));
+        parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.0032, 5), M.sangle));
+      }
+      const um = new THREE.Vector3(0, -0.95, 0.27).normalize();
+      boite(parent, um.multiplyScalar(rVisage(um.x, um.y, um.z) + 0.008).toArray(), [0.010, 0.004, 0.007], null, M.plastique);   // boucle
+    } else if (cfg.tetiere === 'casquette') {
+      // Casquette ajustée (v19) : calotte qui épouse la tête (+7 mm), bord à hauteur du front à l'avant, descend un
+      // peu vers la nuque ; visière cintrée posée sur le bord avant (plus de calotte flottante aux dimensions fixes).
+      const bordK = (ux, uz) => bordFront + 0.02 - 0.30 * dv(Math.abs(Math.atan2(ux, uz)), 0.4, 2.6);
+      const rK = (ux, uy, uz) => rBase(ux, uy, uz) + 0.007;
+      const geoK = new THREE.SphereGeometry(1, 48, 32), pK = geoK.attributes.position;
+      for (let i = 0; i < pK.count; i++) {
+        let ux = pK.getX(i), uy = pK.getY(i), uz = pK.getZ(i);
+        const n = Math.hypot(ux, uy, uz); ux /= n; uy /= n; uz /= n;
+        const e = bordK(ux, uz);
+        if (uy < e) { const hz = Math.hypot(ux, uz) || 1, h = Math.sqrt(1 - e * e); ux = ux / hz * h; uz = uz / hz * h; uy = e; }
+        const r = rK(ux, uy, uz);
+        pK.setXYZ(i, ux * r, uy * r, uz * r);
+      }
+      geoK.computeVertexNormals();
+      const matK = M.casquette.clone(); matK.side = THREE.DoubleSide;
+      const calotte = new THREE.Mesh(geoK, matK);
+      calotte.castShadow = true;
+      parent.add(calotte);
+      const eF = bordK(0, 1), uF = new THREE.Vector3(0, eF, Math.sqrt(1 - eF * eF)), pF = uF.multiplyScalar(rK(uF.x, uF.y, uF.z));
+      const visK = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 8, 0, Math.PI * 2, 0, Math.PI / 2), matK);
+      visK.scale.set(0.085, 0.010, 0.075);
+      visK.position.set(0, pF.y - 0.002, pF.z - 0.010);
+      visK.rotation.x = 0.10;
+      visK.castShadow = true;
+      parent.add(visK);
     }
-    const um = new THREE.Vector3(0, -0.95, 0.27).normalize();
-    boite(teteG, um.multiplyScalar(rayonTete(um.x, um.y, um.z) + 0.008).toArray(), [0.010, 0.004, 0.007], null, M.plastique);   // boucle
-  } else if (cfg.tetiere === 'casquette') {
-    const calotte = ellipsoide(teteG, [0, 0.024, -0.010], [0.097, 0.122, 0.115], M.casquette);
-    calotte.geometry = new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
-    const visiere = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.132, 0.0055, 30, 1, false, -Math.PI * 0.28, Math.PI * 0.56), M.casquette);  // visière cintrée (arc de cercle)
-    visiere.position.set(0, 0.045, 0.014);
-    visiere.rotation.x = 0.05;
-    teteG.add(visiere);
+    if (cfg.lunettes) for (const s of [-1, 1]) ellipsoide(parent, [s * 0.036, -0.006, 0.096], [0.026, 0.014, 0.0045], M.visiere);
   }
-  if (cfg.lunettes) for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.036, -0.006, 0.096], [0.026, 0.014, 0.0045], M.visiere);
+  if (!cfg.corpsFbx) habillerTete(teteG, (x, y, z) => Math.max(rcCoque(x, y, z), rayonTete(x, y, z)), rayonTete);
 
   // --- bras (enfants du buste ; cibles de mains calculées dans le repère P puis converties) ---
   const bras = [];
@@ -1296,9 +1383,16 @@ function construirePilote(cfg) {
   let fbx = null, harnais = null;
   if (cfg.corpsFbx) {
     fbx = monterCorpsFbx(cfg.femme ? 'femme' : 'homme', busteG, teteG, torseProc, bras, jambes);
-    teteG.position.set(0, fbx.teteOs.y + 0.075, fbx.teteOs.z + 0.015);   // tête v16f posée sur l'os de tête du rig (base du crâne)
-    // cou (peau) de l'os du cou jusque sous la tête + col montant de la veste : jonction corps ↔ tête sans trou
-    segment(busteG, [0, fbx.cou.y - 0.05, fbx.cou.z - 0.005], [0, teteG.position.y - 0.055, teteG.position.z - 0.02], 0.050, 0.044, M.peau);
+    // v19 : visage et coiffure DU MODÈLE (harmonieux, même style que le corps) ; la tête sculptée v16f est masquée.
+    // teteG pivote à l'os de tête du rig ; casque / casquette / lunettes sont construits autour de la tête réelle.
+    for (const o of teteG.children) o.visible = false;
+    ipos.length = 0;
+    teteG.position.copy(fbx.tete.osTete);
+    const casqueG = new THREE.Group();
+    casqueG.position.copy(fbx.tete.centre).sub(fbx.tete.osTete);
+    teteG.add(casqueG);
+    habillerTete(casqueG, fbx.tete.rayonLisse, fbx.tete.rayon, fbx.tete.bordFront);
+    // col montant de la veste : jonction corps ↔ cou
     const matCol = M.veste.clone(); matCol.side = THREE.DoubleSide;
     const colV = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.080, 0.075, 24, 1, true), matCol);
     colV.position.set(0, fbx.cou.y - 0.012, fbx.cou.z - 0.008);
@@ -1385,6 +1479,7 @@ function construirePilote(cfg) {
       .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-bustePitch * PAL, 0, -12 * ws * PAL - 4 * dissym * PAL - 2.5 * (marcheActif ? Math.sin(ph) : 0) * PAL)));
     // tête : contre-inclinaison (regarde l'horizon) + contre-roulis partiel + orientation du regard
     teteG.quaternion.setFromEuler(new THREE.Euler(bustePitch * 0.55 * PAL, regard / 100 * 25 * PAL, 5 * ws * PAL));
+    if (fbx) fbx.orienterTete(teteG.quaternion);
     const cyc = (t % 4) / 4, bl = cyc < 0.045 ? Math.sin(cyc / 0.045 * Math.PI) : 0;   // clignement des yeux ~ toutes les 4 s
     for (const { oeil, paup } of ipos) {
       oeil.rotation.y = regard / 100 * 0.22;                 // le regard accompagne la tête (pivot au centre du globe)
@@ -1602,7 +1697,7 @@ $('autorot').addEventListener('change', () => { controls.autoRotate = $('autorot
 $('cinema').addEventListener('change', () => { const on = $('cinema').checked; bloom.enabled = on; etalonnage.enabled = on; });
 $('vue').addEventListener('change', appliquerVue);
 // accès de débogage (captures automatiques / console) : caméra libre + scène + pilote courant
-window.__apercu = { THREE, scene, camera, controls, get pilote() { return pilote; },
+window.__apercu = { THREE, scene, camera, controls, CORPS_FBX, FBXLoader, get pilote() { return pilote; },
   cam(c) { camera.position.set(c[0], c[1], c[2]); controls.target.set(c[3], c[4], c[5]); controls.update(); } };
 
 // --- Clavier : mêmes touches et mêmes rampes que le jeu (FlightControls.cs / PlayInput.cs) ---
