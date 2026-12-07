@@ -266,6 +266,19 @@ Retour utilisateur : bloom quasi invisible (seuil 0,92, intensité 0,22). Corrig
   tête), dossier du studio (cyclorama incurvé), version « capture d'écran » haute qualité (ombres
   4 096², pixelRatio 2 forcé) — l'aperçu reste la version jeu, légère.
 
+## Correctif « chaussures au croisement » (v13)
+
+Retour visuel : en croisement de jambe, la chaussure de la jambe croisée semblait désarticulée.
+
+| Cause | Correctif |
+|---|---|
+| **C#** : le pied vol était orienté par rotation autour de l'axe droit **de la sellette** — avec un tibia incliné latéralement (croisement), la chaussure se vrillait par rapport à la jambe | l'axe latéral du pied est désormais **projeté sur le tibia de chaque jambe** (`ProjectOnPlane(right, shinDown)`) : la chaussure reste alignée avec sa jambe quel que soit l'angle du croisement |
+| **HTML** : `plat = 0,5` redressait la tige vers la verticale même jambe inclinée → tige désaxée | au croisement, `plat` tend vers 0 (`0,5·(1 − 0,85·crois)`) : la tige suit l'axe du tibia, comme un pied qui pend |
+| Pied raide en l'air | surpendu progressif quand la jambe croise (`+12°` C# / `−12°` toePitch HTML, proportionnel au poids de croisement) : le pied croisé pend naturellement au-dessus de l'autre |
+
+Aucune cible de cheville modifiée : l'audit anti-collision (6 480 cas, 0 défaut) reste valable — seul
+l'orientation du pied change.
+
 ## Marche 1 — chantier démarré : enveloppe skinnée (Unity)
 
 Première pierre de la marche 1 (skinned mesh), **dans le pilote existant**, sans rien casser :

@@ -725,7 +725,7 @@ function construirePilote(cfg) {
 
       // jambes : IK rigide, cibles cheville dans le repère P (pieds ancrés au sol)
       const j = jambes[i];
-      let chev, toePitch = 0, poleJambe;
+      let chev, toePitch = 0, poleJambe, crois = 0;   // crois : poids du croisement (tige suit la jambe, pied plus pendant)
       if (enVol) {
         chev = new THREE.Vector3(s * Math.max(0.088, 0.12 + ws * 0.06), -0.32 + 0.13 * sb, 0.50 + 0.22 * sb);   // jambes tendues vers l'avant ; l'écart des chevilles ne descend jamais sous 0,176 : bottes sans contact même à roulis maximal
         chev.z += 0.03 * Math.sin(t * 1.25 + s * 1.7);           // balancement discret des jambes pendantes, désynchronisé gauche/droite
@@ -738,6 +738,7 @@ function construirePilote(cfg) {
           chev.z += (s > 0 ? 0.09 : -0.025) * wR;                  // décalage longitudinal : les deux bottes ne se font jamais face
           chev.y += (s > 0 ? 0.028 : 0) * wR;                      // le pied croisé repose clairement au-dessus de l'autre
           toePitch += 3 * wR;
+          crois = Math.max(crois, 0.3 * wR);
         }
         // virage appuyé : la jambe intérieure au virage croise par-dessus l'autre pour accentuer l'appui ;
         // le croisement latéral ne progresse qu'à mesure que la surélévation garantit le passage au-dessus de l'autre botte
@@ -748,6 +749,7 @@ function construirePilote(cfg) {
           const xC = chev.x * (1 - wX) + (-s * 0.045) * wX;
           chev.lerp(new THREE.Vector3(xC, -0.32 + 0.13 * sb + ySur, 0.55 + 0.22 * sb), wC);
           toePitch += 8 * wC;
+          crois = wC;
         }
         poleJambe = new THREE.Vector3(s * 0.18, 0.3, 1);   // composante latérale : écarte les genoux, aucune collision cuisse×genou
       } else if (gonflage) {
@@ -770,7 +772,8 @@ function construirePilote(cfg) {
       orienter(j.cuisse, hipJ, ikJ.joint);
       orienter(j.tibia, ikJ.joint, ikJ.end);
       j.botte.position.copy(ikJ.end);
-      orienterBotte(j.botte, ikJ.end.clone().sub(ikJ.joint), toePitch, s, auSol ? 1 : 0.5);
+      // En croisement, la tige suit l'axe du tibia (plat → 0) et le pied pend davantage : la chaussure ne se vrille plus
+      orienterBotte(j.botte, ikJ.end.clone().sub(ikJ.joint), toePitch - 12 * crois, s, auSol ? 1 : 0.5 * (1 - 0.85 * crois));
     }
     barreau.position.copy(enVol ? new THREE.Vector3(0, -0.40 - 0.10 * sb, 0.60 + 0.06 * sb) : new THREE.Vector3(0, Y_SOL + 0.09, 0.42));
 
