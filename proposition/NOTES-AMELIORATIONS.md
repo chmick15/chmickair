@@ -331,6 +331,50 @@ amélioration : la botte avancée s'éloigne du tibia adverse) ; HTML 31 546 cas
 Visible dans l'aperçu HTML : frein à fond en vol (dissymétrie > 0,15) → la jambe intérieure au virage
 monte ET penche du côté où le pilote se penche. Dans Unity : recompiler après pull.
 
+## v14 — croisement amplifié, bassin actif, fluidité, mains
+
+Retours : « exagérer le croisement de la jambe et baisser la rotation vers l'intérieur », « mouvement
+avec bassin également, fluidité entre les membres », « meilleure gestion des mains ».
+
+### Croisement amplifié, rotation intérieure réduite (C# + HTML)
+
+| Paramètre | Avant | v14 |
+|---|---|---|
+| Déclenchement du croisement | dissym > 0,15 (plein à 0,7) | **dissym > 0,10 (plein à 0,55)** : croise plus tôt et plus franchement |
+| Latéral de la cheville croisée | −4,5 cm du côté opposé | **−11 cm** : la cheville passe largement de l'autre côté |
+| Incline (rotation intérieure v13) | 0,04 + 0,06·\|dis\| | **0,02 + 0,03·\|dis\|** : divisé par deux |
+| Rotation du pied croisé | +8° (HTML) / +12° (C#) | **+4° / +6°** |
+| Surélévation | 0,32·wC / +0,26 m | **0,36·wC / +0,28 m** (garantit le passage au-dessus) |
+| Latéral C# | side·0,14 | **side·0,18** |
+
+Le geste vient désormais du bassin et de la hanche, plus d'une rotation du pied.
+
+### Bassin actif + fluidité (HTML)
+
+- **Transfert d'appui** : le bassin glisse de 5 cm vers l'intérieur du virage (`selletteG.position.x =
+  dissym·0,05`) et s'incline de +5° — le buste, les bras et les jambes suivent (même déplacement),
+  la chaîne bassin → buste → bras → jambes est cohérente.
+- **Lissage temporel** : freins, roulis, accélérateur et position du bassin passent par un filtre
+  exponentiel (`1 − e^(−7·dt)`) — plus aucun à-coup quand on bouge les curseurs ou change de mode :
+  tous les membres répondent ensemble, avec le même retard naturel.
+
+### Mains (HTML)
+
+- À la traction, la main descend **devant la hanche** (y min 0,06 au lieu de −0,09 : elle ne plonge
+  plus vers la cuisse/le bassin), reste en avant (z 0,20) et rentre légèrement vers l'axe.
+- Le **poignet s'articule** à la traction (−12° progressifs) : la main vivante suit le geste.
+- Les cibles de mains sont lissées par le même filtre : plus de téléportation des bras.
+
+### Validation
+
+| Audit | Cas | Défauts | Pire marge |
+|---|---|---|---|
+| C# (`PilotRig.cs`) | 6 480 | **0** | 2,6 cm |
+| HTML (`apercu-pilote.html`) | 31 546 | **0** | 13,2 cm |
+
+(pelvis décalé de dis·0,05 et incliné de 5·dis inclus dans l'audit HTML ; lint 0 erreur, équilibrage
+C# vérifié)
+
 ## Marche 1 — chantier démarré : enveloppe skinnée (Unity)
 
 Première pierre de la marche 1 (skinned mesh), **dans le pilote existant**, sans rien casser :
@@ -368,3 +412,294 @@ séparément si tu le souhaites, pas dans ce patch.
 - **À valider dans Unity** (le sandbox n'a pas d'éditeur Unity) : ouvrir la scène `Titre` ou `Vallee`,
   vérifier l'aperçu pilote (boutique/menu), un vol avec freins + accélérateur, la marche au sol et
   l'apparition de plusieurs compétiteurs.
+
+## v15 — clavier du jeu + transitions (cascade physiologique)
+
+L'aperçu reproduit maintenant **exactement les commandes du jeu** (lecture de `FlightControls.cs`
+et `PlayInput.cs`) :
+
+- **Rampes identiques** : frein 0 → 100 % en 0,6 s quand la touche est tenue, retour en 0,4 s
+  relâchée (`PullRate = 1/0.6`, `ReleaseRate = 1/0.4`) ; plafond **60 %** sans Maj, **100 %** avec
+  Maj ; deux freins avec `S/↓` ; accélérateur `Z/↑` à 0,7/s montée / 1,5/s descente ; sellette
+  physique `Q/E` (0,6 s en charge / 0,4 s en retour).
+- **Touches physiques** (`event.code`) : sur clavier AZERTY, ZQSD = WASD physiquement, exactement
+  comme en jeu (`PlayInput` teste `KeyA/KeyD/KeyW/KeyS`).
+- **Cascade physiologique** dans `appliquerPose` : les **mains** répondent vite (k = 10/s), le
+  **corps** (dissymétrie, roulis, speedbar) suit avec inertie (k = 4,5/s), le **bassin** s'installe
+  en dernier (k = 3,5/s). Mesuré : main à 60 % de sa cible en ~0,6 s (la rampe du jeu), le corps
+  suit avec ~0,4 s de retard, le bassin ~2 s — c'est la chaîne main → bras → buste → bassin d'un
+  vrai pilote.
+- Aide clavier ajoutée dans le panneau.
+
+## v15b — correction gauche/droite (handedness three.js vs Unity)
+
+**Symptôme** : dans l'aperçu, flèche gauche → le pilote tournait à droite (bras droit qui tirait,
+corps penché à droite, mauvaise jambe croisées). **Le jeu Unity, lui, était déjà correct** — aucun
+changement C#.
+
+**Cause** : three.js est en coordonnées **main droite**, Unity en **main gauche**. Le pilote est
+modélisé face +z : son côté **gauche** est en **+x** dans l'aperçu, mais en **−x** dans Unity. Le C#
+place le côté « L » (`side = -1`) en −x = gauche du pilote en Unity ✓. L'aperçu plaçait aussi le
+frein gauche en −x, c'est-à-dire sur le **bras droit** du pilote en three.js → tout le virage était
+en miroir.
+
+**Convention corrigée dans l'aperçu** : `dissym > 0` = frein **gauche** tiré = virage à **gauche**
+du pilote ; `s = +1` = côté gauche du pilote (+x).
+
+Inversions corrigées (5 points, tous dans `apercu-pilote.html`) :
+1. **Cascade** : `dis = (freinG − freinD)/100`, `ws` idem — le corps penche du côté du frein tiré.
+2. **Bras** : `freinC = (s > 0 ? freinGL : freinDL)` — le frein gauche tire le bras **gauche**.
+3. **Voile** : position et lacet vers l'intérieur du virage (`+dissym`), gîte conservée
+   (`rotation.z = −dissym·12°`, signe déjà correct).
+4. **Clavier** : sellette `E` (droite) → roulis négatif = penché à droite (et `Q` symétrique).
+5. **Label du slider** : « Roulis (transfert, + = à gauche) ».
+
+**Validation** : lint 0 erreur ; audits anti-collision relancés **sans modification** (les formules
+sont exprimées en `(s, dissym)` avec grille symétrique, le mapping touches→dissym est hors
+périmètre) : **31 546 cas HTML, 0 défaut ; 6 480 cas C#, 0 défaut**.
+
+## Contrat d'orientation — garantie à l'intégration Unity
+
+Convention figée et vérifiée des deux côtés (aperçu + jeu) :
+
+| Élément | Aperçu (three.js, main droite) | Jeu (Unity, main gauche) |
+|---|---|---|
+| Face du pilote | +z | +z local |
+| Côté **gauche** du pilote | **+x** | **−x** |
+| Frein gauche tiré | `dissym > 0` → bras `s = +1` (+x) | `side = -1` (« L », en −right) |
+| Virage gauche | corps penché +x, jambe **droite** croise | corps penché vers la gauche anatomique, même jambe |
+
+- `PilotRig.cs` respecte déjà ce contrat (commentaire de contrat ajouté au-dessus de `Side()`) —
+  **aucune formule à changer côté jeu**.
+- Si le virage paraissait un jour en miroir **en jeu**, la cause serait le conteneur du rig tourné
+  de 180° en lacet : corriger la rotation du conteneur, jamais les formules du rig.
+- Test de recette en jeu : **flèche gauche** → main gauche tire, le pilote penche à gauche, la
+  jambe droite croise, la voile s'incline à gauche (et symétriquement à droite).
+
+## v16 — visage sculpté : un vrai maillage, plus aucune primitive visible
+
+La tête n'est plus un assemblage d'ellipsoïdes : c'est **un maillage paramétrique unique**
+(sphère 96×72, crâne de base + champs de déplacement gaussiens par vertex, normales recalculées).
+
+- **Relief facial** : arête du nez profilée, pointe saillante (relief lisible de profil, z = 0,123 m),
+  ailes du nez, **orbites creusées** (le globe oculaire s'y enfonce, l'iris reste visible — vérifié
+  numériquement), arcades sourcilières, pommettes, pli naso-génien, philtrum, lèvre supérieure en
+  **arc de Cupidon** (double bosse), lèvre inférieure plus pleine, creux sous-lèvre, menton, angle
+  mandibulaire, tempes discrètement plates.
+- **Couleur par vertex** (matériau `vertexColors`) : lèvres rosées, narines sombres, joues avec
+  teinte rosée diffuse — les teintes suivent la sculpture au lieu d'être des pastilles posées.
+- **Sourcils** : mèches courbes (tubes sur l'arcade sculptée, posés à `rayon(direction) + 1,6 mm`)
+  au lieu de boîtes ; les **narines** sont posées sur la surface exacte du nez.
+- **Variantes** : mâchoire/menton plus fins et lèvres plus pleures chez la femme (`mand`, `arc`).
+- **Visière de casquette** : arc de cylindre cintré (suivant la calotte) au lieu d'une boîte plate.
+- **Validation** : lint 0 erreur ; grille de 160 801 directions — aucun pincement (rayon min
+  0,076 m sur la tempe, max 0,129 m à la pointe du nez) ; bas de tête à 0,6265 dans le buste =
+  recouvrement du cou (0,62) sans trou ; globe oculaire en avant du fond d'orbite (0,090 > 0,079).
+
+La même fonction de sculpture (`rayonTete`) est réutilisable telle quelle pour le portage C#
+(génération de mesh Unity par déplacement de sommets), quand tu valideras le rendu.
+
+## v16b — visage refait sur références de proportions (canons + Loomis)
+
+La sculpture v16 avait la bonne technique mais de mauvaises proportions (tiers inférieur trop
+court, tête trop petite, bouche étroite, visage « sphérique »). Refonte guidée par des références
+de proportions faciales utilisées en dessin/modélisation :
+
+- **Méthode Loomis** (*Drawing the Head and Hands*, 1956 — cf. grillemakerpro/gridmakerpro.com,
+  wikisource) : la **ligne des yeux est à la mi-hauteur exacte de la tête** ; œil→menton = demi-tête ;
+  le crâne est une « bille + plans » → **masse faciale avancée**, pas une sphère qui fuse.
+- **Canons néoclassiques** (Alberti/Da Vinci, formalisés — cf. qoves.com/insights/facial-
+  proportionality, plasticsurgerykey.com « Facial Analysis ») : **tiers égaux** (ligne des cheveux →
+  arcade → base du nez → menton), **cinquièmes** = largeurs d'œil, **largeur du nez ≈ une largeur
+  d'œil**, **largeur de la bouche ≈ écart pupillaire**, **bouche au 1/3 du tiers inférieur** (rapport
+  1:2 base du nez→bouche→menton), **oreilles entre l'arcade et la base du nez**.
+
+Changements appliqués (`rayonTete` réécrite, ancrages en commentaires) :
+1. **Crâne agrandi** : demi-axes (0,077, 0,106, 0,096) → tête de **0,215 m** ( était ~0,19) ; menton
+   à −0,109, recouvrement cou intact.
+2. **Yeux à mi-hauteur** (mesuré −0,0044 vs mi-hauteur −0,0016) au lieu de yeux trop hauts.
+3. **Tiers rééquilibrés** : arcade 0,028 / base du nez −0,044 / menton −0,109 → tiers médian
+   0,071 vs inférieur 0,065 (égaux à 9 % près ; avant : 0,071 vs 0,049).
+4. **Bouche** descendue au bon tiers (−0,0646 ; canon −0,0657) et **élargie** (0,059 m ≈ écart
+   pupillaire) ; lèvre supérieure en vrai **arc de Cupidon** (creux central, plus de bosse décentrée).
+5. **Masse faciale** : massif médio-facial avancé, mâchoire pleine, nuque pleine — le visage n'est
+   plus une calotte sphérique ; **saillie du nez 2,5 cm** (profil lisible, dans la norme 2–3 cm).
+6. **Nez** : largeur 0,035 m ≈ une largeur d'œil ; narines repositionnées sous la pointe.
+7. **Yeux réalistes** : **iris texturé procéduralement** (fond radial, 150 fibres, colerette, limbe
+   sombre) sur un disque géométrique + pupille nette ; scléra réchauffée (0xe9e2d6) ; cornée
+   brillante (clearcoat).
+8. **Oreilles** : haut à l'arcade (0,024 vs 0,027), bas à la base du nez (−0,038 vs −0,044) ;
+   **anti-hélice** ajoutée.
+9. Casquette/casque et coiffe recalés sur la nouvelle calotte crânienne.
+
+Validation : lint 0 erreur ; grille 160 801 directions (r min 0,077 — pas de pincement, r max
+0,126 à la pointe du nez) ; tous les rapports canon vérifiés numériquement (script `rayonTete`
+répliqué, mesures ci-dessus).
+
+## v16c — structure « bille + plans » du visage (Loomis planches 9 et 18, tête Asaro)
+
+Le visage restait « amorphe » malgré les bonnes proportions : un ellipsoïde déformé par des
+gaussiennes donne des bosses molles, jamais des **plans**. Or ce qui rend une tête lisible, c'est
+la structure en plans (méthode Loomis planche 9, tête Asaro) : le visage est un bloc quasi plat,
+en **triangle inversé** qui se rétrécit vers le menton, posé sur la bille du crâne.
+
+Références (domaine public / analyse) :
+- Loomis, *Drawing the Head and Hands*, **planche 18** (wikisource, p. 38) : la tête mesure
+  **3,5 unités de haut = 3,5 unités de profondeur** (nez → arrière), ~3 unités de large oreilles
+  comprises ; les 3 unités du visage = front / nez / mâchoire ; **oreilles, nez (arcade → base),
+  lèvres et menton = 1 unité chacun** ; ligne des yeux à mi-hauteur.
+- Loomis, **planche 9** (p. 28) : plans de base et secondaires (front, tempes, pommettes,
+  mâchoire, nez, menton).
+- **Tête Asaro** (~41 plans ; cf. gridmakerpro.com, canmom.art) : les plans frontaux forment un
+  triangle inversé qui se rétrécit vers le menton ; 6 plans clés : front, tempe, pommette,
+  mâchoire, côtés du nez, menton.
+
+Changements (`rayonTete` réécrite — avec correctif `Math.abs(dy)` : la puissance fractionnaire
+d'une valeur négative produisait des sommets NaN et une explosion radiale par annulation de
+termes près de dy ≈ −0,7) :
+
+1. **Super-ellipsoïde facial** : exposant `n = 2 + face·(1,0 | 0,7 femme)` avec `face` rampe
+   douce côté avant — n≈3 côté visage (**faces quasi planes**), n=2 à l'arrière (bille du crâne).
+2. **Mâchoire en triangle inversé** : resserrement progressif `rx = CR.x·(1 − 0,30·mand·s)`
+   vers le menton (mand 0,85 femme) — ratio bigonial/bizygomatique mesuré **0,71** (canon ~0,75).
+3. **Ancrages Loomis exacts** (H = 0,212 m, u = 0,0606) : ligne des sourcils à 1,5 u sous le
+   sommet (**+0,016 mesuré vs +0,015 canon**), base du nez à 2,5 u (**−0,050 vs −0,045**),
+   menton à 3,5 u (**−0,109**), oreilles = 1 unité (centre −0,017).
+4. **Plans sculptés** (18 champs) : plan sous-menton/gorge, museau de la bouche (arc dentaire),
+   tempes creusées, arête + pointe + ailes du nez, **orbites creusées** (fond à 0,088 < globe
+   0,090 — l'œil est dans l'orbite, plus plaqué dessus), arcades saillantes, pommettes (plan
+   zygomatique), pli naso-génien, philtrum, arc de Cupidon, creux mento-labial, **menton-plan
+   Asaro** ; nuque pleine.
+5. **Yeux resserrés au canon** : écart pupillaire 6,2 cm (x = ±0,031), ligne des yeux ≈ mi-hauteur
+   (y ≈ −0,002) ; sourcils, narines, animation du regard et cap capillaires recalés.
+6. **Profil structuré vérifié** (décroissance monotone après le nez) : front 0,095/0,097 → nez
+   0,105/0,113 → bouche 0,095 → 0,092 → 0,075 → menton 0,054 : le visage se lit en plans, plus
+   en bosses.
+
+Validation : lint 0 erreur ; grille 160 801 directions × 2 morphologies, **0 NaN, 0 explosion**
+(r min 0,078 — pas de pincement ; r max 0,127 à la pointe du nez), tous les repères ci-dessus
+numériquement dans la tolérance (script `/tmp/test_tete3.mjs`, `rayonTete` répliquée à l'identique).
+
+## v16d — physionomie calée sur 5 photos de référence fournies
+
+Analyse des 5 visages de référence (3 hommes 30-50 ans, 2 femmes 20-30 ans) — convergence des
+traits : visage **ovale à mâchoire légèrement carrée et marquée** (angle gonial visible), nez
+droit à saillie modérée (~19 mm), **lèvres fines**, **paupières supérieures un peu tombantes**,
+**sourcils épais légèrement froncés** (homme) / fins arqués (femme), **pommettes saillantes avec
+creux dessous**. Ajustements appliqués :
+
+1. **Mâchoire carrée** : largeur conservée plus bas (taper démarrant à dy = −0,38) + **angle
+   gonial** sculpté (+4,5 mm local, côté/arrière) — ratio bigonial/bizygomatique mesuré **0,72**
+   (homme) / 0,72 (femme), dans le canon ~0,75.
+2. **Creux sous-zygomatique** (sillon de la joue sous la pommette, −2,8 mm) : les joues ne
+   gonflent plus, elles structurent.
+3. **Creux glabellaire** entre les sourcils (−1,8 mm) : expression sérieuse/concentrée des
+   références, sans grimace.
+4. **Lèvres fines** : amplitude sup 6,0 → 4,8 mm, inf 8,0 → 6,2 mm (les couleurs lèvres/ligne
+   inchangées).
+5. **Paupière supérieure tombante** : brique agrandie en hauteur (3,0 → 4,2 mm) et descendue
+   (y 0,005 → 0,0045) — elle mord légèrement sur le haut de l'iris.
+6. **Sourcils** : mèches plus épaisses (rayon 2,8 → 3,5 mm) et abaissées (0,14 → 0,125).
+
+Validation inchangée : lint 0 erreur ; grille complète × 2 morphologies — 0 NaN, 0 explosion,
+r min 0,079, profil avant décroissant, tous les repères Loomis dans la tolérance
+(`/tmp/test_tete3.mjs` synchronisé sur la formule).
+
+## v16e — peau, yeux et sourcils : le réalisme par la matière (références photo)
+
+La géométrie v16c/v16d avait les bons plans et les bonnes proportions, mais le rendu restait
+« plastique » : la tête utilisait la texture du corps + une peinture par **sommets** (96×72 ≈
+7 000 nuances floues) et des yeux en disques plats. Or sur les photos de référence, le
+photoréalisme vient de la **micro-structure de la peau**, des **yeux** et de la **lumière**.
+
+1. **Peau peinte par texel** (texture dédiée 768×384 générée une fois par sexe, mise en cache) :
+   chaque texel évalue sa **direction 3D** et reçoit : teint de base + mottling (variations
+   larges), **pores** (bruit haute fréquence), rougeurs diffuses (nez, joues, zone oreilles),
+   **lèvres détaillées** (dégradé, striations verticales, ligne de fermeture sombre), **ombre de
+   barbe + poils** (homme ; ×0,3 femme), **occlusions** (orbites, pli de paupière, narines, ligne
+   des lèvres, pli naso-génien, sous-menton, tempes, ombre des sourcils, conduit auditif) et
+   grain final. La peinture se fait en « espace teinte » : le sélecteur de couleur de peau
+   continue de piloter la teinte réelle. Une **roughnessMap** (zone T plus lisse, lèvres
+   brillantes, barbe mate) et une **bumpMap** (pores, poils, striations) sortent du même passage.
+2. **Matière peau** : MeshPhysicalMaterial avec sheen cutané chaud + clearcoat léger (sébum) —
+   la lumière « accroche » comme sur les photos.
+3. **Yeux reconstruits** : globe sphérique en **scléra veinée** (texture dédiée), **iris en
+   calotte sphérique** texturée en coordonnées polaires (pupille, fibres, colerette, limbe) au
+   lieu d'un disque plat, **cornée en dôme transparent** brillant + reflet ; le regard pivote le
+   globe entier (rotation naturelle, plus de glissement de l'iris).
+4. **Sourcils** : 24 **mèches fines** implantées par sourcil (variance déterministe, plus fins
+   chez la femme) au lieu d'un tube unique — texture pileuse + ombre peinte dessous.
+5. Coût : ~1-2 s de génération une seule fois par sexe (cache), rien par image.
+
+Validation : lint 0 erreur ; tests numériques — géométrie inchangée (tous les repères Loomis v16c
+re-passent) ; textures vérifiées par échantillonnage (aucun NaN, orbite assombrie −30 % vs front,
+lèvres G/B abaissés, limbe d'iris sombre, roughness lèvres < tempe, barbe homme 187 vs femme 223
+sur le bas de joue).
+
+## v16f — crédibilité « personnage de jeu vidéo » : cheveux, crâne et corps
+
+Le visage avait la bonne structure, mais trois éléments trahissaient encore la maquette :
+la **coiffure** (un ellipsoïde posé = casque de cheveux), le **crâne** (profil fuyant, symétrie
+parfaite irréelle) et le **buste** (sections cylindriques = robot). Traitement par élément :
+
+1. **Coque capillaire sculptée** : la coiffure n'est plus une primitive posée, c'est un
+   **deuxième passage de `rayonTete`** (64×48) décalé : `rc = rayonTete − 0,004 + masque·(ep+0,004)`.
+   Hors zone capillaire, la coque passe **sous la peau** (bord net invisible) ; dans la zone,
+   elle ajoute 7 à 18 mm de chevelure (plus fournie au sommet et à l'arrière crânien, ×1,2 femme).
+   La **ligne d'implantation** est bruitée (`vnoise`, ±3 %) et va de la **nuque (uy −0,25)** à
+   l'avant (**uy 0,68 au front**) — plus de nuque dégarnie, plus de front caché. Pattes (homme) :
+   voile fin (5×22×18 mm) posé sur la joue devant l'oreille au lieu d'un ellipsoïde enterré.
+2. **Mèches par coupe** : chaque mèche est une courbe de 3-4 points **posés sur la coque elle-même**
+   (`surCap`, écart 2-4 mm mesuré) — la v16f intermédiaire les calculait à ~40 mm du centre et ils
+   étaient **enfouis dans le crâne** (défaut détecté par la validation numérique, corrigé).
+   Courte : 16 touffes au ras qui suivent le crâne sans retomber. Mi-longue/longue : 14 mèches qui
+   retombent **côtés et arrière uniquement** (jamais devant le visage — aucun croisement du plan
+   facial, enfoncement du segment de chute mesuré : 0,00 mm), jusqu'à −0,30 (épaules).
+3. **Crâne** : **occiput plein** (+6 mm, fondu gaussien sur l'arrière-haut — plus de profil fuyant
+   « casque vide ») et **asymétrie discrète** (±1,2 mm, fondu vers l'avant, nulle à l'arrière) —
+   un vrai visage n'est jamais parfaitement symétrique.
+4. **Buste** : **trapèzes** (ellipsoïdes inclinés −0,38 rad au-dessus des épaules), **dos/omoplates**
+   (nappe dorsale wk-dépendante à z −0,125, hors de la protection dorsale de la sellette
+   z −0,34..−0,46), **pectoraux** (homme, sous la ligne des épaules). Le buste gagne les masses
+   musculaires lisses d'un torse vêtu, sans silhouettes de « robot ».
+5. Sourcils légèrement désaxés (+0,003·s) ; reflets capillaires (clearcoat 0,35, roughness 0,5).
+
+Validation : lint 0 erreur ; 19 tests numériques coiffe (coque sous la peau hors masque 3072/3072,
+nuque couverte masque 0,999, front dégarni, oreilles dégagées tip 0,092 > coque 0,089, mèches sur
+la coque 2-4 mm, chute 0,00 mm d'enfoncement, pattes affleurantes ±1 mm) ; géométrie du visage et
+textures re-testées (tous passent).
+
+## v17 — corps importé (FBX) : retargeting exact du pilote sur un rig réel
+
+Conformément à la consigne « tu regardes et tu t'en sers comme base pour le corps, pas pour les
+tenues », les deux modèles fournis sur main (`female_secretary.zip`, `male_casual.zip`) servent de
+**corps** : maillage + rig Blender, avec nos tenues repeintes dans l'atlas et nos éléments (tête
+v16f, sellette, bottes, gants, voile) conservés.
+
+1. **Assets** : 2 FBX (~950 tris chacun, rigs propres : bassin→spine→neck→head,
+   shoulder→upper_arm→forearm→hand, thigh→shin→foot) + 2 atlas PNG **repeints** (veste/pantalon
+   aux couleurs du pilote — femme 7 165 px veste + 1 602 px pantalon, homme 1 778 px + 6 037 px ;
+   peau/visage du modèle préservés). Copiés dans `proposition/assets-pilote/`.
+2. **Pièges de rig traités** : Armature femme avec scale=100 + quaternion rotX(−90°) (export
+   Blender Z-up) → unités passées par le bassin (`unit=0,01`) ; homme scale=1 ; naming mixte
+   (`shinR/shinL` chez l'homme). Les deux rigs regardent +Z comme le preview (handedness validé).
+3. **Retargeting exact** : `mesurerMembre`/`conduireMembre` pilotent les os en orientation +
+   échelle pures (aucune position d'os écrite — les origines des os coïncident déjà avec les
+   articulations). IK aux **longueurs naturelles** du rig (fini l'étirement de maillage, échelles
+   d'os ≈ 1). Attaches épaule/hanche = **articulations réelles** du rig (soudures exactes).
+   Homothétie globale `k = max(1, distDebout/(0,99·jambe))` → femme 1,0477, homme 1 ; le bassin
+   porte l'unité, `corpsG` porte k, et le **recentrage est mesuré après k** (sinon la translation
+   du bassin subit k deux fois : +3,82 m détecté puis corrigé chez la femme).
+4. **Substitutions** : head/hand/foot du rig réduits à 0,02 et remplacés par la tête v16f (posée
+   sur le cou réel : `teteG.y = cou·k + 0,10`), les gants et les bottes. Torse procédural masqué
+   (buste, zip, col, ceinture, épaules, dos, pectoraux, cou, trapèzes + cylindres des segments) ;
+   groupes conservés pour accrocher gants/bottes.
+5. **Intégration** : select « Corps » (Procédural / Importé FBX) dans le panneau Morphologie
+   (`cfgPilote.corpsFbx`) ; les deux corps coexistent, bascule à chaud. FBX + textures embarqués
+   en base64 (~525 Ko), `FBXLoader` + `fflate` ajoutés à l'importmap.
+
+Validation : **16/16 scénarios × 2 rigs à 0,000 mm** (debout, vol droit, virages G/D appuyés,
+accélération, marche, gonflage, atterrissage — code embarqué du HTML testé tel quel via
+extraction du module, avec diagnostic par articulation) ; échelle ∆ = 0 % ; lint 0 erreur.
+Limites : le slider « Longueur des bras » et les couleurs veste/pantalon n'ont pas d'effet en
+mode FBX (fixées par le rig et l'atlas). Licence des zips à vérifier (aucune fournie).
