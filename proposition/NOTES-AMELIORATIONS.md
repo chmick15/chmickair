@@ -266,6 +266,30 @@ Retour utilisateur : bloom quasi invisible (seuil 0,92, intensité 0,22). Corrig
   tête), dossier du studio (cyclorama incurvé), version « capture d'écran » haute qualité (ombres
   4 096², pixelRatio 2 forcé) — l'aperçu reste la version jeu, légère.
 
+## Marche 1 — chantier démarré : enveloppe skinnée (Unity)
+
+Première pierre de la marche 1 (skinned mesh), **dans le pilote existant**, sans rien casser :
+
+- `PilotRig.PeauSkinee` (opt-in, `false` par défaut = rendu rigide d'origine exactement identique) :
+  convertit les 8 maillages de membres (bras, avant-bras, cuisse, tibia × 2) en **SkinnedMeshRenderer**
+  liés à leurs transforms, qui restent les os pilotés par `ApplyPose`/`Place` (IK inchangée).
+- **Mélange 2 os aux articulations** (rampe lissée sur z local, poids normalisés ≤ 4 os) :
+  épaule → buste 40 %, coude → avant-bras 50 % (la sphère du coude suit la moyenne des deux os),
+  hanche → bassin 35 %, genou → tibia/cuisse 45 %. La flexion déforme le maillage au lieu de casser
+  le membre en deux cylindres rigides.
+- Galbes musculaires, poches, genoux renforcés, lacets : **tout le détail vestimentaire existant est
+  conservé** (les maillages de MeshKit sont skinnés tels quels, seule la déformation change).
+- Mémoire : maillages clonés par instance (le cache `SharedMesh` n'est pas touché), clones détruits
+  dans `ReleaseMeshes` et à chaque `Refit` (`LibererPeau`).
+- Activation : case **Peau Skinee** sur le composant **avant** le build, ou à tout moment via
+  `rig.ActiverPeauSkinee(true)` (recrée le pilote et ré-applique la dernière pose).
+- Pourquoi c'est le bon premier pas : c'est exactement le pipeline d'un mesh Mixamo (os + SkinnedMesh-
+  Renderer + poids). Quand on importera un skinned mesh scanné (gratuit), les cibles/IK et l'habillage
+  de cette marche s'y transposent directement.
+
+Reste à faire en marche 1 : import d'un skinned mesh scanné (Mixamo/MakeHuman, gratuits), clips d'animation
+retargetés, blend tree piloté par `GliderPose` (dFreins/Accel/Roulis).
+
 ## Recommandation « assets ou pas »
 Rester **100 % procédural** pour ce périmètre : le projet n'a aucune dépendance d'asset pour les
 personnages, le pipeline actuel (MeshKit + matériaux générés) est cohérent et léger en mémoire.

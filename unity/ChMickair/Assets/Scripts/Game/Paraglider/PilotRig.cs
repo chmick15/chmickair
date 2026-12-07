@@ -167,6 +167,11 @@ namespace ChMickair.Game.Glider
         /// <summary>v25 : randonneur qui porte sa sellette : la coque et le dossier se voient à pied (sous le sac). Sans effet
         /// hors randonneur. Lu à chaque ApplyPose.</summary>
         public bool ShowHarnessOnFoot;
+        /// <summary>marche 1 : enveloppe skinnée — les maillages des membres deviennent des SkinnedMeshRenderer liés
+        /// à leurs os (avec mélange 2 os aux coudes, genoux, épaules et hanches) : articulations lisses au lieu de
+        /// segments rigides. Opt-in (false = rendu rigide d'origine, aucun changement). A activer avant la construction
+        /// (inspector / AddComponent), l'enveloppe est créée à la fin du build.</summary>
+        public bool PeauSkinee;
         readonly Transform[] _thigh = new Transform[2], _shin = new Transform[2], _foot = new Transform[2];
         readonly List<Renderer> _headRenderers = new List<Renderer>();
         Material _pantsPatch, _harnSmooth, _rubber, _jacket, _pants, _skin, _hair, _lips, _glasses, _glove, _boot, _sole, _harn, _harnAcc, _web, _metal, _plastic, _screen, _toggle;
@@ -295,7 +300,23 @@ namespace ChMickair.Game.Glider
             foreach (var g in _owned) Discard(g);
             _owned.Clear();
             _headRenderers.Clear();
+            LibererPeau();
             BuildParts();
+        }
+
+        /// <summary>marche 1 : active/désactive l'enveloppe skinnée à chaud (recrée le pilote si déjà construit).
+        /// Pour les pilotes non encore construits, mettre <see cref="PeauSkinee"/> = true avant le build suffit.</summary>
+        public void ActiverPeauSkinee(bool actif)
+        {
+            if (PeauSkinee == actif) return;
+            PeauSkinee = actif;
+            if (!_isBuilt) return;
+            foreach (var g in _owned) Discard(g);
+            _owned.Clear();
+            _headRenderers.Clear();
+            LibererPeau();
+            BuildParts();
+            ApplyPose(_derniere, _derniereL, _derniereR);
         }
 
         /// <summary>Libère les pièces du pilote (v20). v27 : les maillages sont partagés (SharedMesh) et restent au cache,
@@ -311,7 +332,23 @@ namespace ChMickair.Game.Glider
         {
             foreach (var g in _owned) Discard(g);
             _owned.Clear();
+            LibererPeau();
         }
+
+        /// <summary>marche 1 : détruit les clones de maillages de l'enveloppe skinnée (hors cache SharedMesh).
+        /// Les SkinnedMeshRenderer sont sur les GO de _owned : détruits avec eux.</summary>
+        void LibererPeau()
+        {
+            foreach (var m in _peauMeshes)
+                if (m != null)
+                {
+                    if (Application.isPlaying) Destroy(m);
+                    else DestroyImmediate(m);
+                }
+            _peauMeshes.Clear();
+            _peauFaite = false;
+        }
+        readonly List<Mesh> _peauMeshes = new List<Mesh>();
 
         static void Discard(GameObject g)
         {
@@ -401,6 +438,7 @@ namespace ChMickair.Game.Glider
             }
             _bar = BuildBar();
             ApplyPose(default, Vector3.up, Vector3.up);
+            if (PeauSkinee) ConstruirePeauSkinee();
         }
 
         static string Side(int i) => i == 0 ? "L" : "R";
@@ -417,6 +455,112 @@ namespace ChMickair.Game.Glider
             mf.sharedMesh = SharedMesh(name, kit);
             mr.sharedMaterials = mats;
             return go.transform;
+        }
+
+        // ---------- marche 1 : enveloppe skinnée (articulations lisses) ----------
+
+        /// <summary>Liaison d'un maillage de membre vers un os voisin : au-dessus de B (Haut) ou en dessous de A,
+        /// la part des poids maximale W est transférée progressivement à cet os (rampe lissée A → B, en z local).</summary>
+        sealed class LienOs
+        {
+            public Transform Os;
+            public float A, B, W;
+            public bool Haut;
+        }
+
+        bool _peauFaite;
+        GliderPose _derniere;
+        Vector3 _derniereL = Vector3.up, _derniereR = Vector3.up;   // dernière pose appliquée (rebuild skinné)
+
+        /// <summary>Convertit les 8 maillages de membres (bras, avant-bras, cuisse, tibia × 2) en SkinnedMeshRenderer
+        /// liés à leurs transforms (qui restent les os pilotés par ApplyPose/Place). Chaque sommet garde l'os du
+        /// segment auquel il appartient et cède une part de poids aux os voisins près des articulations : la flexion
+        /// du coude / du genou / de l'épaule déforme le maillage au lieu de casser le membre en deux cylindres.
+        /// Les maillages sont clonés par instance (les originaux partagés par le cache SharedMesh ne sont pas touchés).</summary>
+        void ConstruirePeauSkinee()
+        {
+            if (_peauFaite) return;
+            _peauFaite = true;
+            for (int i = 0; i < 2; i++)
+            {
+                int s = i == 0 ? -1 : 1;
+                Skinner(_upper[i], new[]
+                {
+                    new LienOs { Os = _torso, A = 0.00f, B = 0.06f, W = 0.40f, Haut = false },   // deltoïde suit le buste
+                    new LienOs { Os = _fore[i], A = UpperArm - 0.06f, B = UpperArm, W = 0.50f, Haut = true },  // coude
+                });
+                Skinner(_fore[i], new[]
+                {
+                    new LienOs { Os = _upper[i], A = 0.00f, B = 0.06f, W = 0.50f, Haut = false },
+                });
+                Skinner(_thigh[i], new[]
+                {
+                    new LienOs { Os = _torso, A = 0.00f, B = 0.05f, W = 0.35f, Haut = false },   // hanche suit le bassin
+                    new LienOs { Os = _shin[i], A = Thigh - 0.08f, B = Thigh, W = 0.45f, Haut = true },        // genou
+                });
+                Skinner(_shin[i], new[]
+                {
+                    new LienOs { Os = _thigh[i], A = 0.00f, B = 0.10f, W = 0.45f, Haut = false },
+                });
+            }
+        }
+
+        /// <summary>Skine un segment : os principal = le transform lui-même (index 0), os voisins = liens.
+        /// Poids par sommet d'après son z local (0 à l'attache, len au bout), normalisés (≤ 4 os par sommet).</summary>
+        void Skinner(Transform os, LienOs[] liens)
+        {
+            var mf = os.GetComponent<MeshFilter>();
+            var mr = os.GetComponent<MeshRenderer>();
+            if (mf == null || mr == null || mf.sharedMesh == null) return;
+            var mesh = Instantiate(mf.sharedMesh);
+            _peauMeshes.Add(mesh);
+            var sommets = mesh.vertices;
+            var osList = new List<Transform> { os };
+            foreach (var l in liens)
+                if (!osList.Contains(l.Os)) osList.Add(l.Os);
+            var poids = new BoneWeight[sommets.Length];
+            for (int v = 0; v < sommets.Length; v++)
+            {
+                float z = sommets[v].z;
+                var couples = new List<(int idx, float w)>(liens.Length + 1);
+                float somme = 0f;
+                foreach (var l in liens)
+                {
+                    float t = (l.Haut ? Ramp(l.A, l.B, z) : 1f - Ramp(l.A, l.B, z)) * l.W;
+                    if (t > 0.001f)
+                    {
+                        couples.Add((osList.IndexOf(l.Os), t));
+                        somme += t;
+                    }
+                }
+                couples.Add((0, Mathf.Max(0f, 1f - somme)));
+                couples.Sort((a, b) => b.w.CompareTo(a.w));
+                var bw = new BoneWeight();
+                for (int c = 0; c < couples.Count && c < 4; c++)
+                {
+                    switch (c)
+                    {
+                        case 0: bw.boneIndex0 = couples[c].idx; bw.weight0 = couples[c].w; break;
+                        case 1: bw.boneIndex1 = couples[c].idx; bw.weight1 = couples[c].w; break;
+                        case 2: bw.boneIndex2 = couples[c].idx; bw.weight2 = couples[c].w; break;
+                        case 3: bw.boneIndex3 = couples[c].idx; bw.weight3 = couples[c].w; break;
+                    }
+                }
+                poids[v] = bw;
+            }
+            mesh.boneWeights = poids;
+            var bind = new Matrix4x4[osList.Count];
+            for (int b = 0; b < osList.Count; b++)
+                bind[b] = osList[b].localToWorldMatrix.inverse;
+            mesh.bindposes = bind;
+            mr.enabled = false;
+            var smr = os.gameObject.AddComponent<SkinnedMeshRenderer>();
+            smr.sharedMesh = mesh;
+            smr.sharedMaterials = mr.sharedMaterials;
+            smr.rootBone = transform;
+            smr.bones = osList.ToArray();
+            smr.quality = SkinQuality.Bone4;
+            smr.updateWhenOffscreen = false;
         }
 
         /// <summary>Segment de membre le long de +Z (sphère d'articulation au départ si demandé). v27 : rayons élargis
@@ -1356,6 +1500,7 @@ namespace ChMickair.Game.Glider
 
         public void ApplyPose(GliderPose pose, Vector3 riserDirL, Vector3 riserDirR)
         {
+            _derniere = pose; _derniereL = riserDirL; _derniereR = riserDirR;
             float ws = pose.Standing ? 0f : Mathf.Clamp(pose.WeightShift, -1f, 1f);
             float sb = pose.Standing ? 0f : Mathf.Clamp01(pose.Speedbar);
             float dissym = Mathf.Clamp01(pose.BrakeRight) - Mathf.Clamp01(pose.BrakeLeft);   // v10 : dissymétrie de freins (virage)

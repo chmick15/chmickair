@@ -1,5 +1,5 @@
 diff --git a/unity/ChMickair/Assets/Scripts/Game/Paraglider/PilotRig.cs b/unity/ChMickair/Assets/Scripts/Game/Paraglider/PilotRig.cs
-index f68b0ed..164842e 100644
+index f68b0ed..2b70148 100644
 --- a/unity/ChMickair/Assets/Scripts/Game/Paraglider/PilotRig.cs
 +++ b/unity/ChMickair/Assets/Scripts/Game/Paraglider/PilotRig.cs
 @@ -29,6 +29,21 @@ namespace ChMickair.Game.Glider
@@ -68,7 +68,15 @@ index f68b0ed..164842e 100644
          }
  
          /// <summary>Fixe directement la phase et la vitesse (captures : une image par phase du cycle).</summary>
-@@ -143,6 +170,9 @@ namespace ChMickair.Game.Glider
+@@ -140,9 +167,17 @@ namespace ChMickair.Game.Glider
+         /// <summary>v25 : randonneur qui porte sa sellette : la coque et le dossier se voient à pied (sous le sac). Sans effet
+         /// hors randonneur. Lu à chaque ApplyPose.</summary>
+         public bool ShowHarnessOnFoot;
++        /// <summary>marche 1 : enveloppe skinnée — les maillages des membres deviennent des SkinnedMeshRenderer liés
++        /// à leurs os (avec mélange 2 os aux coudes, genoux, épaules et hanches) : articulations lisses au lieu de
++        /// segments rigides. Opt-in (false = rendu rigide d'origine, aucun changement). A activer avant la construction
++        /// (inspector / AddComponent), l'enveloppe est créée à la fin du build.</summary>
++        public bool PeauSkinee;
          readonly Transform[] _thigh = new Transform[2], _shin = new Transform[2], _foot = new Transform[2];
          readonly List<Renderer> _headRenderers = new List<Renderer>();
          Material _pantsPatch, _harnSmooth, _rubber, _jacket, _pants, _skin, _hair, _lips, _glasses, _glove, _boot, _sole, _harn, _harnAcc, _web, _metal, _plastic, _screen, _toggle;
@@ -78,7 +86,7 @@ index f68b0ed..164842e 100644
          Material _helmet, _cap, _stickRed, _stickYellow, _stickBlue, _sunLens;
  
          // ------------------------------------------------------------------
-@@ -173,6 +203,41 @@ namespace ChMickair.Game.Glider
+@@ -173,6 +208,41 @@ namespace ChMickair.Game.Glider
          /// plus longs (jusqu'au milieu du dos). Un changement refait les pilotes construits.</summary>
          public static PilotSex Sex = PilotSex.Man;
          static bool Woman => Sex == PilotSex.Woman;
@@ -120,7 +128,7 @@ index f68b0ed..164842e 100644
  
          /// <summary>Change l'apparence de tous les pilotes construits ; un pilote qui change est refait sur place.</summary>
          public static void SetSex(PilotSex sex)
-@@ -184,10 +249,27 @@ namespace ChMickair.Game.Glider
+@@ -184,10 +254,27 @@ namespace ChMickair.Game.Glider
          }
          bool _isBuilt, _backrestOn = true, _sidesOn = true;
          readonly List<GameObject> _owned = new List<GameObject>();
@@ -149,7 +157,7 @@ index f68b0ed..164842e 100644
          /// <summary>Change les formes portées de tous les pilotes construits (boutique, équipement, randonneur) : un pilote
          /// dont la forme change est refait sur place ; les autres ne bougent pas.</summary>
          public static void SetGearStyles(OutfitStyles styles)
-@@ -208,28 +290,27 @@ namespace ChMickair.Game.Glider
+@@ -208,30 +295,61 @@ namespace ChMickair.Game.Glider
  
          void Refit()
          {
@@ -160,11 +168,27 @@ index f68b0ed..164842e 100644
              _owned.Clear();
 -            KillMeshes();
              _headRenderers.Clear();
++            LibererPeau();
              BuildParts();
          }
  
 -        /// <summary>Libère les pièces du pilote et leurs maillages (v20 : chaque pièce a son propre Mesh, créé par MeshKit ;
 -        /// ces maillages sont tenus ici, car la destruction d'un GameObject ne détruit pas son Mesh).</summary>
++        /// <summary>marche 1 : active/désactive l'enveloppe skinnée à chaud (recrée le pilote si déjà construit).
++        /// Pour les pilotes non encore construits, mettre <see cref="PeauSkinee"/> = true avant le build suffit.</summary>
++        public void ActiverPeauSkinee(bool actif)
++        {
++            if (PeauSkinee == actif) return;
++            PeauSkinee = actif;
++            if (!_isBuilt) return;
++            foreach (var g in _owned) Discard(g);
++            _owned.Clear();
++            _headRenderers.Clear();
++            LibererPeau();
++            BuildParts();
++            ApplyPose(_derniere, _derniereL, _derniereR);
++        }
++
 +        /// <summary>Libère les pièces du pilote (v20). v27 : les maillages sont partagés (SharedMesh) et restent au cache,
 +        /// seuls les objets sont détruits.</summary>
          void OnDestroy()
@@ -180,10 +204,28 @@ index f68b0ed..164842e 100644
              foreach (var g in _owned) Discard(g);
              _owned.Clear();
 -            KillMeshes();
++            LibererPeau();
          }
  
++        /// <summary>marche 1 : détruit les clones de maillages de l'enveloppe skinnée (hors cache SharedMesh).
++        /// Les SkinnedMeshRenderer sont sur les GO de _owned : détruits avec eux.</summary>
++        void LibererPeau()
++        {
++            foreach (var m in _peauMeshes)
++                if (m != null)
++                {
++                    if (Application.isPlaying) Destroy(m);
++                    else DestroyImmediate(m);
++                }
++            _peauMeshes.Clear();
++            _peauFaite = false;
++        }
++        readonly List<Mesh> _peauMeshes = new List<Mesh>();
++
          static void Discard(GameObject g)
-@@ -239,37 +320,32 @@ namespace ChMickair.Game.Glider
+         {
+             if (g == null) return;
+@@ -239,37 +357,32 @@ namespace ChMickair.Game.Glider
              else DestroyImmediate(g);
          }
  
@@ -233,7 +275,15 @@ index f68b0ed..164842e 100644
              _glasses = GliderMaterials.Lit("Glasses", new Color(0.02f, 0.025f, 0.03f), 0.95f, 0.4f, 0, 1f, 1f, true);   // visière teintée
              _helmet = GliderMaterials.Lit("Helmet", new Color(0.92f, 0.92f, 0.89f), 0.7f);
              _cap = GliderMaterials.Lit("Cap", new Color(0.10f, 0.20f, 0.15f), 0.3f, 0f, 3, 6f, 0.5f);
-@@ -338,16 +414,17 @@ namespace ChMickair.Game.Glider
+@@ -325,6 +438,7 @@ namespace ChMickair.Game.Glider
+             }
+             _bar = BuildBar();
+             ApplyPose(default, Vector3.up, Vector3.up);
++            if (PeauSkinee) ConstruirePeauSkinee();
+         }
+ 
+         static string Side(int i) => i == 0 ? "L" : "R";
+@@ -338,16 +452,123 @@ namespace ChMickair.Game.Glider
              _owned.Add(go);
              var mf = go.AddComponent<MeshFilter>();
              var mr = go.AddComponent<MeshRenderer>();
@@ -246,6 +296,112 @@ index f68b0ed..164842e 100644
          }
  
 -        /// <summary>Segment de membre le long de +Z (sphère d'articulation au départ si demandé).</summary>
++        // ---------- marche 1 : enveloppe skinnée (articulations lisses) ----------
++
++        /// <summary>Liaison d'un maillage de membre vers un os voisin : au-dessus de B (Haut) ou en dessous de A,
++        /// la part des poids maximale W est transférée progressivement à cet os (rampe lissée A → B, en z local).</summary>
++        sealed class LienOs
++        {
++            public Transform Os;
++            public float A, B, W;
++            public bool Haut;
++        }
++
++        bool _peauFaite;
++        GliderPose _derniere;
++        Vector3 _derniereL = Vector3.up, _derniereR = Vector3.up;   // dernière pose appliquée (rebuild skinné)
++
++        /// <summary>Convertit les 8 maillages de membres (bras, avant-bras, cuisse, tibia × 2) en SkinnedMeshRenderer
++        /// liés à leurs transforms (qui restent les os pilotés par ApplyPose/Place). Chaque sommet garde l'os du
++        /// segment auquel il appartient et cède une part de poids aux os voisins près des articulations : la flexion
++        /// du coude / du genou / de l'épaule déforme le maillage au lieu de casser le membre en deux cylindres.
++        /// Les maillages sont clonés par instance (les originaux partagés par le cache SharedMesh ne sont pas touchés).</summary>
++        void ConstruirePeauSkinee()
++        {
++            if (_peauFaite) return;
++            _peauFaite = true;
++            for (int i = 0; i < 2; i++)
++            {
++                int s = i == 0 ? -1 : 1;
++                Skinner(_upper[i], new[]
++                {
++                    new LienOs { Os = _torso, A = 0.00f, B = 0.06f, W = 0.40f, Haut = false },   // deltoïde suit le buste
++                    new LienOs { Os = _fore[i], A = UpperArm - 0.06f, B = UpperArm, W = 0.50f, Haut = true },  // coude
++                });
++                Skinner(_fore[i], new[]
++                {
++                    new LienOs { Os = _upper[i], A = 0.00f, B = 0.06f, W = 0.50f, Haut = false },
++                });
++                Skinner(_thigh[i], new[]
++                {
++                    new LienOs { Os = _torso, A = 0.00f, B = 0.05f, W = 0.35f, Haut = false },   // hanche suit le bassin
++                    new LienOs { Os = _shin[i], A = Thigh - 0.08f, B = Thigh, W = 0.45f, Haut = true },        // genou
++                });
++                Skinner(_shin[i], new[]
++                {
++                    new LienOs { Os = _thigh[i], A = 0.00f, B = 0.10f, W = 0.45f, Haut = false },
++                });
++            }
++        }
++
++        /// <summary>Skine un segment : os principal = le transform lui-même (index 0), os voisins = liens.
++        /// Poids par sommet d'après son z local (0 à l'attache, len au bout), normalisés (≤ 4 os par sommet).</summary>
++        void Skinner(Transform os, LienOs[] liens)
++        {
++            var mf = os.GetComponent<MeshFilter>();
++            var mr = os.GetComponent<MeshRenderer>();
++            if (mf == null || mr == null || mf.sharedMesh == null) return;
++            var mesh = Instantiate(mf.sharedMesh);
++            _peauMeshes.Add(mesh);
++            var sommets = mesh.vertices;
++            var osList = new List<Transform> { os };
++            foreach (var l in liens)
++                if (!osList.Contains(l.Os)) osList.Add(l.Os);
++            var poids = new BoneWeight[sommets.Length];
++            for (int v = 0; v < sommets.Length; v++)
++            {
++                float z = sommets[v].z;
++                var couples = new List<(int idx, float w)>(liens.Length + 1);
++                float somme = 0f;
++                foreach (var l in liens)
++                {
++                    float t = (l.Haut ? Ramp(l.A, l.B, z) : 1f - Ramp(l.A, l.B, z)) * l.W;
++                    if (t > 0.001f)
++                    {
++                        couples.Add((osList.IndexOf(l.Os), t));
++                        somme += t;
++                    }
++                }
++                couples.Add((0, Mathf.Max(0f, 1f - somme)));
++                couples.Sort((a, b) => b.w.CompareTo(a.w));
++                var bw = new BoneWeight();
++                for (int c = 0; c < couples.Count && c < 4; c++)
++                {
++                    switch (c)
++                    {
++                        case 0: bw.boneIndex0 = couples[c].idx; bw.weight0 = couples[c].w; break;
++                        case 1: bw.boneIndex1 = couples[c].idx; bw.weight1 = couples[c].w; break;
++                        case 2: bw.boneIndex2 = couples[c].idx; bw.weight2 = couples[c].w; break;
++                        case 3: bw.boneIndex3 = couples[c].idx; bw.weight3 = couples[c].w; break;
++                    }
++                }
++                poids[v] = bw;
++            }
++            mesh.boneWeights = poids;
++            var bind = new Matrix4x4[osList.Count];
++            for (int b = 0; b < osList.Count; b++)
++                bind[b] = osList[b].localToWorldMatrix.inverse;
++            mesh.bindposes = bind;
++            mr.enabled = false;
++            var smr = os.gameObject.AddComponent<SkinnedMeshRenderer>();
++            smr.sharedMesh = mesh;
++            smr.sharedMaterials = mr.sharedMaterials;
++            smr.rootBone = transform;
++            smr.bones = osList.ToArray();
++            smr.quality = SkinQuality.Bone4;
++            smr.updateWhenOffscreen = false;
++        }
++
 +        /// <summary>Segment de membre le long de +Z (sphère d'articulation au départ si demandé). v27 : rayons élargis
 +        /// par la carrure (morphologie), la longueur étant déjà multipliée par l'appelant.</summary>
          Transform Limb(string name, float len, float r0x, float r0y, float r1x, float r1y, Material mat, float jointR, bool jointAtStart, bool cuff = false)
@@ -255,7 +411,7 @@ index f68b0ed..164842e 100644
              var k = new MeshKit();
              var zs = new List<float>();
              var rs = new List<Vector2>();
-@@ -568,7 +645,8 @@ namespace ChMickair.Game.Glider
+@@ -568,7 +789,8 @@ namespace ChMickair.Game.Glider
              var u = new List<Vector3>();
              var rad = new List<Vector2>();
              // Femme (v22) : taille plus fine (largeur × 0,84, épaisseur × 0,92) ; les épaules et les bras restent à leur place.
@@ -265,7 +421,7 @@ index f68b0ed..164842e 100644
              for (int i = 0; i < sec.GetLength(0); i++)
              {
                  c.Add(new Vector3(0f, sec[i, 0], sec[i, 3]));
-@@ -578,9 +656,9 @@ namespace ChMickair.Game.Glider
+@@ -578,9 +800,9 @@ namespace ChMickair.Game.Glider
              }
              k.Sub = 0;
              k.Loft(c, r, u, rad, 28, 2.6f);
@@ -277,7 +433,7 @@ index f68b0ed..164842e 100644
              if (Woman)
                  foreach (int side in new[] { -1, 1 })   // poitrine (femme, v22)
                      k.Ellipsoid(new Vector3(side * 0.056f, 0.40f, 0.100f), new Vector3(0.058f, 0.050f, 0.050f), Quaternion.identity, 14, 9);
-@@ -629,8 +707,9 @@ namespace ChMickair.Game.Glider
+@@ -629,8 +851,9 @@ namespace ChMickair.Game.Glider
          {
              // Tête nue sous un casque de parapente : visage, cheveux longs qui sortent à l'arrière du casque, coque
              // claire (lisse, arrière plus bas), visière teintée devant les yeux, sangle sous le menton, autocollants.
@@ -289,7 +445,7 @@ index f68b0ed..164842e 100644
              // Sub 0 : peau (crâne, visage, oreilles, cou)
              k.Sub = 0;
              k.Ellipsoid(Vector3.zero, new Vector3(0.076f, 0.100f, 0.094f), Quaternion.identity, 28, 18);
-@@ -649,6 +728,14 @@ namespace ChMickair.Game.Glider
+@@ -649,6 +872,14 @@ namespace ChMickair.Game.Glider
              float lipK = Woman ? 1.2f : 1f;   // femme (v22) : lèvres un peu plus marquées
              k.Ellipsoid(new Vector3(0f, -0.048f, 0.088f), new Vector3(0.019f * lipK, 0.004f, 0.007f * lipK), Quaternion.identity, 12, 6);
              k.Ellipsoid(new Vector3(0f, -0.056f, 0.086f), new Vector3(0.016f * lipK, 0.004f, 0.007f * lipK), Quaternion.identity, 12, 6);
@@ -304,7 +460,7 @@ index f68b0ed..164842e 100644
              // Sub 2 : cheveux — calotte qui descend sur les tempes et la nuque, ligne de front en avant,
              // mèches longues tombant dans le dos et sur les épaules (hors du casque, à l'arrière).
              k.Sub = 2;
-@@ -666,14 +753,21 @@ namespace ChMickair.Game.Glider
+@@ -666,14 +897,21 @@ namespace ChMickair.Game.Glider
                      new Vector3(x * 1.05f, 0.068f, -0.080f),
                      new Vector3(x * 1.15f * bend, -0.020f, -0.112f),
                      new Vector3(x * 1.2f * bend, -0.100f, -0.122f),
@@ -332,7 +488,7 @@ index f68b0ed..164842e 100644
                      c.Add(new Vector3(x * 1.38f * bend, -0.245f, -0.092f));
                      c.Add(new Vector3(x * 1.42f * bend, -0.300f, -0.070f));
                      rights.Add(Vector3.right); rights.Add(Vector3.right);
-@@ -732,6 +826,9 @@ namespace ChMickair.Game.Glider
+@@ -732,6 +970,9 @@ namespace ChMickair.Game.Glider
              }
              var mats = new List<Material> { _skin, _lips, _hair, _glasses, _web, helmet ? _helmet : _cap, _stickRed, _stickYellow, _stickBlue };
              if (Accessories.Glasses) mats.Add(_sunLens);
@@ -342,7 +498,7 @@ index f68b0ed..164842e 100644
              var t = Part("Head", k, mats.ToArray());
              _headRenderers.Add(t.GetComponent<Renderer>());
              return t;
-@@ -836,9 +933,7 @@ namespace ChMickair.Game.Glider
+@@ -836,9 +1077,7 @@ namespace ChMickair.Game.Glider
              _owned.Add(go);
              var mf = go.AddComponent<MeshFilter>();
              var mr = go.AddComponent<MeshRenderer>();
@@ -353,7 +509,7 @@ index f68b0ed..164842e 100644
              mr.sharedMaterials = mats;
          }
  
-@@ -964,8 +1059,7 @@ namespace ChMickair.Game.Glider
+@@ -964,8 +1203,7 @@ namespace ChMickair.Game.Glider
              kh.Sub = 1;
              kh.Sphere(hc + new Vector3(-0.062f, 0f, 0f), 0.012f, 10, 6);
              kh.Sphere(hc + new Vector3(0.062f, 0f, 0f), 0.012f, 10, 6);
@@ -363,7 +519,7 @@ index f68b0ed..164842e 100644
              var hgo = new GameObject("Poignee");
              hgo.transform.SetParent(t, false);
              hgo.layer = gameObject.layer;
-@@ -1161,7 +1255,8 @@ namespace ChMickair.Game.Glider
+@@ -1161,7 +1399,8 @@ namespace ChMickair.Game.Glider
          {
              var d = b - a;
              float len2 = d.sqrMagnitude;
@@ -373,7 +529,7 @@ index f68b0ed..164842e 100644
              int n = holds.Length + carabs.Length;
              for (int k = 0; k < n; k++)
              {
-@@ -1248,6 +1343,13 @@ namespace ChMickair.Game.Glider
+@@ -1248,14 +1487,23 @@ namespace ChMickair.Game.Glider
              t.localRotation = f.sqrMagnitude > 1e-10f ? Quaternion.LookRotation(f, upHint) : Quaternion.identity;
          }
  
@@ -387,15 +543,17 @@ index f68b0ed..164842e 100644
          /// <summary>Applique les commandes. riserDir* : direction mousqueton → voile (repère parent).</summary>
          /// <summary>Hauteur du sol dans le repère pilote (pieds posés, voile étalée) : −0,95 m.</summary>
          const float FeetLocalY = -0.95f;
-@@ -1256,6 +1358,7 @@ namespace ChMickair.Game.Glider
+ 
+         public void ApplyPose(GliderPose pose, Vector3 riserDirL, Vector3 riserDirR)
          {
++            _derniere = pose; _derniereL = riserDirL; _derniereR = riserDirR;
              float ws = pose.Standing ? 0f : Mathf.Clamp(pose.WeightShift, -1f, 1f);
              float sb = pose.Standing ? 0f : Mathf.Clamp01(pose.Speedbar);
 +            float dissym = Mathf.Clamp01(pose.BrakeRight) - Mathf.Clamp01(pose.BrakeLeft);   // v10 : dissymétrie de freins (virage)
              var qH = Quaternion.Euler(0f, 0f, -ws * HarnessRollDeg) * Quaternion.Euler(-sb * ReclineSpeedbarDeg, 0f, 0f);
              var mid = (_carabL0 + _carabR0) * 0.5f;
              HarnessRotation = qH;
-@@ -1360,7 +1463,7 @@ namespace ChMickair.Game.Glider
+@@ -1360,7 +1608,7 @@ namespace ChMickair.Game.Glider
              var tU = qTorso * Vector3.up;
              var tF = qTorso * Vector3.forward;
              // 1. Mains : point de prise (poignée, ou élévateur A tenu au gonflage / à la course), poignet, épaule.
@@ -404,7 +562,7 @@ index f68b0ed..164842e 100644
              for (int i = 0; i < 2; i++)
              {
                  int side = i == 0 ? -1 : 1;
-@@ -1417,7 +1520,7 @@ namespace ChMickair.Game.Glider
+@@ -1417,7 +1665,7 @@ namespace ChMickair.Game.Glider
                  var qHand = Quaternion.LookRotation(lineDir, dorsal);
                  var wristTarget = grip - qHand * HandGrip;
                  float seatK = pose.Standing ? 0f : 1f;
@@ -413,7 +571,7 @@ index f68b0ed..164842e 100644
                  arms[i] = new ArmTarget
                  {
                      Side = side, Carab = carab, RiserDir = rdir, Pulley = pulley, Grip = grip, Wrist = wristTarget,
-@@ -1428,8 +1531,11 @@ namespace ChMickair.Game.Glider
+@@ -1428,8 +1676,11 @@ namespace ChMickair.Game.Glider
  
              // 2. Obstacles des bras : élévateurs A, B, C et freins (tronçon tenu dans la main, à 10 cm des points de
              // prise, exempté), drisse d'accélérateur au sol (debout : barreau au sol → poulie de sellette, hors des cuisses).
@@ -427,7 +585,7 @@ index f68b0ed..164842e 100644
              _obst.Clear();
              for (int i = 0; i < 2; i++)
              {
-@@ -1519,9 +1625,49 @@ namespace ChMickair.Game.Glider
+@@ -1519,9 +1770,49 @@ namespace ChMickair.Game.Glider
                  }
                  else
                  {
