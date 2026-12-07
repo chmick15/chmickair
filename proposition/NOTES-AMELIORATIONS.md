@@ -668,3 +668,38 @@ Validation : lint 0 erreur ; 19 tests numériques coiffe (coque sous la peau hor
 nuque couverte masque 0,999, front dégarni, oreilles dégagées tip 0,092 > coque 0,089, mèches sur
 la coque 2-4 mm, chute 0,00 mm d'enfoncement, pattes affleurantes ±1 mm) ; géométrie du visage et
 textures re-testées (tous passent).
+
+## v17 — corps importé (FBX) : retargeting exact du pilote sur un rig réel
+
+Conformément à la consigne « tu regardes et tu t'en sers comme base pour le corps, pas pour les
+tenues », les deux modèles fournis sur main (`female_secretary.zip`, `male_casual.zip`) servent de
+**corps** : maillage + rig Blender, avec nos tenues repeintes dans l'atlas et nos éléments (tête
+v16f, sellette, bottes, gants, voile) conservés.
+
+1. **Assets** : 2 FBX (~950 tris chacun, rigs propres : bassin→spine→neck→head,
+   shoulder→upper_arm→forearm→hand, thigh→shin→foot) + 2 atlas PNG **repeints** (veste/pantalon
+   aux couleurs du pilote — femme 7 165 px veste + 1 602 px pantalon, homme 1 778 px + 6 037 px ;
+   peau/visage du modèle préservés). Copiés dans `proposition/assets-pilote/`.
+2. **Pièges de rig traités** : Armature femme avec scale=100 + quaternion rotX(−90°) (export
+   Blender Z-up) → unités passées par le bassin (`unit=0,01`) ; homme scale=1 ; naming mixte
+   (`shinR/shinL` chez l'homme). Les deux rigs regardent +Z comme le preview (handedness validé).
+3. **Retargeting exact** : `mesurerMembre`/`conduireMembre` pilotent les os en orientation +
+   échelle pures (aucune position d'os écrite — les origines des os coïncident déjà avec les
+   articulations). IK aux **longueurs naturelles** du rig (fini l'étirement de maillage, échelles
+   d'os ≈ 1). Attaches épaule/hanche = **articulations réelles** du rig (soudures exactes).
+   Homothétie globale `k = max(1, distDebout/(0,99·jambe))` → femme 1,0477, homme 1 ; le bassin
+   porte l'unité, `corpsG` porte k, et le **recentrage est mesuré après k** (sinon la translation
+   du bassin subit k deux fois : +3,82 m détecté puis corrigé chez la femme).
+4. **Substitutions** : head/hand/foot du rig réduits à 0,02 et remplacés par la tête v16f (posée
+   sur le cou réel : `teteG.y = cou·k + 0,10`), les gants et les bottes. Torse procédural masqué
+   (buste, zip, col, ceinture, épaules, dos, pectoraux, cou, trapèzes + cylindres des segments) ;
+   groupes conservés pour accrocher gants/bottes.
+5. **Intégration** : select « Corps » (Procédural / Importé FBX) dans le panneau Morphologie
+   (`cfgPilote.corpsFbx`) ; les deux corps coexistent, bascule à chaud. FBX + textures embarqués
+   en base64 (~525 Ko), `FBXLoader` + `fflate` ajoutés à l'importmap.
+
+Validation : **16/16 scénarios × 2 rigs à 0,000 mm** (debout, vol droit, virages G/D appuyés,
+accélération, marche, gonflage, atterrissage — code embarqué du HTML testé tel quel via
+extraction du module, avec diagnostic par articulation) ; échelle ∆ = 0 % ; lint 0 erreur.
+Limites : le slider « Longueur des bras » et les couleurs veste/pantalon n'ont pas d'effet en
+mode FBX (fixées par le rig et l'atlas). Licence des zips à vérifier (aucune fournie).
