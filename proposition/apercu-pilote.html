@@ -756,7 +756,7 @@ function construirePilote(cfg) {
           toePitch += 8 * wC;
           crois = wC;
         }
-        poleJambe = new THREE.Vector3(s * 0.18, 0.3, 1);   // composante latérale : écarte les genoux, aucune collision cuisse×genou
+        poleJambe = new THREE.Vector3(s * 0.18 * (1 - crois), 0.3, 1);   // composante latérale qui s'efface au croisement : le genou reste dans l'axe, la jambe glisse vers l'intérieur (comme le C#)
       } else if (gonflage) {
         chev = new THREE.Vector3(s * 0.12, CHEVILLE, 0.05 - s * 0.15);   // enjambée : un pied en avant
         poleJambe = new THREE.Vector3(s * 0.18, 0.3, 1);
