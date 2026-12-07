@@ -1,0 +1,355 @@
+# Proposition d'amélioration du pilote (PilotRig v27)
+
+Périmètre : **`Assets/Scripts/Game/Paraglider/PilotRig.cs` uniquement** — aucune autre classe modifiée,
+aucun nouvel asset, API publique inchangée (tout ce qui existait reste appelable pareil).
+
+## Contenu de la proposition
+
+| Fichier | Rôle |
+|---|---|
+| `PilotRig.cs.patch` | Patch à appliquer sur `main` (`git apply PilotRig.cs.patch`) — ou voir le diff directement dans la PR |
+| `apercu-pilote.html` | Aperçu 3D local (Three.js) : « Actuel vs Amélioré » côte à côte, avec les contrôles de la proposition. S'ouvre dans un navigateur, ne nécessite rien d'autre |
+
+## Améliorations
+
+### 1. Réalisme visuel
+- **Yeux** : blanc et iris (sous-maillages 10-11 de la tête), alignés sur les verres des lunettes,
+  à fleur de la surface du visage. Absents de la version actuelle — c'est le manque le plus visible
+  du visage, notamment dans l'aperçu boutique et en vue 3e personne.
+- Le reste (nez, oreilles, pommettes, arcades, lèvres, mèches) existait déjà et est conservé.
+
+### 2. Personnalisation
+- `PilotMorphology { Build, Limbs }` + `SetMorphology()` : **carrure** (0,85–1,20 : épaules, buste,
+  rayons des bras) et **longueur relative des bras** (0,94–1,06). Limites assumées : les jambes gardent
+  leur longueur pour que les pieds restent ancrés au sol (`FeetLocalY` dépend de la simulation, hors
+  périmètre PilotRig) ; la hauteur « assis en vol » est pilotée par le CoM de la sim.
+- `PilotHair { FromSex, Short, Mid, Long }` + `SetHairStyle()` : la longueur des mèches devient un
+  réglage indépendant du sexe (comportement v22 conservé par défaut avec `FromSex`).
+- `SetAppearance(skin, hair)` : teintes de peau et de cheveux (matériaux partagés, comme les couleurs
+  d'équipement) ; les lèvres suivent la peau automatiquement.
+
+### 3. Performance
+- **Cache de maillages partagés** (`SharedMesh`/`MeshCache`) : les pièces sont identiques pour tous les
+  pilotes de même configuration (tenue, accessoires, sexe, coiffure, morphologie, positions de
+  mousquetons). Aujourd'hui chaque instance reconstruit et possède ses propres `Mesh` — avec plusieurs
+  compétiteurs IA et randonneurs en scène, c'est autant de maillages et de mémoire en double. Le cache
+  supprime aussi le coût CPU de reconstruction à chaque création (boutique, refits).
+  `ReleaseMeshes()` conserve son rôle (destruction des objets) mais ne détruit plus les maillages partagés.
+- **Zéro allocation par image dans `ApplyPose`** : la liste d'exclusions d'`AddHeld`, le tableau de bras
+  et les tableaux de points de prise sont réutilisés d'une image à l'autre (avant : 2 listes + 4 tableaux
+  alloués par image et par pilote).
+
+## Aperçu v7 — mains détaillées, posture et regard d'après références photo
+
+Recherche de références (photos non téléchargeables dans le sandbox : curl bloqué, analyse d'image
+limitée aux fichiers locaux) → sources **textuelles expertes** exploitées :
+
+| Source | Observation | Changement dans l'aperçu |
+|---|---|---|
+| [White Cloud Adventures — harness posture](https://whitecloudadventures.com/paragliding-harness-posture/) | Chevilles croisées, genoux fléchis, **coudes rentrés**, yeux sur l'horizon, freins tenus dans la **dernière phalange** | Chevilles légèrement croisées au repos en vol droit ; poles IK rapprochés du buste ; doigts refermés sur la poignée ; regard horizon conservé |
+| [Flybubble — Grab that brake](https://flybubble.com/blogs/blog/paraglider-control-grab-that-brake) | Position « touriste » = mains basses relâchées ; en virage serré « la main finit très bas » ; grip à l'extérieur de la poignée | Mains à hauteur des hanches à 0 % de frein (y 0,38 → 0,30), descente jusqu'à −0,22 à 100 % (course plus ample qu'en v6) |
+| [Kortel Design — position de pilotage](https://www.korteldesign.com/gb/content/32-reflexion-sur-la-position-de-pilotage) | Assis : dos assez droit, jambes pendantes sous la sellette | Posture vol inchangée (buste 18° + 8°/accél.), cohérente avec la référence |
+| [Level Wings (speedfly) — FURY/FIZZ](https://www.speedfly.com/products/furymax) | Mains en position « médiane latérale » : ni trop hautes ni trop basses, course de frein conservée | Course de mains 0,52 m entre les deux butées, grips à mi-course à 50 % de frein |
+
+### Mains (remplacent l'ellipsoïde « gant »)
+- `construireMain(s)` : paume (ellipsoïde aplati), **4 doigts** (tubes courbés refermés sur la poignée,
+  tenue « dernière phalange »), **pouce** (tube courbé côté interne), **poignée de frein visible**
+  (cylindre tenu entre paume et doigts) — la ligne de frein aboutit maintenant à la poignée.
+- **Soudure structurelle** : la main est **enfant du groupe avant-bras**, positionnée à
+  `(0, 0, AVBRAS)` dans son repère. Comme `orienter()` place l'avant-bras de `ik.joint` vers `ik.end`
+  et que `solveIK` garantit `|joint−end| = AVBRAS` (démontré analytiquement), le poignet coïncide
+  **exactement** avec `ik.end` à chaque image, sans aucun calcul supplémentaire.
+- Rotation du poignet par pose (`rollK`) : paume vers l'intérieur au sol, orientée prise de frein en vol.
+
+### Posture
+- **Coudes rentrés** en vol (pole IK `s·0,7 → s·0,35`).
+- **Mains basses relâchées** à 0 % de frein (référence Flybubble « tourist position »).
+- **Chevilles légèrement croisées au repos** en vol droit (fondu `wR` qui disparaît dès que le pilote
+  freine, accélère ou engage un virage — le **croisement de jambe en virage v5 est conservé** et les
+  deux effets se relaient continûment).
+- Semelle toujours exactement à −0,95 et clamps de portée inchangés.
+
+### Tests
+- `node --check` ✅ · eslint **0 erreur** ✅ · audit numérique **1 900 cas, 0 défaut**
+  (5 freins × 5 accél. × 5 roulis × 7 dissymétries × 2 côtés × 4 poses ; semelle vérifiée sur 150 cas sol).
+
+## Aperçu v8 — posture vol calée sur les 4 photos de référence fournies
+
+Analyse des 4 images envoyées (pilote en sellette, vues de trois-quarts/profil) :
+
+| Observation sur les photos | Décision v8 |
+|---|---|
+| Mains à **hauteur des épaules**, avant-bras vers l'avant (2 images) | Grips vol remontés : `y = 0,46 − 0,55·c` (au lieu de 0,30 − 0,52·c), `z = 0,28 − 0,10·c` — mains devant, à hauteur d'épaule à 0 % de frein, près des hanches à 100 % |
+| Coudes **semi-écartés** (~90°), coude bas et en arrière | Pole IK bras : `(s·0,8, −0,5, −0,3)` (compromis entre « coudes rentrés » texte White Cloud et photos) |
+| Buste **assez droit** (10-15° de penché), pas très couché | `bustePitch` vol : 18°+8°/accél. → **12°+8°/accél.** |
+| Cuisses fléchies, genoux ~90°, pieds tendus vers l'avant | Déjà conforme en v7 (angle de genou calculé ~97°, pointes relâchées) — conservé |
+| 2 images « mains au-dessus de la tête, bras tendus » | Correspond aux poses **gonflage** (élévateurs A) et **atterrissage** (élévateurs tendus) déjà présentes |
+| Regard vers l'avant / légèrement bas | Conservé : tête contre-inclinée vers l'horizon |
+
+Tests v8 : node --check ✅ · eslint 0 erreur ✅ · audit 1 900 cas, 0 défaut (portées clampées, semelle −0,95).
+
+## Aperçu v9 — correction du bug de orientation des bottes, fin des collisions, vie du personnage
+
+### Bug critique trouvé et corrigé : bottes inversées
+`orienterBotte()` construisait son repère avec la direction **genou → cheville** (qui pointe vers le bas)
+comme axe « haut » de la botte : la semelle se retrouvait **au-dessus** de la cheville et la tige vers le
+sol — d'où « pieds extrêmement bizarres » et déjà le faux « talon » signalé en v4. Correctif :
+- axe de tige = **cheville → genou** (vers le haut) ;
+- au sol, l'axe est **aligné sur la verticale** (`plat = 1`) : semelle parfaitement à plat à −0,95, la
+  cheville absorbe l'angle du tibia (comme en vrai) ; en vol, mix 50 % (tige suit le tibia) ;
+- vérifié numériquement sur les 1 900 cas de l'audit : plus aucune botte inversée, semelle plate
+  exactement à −0,95 dans les 150 cas sol.
+
+### Collisions de membres supprimées
+- Chevilles croisées au repos : pied droit **posé sur** l'autre (+2 cm) et décalé en avant (7,5 cm),
+  plus d'interpénétration des semelles ; en virage la jambe passe nettement au-dessus (+15 cm).
+- Gonflage : mains écartées (±0,24) pour ne plus toucher la tête.
+
+### Anti-robotique
+- **Clignement des yeux** toutes les ~4 s (paupières animées).
+- **Jambes pendantes** en vol : balancement lent désynchronisé gauche/droite (amplitude 3 cm),
+  pointe de pied naturellement vers le bas.
+- **Micro-corrections de pilotage** des mains en vol (±1 cm, fréquences différentes par main).
+- **Ondulation du buste** en vol (±1,2°, période 8 s) en plus de la respiration existante.
+
+Tests : node --check ✅ · eslint 0 erreur ✅ · audit 1 900 cas, 0 défaut (portées, semelle, orientation bottes).
+
+## Aperçu v10 — collisions de jambes : preuve numérique, plus aucune interpénétration
+
+L'audit est remplacé par une **détection de collision géométrique exacte** : chaque paire de segments
+(cuisse, tibia, semelle, tige, gauche × droite) est traitée comme des capsules dont le rayon suit le
+cône réel du membre (cuisse 0,084→0,058, tibia 0,056→0,044), avec distance segment-segment exacte et
+balancement des jambes échantillonné dans le temps (20 phases par cas).
+
+Causes réelles trouvées et corrigées :
+
+| Cas | Cause | Correctif |
+|---|---|---|
+| Roulis maximal (\|ws\|=1) | la base `s·(0,12 + ws·0,06)` ramenait les chevilles à **0,12** d'écart total, moins que la largeur des deux bottes (0,094 + marges) | écart minimal garanti : `s·max(0,088, 0,12 + ws·0,06)` → **0,176** au pire |
+| Repos croisé + roulis | semelles face à face | écart du repos-croisé → `0,075 + 0,042·\|ws\|` (**0,15 à 0,234**), décalage longitudinal +9/−2,5 cm, pied croisé +2,8 cm plus haut |
+| Transition repos-croisé → croisement virage (dissym ≈ 0,45) | le pied entamait son croisement latéral **avant** d'être assez haut pour passer au-dessus de l'autre botte | le croisement latéral ne progresse qu'avec l'altitude garantie (`wX = ss(ySur, 0,14, 0,28)`) : d'abord surélever, ensuite traverser |
+| Croisement de virage | franchissement limite (0,15 puis 0,21 m) | surélévation **0,30 m** + avance 0,55 m : la botte survole nettement l'autre tibia |
+| Genoux proches | pôle IK sans composante latérale | pôle jambe `(s·0,18, 0,3, 1)` dans les 4 branches : les genoux s'écartent naturellement |
+
+Résultat :
+
+- **31 546 cas testés, 0 collision** (grille fine : 7 dissymétries × 9 roulis × 5 accél. × 5 carrures ×
+  20 phases de balancement, vol + gonflage + atterrissage + debout + marche), plus les vérifications
+  héritées (portées, semelle à −0,95, orientation des bottes) : 0 défaut.
+- Distances minimales garanties en vol : tibia-tibia 0,161 (besoin 0,106), botte-botte 0,127
+  (besoin 0,118), botte-tibia 0,126/0,127 (besoin 0,100/0,118), cuisse-cuisse 0,190 (besoin 0,168)
+  — marges de 0,9 à 5,5 cm.
+
+Tests : node --check ✔ · eslint 0 erreur ✔ · audit 31 546 cas, 0 défaut (collisions + portées +
+semelle + orientation bottes).
+
+## Portage C# des correctifs v10 dans `PilotRig.cs`
+
+Les correctifs anti-collision de l'aperçu HTML sont portés dans le pilote Unity, en respectant sa
+géométrie propre (hanches à y −0,06, jambes 0,44 + 0,44, IK `SolveIK` avec clamp de portée) — les
+constantes du HTML ne se transposent pas telles quelles, la formule de croisement a donc été revalidée
+numériquement pour le C#.
+
+Modifications (toutes taguées `v10` dans le code) :
+
+| Élément | Détail |
+|---|---|
+| `PoseTime` | nouvelle propriété, avancée dans `AdvanceGait` — horloge des micro-mouvements en vol, indépendante du cycle de marche |
+| `Ramp(a, b, x)` | helper de rampe lissée (même définition que `GliderSimAdapter.Ramp`) |
+| `dissym` | `Clamp01(BrakeRight) − Clamp01(BrakeLeft)` : dissymétrie de freins, pilote le croisement de virage |
+| Jambes pendantes vivantes | balancement lent désynchronisé G/D : `z += 0,03·sin(t·1,25 + side·1,7)`, `y += 0,012·sin(t·1,7 + side·2,3)` |
+| Repos-croisé garanti | écart `side·(0,075 + 0,042·\|ws\|)` (0,15 à 0,234 m), décalage longitudinal +9/−2,5 cm, pied +2,8 cm plus haut — atténué dès que les freins se dissymétrisent ou que l'accélérateur s'enfonce |
+| Croisement de virage | cible **ancrée sur le pied extérieur réel** (mêmes formules rest/push + dangle + repos-croisé) puis décalage `(+side·0,14, +0,24, +0,22)` : la jambe intérieure passe toujours **au-dessus** de la botte et du tibia adverse. Gate `Ramp(0,15, 0,7, \|dissym\|) · (1 − Ramp(0,3, 0,7, sb))` et condition `−sign(dissym)·side > 0` (frein gauche tiré → jambe droite croise, et réciproquement) |
+| Gate `crisp` | `!pose.Lying && pose.LyingFraction <= 0f` : ni crash ni relevé — les autres états gardent leur pose d'origine |
+
+Validation : audit numérique répliquant exactement le C# (capsules à rayon conique, distance
+segment-segment exacte, IK avec clamp, dangle échantillonné) :
+
+- **6 480 cas testés, 0 collision** (5 accélérateurs × 9 roulis × 9 dissymétries × 16 phases de balancement).
+- Pire marge **2,6 cm** (cuisse-cuisse, sb=0, ws=−1, dis=−1) ; distances minimales : tibia-tibia 0,155,
+  botte-botte 0,147, cuisse-cuisse 0,185.
+- Baseline sans v10 (même audit, pose C# d'origine) : déjà 0 défaut — le portage ajoute les
+  micro-mouvements et le croisement **sans introduire** aucune interpénétration.
+- Portage naïf des constantes HTML (testé puis rejeté) : 2 418 défauts — d'où la formule ancrée sur
+  le pied extérieur.
+
+Non porté : le clignement des yeux de l'aperçu (les yeux C# sont des sous-maillages de la tête, sans
+paupières animables) ; à envisager lors de la marche 1 de la roadmap ci-dessous.
+
+Non vérifiable dans le sandbox : pas de compilateur C# (dotnet/csc/mcs absent). À valider dans Unity
+(checklist en fin de PR). La syntaxe a été contrôlée par équilibrage accolades/parenthèses/crochets
+(255/255, 1 476/1 476, 170/170).
+
+## Feuille de route 100 % gratuite vers GTA 4/5
+
+Aucun asset payant. Ordre 1 → 2 → 3, chaque marche est réversible et apporte un gain visible seule.
+
+| Marche | Contenu | Coût | Gain |
+|---|---|---|---|
+| 1. Skinned mesh + clips | Remplacer le pilote procédural par un mesh skinné (Mixamo : rig + skinning + animations **gratuits**), piloté par des blend trees 1D/2D alimentés par `GliderPose` (freins G/D, accélérateur, weight-shift). Les cibles IK existantes (`ankleT`, grips) restent les sorties de la simulation. | 0 € | Expressions faciales (blendshapes → clignement enfin portable), silhouettes organiques, textures réalistes |
+| 2. Animation Rigging | Package Unity **natif et gratuit**. Two-Bone IK sur mains et pieds visant les cibles existantes, correction twist des avant-bras, Look-At pour le regard. | 0 € | Position des mains/mains-de-frein exacte au centimètre, regard piloté par la trajectoire |
+| 3. Ragdoll actif | DIY : `ConfigurableJoint` + contrôleurs PD (tutoriels libres) pour une physique type Euphoria-lite (réactions aux rafales, crash crédible, relevé). PuppetMaster (~90 €) écarté — payant. | 0 € | Physique du niveau GTA 4/5 sur le personnage |
+
+Déconseillé : cloth sur le voile (coût perf élevé, peu visible en vue pilote). L'ordre recommandé
+couvre d'abord le style (marche 1), puis la précision de position (marche 2), puis la physique
+(marche 3) — exactement la progression style → position → physique discutée.
+
+## Direction artistique « GTA IV/V » — analyse et application (v11 de l'aperçu)
+
+### Ce qui fait le rendu des personnages GTA IV/V (sources : étude de rendu d'Adrian Courrèges,
+gta-v-graphics-study, et décompilations des shaders RAGE)
+
+| Ingrédient | Rôle | État dans notre pilote |
+|---|---|---|
+| SSS peau (noyau 13-échantillons dans RAGE) | la lumière « traverse » la peau, sang sous l'épiderme, jamais d'aspect plastique | approximation : sheen chaud 0xff9d80 + texture de pores + roughness 0,48 (Three.js n'a pas de SSS natif gratuit) |
+| Wrinkle maps / normal maps haute fréquence | pores, rides micro-expressions (personnages GTA V : 80 000+ polygones + normal maps) | texture procédurale de pores (bump + albedo), visages construits en relief (nez 3D, arcades, mâchoire) |
+| Éclairage 3 points + ACES | clé chaude, remplissage froid, contre-jour bleuté ; tonemap filmique | implémenté : clé 0xffe7c4 (2,1), remplissage 0x9db8e8, contre-jour 0xcfe0ff, ACES + bloom discret 0,22 |
+| Ombres 2 048² filtrées | ombres douces nettes au contact | PCFSoft 2 048² + normalBias |
+| Vêtements : plis + coutures | lecture « tissu » à toutes les distances | bump de plis verticaux sur le buste, zip métallique, col, ceinture + boucle, deltoïdes/trapèzes |
+
+### Améliorations v11 appliquées à l'aperçu (100 % procédural, aucun fichier externe)
+1. **Peau** : texture pores + rougeurs diffuses + taches de rousseur (albedo + bump), sheen sous-cutané,
+   lèvres clearcoat (humides), cornée brillante (iris clearcoat 0,9), reflet d'œil constant.
+2. **Visage anatomique** : crâne + front, menton, ligne de mâchoire, nez en relief (arête, pointe,
+   ailes, narines), bouche en 3 volumes (arc de Cupidon), philtrum, creux d'orbites, pommettes +
+   pli naso-génien rosé, oreilles à hélice, sourcils obliques en poils.
+3. **Vêtements** : plis verticaux (bump) sur le buste, zip + curseur + tirette métal, col ouvert,
+   ceinture noire à boucle métal, coloris veste synchronisé avec le sélecteur.
+4. **Éclairage cinéma** : 3 points + bloom (case « Cinéma » désactivable), exposition 1,05 ACES.
+
+Abandonné après retour visuel : les bourrelets musculaires (biceps, quadriceps, mollets, trapèzes,
+deltoïdes gonflés) — jugés artificiels ; les membres sont revenus aux cônes d'origine, plus
+naturels. Une vraie musculature passera par le skinned mesh de la marche 1 (silhouette sculptée +
+normal maps), pas par des ellipsoïdes ajoutés. La vue est désormais **un seul pilote** en plein
+cadre (le comparatif « actuel v26 » a été retiré, la case « Pilote seul » n'a plus lieu d'être).
+
+### Ce que Three.js/procédural ne peut PAS atteindre (honnêteté)
+- Pas de **SSS réel** ni de **wrinkle maps animées** (expressions) sans shaders custom lourds.
+- Cheveux en mèches tubes : loin des **strand hair** de RAGE (dual scattering).
+- Le vrai saut GTA V = **marche 1 de la roadmap** : skinned mesh 80k+ polygones + normal maps 2K
+  (Mixamo/base pour le rig), shaders URP/HDRP SSS — voir roadmap 100 % gratuite ci-dessous.
+
+### Ressources gratuites et légalement utilisables (pour la suite, en Unity ou Blender)
+
+| Ressource | Licence | Lien | Usage |
+|---|---|---|---|
+| Mixamo | gratuit (compte Adobe) | https://www.mixamo.com | rig + skinning + clips d'animation humanoïdes (marche, idle, chute) |
+| Poly Haven | CC0 | https://polyhaven.com | HDRIs d'éclairage (studio/extérieur) + textures PBR 4K + modèles |
+| ambientCG | CC0 | https://ambientcg.com | textures PBR (peau n'a pas d'équivalent, mais tissus, cuir, sol, métal) |
+| BlenderKit (filtre gratuit) | variées, filtre « Free » | https://www.blenderkit.com | modèles/brushes/matériaux gratuits, y compris personnages scannés |
+| Sketchfab (filtre téléchargeable + CC0/CC-BY) | CC0 / CC-BY | https://sketchfab.com/search?features=downloadable&licenses=7c23a1ba438d43c69f2ae9b72490d921 | modèles de personnages scannés, têtes, accessoires |
+| Unity Animation Rigging | package Unity natif, gratuit | https://docs.unity3d.com/Packages/com.unity.animation.rigging@1.3/manual/index.html | IK mains/pieds/regarde sur le mesh importé |
+| Unity HDRP/URP Lit + Skin (Digital Human samples HDRP, gratuits) | inclus Unity | https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@latest | SSS peau réel, hair shading |
+| MakeHuman | open source (AGPL) | http://www.makehumancommunity.org | génération de base humanoïde anatomique, export FBX → retopo/rig Mixamo |
+
+Règle respectée : **aucun élément payant, aucun abonnement obligatoire, aucune ressource piratée.**
+Tout ce qui entre dans le repo reste 100 % procédural ou licence CC0/CC-BY avec attribution en
+README.
+
+### v12 — rendu : le mode « Cinéma » devient réellement visible
+
+Retour utilisateur : bloom quasi invisible (seuil 0,92, intensité 0,22). Corrigé et élargi :
+
+- **Étalonnage filmique** (ShaderPass) : contraste 1,07, saturation 1,12, **vignettage** — la différence
+  cochée/décochée est maintenant évidente ; le bloom passe à intensité 0,45 / seuil 0,8.
+- **Anticrénelage rétabli** : l'EffectComposer court-circuitait le MSAA du renderer → cible de rendu
+  multisamplée (4x, HalfFloat) — les contours (notamment la peau et les lacets) sont nets.
+- **Cyclorama** : mur incurvé de studio (rayon 13,5 m) qui fonde le sol dans le fond — effet plateau
+  photo, la brume fait le dégradé.
+- **Maillage plus fin** : ellipsoïdes 20×14 → 28×20 segments, cylindres/sphères de membres 14 → 18 —
+  arêtes des coudes/genoux/épaules lissées.
+
+### Indispensable vs facultatif
+- **Indispensable** (fait en v11) : éclairage 3 points + bloom, peau texturée, visage anatomique,
+  plis/zip/ceinture, pilote unique.
+- **Facultatif** (après validation) : barbe optionnelle, variations de visages (3 morphologies de
+  tête), dossier du studio (cyclorama incurvé), version « capture d'écran » haute qualité (ombres
+  4 096², pixelRatio 2 forcé) — l'aperçu reste la version jeu, légère.
+
+## Correctif « chaussures au croisement » (v13)
+
+Retour visuel : en croisement de jambe, la chaussure de la jambe croisée semblait désarticulée.
+
+| Cause | Correctif |
+|---|---|
+| **C#** : le pied vol était orienté par rotation autour de l'axe droit **de la sellette** — avec un tibia incliné latéralement (croisement), la chaussure se vrillait par rapport à la jambe | l'axe latéral du pied est désormais **projeté sur le tibia de chaque jambe** (`ProjectOnPlane(right, shinDown)`) : la chaussure reste alignée avec sa jambe quel que soit l'angle du croisement |
+| **HTML** : `plat = 0,5` redressait la tige vers la verticale même jambe inclinée → tige désaxée | au croisement, `plat` tend vers 0 (`0,5·(1 − 0,85·crois)`) : la tige suit l'axe du tibia, comme un pied qui pend |
+| Pied raide en l'air | surpendu progressif quand la jambe croise (`+12°` C# / `−12°` toePitch HTML, proportionnel au poids de croisement) : le pied croisé pend naturellement au-dessus de l'autre |
+
+Aucune cible de cheville modifiée : l'audit anti-collision (6 480 cas, 0 défaut) reste valable — seul
+l'orientation du pied change.
+
+## Inclinaison de la jambe croisée vers l'appui (v13, suite)
+
+Retour : « ce n'est pas juste le fait de lever la jambe, il faut chercher à l'incliner du côté où le
+pilote se penche, il faut de la cohérence ». La jambe croisée montait droit, sans pencher dans le virage.
+
+**Cause** : la cible de croisement `cross` était uniquement décalée en hauteur (+24 cm), en dehors
+(+14 cm) et en avant (+22 cm) — jamais latéralement vers l'intérieur du virage. La jambe restait
+verticale alors que tout le corps roule du côté de l'appui.
+
+**Correctif (C# et HTML, formules identiques)** :
+
+```
+penche  = signe(dissym)                      // virage à gauche = dissym < 0 = penche = −1
+incline = penche · (0,04 + 0,06·|dissym|) · (1 − 0,55·|ws|)
+cross.x = outer.x + side·0,14 + incline      // le pied glisse vers l'intérieur du virage
+cross.y = outer.y + 0,26                     // surélévation portée de 0,24 à 0,26 (C#)
+                                             // (HTML : ySur = 0,32·wC pour compenser l'échelle locale)
+```
+
+- La jambe entière s'incline du côté de l'appui (le genou ET le pied suivent via l'IK), pas seulement
+  le pied : cohérence avec le roulis du buste et de la sellette.
+- Atténuation `(1 − 0,55·|ws|)` sous fort roulis : les pieds ont déjà suivi le débattement `ws·0,10`,
+  l'inclinaison supplémentaire diminue quand le corps penche déjà beaucoup.
+- Premier essai sans atténuation (`0,06 + 0,10·|dissym|`) : 137 défauts de collision (pire marge
+  −1,65 cm) → rejeté.
+
+**Validation numérique** (grille 5 sb × 9 ws × 9 dissym × 16 t, capsules coniques, distance
+segment-segment exacte) :
+
+| Audit | Cas | Défauts | Pire marge |
+|---|---|---|---|
+| C# (`PilotRig.cs`) | 6 480 | **0** | 2,2 cm (`botteR-tibia`, sb=0, ws=−1, dissym=−0,45) |
+| HTML (`apercu-pilote.html`) | 31 546 | **0** | 11,9 cm (min toutes paires, vol) |
+
+Visible dans l'aperçu HTML : frein à fond en vol (dissymétrie > 0,15) → la jambe intérieure au virage
+monte ET penche du côté où le pilote se penche. Dans Unity : recompiler après pull.
+
+## Marche 1 — chantier démarré : enveloppe skinnée (Unity)
+
+Première pierre de la marche 1 (skinned mesh), **dans le pilote existant**, sans rien casser :
+
+- `PilotRig.PeauSkinee` (opt-in, `false` par défaut = rendu rigide d'origine exactement identique) :
+  convertit les 8 maillages de membres (bras, avant-bras, cuisse, tibia × 2) en **SkinnedMeshRenderer**
+  liés à leurs transforms, qui restent les os pilotés par `ApplyPose`/`Place` (IK inchangée).
+- **Mélange 2 os aux articulations** (rampe lissée sur z local, poids normalisés ≤ 4 os) :
+  épaule → buste 40 %, coude → avant-bras 50 % (la sphère du coude suit la moyenne des deux os),
+  hanche → bassin 35 %, genou → tibia/cuisse 45 %. La flexion déforme le maillage au lieu de casser
+  le membre en deux cylindres rigides.
+- Galbes musculaires, poches, genoux renforcés, lacets : **tout le détail vestimentaire existant est
+  conservé** (les maillages de MeshKit sont skinnés tels quels, seule la déformation change).
+- Mémoire : maillages clonés par instance (le cache `SharedMesh` n'est pas touché), clones détruits
+  dans `ReleaseMeshes` et à chaque `Refit` (`LibererPeau`).
+- Activation : case **Peau Skinee** sur le composant **avant** le build, ou à tout moment via
+  `rig.ActiverPeauSkinee(true)` (recrée le pilote et ré-applique la dernière pose).
+- Pourquoi c'est le bon premier pas : c'est exactement le pipeline d'un mesh Mixamo (os + SkinnedMesh-
+  Renderer + poids). Quand on importera un skinned mesh scanné (gratuit), les cibles/IK et l'habillage
+  de cette marche s'y transposent directement.
+
+Reste à faire en marche 1 : import d'un skinned mesh scanné (Mixamo/MakeHuman, gratuits), clips d'animation
+retargetés, blend tree piloté par `GliderPose` (dFreins/Accel/Roulis).
+
+## Recommandation « assets ou pas »
+Rester **100 % procédural** pour ce périmètre : le projet n'a aucune dépendance d'asset pour les
+personnages, le pipeline actuel (MeshKit + matériaux générés) est cohérent et léger en mémoire.
+Des assets (FBX riggé + textures) ne se justifieraient que pour un saut de qualité faciale important
+(blendshapes, expressions), avec un coût réel en taille de build et en complexité — à envisager
+séparément si tu le souhaites, pas dans ce patch.
+
+## Vérification faite
+- Diff appliqué proprement sur une copie de `main`, accolades/parenthèses équilibrées, plus aucune
+  référence aux anciens `Own`/`KillMeshes`/`_meshes`.
+- **À valider dans Unity** (le sandbox n'a pas d'éditeur Unity) : ouvrir la scène `Titre` ou `Vallee`,
+  vérifier l'aperçu pilote (boutique/menu), un vol avec freins + accélérateur, la marche au sol et
+  l'apparition de plusieurs compétiteurs.

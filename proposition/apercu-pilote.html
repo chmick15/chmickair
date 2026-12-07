@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ChMickair — Aperçu du pilote (proposition)</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #101418; color: #e8ecf0; overflow: hidden; }
+  header { position: fixed; top: 0; left: 0; right: 0; z-index: 10; padding: 10px 16px; background: rgba(16,20,24,.85); backdrop-filter: blur(6px); border-bottom: 1px solid #2a323a; }
+  header h1 { font-size: 15px; margin: 0 0 2px; }
+  header p { font-size: 12px; margin: 0; color: #9fb0bf; }
+  #panneau { position: fixed; top: 64px; right: 12px; width: 272px; max-height: calc(100vh - 80px); overflow-y: auto; z-index: 10; background: rgba(22,28,34,.92); border: 1px solid #2a323a; border-radius: 10px; padding: 12px 14px; font-size: 12.5px; }
+  #panneau h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #8fa4b5; margin: 14px 0 6px; border-top: 1px solid #2a323a; padding-top: 10px; }
+  #panneau h2:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
+  .ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0; }
+  .ligne label { flex: 1; }
+  .ligne input[type=range] { flex: 1.2; }
+  .ligne input[type=color] { width: 34px; height: 22px; padding: 0; border: 0; background: none; }
+  .ligne select, .ligne input[type=checkbox] { flex: 1.2; }
+  .valeur { min-width: 34px; text-align: right; color: #9fb0bf; font-variant-numeric: tabular-nums; }
+  #zone { position: fixed; inset: 0; }
+  .etiquette { position: fixed; top: 70px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 6px; z-index: 5; }
+  #note { position: fixed; bottom: 10px; left: 12px; right: 12px; font-size: 11px; color: #7d8fa0; z-index: 10; }
+  .apropos { color: #78c98f; }</style>
+</head>
+<body>
+<header>
+  <h1>ChMickair — proposition d'amélioration du pilote (PilotRig v27)</h1>
+  <p>IK rigide (longueurs constantes), pieds ancrés au sol, chaussures de rando à lacets, textures procédurales et éclairage cinéma. Glisser pour tourner, molette pour zoomer.</p>
+</header>
+<div id="zone"></div>
+<div id="panneau">
+  <h2>Position &amp; commandes</h2>
+  <div class="ligne"><label>Position</label><select id="position"><option value="debout">Debout (au sol)</option><option value="vol">En vol (assis)</option><option value="gonflage">Gonflage / décollage</option><option value="atterrissage">Atterrissage (finale)</option></select></div>
+  <div class="ligne"><label>Marche (au sol)</label><input type="checkbox" id="marche"></div>
+  <div class="ligne"><label>Frein gauche (%)</label><input type="range" id="freinG" min="0" max="100" step="1" value="0"><span class="valeur" id="v-freinG">0</span></div>
+  <div class="ligne"><label>Frein droit (%)</label><input type="range" id="freinD" min="0" max="100" step="1" value="0"><span class="valeur" id="v-freinD">0</span></div>
+  <div class="ligne"><label>Accélérateur (%)</label><input type="range" id="speed" min="0" max="100" step="1" value="0"><span class="valeur" id="v-speed">0</span></div>
+  <div class="ligne"><label>Roulis (transfert)</label><input type="range" id="roulis" min="-100" max="100" step="1" value="0"><span class="valeur" id="v-roulis">0</span></div>
+  <div class="ligne"><label>Regard (gauche/droite)</label><input type="range" id="regard" min="-100" max="100" step="1" value="0"><span class="valeur" id="v-regard">0</span></div>
+  <h2>Morphologie</h2>
+  <div class="ligne"><label>Préréglage</label><select id="preset"><option value="">—</option><option value="0.88">Mince</option><option value="1">Standard</option><option value="1.08">Athlétique</option><option value="1.18">Large</option></select></div>
+  <div class="ligne"><label>Carrure</label><input type="range" id="carrure" min="0.85" max="1.20" step="0.01" value="1"><span class="valeur" id="v-carrure">1.00</span></div>
+  <div class="ligne"><label>Longueur des bras</label><input type="range" id="membres" min="0.94" max="1.06" step="0.01" value="1"><span class="valeur" id="v-membres">1.00</span></div>
+  <div class="ligne"><label>Apparence</label><select id="sexe"><option value="homme">Homme</option><option value="femme">Femme</option></select></div>
+  <div class="ligne"><label>Coiffure</label><select id="coiffure"><option value="auto">Selon sexe</option><option value="courte">Courte</option><option value="milieu">Mi-longue</option><option value="longue">Longue</option></select></div>
+  <h2>Tenue &amp; équipement</h2>
+  <div class="ligne"><label>Casque</label><select id="tetiere"><option value="casque">Casque</option><option value="casquette">Casquette</option><option value="rien">Rien</option></select></div>
+  <div class="ligne"><label>Lunettes</label><input type="checkbox" id="lunettes"></div>
+  <div class="ligne"><label>Équipement complet</label><input type="checkbox" id="equipement" checked></div>
+  <div class="ligne"><label>Voile &amp; suspentes</label><input type="checkbox" id="voile" checked></div>
+  <h2>Studio</h2>
+  <div class="ligne"><label>Auto-rotation</label><input type="checkbox" id="autorot"></div>
+  <div class="ligne"><label>Cinéma (bloom + étalonnage)</label><input type="checkbox" id="cinema" checked></div>
+  <div class="ligne"><label>Vue</label><select id="vue"><option value="34">Trois-quarts</option><option value="face">Face</option><option value="profil">Profil</option><option value="dos">Dos</option><option value="plongee">Plongée</option><option value="pieds">Niveau des pieds</option></select></div>
+  <h2>Couleurs</h2>
+  <div class="ligne"><label>Veste</label><input type="color" id="c-veste" value="#295cc7"></div>
+  <div class="ligne"><label>Pantalon</label><input type="color" id="c-pantalon" value="#383d45"></div>
+  <div class="ligne"><label>Casque</label><input type="color" id="c-casque" value="#ebebe3"></div>
+  <div class="ligne"><label>Peau</label><input type="color" id="c-peau" value="#dba887"></div>
+  <div class="ligne"><label>Cheveux</label><input type="color" id="c-cheveux" value="#4d301c"></div>
+  <div class="ligne"><label>Voile</label><input type="color" id="c-voile" value="#e8542a"></div>
+</div>
+<div id="note">Maquette d'aperçu (Three.js) — IK deux-os rigide (longueurs de membres constantes, soudure garantie par clamp de portée), semelle à −0,95 m (FeetLocalY) quel que soit le roulis, tête contre-inclinée pour regarder l'horizon, respiration au repos, pointes de pieds ouvertes. Rendu « GTA IV/V » : éclairage 3 points + bloom, peau à pores procédurale, visage anatomique, plis et détails vestimentaires. Textures 100 % procédurales (canvas), aucun fichier externe. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a2027);
+scene.fog = new THREE.Fog(0x1a2027, 10, 40);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 120);
+camera.position.set(0, 1.6, 4.6);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.getElementById('zone').appendChild(renderer.domElement);
+
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+// Post-traitement cinéma (GTA V : bloom visible, étalonnage contraste/saturation, vignettage)
+// cible multisamplée : l'EffectComposer court-circuite l'anticrénelage du renderer, on le réintègre ici
+const cibleMSAA = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+const compositeur = new EffectComposer(renderer, cibleMSAA);
+compositeur.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.6, 0.8);
+compositeur.addPass(bloom);
+const etalonnage = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, contraste: { value: 1.07 }, saturation: { value: 1.12 }, vignette: { value: 0.5 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float contraste; uniform float saturation; uniform float vignette;
+    varying vec2 vUv;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      c.rgb = (c.rgb - 0.5) * contraste + 0.5;
+      float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = mix(vec3(lum), c.rgb, saturation);
+      vec2 d = vUv - 0.5;
+      c.rgb *= 1.0 - vignette * dot(d, d) * 2.0;
+      gl_FragColor = c;
+    }`,
+});
+compositeur.addPass(etalonnage);
+compositeur.addPass(new OutputPass());
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.1, 0);
+controls.enableDamping = true;
+
+// Éclairage 3 points cinématographique (clé chaude / remplissage froid / contre-jour)
+scene.add(new THREE.HemisphereLight(0xa8c2e0, 0x2e3528, 0.55));
+const soleil = new THREE.DirectionalLight(0xffe7c4, 2.1);
+soleil.position.set(3.2, 5.5, 3.6);
+soleil.castShadow = true;
+soleil.shadow.mapSize.set(2048, 2048);
+soleil.shadow.bias = -0.0002;
+soleil.shadow.normalBias = 0.02;
+soleil.shadow.camera.left = -4; soleil.shadow.camera.right = 4;
+soleil.shadow.camera.top = 4; soleil.shadow.camera.bottom = -4;
+scene.add(soleil);
+const remplissage = new THREE.DirectionalLight(0x9db8e8, 0.55);
+remplissage.position.set(-4, 2.5, 2.5);
+scene.add(remplissage);
+const contreJour = new THREE.DirectionalLight(0xcfe0ff, 1.5);
+contreJour.position.set(-2.5, 4.5, -4.5);
+scene.add(contreJour);
+
+const Y_SOL = -0.95;            // sol dans le repère pilote (= FeetLocalY)
+const CHEVILLE = -0.86;         // cheville debout : semelle à −0,95 exactement
+const CUISSE = 0.38, TIBIA = 0.38;
+const PAL = Math.PI / 180;
+
+const sol = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.MeshStandardMaterial({ color: 0x55684a, roughness: 1 }));
+sol.rotation.x = -Math.PI / 2;
+sol.position.y = Y_SOL;
+sol.receiveShadow = true;
+scene.add(sol);
+const grille = new THREE.GridHelper(14, 28, 0x2e3a2a, 0x44553e);
+grille.position.y = Y_SOL + 0.002;
+scene.add(grille);
+
+// Cyclorama : mur incurvé de studio (fonde le sol dans le fond, style plateau photo GTA)
+const cyclo = new THREE.Mesh(
+  new THREE.CylinderGeometry(13.5, 13.5, 11, 48, 1, true, Math.PI * -0.85, Math.PI * 1.7),
+  new THREE.MeshStandardMaterial({ color: 0x2b333c, roughness: 0.95, side: THREE.BackSide })
+);
+cyclo.position.y = Y_SOL + 5.5 - 0.01;
+cyclo.receiveShadow = true;
+scene.add(cyclo);
+
+function mat(c, r = 0.75, mtl = 0) { return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mtl }); }
+
+// --- textures procédurales (canvas, aucun fichier externe) ; gris neutre : la couleur du matériau teinte la texture ---
+function texProc(dessin, repX = 1, repY = 1) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  dessin(c.getContext('2d'), 256);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repX, repY);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function bruit(x, n, w, alpha, clair) {
+  for (let i = 0; i < n; i++) {
+    const v = clair ? 255 : 0;
+    x.fillStyle = `rgba(${v},${v},${v},${Math.random() * alpha})`;
+    x.fillRect(Math.random() * w, Math.random() * w, 1.5, 1.5);
+  }
+}
+const T = {
+  denim: texProc((x, w) => {                     // sergé diagonale du jean
+    x.fillStyle = '#b6bac2'; x.fillRect(0, 0, w, w);
+    x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 1;
+    for (let i = -w; i < w * 2; i += 4) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + w, w); x.stroke(); }
+    bruit(x, 900, w, .07, true);
+  }, 2, 2),
+  daim: texProc((x, w) => {                      // cuir/croûte de cuir des chaussures
+    x.fillStyle = '#c6bfae'; x.fillRect(0, 0, w, w);
+    bruit(x, 4500, w, .09, true); bruit(x, 4500, w, .09, false);
+  }, 1.5, 1.5),
+  semelle: texProc((x, w) => {                   // crants de la semelle (bump)
+    x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, w, w);
+    x.fillStyle = '#1a1a1a';
+    for (let y = 6; y < w; y += 22) x.fillRect(0, y, w, 11);
+  }, 1, 3),
+  tissu: texProc((x, w) => {                     // maille de la veste / textile sellette
+    x.fillStyle = '#c8ccd2'; x.fillRect(0, 0, w, w);
+    x.strokeStyle = 'rgba(0,0,0,.13)';
+    for (let i = 0; i < w; i += 3) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, w); x.stroke(); }
+    for (let i = 0; i < w; i += 3) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
+    bruit(x, 600, w, .05, true);
+  }, 3, 3),
+  grain: texProc((x, w) => {                     // micro-grain casque
+    x.fillStyle = '#c4c4c4'; x.fillRect(0, 0, w, w);
+    bruit(x, 5000, w, .10, true); bruit(x, 5000, w, .10, false);
+  }, 2, 2),
+  toile: texProc((x, w) => {                     // toile de voile, coutures transversales
+    x.fillStyle = '#ccc7bf'; x.fillRect(0, 0, w, w);
+    x.strokeStyle = 'rgba(0,0,0,.11)';
+    for (let i = 0; i < w; i += 5) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
+    bruit(x, 400, w, .04, true);
+  }, 4, 2),
+  peau: texProc((x, w) => {                      // peau : pores, micro-relief, légères variations de teint (GTA V : détail épidermique)
+    x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, w, w);
+    for (let i = 0; i < 2600; i++) {             // pores
+      x.fillStyle = `rgba(70,45,35,${Math.random() * 0.05})`;
+      x.beginPath(); x.arc(Math.random() * w, Math.random() * w, 0.6 + Math.random() * 0.9, 0, 7); x.fill();
+    }
+    for (let i = 0; i < 10; i++) {               // variations de teint (rougeurs diffuses)
+      const g = x.createRadialGradient(Math.random() * w, Math.random() * w, 2, Math.random() * w, Math.random() * w, 26 + Math.random() * 40);
+      g.addColorStop(0, 'rgba(190,90,70,.05)'); g.addColorStop(1, 'rgba(190,90,70,0)');
+      x.fillStyle = g; x.fillRect(0, 0, w, w);
+    }
+    for (let i = 0; i < 5; i++) {                // taches de rousseur éparses
+      x.fillStyle = 'rgba(120,80,50,.10)';
+      x.beginPath(); x.arc(Math.random() * w, Math.random() * w, 1 + Math.random() * 1.4, 0, 7); x.fill();
+    }
+    bruit(x, 3200, w, .035, false);
+  }, 2.2, 2.2),
+  plis: texProc((x, w) => {                      // grands plis verticaux du buste (bump doux, GTA IV : vêtement « brut »)
+    x.fillStyle = '#b8b8b8'; x.fillRect(0, 0, w, w);
+    for (let i = 0; i < 7; i++) {
+      const cx = (i + 0.5) * w / 7 + (Math.random() - 0.5) * 14;
+      const g = x.createLinearGradient(cx - 16, 0, cx + 16, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.strokeStyle = g; x.lineWidth = 5 + Math.random() * 8;
+      x.beginPath(); x.moveTo(cx + Math.sin(i * 2.3) * 10, -4);
+      x.bezierCurveTo(cx + 14, w * 0.3, cx - 14, w * 0.7, cx + Math.sin(i * 1.7) * 12, w + 4);
+      x.stroke();
+    }
+    bruit(x, 700, w, .05, true);
+  }, 1, 2),
+};
+function matT(c, map, bump, bumpScale, r = 0.75, mtl = 0) {
+  const m = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mtl });
+  if (map) m.map = map;
+  if (bump) { m.bumpMap = bump; m.bumpScale = bumpScale; }
+  return m;
+}
+
+const M = {
+  veste: matT(0x295cc7, T.tissu, T.tissu, 0.4, 0.72), vesteBuste: matT(0x295cc7, T.tissu, T.plis, 0.55, 0.72),
+  pantalon: matT(0x383d45, T.denim, T.denim, 0.5, 0.78), peau: matT(0xdba887, T.peau, T.peau, 0.35, 0.5),
+  cheveux: mat(0x4d301c, 0.6), casque: matT(0xebebe3, T.grain, T.grain, 0.15, 0.35), casquette: matT(0x1a3326, T.tissu, T.tissu, 0.3, 0.55),
+  levres: mat(0xa96a63, 0.5), blanc: mat(0xf2f2ee, 0.3), iris: mat(0x3a2a1c, 0.25),
+  narine: mat(0x4a2e22, 0.65), orbite: mat(0xc08a6e, 0.6), joue: mat(0xd29a80, 0.6), pupille: mat(0x0a0806, 0.2),
+  sellette: matT(0x40454d, T.tissu, T.tissu, 0.6, 0.85), sangle: mat(0x0b0b0d, 0.8),
+  metal: mat(0xc7c9cf, 0.25, 0.9), gants: matT(0x0d0d0e, T.daim, T.daim, 0.4, 0.75), bottes: matT(0x8c6e4f, T.daim, T.daim, 0.5, 0.68),
+  semelle: matT(0x2c2c30, null, T.semelle, 1.2, 0.92), lacets: mat(0xd8d4c8, 0.85),
+  visiere: mat(0x1a2026, 0.4, 0.3), plastique: mat(0x0f0f12, 0.45), ecran: mat(0x18414f, 0.5),
+  voile: matT(0xe8542a, T.toile, T.toile, 0.25, 0.8), voile2: matT(0xf2f0e8, T.toile, T.toile, 0.25, 0.8), ligne: new THREE.LineBasicMaterial({ color: 0x1c1c1e }),
+  reflet: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+};
+
+// --- matériaux physiques (clearcoat/sheen) pour un rendu plus riche ---
+function phys(base, o) { const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: base }, o)); return m; }
+M.visiere = phys(0x1a2026, { roughness: 0.18, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.1 });
+M.casque.clearcoat = 0.55; M.casque.clearcoatRoughness = 0.35;
+M.peau = phys(0xdba887, { roughness: 0.48, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9d80) });
+M.peau.map = T.peau; M.peau.bumpMap = T.peau; M.peau.bumpScale = 0.35;   // pores + micro-relief épidermique
+M.levres.clearcoat = 0.5; M.levres.clearcoatRoughness = 0.4;             // lèvres légèrement humides
+M.blanc.roughness = 0.25;
+M.iris.clearcoat = 0.9; M.iris.clearcoatRoughness = 0.12;                // cornée brillante
+M.vesteBuste.color = M.veste.color;                                      // même teinte pilotée par le sélecteur
+M.voile.sheen = 0.5; M.voile.sheenRoughness = 0.5; M.voile2.sheen = 0.5; M.voile2.sheenRoughness = 0.5;
+M.metal.envMapIntensity = 1.4;
+
+// --- studio : fond dégradé, sol texturé, ombre de contact, contre-jour ---
+const fond = texProc((x, w) => {
+  const g = x.createLinearGradient(0, 0, 0, w);
+  g.addColorStop(0, '#232b34'); g.addColorStop(0.55, '#161c22'); g.addColorStop(1, '#0c1014');
+  x.fillStyle = g; x.fillRect(0, 0, w, w);
+});
+fond.repeat.set(1, 1); fond.wrapS = fond.wrapT = THREE.ClampToEdgeWrapping;
+scene.background = fond;
+
+const texSol = texProc((x, w) => {
+  x.fillStyle = '#9aa88d'; x.fillRect(0, 0, w, w);
+  bruit(x, 2600, w, .05, true); bruit(x, 2600, w, .06, false);
+  const v = x.createRadialGradient(w / 2, w / 2, w * 0.18, w / 2, w / 2, w * 0.52);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)');
+  x.fillStyle = v; x.fillRect(0, 0, w, w);
+}, 1, 1);
+texSol.wrapS = texSol.wrapT = THREE.ClampToEdgeWrapping;
+sol.material = new THREE.MeshStandardMaterial({ map: texSol, roughness: 1 });
+
+const texAO = texProc((x, w) => {                 // halo d'ombre douce sous chaque pilote
+  const g = x.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2);
+  g.addColorStop(0, 'rgba(0,0,0,.42)'); g.addColorStop(0.6, 'rgba(0,0,0,.16)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, w, w);
+});
+function ombreContact(xp) {
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), new THREE.MeshBasicMaterial({ map: texAO, transparent: true, depthWrite: false }));
+  o.rotation.x = -Math.PI / 2;
+  o.position.set(xp, Y_SOL + 0.004, 0.05);
+  scene.add(o);
+  return o;
+}
+soleil.shadow.camera.left = soleil.shadow.camera.bottom = -4;
+soleil.shadow.camera.right = soleil.shadow.camera.top = 4;
+soleil.shadow.camera.near = 0.5; soleil.shadow.camera.far = 20;
+soleil.shadow.bias = -0.0003;
+
+// Chaussure de randonnée montante : semelle plate continue (crantée), ressort de pointe, tige, col, languette, lacets croisés
+// Origine = centre de la cheville ; dessous de semelle à −0,09 → posée au sol quand la cheville est à −0,86. Aucun talon saillant.
+function construireBotte() {
+  const b = new THREE.Group();
+  const semelle = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.024, 0.245), M.semelle);
+  semelle.position.set(0, -0.078, 0.062);                          // dessous à −0,090, de −0,06 à 0,185 en z
+  const pointe = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.020, 0.075), M.semelle);
+  pointe.position.set(0, -0.068, 0.190); pointe.rotation.x = -0.28; // remontée de la pointe (toe spring), dessous ≥ −0,086
+  const embase = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.062, 0.230), M.bottes);
+  embase.position.set(0, -0.028, 0.055);                           // dessus de semelle, profil bas
+  const tige = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.052, 0.135, 14), M.bottes);
+  tige.position.y = 0.022;
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.050, 0.046, 0.042, 14), M.bottes);
+  col.position.set(0, 0.094, -0.004); col.rotation.x = 0.14;
+  const langue = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.110, 0.013), M.bottes);
+  langue.position.set(0, 0.028, 0.048); langue.rotation.x = 0.30;
+  b.add(semelle, pointe, embase, tige, col, langue);
+  for (let i = 0; i < 4; i++) {
+    const y = 0.024 + i * 0.028, z = 0.040 + i * 0.008;
+    for (const q of [1, -1]) {
+      const lac = new THREE.Mesh(new THREE.CylinderGeometry(0.0032, 0.0032, 0.056, 6), M.lacets);
+      lac.rotation.z = Math.PI / 2;
+      lac.rotation.x = q * 0.38;
+      lac.position.set(0, y, z);
+      lac.castShadow = true;
+      b.add(lac);
+    }
+  }
+  b.children.forEach(o => o.castShadow = true);
+  return b;
+}
+
+// Main gantée : paume + pouce + 4 doigts refermés sur la poignée de frein (tenue « dernière phalange »).
+// Origine = centre du poignet, +Z = prolongement de l'avant-bras : enfant de l'avant-bras → soudure structurelle,
+// le poignet suit exactement ik.end quel que soit l'IK, sans calcul supplémentaire.
+function construireMain(s) {
+  const main = new THREE.Group();
+  const paume = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), M.gants);
+  paume.position.set(0, 0, 0.030);
+  paume.scale.set(0.032, 0.014, 0.036);
+  main.add(paume);
+  for (let i = 0; i < 4; i++) {
+    const x = -0.021 + i * 0.014;
+    const pts = [new THREE.Vector3(x, 0.006, 0.052), new THREE.Vector3(x, 0.013, 0.070),
+                 new THREE.Vector3(x, 0.010, 0.081), new THREE.Vector3(x, -0.006, 0.079), new THREE.Vector3(x, -0.014, 0.066)];
+    const d = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.0072, 7), M.gants);
+    d.castShadow = true;
+    main.add(d);
+  }
+  const ptsP = [new THREE.Vector3(s * 0.024, -0.002, 0.012), new THREE.Vector3(s * 0.034, 0.004, 0.038),
+                new THREE.Vector3(s * 0.024, 0.012, 0.058), new THREE.Vector3(s * 0.010, 0.010, 0.064)];
+  const pouce = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ptsP), 10, 0.0092, 7), M.gants);
+  pouce.castShadow = true;
+  main.add(pouce);
+  const poignee = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.032, 8), M.plastique);
+  poignee.rotation.z = Math.PI / 2;
+  poignee.position.set(0, 0.004, 0.068);
+  main.add(poignee);
+  return main;
+}
+
+function ellipsoide(parent, c, r, m) {
+  const g = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), m);
+  g.position.set(...c); g.scale.set(...r);
+  g.castShadow = true;
+  parent.add(g);
+  return g;
+}
+function boite(parent, c, demi, q, m, expo = 5) {
+  const g = new THREE.Mesh(new THREE.BoxGeometry(demi[0] * 2, demi[1] * 2, demi[2] * 2), m);
+  g.position.set(...c);
+  if (q) g.quaternion.copy(q);
+  g.castShadow = true;
+  parent.add(g);
+  return g;
+}
+
+const Z_AX = new THREE.Vector3(0, 0, 1);
+// Segment rigide de membre (cylindre + sphères d'articulation), orienté de a vers b (repère local du parent)
+function segment(parent, a, b, ra, rb, m) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+  const len = Math.max(A.distanceTo(B), 0.001);
+  const g = new THREE.Group();
+  const cyl = new THREE.Mesh(new THREE.CylinderGeometry(rb, ra, len, 18), m);
+  cyl.rotation.x = Math.PI / 2; cyl.position.z = len / 2;
+  const s0 = new THREE.Mesh(new THREE.SphereGeometry(ra, 18, 14), m);
+  const s1 = new THREE.Mesh(new THREE.SphereGeometry(rb, 18, 14), m);
+  s1.position.z = len;
+  g.add(cyl, s0, s1);
+  g.children.forEach(o => o.castShadow = true);
+  g.position.copy(A);
+  g.quaternion.setFromUnitVectors(Z_AX, B.sub(A).normalize());
+  parent.add(g);
+  return { g, cyl, s1 };
+}
+// Ré-oriente un segment rigide (aucune échelle : la longueur du cylindre est fixe)
+function orienter(seg, a, b) {
+  const A = new THREE.Vector3(a.x, a.y, a.z), B = new THREE.Vector3(b.x, b.y, b.z);
+  seg.g.position.copy(A);
+  seg.g.quaternion.setFromUnitVectors(Z_AX, B.sub(A).normalize());
+}
+// IK deux-os rigide (comme SolveIK dans PilotRig.cs) : articulation à distance exacte l1 de A et l2 du bout
+function solveIK(A, T, l1, l2, pole) {
+  const d = T.clone().sub(A);
+  let dist = d.length();
+  const dir = dist > 1e-10 ? d.clone().divideScalar(dist) : new THREE.Vector3(0, -1, 0);
+  const clamped = THREE.MathUtils.clamp(dist, Math.abs(l1 - l2) + 0.002, l1 + l2 - 0.002);
+  const end = A.clone().addScaledVector(dir, clamped);
+  const x = (l1 * l1 - l2 * l2 + clamped * clamped) / (2 * clamped);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  let pn = pole.clone().projectOnPlane(dir);
+  if (pn.lengthSq() < 1e-8) pn = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(1, 0, 0));
+  pn.normalize();
+  const joint = A.clone().addScaledVector(dir, x).addScaledVector(pn, h);
+  return { joint, end };
+}
+// Ligne dynamique (élévateurs, suspentes, freins) dont on met à jour les deux extrémités
+function ligneDyn(parent) {
+  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const l = new THREE.Line(geo, M.ligne);
+  parent.add(l);
+  return (a, b) => {
+    geo.setFromPoints([a, b]);
+    geo.attributes.position.needsUpdate = true;
+  };
+}
+
+// --- Pilote paramétrique, hiérarchie articulaire ---
+// P (origine = centre de masse)
+//  ├─ selletteG (rotation qH) → coque, protections, cockpit, mousquetons
+//  ├─ busteG (position hanches, rotation qBack) → buste, épaules, bras, cou, tête
+//  ├─ jambes (segments dans le repère P : pieds ancrés au sol quel que soit le roulis)
+//  └─ voileG → arc de voile + suspentes (freins mis à jour vers les mains)
+function construirePilote(cfg) {
+  const P = new THREE.Group();
+  const bw = cfg.carrure, al = cfg.membres;
+  const femme = cfg.femme;
+  const ecartEpaule = 0.22 * bw;
+  const LBRAS = 0.28 * al, AVBRAS = 0.25 * al;
+  const ipos = [];   // iris, pour le regard
+
+  // --- sellette ---
+  const selletteG = new THREE.Group();
+  P.add(selletteG);
+  ellipsoide(selletteG, [0, -0.32, -0.12], [0.20 * bw, 0.16, 0.22], M.sellette);
+  ellipsoide(selletteG, [0, -0.16, -0.34], [0.21 * bw, 0.24, 0.12], M.sellette);
+  for (const s of [-1, 1]) ellipsoide(selletteG, [s * 0.15 * bw, -0.30, -0.10], [0.045, 0.18, 0.2], M.sellette);
+  if (cfg.equipement) {
+    ellipsoide(selletteG, [0, 0.02, -0.40], [0.16, 0.22, 0.06], M.sangle);          // protection dorsale
+    boite(selletteG, [0, -0.10, 0.40], [0.08, 0.026, 0.045], null, M.sellette);     // cockpit
+    boite(selletteG, [0.02, -0.055, 0.42], [0.029, 0.007, 0.021], new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, 0, 0)), M.ecran); // vario
+    for (const s of [-1, 1]) {
+      const moc = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.006, 8, 18), M.metal);
+      moc.position.set(s * 0.20, -0.13, 0.10);
+      moc.rotation.y = Math.PI / 2;
+      moc.castShadow = true;
+      selletteG.add(moc);                                                            // mousquetons
+    }
+  }
+
+  // --- buste ---
+  const busteG = new THREE.Group();
+  busteG.position.set(0, -0.15, 0.02);
+  P.add(busteG);
+  const wk = (femme ? 0.84 : 1) * bw, dk = (femme ? 0.92 : 1) * (1 + (bw - 1) * 0.5);
+  const sections = [[-0.03, .150, .115], [.08, .155, .118], [.20, .148, .110], [.32, .165, .122], [.42, .176, .116], [.49, .168, .098]]
+    .map(([y, w, d]) => [y, w * wk, d * dk]);
+  for (let i = 0; i < sections.length - 1; i++) {
+    const [y0, w0, d0] = sections[i], [y1, w1, d1] = sections[i + 1];
+    for (let k = 0; k < 3; k++) {
+      const t = k / 3, y = y0 + (y1 - y0) * t, w = w0 + (w1 - w0) * t, d = d0 + (d1 - d0) * t;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(d, d, (y1 - y0) / 3 + 0.012, 18), M.vesteBuste);
+      seg.scale.set(w / d, 1, 1);
+      seg.position.y = y + (y1 - y0) / 6;
+      seg.castShadow = true;
+      busteG.add(seg);
+    }
+  }
+  // Détails vestimentaires (GTA V : coutures lisibles) — zip central, col, ceinture, ourlet de poitrine
+  boite(busteG, [0, 0.24, 0.121], [0.005, 0.21, 0.004], null, M.metal);             // zip central
+  boite(busteG, [0, 0.455, 0.116], [0.006, 0.016, 0.005], null, M.metal);           // curseur de zip
+  boite(busteG, [0, 0.435, 0.114], [0.003, 0.02, 0.002], null, M.metal);            // tirette
+  const col = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.015, 8, 22, Math.PI), M.vesteBuste);
+  col.position.set(0, 0.56, 0.0);
+  col.rotation.set(Math.PI / 2, 0, Math.PI);                                        // col ouvert vers l'avant
+  col.castShadow = true;
+  busteG.add(col);
+  const ceinture = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.012, 8, 24), M.sangle);
+  ceinture.position.set(0, -0.02, 0.01);
+  ceinture.rotation.x = Math.PI / 2;
+  ceinture.scale.set(1.05, 1, 0.78);
+  ceinture.castShadow = true;
+  busteG.add(ceinture);
+  boite(busteG, [0, -0.02, 0.135], [0.016, 0.014, 0.006], null, M.metal);           // boucle
+  for (const s of [-1, 1]) ellipsoide(busteG, [s * ecartEpaule, 0.52, -0.08], [0.056 * bw, 0.06, 0.062], M.veste);
+  if (femme) for (const s of [-1, 1]) ellipsoide(busteG, [s * 0.056, 0.40, 0.095], [0.055, 0.045, 0.045], M.veste);
+  segment(busteG, [0, 0.50, -0.01], [0, 0.62, 0.01], 0.047, 0.042, M.peau);
+  if (cfg.equipement) boite(busteG, [-0.15, 0.44, 0.12], [0.015, 0.026, 0.010], null, M.plastique); // radio
+
+  // --- tête (enfant du buste) — anatomie renforcée style GTA V (crâne, mâchoire, nez 3D, bouche, oreilles) ---
+  const teteG = new THREE.Group();
+  teteG.position.set(0, 0.72, 0.01);
+  busteG.add(teteG);
+  ellipsoide(teteG, [0, 0.008, -0.006], [0.076, 0.098, 0.092], M.peau);            // crâne
+  ellipsoide(teteG, [0, 0.050, 0.044], [0.062, 0.040, 0.050], M.peau);             // front
+  ellipsoide(teteG, [0, -0.052, 0.028], [femme ? 0.054 : 0.060, 0.050, 0.062], M.peau);  // massif facial
+  ellipsoide(teteG, [0, -0.088, 0.056], [femme ? 0.026 : 0.030, 0.020, 0.026], M.peau);  // menton
+  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.044, -0.072, 0.026], [0.024, 0.013, 0.040], M.peau); // ligne de mâchoire
+  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.042, -0.018, 0.062], [0.026, 0.020, 0.024], M.peau); // pommettes
+  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.038, -0.038, 0.060], [0.016, 0.011, 0.013], M.joue); // pli naso-génien rosé
+  // Nez : arête + pointe + ailes + narines (relief lisible de profil)
+  ellipsoide(teteG, [0, -0.012, 0.090], [0.0105, 0.027, 0.013], M.peau);
+  ellipsoide(teteG, [0, -0.040, 0.100], [0.0125, 0.011, 0.012], M.peau);
+  for (const s of [-1, 1]) {
+    ellipsoide(teteG, [s * 0.012, -0.040, 0.095], [0.006, 0.008, 0.010], M.peau);  // ailes du nez
+    ellipsoide(teteG, [s * 0.006, -0.049, 0.103], [0.0035, 0.002, 0.004], M.narine);
+  }
+  // Bouche : philtrum, lèvre supérieure en arc de Cupidon, lèvre inférieure plus pleine
+  ellipsoide(teteG, [0, -0.060, 0.084], [0.007, 0.012, 0.005], M.peau);
+  const lk = femme ? 1.18 : 1;
+  ellipsoide(teteG, [0, -0.073, 0.089], [0.020 * lk, 0.0042, 0.008 * lk], M.levres);
+  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.013 * lk, -0.0725, 0.0875], [0.008 * lk, 0.005, 0.0065 * lk], M.levres);
+  ellipsoide(teteG, [0, -0.082, 0.088], [0.016 * lk, 0.0055, 0.0075 * lk], M.levres);
+  // Oreilles : pavillon + hélice
+  for (const s of [-1, 1]) {
+    ellipsoide(teteG, [s * 0.077, 0.0, -0.005], [0.010, 0.027, 0.018], M.peau);
+    const helice = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0035, 6, 14, Math.PI * 1.5), M.peau);
+    helice.position.set(s * 0.081, 0.004, -0.006);
+    helice.rotation.set(0, Math.PI / 2, s * 0.5);
+    teteG.add(helice);
+  }
+  // Yeux : creux d'orbite, blanc, iris + pupille + reflet de cornée, paupière (le regard pilote l'iris)
+  for (const s of [-1, 1]) {
+    ellipsoide(teteG, [s * 0.034, 0.003, 0.077], [0.013, 0.010, 0.007], M.orbite);
+    ellipsoide(teteG, [s * 0.034, -0.006, 0.084], [0.0105, 0.008, 0.006], M.blanc);
+    const iris = ellipsoide(teteG, [s * 0.034, -0.006, 0.0890], [0.0042, 0.0042, 0.0022], M.iris);
+    ellipsoide(teteG, [s * 0.034, -0.006, 0.0902], [0.0016, 0.0016, 0.001], M.pupille);
+    ellipsoide(teteG, [s * 0.0312, -0.0032, 0.0905], [0.0011, 0.0011, 0.0006], M.reflet);
+    const paup = ellipsoide(teteG, [s * 0.034, 0.001, 0.085], [0.0105, 0.003, 0.006], M.peau);
+    paup.scale.set(0.0105, 0.003, 0.006);
+    ipos.push({ iris, paup, s });
+  }
+  // Sourcils (poils) + arcades
+  for (const s of [-1, 1]) {
+    const sourcil = boite(teteG, [s * 0.034, 0.026, 0.084], [0.019, 0.003, 0.005], null, M.cheveux);
+    sourcil.rotation.z = -s * 0.10;
+    ellipsoide(teteG, [s * 0.030, 0.036, 0.078], [0.026, 0.007, 0.010], M.peau);
+  }
+  ellipsoide(teteG, [0, 0.026, -0.008], [0.089, 0.113, 0.107], M.cheveux);
+  const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
+  const longueur = longueurs[cfg.coiffure];
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 0.0155, bend = 1 - Math.abs(i) * 0.08;
+    const pts = [new THREE.Vector3(x * 0.9, 0.098, -0.030), new THREE.Vector3(x * 1.05, 0.068, -0.080),
+                 new THREE.Vector3(x * 1.15 * bend, -0.02, -0.112), new THREE.Vector3(x * 1.2 * bend, -longueur, -0.122 + longueur * 0.05)];
+    const meche = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0085, 6), M.cheveux);
+    meche.castShadow = true;
+    teteG.add(meche);
+  }
+  if (cfg.tetiere === 'casque') {
+    const coque = ellipsoide(teteG, [0, 0.020, -0.012], [0.106, 0.135, 0.124], M.casque);
+    coque.geometry = new THREE.SphereGeometry(1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62);
+    ellipsoide(teteG, [0, 0.018, 0.09], [0.10, 0.05, 0.03], M.visiere);
+  } else if (cfg.tetiere === 'casquette') {
+    const calotte = ellipsoide(teteG, [0, 0.024, -0.010], [0.097, 0.122, 0.115], M.casquette);
+    calotte.geometry = new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    const visiere = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.005, 0.08), M.casquette);
+    visiere.position.set(0, 0.045, 0.12);
+    teteG.add(visiere);
+  }
+  if (cfg.lunettes) for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.036, -0.006, 0.096], [0.026, 0.014, 0.0045], M.visiere);
+
+  // --- bras (enfants du buste ; cibles de mains calculées dans le repère P puis converties) ---
+  const bras = [];
+  for (const s of [-1, 1]) {
+    const epaule = new THREE.Vector3(s * ecartEpaule, 0.52, -0.08);
+    const haut = segment(busteG, epaule.toArray(), [s * (ecartEpaule + 0.06), 0.30, 0.0], 0.050 * (1 + (bw - 1) * 0.7), 0.045 * (1 + (bw - 1) * 0.7), M.veste);
+    const avant = segment(busteG, [s * (ecartEpaule + 0.06), 0.30, 0.0], [s * 0.26, 0.05, 0.05], 0.039 * (1 + (bw - 1) * 0.7), 0.030 * (1 + (bw - 1) * 0.7), M.veste);
+    const main = construireMain(s);
+    main.position.set(0, 0, AVBRAS);            // soudée au poignet : suit l'avant-bras sans recalcul
+    avant.g.add(main);
+    bras.push({ haut, avant, main, epaule, s });
+  }
+
+  // --- jambes (segments dans le repère P : pieds ancrés au sol, indépendants du roulis de la sellette) ---
+  const jambes = [];
+  for (const s of [-1, 1]) {
+    const cuisse = segment(P, [s * 0.095, -0.15, 0.02], [s * 0.105, -0.50, 0.24], 0.084, 0.058, M.pantalon);
+    const tibia = segment(P, [s * 0.105, -0.50, 0.24], [s * 0.12, CHEVILLE, 0.05], 0.056, 0.044, M.pantalon);
+    const botte = construireBotte();
+    botte.position.set(s * 0.12, CHEVILLE, 0.05);
+    P.add(botte);
+    jambes.push({ cuisse, tibia, botte, s });
+  }
+  const barreau = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.38, 10), M.metal);
+  barreau.rotation.z = Math.PI / 2;
+  P.add(barreau);
+
+  // --- voile simplifiée : arc de cellules + suspentes + élévateurs + freins dynamiques ---
+  const voileG = new THREE.Group();
+  P.add(voileG);
+  const CELLULES = 13, DEMI = 3.3;
+  for (let i = 0; i < CELLULES; i++) {
+    const t = (i / (CELLULES - 1)) * 2 - 1;
+    const x = t * DEMI;
+    const y = -0.045 * x * x, z = 0.03 * x * x;
+    const cellule = ellipsoide(voileG, [x, y, z], [0.28, 0.06, 0.55], i % 3 === 1 ? M.voile2 : M.voile);
+    cellule.rotation.y = -Math.atan(0.06 * x);
+  }
+  const suspentes = [], eleveurs = [], freins = [];
+  for (const s of [-1, 1]) {
+    for (const f of [0.24, 0.58, 0.94]) {
+      const x = s * DEMI * f;
+      suspentes.push(ligneDyn(P));
+      suspentes[suspentes.length - 1].attache = new THREE.Vector3(x, -0.045 * x * x + 0.02, 0.03 * x * x + 0.25);
+    }
+    eleveurs.push(ligneDyn(P));   // extrémités calculées en repère P (le parent selletteG tournerait deux fois)
+    freins.push(ligneDyn(P));
+  }
+
+  // Orientation de la botte : axe de tige = cheville → genou (sinon la botte est inversée, semelle en haut),
+  // redressé vers la verticale au sol (plat = 1 → semelle parfaitement à plat, la cheville absorbe l'angle du tibia).
+  function orienterBotte(botte, dTibia, toePitch, s, plat) {
+    const yShin = dTibia.clone().negate().normalize();
+    const y = plat ? yShin.lerp(new THREE.Vector3(0, 1, 0), plat).normalize() : yShin;
+    let z = new THREE.Vector3(0, 0, 1).projectOnPlane(y);
+    if (z.lengthSq() < 1e-6) z = new THREE.Vector3(0, 1, 0).projectOnPlane(y);
+    z.normalize();
+    const x = new THREE.Vector3().crossVectors(y, z);
+    botte.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+    botte.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, s * 8 * PAL, 0)));   // pointes de pieds légèrement ouvertes
+    if (toePitch) botte.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-toePitch * PAL, 0, 0)));
+  }
+
+  // --- pose : IK rigide, articulations soudées, pieds ancrés ---
+  function appliquerPose(t) {
+    const { position, freinG, freinD, speed, roulis, regard, marche } = cfg.pose;
+    const enVol = position === 'vol', gonflage = position === 'gonflage', atterrissage = position === 'atterrissage';
+    const auSol = !enVol;
+    const dissym = (freinD - freinG) / 100;
+    const ws = auSol ? roulis / 100 * 0.3 : THREE.MathUtils.clamp(roulis / 100 + dissym * 0.6, -1, 1);
+    const sb = enVol ? speed / 100 : 0;
+    const marcheActif = auSol && position === 'debout' && marche;
+    const ph = t * 2 * Math.PI * 1.1;
+    const bob = marcheActif ? 0.018 * Math.cos(2 * ph) : 0;
+    const respi = 0.004 * Math.sin(t * 1.9);   // respiration au repos
+
+    // sellette : roulis + couché à l'accélérateur ; buste : + dossier incliné en vol, penché au gonflage
+    selletteG.quaternion.setFromEuler(new THREE.Euler(-14 * sb * PAL, 0, -8 * ws * PAL));
+    let bustePitch = enVol ? 12 + 8 * sb : atterrissage ? 4 : gonflage ? -25 : 2;   // buste assez droit en vol (références photo)
+    if (enVol) bustePitch += 1.2 * Math.sin(t * 0.8);   // ondulation discrète du buste : casse la raideur robotique
+    busteG.position.set(0, -0.15 + bob + respi, 0.02);
+    busteG.quaternion.copy(selletteG.quaternion)
+      .multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-bustePitch * PAL, 0, -12 * ws * PAL - 2.5 * (marcheActif ? Math.sin(ph) : 0) * PAL)));
+    // tête : contre-inclinaison (regarde l'horizon) + contre-roulis partiel + orientation du regard
+    teteG.quaternion.setFromEuler(new THREE.Euler(bustePitch * 0.55 * PAL, regard / 100 * 25 * PAL, 5 * ws * PAL));
+    const cyc = (t % 4) / 4, bl = cyc < 0.045 ? Math.sin(cyc / 0.045 * Math.PI) : 0;   // clignement des yeux ~ toutes les 4 s
+    for (const { iris, paup, s } of ipos) {
+      iris.position.x = s * 0.034 + regard / 100 * 0.0035;
+      paup.scale.y = 0.003 + 0.011 * bl;
+    }
+
+    // mains : cibles dans le repère P (élévateurs/freins), converties dans le repère du buste pour l'IK
+    const invQ = busteG.quaternion.clone().invert();
+    for (let i = 0; i < 2; i++) {
+      const b = bras[i], s = b.s;
+      let gripP, poleP, rollK;
+      if (enVol) {
+        const c = (s < 0 ? freinG : freinD) / 100;
+        gripP = new THREE.Vector3(s * (0.26 + 0.03 * c), 0.46 - 0.55 * c, 0.28 - 0.10 * c);   // mains à hauteur des épaules, avant-bras vers l'avant (références photo) ; mains basses à 100 %
+        gripP.y += 0.010 * Math.sin(t * 2.1 + i * 2.4);                                       // micro-corrections de pilotage (main vivante)
+        gripP.x += s * 0.007 * Math.sin(t * 1.55 + i * 1.1);
+        poleP = new THREE.Vector3(s * 0.8, -0.5, -0.3);                                       // coudes semi-écartés, coude bas et en arrière
+        rollK = 0.6;
+      } else if (gonflage) {
+        gripP = new THREE.Vector3(s * 0.24, 0.60, 0.44);          // mains hautes sur les élévateurs A, écartées pour ne pas toucher la tête
+        poleP = new THREE.Vector3(s * 0.9, 0.8, 0.3);
+        rollK = 0.7;
+      } else if (atterrissage) {
+        gripP = new THREE.Vector3(s * 0.26, 0.72, 0.12);          // bras hauts, élévateurs tendus
+        poleP = new THREE.Vector3(s * 0.8, 0.6, 0.2);
+        rollK = 0.9;
+      } else {
+        const bal = marcheActif ? 0.25 * Math.sin(ph + (i === 0 ? Math.PI : 0)) : 0;
+        gripP = new THREE.Vector3(s * (ecartEpaule + 0.05), 0.03, 0.09 + bal * 0.28);   // bras le long du corps, coude légèrement plié
+        poleP = new THREE.Vector3(s * 0.6, 0.2, -1.0);
+        rollK = 1.0;
+      }
+      b.main.rotation.z = s * rollK * 90 * PAL;   // paume tournée vers l'intérieur (position naturelle de la main)
+      const epauleP = busteG.position.clone().add(b.epaule.clone().applyQuaternion(busteG.quaternion));
+      const reachA = (LBRAS + AVBRAS) * 0.97;   // cible toujours à portée : soudure garantie
+      if (gripP.distanceTo(epauleP) > reachA) gripP = epauleP.clone().addScaledVector(gripP.clone().sub(epauleP).normalize(), reachA);
+      const gripL = gripP.clone().sub(busteG.position).applyQuaternion(invQ);
+      const poleL = poleP.clone().applyQuaternion(invQ);
+      const ik = solveIK(b.epaule, gripL, LBRAS, AVBRAS, poleL);
+      orienter(b.haut, b.epaule, ik.joint);
+      orienter(b.avant, ik.joint, ik.end);
+      b.poignet = ik.end.clone();                          // repère du poignet (repère buste) pour la ligne de frein
+      b.dirL = ik.end.clone().sub(ik.joint).normalize();
+
+      // jambes : IK rigide, cibles cheville dans le repère P (pieds ancrés au sol)
+      const j = jambes[i];
+      let chev, toePitch = 0, poleJambe, crois = 0;   // crois : poids du croisement (tige suit la jambe, pied plus pendant)
+      if (enVol) {
+        chev = new THREE.Vector3(s * Math.max(0.088, 0.12 + ws * 0.06), -0.32 + 0.13 * sb, 0.50 + 0.22 * sb);   // jambes tendues vers l'avant ; l'écart des chevilles ne descend jamais sous 0,176 : bottes sans contact même à roulis maximal
+        chev.z += 0.03 * Math.sin(t * 1.25 + s * 1.7);           // balancement discret des jambes pendantes, désynchronisé gauche/droite
+        chev.y += 0.012 * Math.sin(t * 1.7 + s * 2.3);
+        toePitch = -14;                                          // pointe naturellement vers le bas (pied détendu)
+        // détente en vol droit : chevilles légèrement croisées, l'une posée sur l'autre sans interpénétration
+        const wR = (1 - THREE.MathUtils.smoothstep(Math.abs(dissym), 0.05, 0.25)) * (1 - THREE.MathUtils.smoothstep(sb, 0.2, 0.5));
+        if (wR > 0) {
+          chev.x = chev.x * (1 - wR) + s * (0.075 + 0.042 * Math.abs(ws)) * wR;   // écart 0,15 à 0,234 : semelles jamais en contact, même sous roulis maximal et balancement défavorable
+          chev.z += (s > 0 ? 0.09 : -0.025) * wR;                  // décalage longitudinal : les deux bottes ne se font jamais face
+          chev.y += (s > 0 ? 0.028 : 0) * wR;                      // le pied croisé repose clairement au-dessus de l'autre
+          toePitch += 3 * wR;
+          crois = Math.max(crois, 0.3 * wR);
+        }
+        // virage appuyé : la jambe intérieure au virage croise par-dessus l'autre pour accentuer l'appui ;
+        // le croisement latéral ne progresse qu'à mesure que la surélévation garantit le passage au-dessus de l'autre botte
+        const wC = THREE.MathUtils.smoothstep(Math.abs(dissym), 0.15, 0.7);
+        if (wC > 0 && -Math.sign(dissym) * s > 0) {
+          // cohérence avec l'appui : le pied croisé glisse vers l'intérieur du virage (le côté où le
+          // pilote se penche), atténué sous fort roulis — formules identiques au C# (v13)
+          const penche = Math.sign(dissym) || 1;
+          const incline = penche * (0.04 + 0.06 * Math.abs(dissym)) * (1 - 0.55 * Math.abs(ws));
+          const ySur = 0.32 * wC;
+          const wX = THREE.MathUtils.smoothstep(ySur, 0.14, 0.28);
+          const xC = chev.x * (1 - wX) + (-s * 0.045) * wX;
+          chev.lerp(new THREE.Vector3(xC + incline, -0.32 + 0.13 * sb + ySur, 0.55 + 0.22 * sb), wC);
+          toePitch += 8 * wC;
+          crois = wC;
+        }
+        poleJambe = new THREE.Vector3(s * 0.18, 0.3, 1);   // composante latérale : écarte les genoux, aucune collision cuisse×genou
+      } else if (gonflage) {
+        chev = new THREE.Vector3(s * 0.12, CHEVILLE, 0.05 - s * 0.15);   // enjambée : un pied en avant
+        poleJambe = new THREE.Vector3(s * 0.18, 0.3, 1);
+      } else if (marcheActif) {
+        const a = ph + (i === 0 ? 0 : Math.PI);
+        const lift = 0.05 * Math.max(0, Math.cos(a));
+        toePitch = 22 * Math.max(0, Math.cos(a));
+        chev = new THREE.Vector3(s * 0.12, CHEVILLE + lift, 0.05 + 0.17 * Math.sin(a));
+        poleJambe = new THREE.Vector3(s * 0.18, 0.3, 1);
+      } else {
+        chev = new THREE.Vector3(s * 0.12, CHEVILLE, 0.05);              // appui plantaire naturel, léger fléchissement du genou
+        poleJambe = new THREE.Vector3(s * 0.18, 0.3, 1);
+      }
+      const hipJ = selletteG.position.clone().add(new THREE.Vector3(s * 0.095, -0.15 + bob, 0.02).applyQuaternion(selletteG.quaternion));
+      const reachJ = (CUISSE + TIBIA) * 0.99;   // jambe toujours à portée ; au sol les cibles restent atteignables, la semelle reste à −0,95
+      if (chev.distanceTo(hipJ) > reachJ) chev = hipJ.clone().addScaledVector(chev.clone().sub(hipJ).normalize(), reachJ);
+      const ikJ = solveIK(hipJ, chev, CUISSE, TIBIA, poleJambe);
+      orienter(j.cuisse, hipJ, ikJ.joint);
+      orienter(j.tibia, ikJ.joint, ikJ.end);
+      j.botte.position.copy(ikJ.end);
+      // En croisement, la tige suit l'axe du tibia (plat → 0) et le pied pend davantage : la chaussure ne se vrille plus
+      orienterBotte(j.botte, ikJ.end.clone().sub(ikJ.joint), toePitch - 12 * crois, s, auSol ? 1 : 0.5 * (1 - 0.85 * crois));
+    }
+    barreau.position.copy(enVol ? new THREE.Vector3(0, -0.40 - 0.10 * sb, 0.60 + 0.06 * sb) : new THREE.Vector3(0, Y_SOL + 0.09, 0.42));
+
+    // voile : position et assiette selon la phase ; lignes mises à jour (élévateurs, suspentes, freins)
+    voileG.visible = cfg.voile && !auSol || gonflage;
+    if (voileG.visible) {
+      if (gonflage) voileG.position.set(0, 2.0, 1.8), voileG.rotation.set(20 * PAL, 0, 0);
+      else if (atterrissage) voileG.position.set(-dissym * 0.3, 3.0, 0.3), voileG.rotation.set(15 * PAL + (freinG + freinD) / 200 * 8 * PAL, -dissym * 10 * PAL, -dissym * 12 * PAL);
+      else voileG.position.set(-dissym * 0.3, 3.4, 0.55), voileG.rotation.set((freinG + freinD) / 200 * 10 * PAL, -dissym * 10 * PAL, -dissym * 12 * PAL);
+      let k = 0;
+      for (const s of [-1, 1]) {
+        const carab = new THREE.Vector3(s * 0.20, -0.13, 0.10).applyQuaternion(selletteG.quaternion);
+        const maillon = new THREE.Vector3(s * 0.26, 0.90, 0.60).applyQuaternion(selletteG.quaternion);
+        eleveurs[k].call(null, carab, maillon);
+        for (let f = 0; f < 3; f++) suspentes[k * 3 + f](maillon, suspentes[k * 3 + f].attache.clone().add(voileG.position));
+        const poulie = carab.clone().addScaledVector(maillon.clone().sub(carab).normalize(), 0.42);
+        const gripL = bras[k].poignet.clone().addScaledVector(bras[k].dirL, 0.055);   // extrémité de la poignée tenue en main
+        const gantP = busteG.position.clone().add(gripL.applyQuaternion(busteG.quaternion));
+        freins[k](poulie, gantP);
+        k++;
+      }
+    }
+  }
+
+  P.userData.appliquerPose = appliquerPose;
+  appliquerPose(0);
+  return P;
+}
+
+// --- Deux pilotes côte à côte ---
+let cfgPilote = { carrure: 1, membres: 1, femme: false, coiffure: 'milieu', tetiere: 'casque', lunettes: false, yeux: true, equipement: true, voile: true, pose: { position: 'debout', freinG: 0, freinD: 0, speed: 0, roulis: 0, regard: 0, marche: false } };
+let pilote = construirePilote(cfgPilote);
+scene.add(pilote);
+ombreContact(0);
+
+// --- Contrôles ---
+const $ = id => document.getElementById(id);
+function relire() {
+  const coiffureSel = $('coiffure').value;
+  const femme = $('sexe').value === 'femme';
+  const coiffure = coiffureSel === 'auto' ? (femme ? 'longue' : 'milieu') : { courte: 'courte', milieu: 'milieu', longue: 'longue' }[coiffureSel];
+  cfgPilote = {
+    carrure: +$('carrure').value, membres: +$('membres').value, femme, coiffure,
+    tetiere: $('tetiere').value, lunettes: $('lunettes').checked, yeux: true,
+    equipement: $('equipement').checked, voile: $('voile').checked,
+    pose: { position: $('position').value, freinG: +$('freinG').value, freinD: +$('freinD').value, speed: +$('speed').value, roulis: +$('roulis').value, regard: +$('regard').value, marche: $('marche').checked },
+  };
+  $('v-carrure').textContent = cfgPilote.carrure.toFixed(2);
+  $('v-membres').textContent = cfgPilote.membres.toFixed(2);
+  $('v-freinG').textContent = cfgPilote.pose.freinG;
+  $('v-freinD').textContent = cfgPilote.pose.freinD;
+  $('v-speed').textContent = cfgPilote.pose.speed;
+  $('v-roulis').textContent = cfgPilote.pose.roulis;
+  $('v-regard').textContent = cfgPilote.pose.regard;
+  M.veste.color.set($('c-veste').value);
+  M.vesteBuste.color.set($('c-veste').value);
+  M.pantalon.color.set($('c-pantalon').value);
+  M.casque.color.set($('c-casque').value);
+  M.casquette.color.set($('c-casque').value);
+  M.peau.color.set($('c-peau').value);
+  M.levres.color.set(new THREE.Color($('c-peau').value).lerp(new THREE.Color(0x9e3838), 0.5));
+  M.cheveux.color.set($('c-cheveux').value);
+  M.voile.color.set($('c-voile').value);
+  scene.remove(pilote);
+  pilote = construirePilote(cfgPilote);
+  scene.add(pilote);
+}
+document.querySelectorAll('#panneau input, #panneau select').forEach(e => e.addEventListener('input', relire));
+$('preset').addEventListener('change', () => { if ($('preset').value) { $('carrure').value = $('preset').value; relire(); } });
+relire();
+
+// --- Studio : pilote seul, auto-rotation et vues prédéfinies ---
+controls.autoRotateSpeed = 1.4;
+controls.maxPolarAngle = Math.PI * 0.52;
+controls.minDistance = 0.6; controls.maxDistance = 12;
+const VUES = {
+  '34':      { p: [3.1, 1.5, 3.1], c: [0, 0.75, 0] },
+  'face':    { p: [0, 0.9, 4.3],   c: [0, 0.75, 0] },
+  'profil':  { p: [4.3, 0.9, 0],   c: [0, 0.75, 0] },
+  'dos':     { p: [0, 0.9, -4.3],  c: [0, 0.75, 0] },
+  'plongee': { p: [0.6, 4.6, 2.4], c: [0, -0.3, 0.2] },
+  'pieds':   { p: [1.5, -0.55, 1.6], c: [0, -0.72, 0.05] },
+};
+function appliquerVue() {
+  const v = VUES[$('vue').value];
+  camera.position.set(v.p[0], v.p[1], v.p[2]);
+  controls.target.set(v.c[0], v.c[1], v.c[2]);
+  controls.update();
+}
+$('autorot').addEventListener('change', () => { controls.autoRotate = $('autorot').checked; });
+$('cinema').addEventListener('change', () => { const on = $('cinema').checked; bloom.enabled = on; etalonnage.enabled = on; });
+$('vue').addEventListener('change', appliquerVue);
+
+// --- Boucle ---
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  compositeur.setSize(innerWidth, innerHeight);
+});
+const horloge = new THREE.Clock();
+function boucle() {
+  requestAnimationFrame(boucle);
+  const t = horloge.getElapsedTime();
+  pilote.userData.appliquerPose(t);
+  controls.update();
+  compositeur.render();
+}
+boucle();
+</script>
+</body>
+</html>
