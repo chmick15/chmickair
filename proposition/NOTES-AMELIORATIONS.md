@@ -412,3 +412,48 @@ séparément si tu le souhaites, pas dans ce patch.
 - **À valider dans Unity** (le sandbox n'a pas d'éditeur Unity) : ouvrir la scène `Titre` ou `Vallee`,
   vérifier l'aperçu pilote (boutique/menu), un vol avec freins + accélérateur, la marche au sol et
   l'apparition de plusieurs compétiteurs.
+
+## v15 — clavier du jeu + transitions (cascade physiologique)
+
+L'aperçu reproduit maintenant **exactement les commandes du jeu** (lecture de `FlightControls.cs`
+et `PlayInput.cs`) :
+
+- **Rampes identiques** : frein 0 → 100 % en 0,6 s quand la touche est tenue, retour en 0,4 s
+  relâchée (`PullRate = 1/0.6`, `ReleaseRate = 1/0.4`) ; plafond **60 %** sans Maj, **100 %** avec
+  Maj ; deux freins avec `S/↓` ; accélérateur `Z/↑` à 0,7/s montée / 1,5/s descente ; sellette
+  physique `Q/E` (0,6 s en charge / 0,4 s en retour).
+- **Touches physiques** (`event.code`) : sur clavier AZERTY, ZQSD = WASD physiquement, exactement
+  comme en jeu (`PlayInput` teste `KeyA/KeyD/KeyW/KeyS`).
+- **Cascade physiologique** dans `appliquerPose` : les **mains** répondent vite (k = 10/s), le
+  **corps** (dissymétrie, roulis, speedbar) suit avec inertie (k = 4,5/s), le **bassin** s'installe
+  en dernier (k = 3,5/s). Mesuré : main à 60 % de sa cible en ~0,6 s (la rampe du jeu), le corps
+  suit avec ~0,4 s de retard, le bassin ~2 s — c'est la chaîne main → bras → buste → bassin d'un
+  vrai pilote.
+- Aide clavier ajoutée dans le panneau.
+
+## v15b — correction gauche/droite (handedness three.js vs Unity)
+
+**Symptôme** : dans l'aperçu, flèche gauche → le pilote tournait à droite (bras droit qui tirait,
+corps penché à droite, mauvaise jambe croisées). **Le jeu Unity, lui, était déjà correct** — aucun
+changement C#.
+
+**Cause** : three.js est en coordonnées **main droite**, Unity en **main gauche**. Le pilote est
+modélisé face +z : son côté **gauche** est en **+x** dans l'aperçu, mais en **−x** dans Unity. Le C#
+place le côté « L » (`side = -1`) en −x = gauche du pilote en Unity ✓. L'aperçu plaçait aussi le
+frein gauche en −x, c'est-à-dire sur le **bras droit** du pilote en three.js → tout le virage était
+en miroir.
+
+**Convention corrigée dans l'aperçu** : `dissym > 0` = frein **gauche** tiré = virage à **gauche**
+du pilote ; `s = +1` = côté gauche du pilote (+x).
+
+Inversions corrigées (5 points, tous dans `apercu-pilote.html`) :
+1. **Cascade** : `dis = (freinG − freinD)/100`, `ws` idem — le corps penche du côté du frein tiré.
+2. **Bras** : `freinC = (s > 0 ? freinGL : freinDL)` — le frein gauche tire le bras **gauche**.
+3. **Voile** : position et lacet vers l'intérieur du virage (`+dissym`), gîte conservée
+   (`rotation.z = −dissym·12°`, signe déjà correct).
+4. **Clavier** : sellette `E` (droite) → roulis négatif = penché à droite (et `Q` symétrique).
+5. **Label du slider** : « Roulis (transfert, + = à gauche) ».
+
+**Validation** : lint 0 erreur ; audits anti-collision relancés **sans modification** (les formules
+sont exprimées en `(s, dissym)` avec grille symétrique, le mapping touches→dissym est hors
+périmètre) : **31 546 cas HTML, 0 défaut ; 6 480 cas C#, 0 défaut**.

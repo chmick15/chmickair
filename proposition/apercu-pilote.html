@@ -38,7 +38,7 @@
   <div class="ligne"><label>Frein gauche (%)</label><input type="range" id="freinG" min="0" max="100" step="1" value="0"><span class="valeur" id="v-freinG">0</span></div>
   <div class="ligne"><label>Frein droit (%)</label><input type="range" id="freinD" min="0" max="100" step="1" value="0"><span class="valeur" id="v-freinD">0</span></div>
   <div class="ligne"><label>Accélérateur (%)</label><input type="range" id="speed" min="0" max="100" step="1" value="0"><span class="valeur" id="v-speed">0</span></div>
-  <div class="ligne"><label>Roulis (transfert)</label><input type="range" id="roulis" min="-100" max="100" step="1" value="0"><span class="valeur" id="v-roulis">0</span></div>
+  <div class="ligne"><label>Roulis (transfert, + = à gauche)</label><input type="range" id="roulis" min="-100" max="100" step="1" value="0"><span class="valeur" id="v-roulis">0</span></div>
   <div class="ligne" style="font-size:12px;color:#9fb4c8;justify-content:flex-start;flex-wrap:wrap;line-height:1.5">Touches du jeu (physiques, comme en jeu) : <b>&nbsp;A/D&nbsp;</b> ou <b>&nbsp;←/→&nbsp;</b> frein G/D, progressif 60 % · <b>&nbsp;Maj&nbsp;</b> = 100 % · <b>&nbsp;S/↓&nbsp;</b> deux freins · <b>&nbsp;Z/↑&nbsp;</b> accélérateur · <b>&nbsp;Q/E&nbsp;</b> sellette</div>
   <div class="ligne"><label>Regard (gauche/droite)</label><input type="range" id="regard" min="-100" max="100" step="1" value="0"><span class="valeur" id="v-regard">0</span></div>
   <h2>Morphologie</h2>
@@ -671,8 +671,10 @@ function construirePilote(cfg) {
     const fM = 1 - Math.exp(-10 * dt), fC = 1 - Math.exp(-4.5 * dt), fP = 1 - Math.exp(-3.5 * dt);
     lisse.fg += (freinG - lisse.fg) * fM;                                              // mains : réponse rapide
     lisse.fd += (freinD - lisse.fd) * fM;
-    lisse.dis += ((freinD - freinG) / 100 - lisse.dis) * fC;                           // corps : inertie
-    lisse.ws += ((auSol ? roulis / 100 * 0.3 : THREE.MathUtils.clamp(roulis / 100 + (freinD - freinG) / 100 * 0.6, -1, 1)) - lisse.ws) * fC;
+    // dissym > 0 = frein gauche tiré = virage à gauche du pilote (son côté gauche est +x en three.js,
+    // face +z ; Unity, main gauche, utilise la convention opposée côté géométrie — même sémantique jeu)
+    lisse.dis += ((freinG - freinD) / 100 - lisse.dis) * fC;                           // corps : inertie
+    lisse.ws += ((auSol ? roulis / 100 * 0.3 : THREE.MathUtils.clamp(roulis / 100 + (freinG - freinD) / 100 * 0.6, -1, 1)) - lisse.ws) * fC;
     lisse.sb += ((enVol ? speed / 100 : 0) - lisse.sb) * fC;
     lisse.px += ((enVol ? lisse.dis * 0.05 : 0) - lisse.px) * fP;                      // bassin : s'installe en dernier
     const dissym = lisse.dis, ws = lisse.ws, sb = lisse.sb, freinGL = lisse.fg, freinDL = lisse.fd;
@@ -703,7 +705,7 @@ function construirePilote(cfg) {
       const b = bras[i], s = b.s;
       let gripP, poleP, rollK, freinC = 0;
       if (enVol) {
-        freinC = (s < 0 ? freinGL : freinDL) / 100;
+        freinC = (s > 0 ? freinGL : freinDL) / 100;   // frein gauche = bras gauche du pilote (+x en three.js)
         gripP = new THREE.Vector3(s * (0.26 - 0.05 * freinC), 0.46 - 0.40 * freinC, 0.28 - 0.08 * freinC);   // à la traction la main descend devant la hanche, sans plonger vers la cuisse
         gripP.y += 0.010 * Math.sin(t * 2.1 + i * 2.4);                                       // micro-corrections de pilotage (main vivante)
         gripP.x += s * 0.007 * Math.sin(t * 1.55 + i * 1.1);
@@ -797,8 +799,8 @@ function construirePilote(cfg) {
     voileG.visible = cfg.voile && !auSol || gonflage;
     if (voileG.visible) {
       if (gonflage) voileG.position.set(0, 2.0, 1.8), voileG.rotation.set(20 * PAL, 0, 0);
-      else if (atterrissage) voileG.position.set(-dissym * 0.3, 3.0, 0.3), voileG.rotation.set(15 * PAL + (freinG + freinD) / 200 * 8 * PAL, -dissym * 10 * PAL, -dissym * 12 * PAL);
-      else voileG.position.set(-dissym * 0.3, 3.4, 0.55), voileG.rotation.set((freinG + freinD) / 200 * 10 * PAL, -dissym * 10 * PAL, -dissym * 12 * PAL);
+      else if (atterrissage) voileG.position.set(dissym * 0.3, 3.0, 0.3), voileG.rotation.set(15 * PAL + (freinG + freinD) / 200 * 8 * PAL, dissym * 10 * PAL, -dissym * 12 * PAL);
+      else voileG.position.set(dissym * 0.3, 3.4, 0.55), voileG.rotation.set((freinG + freinD) / 200 * 10 * PAL, dissym * 10 * PAL, -dissym * 12 * PAL);   // la voile s'incline et s'écarte du côté du virage
       let k = 0;
       for (const s of [-1, 1]) {
         const carab = new THREE.Vector3(s * 0.20, -0.13, 0.10).applyQuaternion(selletteG.quaternion);
@@ -915,7 +917,7 @@ function avancerClavier(dt) {
 }
 function repercuterClavier() {
   const p = cfgPilote.pose;
-  for (const [id, v] of [['freinG', Math.round(clavier.fg * 100)], ['freinD', Math.round(clavier.fd * 100)], ['speed', Math.round(clavier.bar * 100)], ['roulis', Math.round(clavier.sel * 100)]]) {
+  for (const [id, v] of [['freinG', Math.round(clavier.fg * 100)], ['freinD', Math.round(clavier.fd * 100)], ['speed', Math.round(clavier.bar * 100)], ['roulis', -Math.round(clavier.sel * 100)]]) {   // sel E (droite) → roulis négatif = penché à droite
     $(id).value = v;
     p[id] = v;
     $('v-' + id).textContent = v;
