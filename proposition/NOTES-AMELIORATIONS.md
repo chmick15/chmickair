@@ -114,6 +114,35 @@ sol — d'où « pieds extrêmement bizarres » et déjà le faux « talon » si
 
 Tests : node --check ✅ · eslint 0 erreur ✅ · audit 1 900 cas, 0 défaut (portées, semelle, orientation bottes).
 
+## Aperçu v10 — collisions de jambes : preuve numérique, plus aucune interpénétration
+
+L'audit est remplacé par une **détection de collision géométrique exacte** : chaque paire de segments
+(cuisse, tibia, semelle, tige, gauche × droite) est traitée comme des capsules dont le rayon suit le
+cône réel du membre (cuisse 0,084→0,058, tibia 0,056→0,044), avec distance segment-segment exacte et
+balancement des jambes échantillonné dans le temps (20 phases par cas).
+
+Causes réelles trouvées et corrigées :
+
+| Cas | Cause | Correctif |
+|---|---|---|
+| Roulis maximal (\|ws\|=1) | la base `s·(0,12 + ws·0,06)` ramenait les chevilles à **0,12** d'écart total, moins que la largeur des deux bottes (0,094 + marges) | écart minimal garanti : `s·max(0,088, 0,12 + ws·0,06)` → **0,176** au pire |
+| Repos croisé + roulis | semelles face à face | écart du repos-croisé → `0,075 + 0,042·\|ws\|` (**0,15 à 0,234**), décalage longitudinal +9/−2,5 cm, pied croisé +2,8 cm plus haut |
+| Transition repos-croisé → croisement virage (dissym ≈ 0,45) | le pied entamait son croisement latéral **avant** d'être assez haut pour passer au-dessus de l'autre botte | le croisement latéral ne progresse qu'avec l'altitude garantie (`wX = ss(ySur, 0,14, 0,28)`) : d'abord surélever, ensuite traverser |
+| Croisement de virage | franchissement limite (0,15 puis 0,21 m) | surélévation **0,30 m** + avance 0,55 m : la botte survole nettement l'autre tibia |
+| Genoux proches | pôle IK sans composante latérale | pôle jambe `(s·0,18, 0,3, 1)` dans les 4 branches : les genoux s'écartent naturellement |
+
+Résultat :
+
+- **31 546 cas testés, 0 collision** (grille fine : 7 dissymétries × 9 roulis × 5 accél. × 5 carrures ×
+  20 phases de balancement, vol + gonflage + atterrissage + debout + marche), plus les vérifications
+  héritées (portées, semelle à −0,95, orientation des bottes) : 0 défaut.
+- Distances minimales garanties en vol : tibia-tibia 0,161 (besoin 0,106), botte-botte 0,127
+  (besoin 0,118), botte-tibia 0,126/0,127 (besoin 0,100/0,118), cuisse-cuisse 0,190 (besoin 0,168)
+  — marges de 0,9 à 5,5 cm.
+
+Tests : node --check ✔ · eslint 0 erreur ✔ · audit 31 546 cas, 0 défaut (collisions + portées +
+semelle + orientation bottes).
+
 ## Recommandation « assets ou pas »
 Rester **100 % procédural** pour ce périmètre : le projet n'a aucune dépendance d'asset pour les
 personnages, le pipeline actuel (MeshKit + matériaux générés) est cohérent et léger en mémoire.
