@@ -579,3 +579,28 @@ termes près de dy ≈ −0,7) :
 Validation : lint 0 erreur ; grille 160 801 directions × 2 morphologies, **0 NaN, 0 explosion**
 (r min 0,078 — pas de pincement ; r max 0,127 à la pointe du nez), tous les repères ci-dessus
 numériquement dans la tolérance (script `/tmp/test_tete3.mjs`, `rayonTete` répliquée à l'identique).
+
+## v16d — physionomie calée sur 5 photos de référence fournies
+
+Analyse des 5 visages de référence (3 hommes 30-50 ans, 2 femmes 20-30 ans) — convergence des
+traits : visage **ovale à mâchoire légèrement carrée et marquée** (angle gonial visible), nez
+droit à saillie modérée (~19 mm), **lèvres fines**, **paupières supérieures un peu tombantes**,
+**sourcils épais légèrement froncés** (homme) / fins arqués (femme), **pommettes saillantes avec
+creux dessous**. Ajustements appliqués :
+
+1. **Mâchoire carrée** : largeur conservée plus bas (taper démarrant à dy = −0,38) + **angle
+   gonial** sculpté (+4,5 mm local, côté/arrière) — ratio bigonial/bizygomatique mesuré **0,72**
+   (homme) / 0,72 (femme), dans le canon ~0,75.
+2. **Creux sous-zygomatique** (sillon de la joue sous la pommette, −2,8 mm) : les joues ne
+   gonflent plus, elles structurent.
+3. **Creux glabellaire** entre les sourcils (−1,8 mm) : expression sérieuse/concentrée des
+   références, sans grimace.
+4. **Lèvres fines** : amplitude sup 6,0 → 4,8 mm, inf 8,0 → 6,2 mm (les couleurs lèvres/ligne
+   inchangées).
+5. **Paupière supérieure tombante** : brique agrandie en hauteur (3,0 → 4,2 mm) et descendue
+   (y 0,005 → 0,0045) — elle mord légèrement sur le haut de l'iris.
+6. **Sourcils** : mèches plus épaisses (rayon 2,8 → 3,5 mm) et abaissées (0,14 → 0,125).
+
+Validation inchangée : lint 0 erreur ; grille complète × 2 morphologies — 0 NaN, 0 explosion,
+r min 0,079, profil avant décroissant, tous les repères Loomis dans la tolérance
+(`/tmp/test_tete3.mjs` synchronisé sur la formule).

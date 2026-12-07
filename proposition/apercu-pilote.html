@@ -559,7 +559,7 @@ function construirePilote(cfg) {
     // triangle inversé qui se resserre vers le menton — super-ellipsoïde côté face, sphère à l'arrière.
     const face = dv(dz, 0.3, 0.65) * dv(dy, -0.95, -0.7) * (1 - dv(dy, 0.55, 0.85));
     const n = 2 + (femme ? 0.7 : 1.0) * face;
-    const s = Math.min(Math.max((-dy - 0.32) / 0.68, 0), 1);                                 // mâchoire : largeur resserrée vers le menton (triangle inversé, ratio ≈ 0,75)
+    const s = Math.min(Math.max((-dy - 0.38) / 0.62, 0), 1);                                 // mâchoire : largeur conservée plus bas puis resserrée (carrée, triangle inversé)
     const rx = CR.x * (1 - 0.30 * mand * s);
     let r = Math.pow((ax / rx) ** n + (Math.abs(dy) / CR.y) ** n + (dz / CR.z) ** n, -1 / n);
     r -= 0.008 * sg(dy, -0.97, 0.06) * dv(dz, 0.25, 0.55);                                   // plan sous le menton (gorge)
@@ -572,12 +572,15 @@ function construirePilote(cfg) {
     r += 0.008 * sg(ax - 0.16, 0, 0.055) * sg(dy, -0.40, 0.055) * dv(dz, 0.5, 0.8);          // ailes (largeur ~ une largeur d'œil)
     r -= 0.0080 * sg(ax - 0.34, 0, 0.10) * sg(dy, -0.02, 0.10) * dv(dz, 0.45, 0.8);          // orbites creusées sous l'arcade
     r += 0.0045 * sg(ax - 0.32, 0, 0.13) * sg(dy, 0.14, 0.075) * dv(dz, 0.4, 0.75);          // arcades sourcilières (ligne des sourcils à 1,5 unité)
+    r -= 0.0018 * sg(dx, 0, 0.030) * sg(dy, 0.05, 0.055) * dv(dz, 0.6, 0.85);                // creux glabellaire (sourcils légèrement froncés)
     r += 0.0055 * sg(ax - 0.40, 0, 0.13) * sg(dy, -0.25, 0.11) * dv(dz, 0.15, 0.5);          // pommettes (plan zygomatique)
+    r -= 0.0028 * sg(ax - 0.48, 0, 0.12) * sg(dy, -0.45, 0.09) * dv(dz, 0.25, 0.6);          // creux sous-zygomatique (sillon de la joue)
+    r += 0.0045 * sg(ax - 0.55, 0, 0.10) * sg(dy, -0.66, 0.07) * (1 - dv(dz, 0.0, 0.45));    // angle gonial (mâchoire carrée, cf. photos de référence)
     r -= 0.0035 * sg(ax - 0.20, 0, 0.07) * sg(dy, -0.50, 0.08) * dv(dz, 0.55, 0.85);         // pli naso-génien
     r -= 0.0022 * sg(dx, 0, 0.028) * sg(dy, -0.52, 0.035) * dv(dz, 0.6, 0.9);                // philtrum
     const arc = femme ? 1.16 : 1, fadeSup = 1 - dv(ax, 0.24, 0.34), fadeInf = 1 - dv(ax, 0.26, 0.36);
-    r += 0.0060 * arc * fadeSup * (1 - 0.45 * sg(dx, 0, 0.05)) * sg(dy, -0.585, 0.038) * dv(dz, 0.5, 0.8); // lèvre sup. (arc de Cupidon)
-    r += 0.0080 * fadeInf * sg(dy, -0.685, 0.042) * dv(dz, 0.5, 0.8);                        // lèvre inf. (bord bas à mi-distance nez-menton)
+    r += 0.0048 * arc * fadeSup * (1 - 0.45 * sg(dx, 0, 0.05)) * sg(dy, -0.585, 0.038) * dv(dz, 0.5, 0.8); // lèvre sup. fine (arc de Cupidon)
+    r += 0.0062 * fadeInf * sg(dy, -0.685, 0.042) * dv(dz, 0.5, 0.8);                        // lèvre inf. fine (bord bas à mi-distance nez-menton)
     r -= 0.0030 * sg(dx, 0, 0.12) * sg(dy, -0.75, 0.045) * dv(dz, 0.45, 0.8);                // creux mento-labial
     r += 0.0090 * sg(dx, 0, 0.13) * sg(dy, -0.88, 0.10) * dv(dz, 0.0, 0.35);                 // menton (plan chin Asaro)
     return r;
@@ -635,18 +638,18 @@ function construirePilote(cfg) {
     pupille.position.set(s * 0.031, -0.002, 0.0904);
     teteG.add(pupille);
     ellipsoide(teteG, [s * 0.0285, 0.0008, 0.0905], [0.0011, 0.0011, 0.0006], M.reflet);
-    const paup = ellipsoide(teteG, [s * 0.031, 0.005, 0.085], [0.0105, 0.003, 0.006], M.peau);
-    paup.scale.set(0.0105, 0.003, 0.006);
+    const paup = ellipsoide(teteG, [s * 0.031, 0.0045, 0.085], [0.0105, 0.0042, 0.006], M.peau);
+    paup.scale.set(0.0105, 0.0042, 0.006);
     ipos.push({ iris, paup, s });
   }
   for (const s of [-1, 1]) {                                        // sourcils : mèches courbes posées sur l'arcade sculptée
     const pts = [];
     for (let k = 0; k <= 6; k++) {
       const u = k / 6 - 0.5;
-      const d = new THREE.Vector3(s * (0.34 + u * 0.28), 0.14 - u * u * 0.05, 0.93 - u * u * 0.06).normalize();
+      const d = new THREE.Vector3(s * (0.34 + u * 0.28), 0.125 - u * u * 0.05, 0.93 - u * u * 0.06).normalize();
       pts.push(d.clone().multiplyScalar(rayonTete(d.x, d.y, d.z) + 0.0016));
     }
-    const sourcil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0028, 6), M.cheveux);
+    const sourcil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0035, 6), M.cheveux);   // sourcils épais (références photo)
     sourcil.castShadow = true;
     teteG.add(sourcil);
   }
