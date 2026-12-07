@@ -194,6 +194,60 @@ Déconseillé : cloth sur le voile (coût perf élevé, peu visible en vue pilot
 couvre d'abord le style (marche 1), puis la précision de position (marche 2), puis la physique
 (marche 3) — exactement la progression style → position → physique discutée.
 
+## Direction artistique « GTA IV/V » — analyse et application (v11 de l'aperçu)
+
+### Ce qui fait le rendu des personnages GTA IV/V (sources : étude de rendu d'Adrian Courrèges,
+gta-v-graphics-study, et décompilations des shaders RAGE)
+
+| Ingrédient | Rôle | État dans notre pilote |
+|---|---|---|
+| SSS peau (noyau 13-échantillons dans RAGE) | la lumière « traverse » la peau, sang sous l'épiderme, jamais d'aspect plastique | approximation : sheen chaud 0xff9d80 + texture de pores + roughness 0,48 (Three.js n'a pas de SSS natif gratuit) |
+| Wrinkle maps / normal maps haute fréquence | pores, rides micro-expressions (personnages GTA V : 80 000+ polygones + normal maps) | texture procédurale de pores (bump + albedo), visages construits en relief (nez 3D, arcades, mâchoire) |
+| Éclairage 3 points + ACES | clé chaude, remplissage froid, contre-jour bleuté ; tonemap filmique | implémenté : clé 0xffe7c4 (2,1), remplissage 0x9db8e8, contre-jour 0xcfe0ff, ACES + bloom discret 0,22 |
+| Ombres 2 048² filtrées | ombres douces nettes au contact | PCFSoft 2 048² + normalBias |
+| Vêtements : plis + coutures | lecture « tissu » à toutes les distances | bump de plis verticaux sur le buste, zip métallique, col, ceinture + boucle, deltoïdes/trapèzes |
+
+### Améliorations v11 appliquées à l'aperçu (100 % procédural, aucun fichier externe)
+1. **Peau** : texture pores + rougeurs diffuses + taches de rousseur (albedo + bump), sheen sous-cutané,
+   lèvres clearcoat (humides), cornée brillante (iris clearcoat 0,9), reflet d'œil constant.
+2. **Visage anatomique** : crâne + front, menton, ligne de mâchoire, nez en relief (arête, pointe,
+   ailes, narines), bouche en 3 volumes (arc de Cupidon), philtrum, creux d'orbites, pommettes +
+   pli naso-génien rosé, oreilles à hélice, sourcils obliques en poils.
+3. **Musculature** : deltoïdes, trapèzes, biceps, avant-bras, quadriceps, mollets (gastrocnémiens).
+4. **Vêtements** : plis verticaux (bump) sur le buste, zip + curseur + tirette métal, col ouvert,
+   ceinture noire à boucle métal, coloris veste synchronisé avec le sélecteur.
+5. **Éclairage cinéma** : 3 points + bloom (case « Cinéma » désactivable), exposition 1,05 ACES.
+
+### Ce que Three.js/procédural ne peut PAS atteindre (honnêteté)
+- Pas de **SSS réel** ni de **wrinkle maps animées** (expressions) sans shaders custom lourds.
+- Cheveux en mèches tubes : loin des **strand hair** de RAGE (dual scattering).
+- Le vrai saut GTA V = **marche 1 de la roadmap** : skinned mesh 80k+ polygones + normal maps 2K
+  (Mixamo/base pour le rig), shaders URP/HDRP SSS — voir roadmap 100 % gratuite ci-dessous.
+
+### Ressources gratuites et légalement utilisables (pour la suite, en Unity ou Blender)
+
+| Ressource | Licence | Lien | Usage |
+|---|---|---|---|
+| Mixamo | gratuit (compte Adobe) | https://www.mixamo.com | rig + skinning + clips d'animation humanoïdes (marche, idle, chute) |
+| Poly Haven | CC0 | https://polyhaven.com | HDRIs d'éclairage (studio/extérieur) + textures PBR 4K + modèles |
+| ambientCG | CC0 | https://ambientcg.com | textures PBR (peau n'a pas d'équivalent, mais tissus, cuir, sol, métal) |
+| BlenderKit (filtre gratuit) | variées, filtre « Free » | https://www.blenderkit.com | modèles/brushes/matériaux gratuits, y compris personnages scannés |
+| Sketchfab (filtre téléchargeable + CC0/CC-BY) | CC0 / CC-BY | https://sketchfab.com/search?features=downloadable&licenses=7c23a1ba438d43c69f2ae9b72490d921 | modèles de personnages scannés, têtes, accessoires |
+| Unity Animation Rigging | package Unity natif, gratuit | https://docs.unity3d.com/Packages/com.unity.animation.rigging@1.3/manual/index.html | IK mains/pieds/regarde sur le mesh importé |
+| Unity HDRP/URP Lit + Skin (Digital Human samples HDRP, gratuits) | inclus Unity | https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@latest | SSS peau réel, hair shading |
+| MakeHuman | open source (AGPL) | http://www.makehumancommunity.org | génération de base humanoïde anatomique, export FBX → retopo/rig Mixamo |
+
+Règle respectée : **aucun élément payant, aucun abonnement obligatoire, aucune ressource piratée.**
+Tout ce qui entre dans le repo reste 100 % procédural ou licence CC0/CC-BY avec attribution en
+README.
+
+### Indispensable vs facultatif
+- **Indispensable** (fait en v11) : éclairage 3 points + bloom, peau texturée, visage anatomique,
+  plis/zip/ceinture, musculature légère.
+- **Facultatif** (après validation) : barbe optionnelle, variations de visages (3 morphologies de
+  tête), dossier du studio (cyclorama incurvé), version « capture d'écran » haute qualité (ombres
+  4 096², pixelRatio 2 forcé) — l'aperçu reste la version jeu, légère.
+
 ## Recommandation « assets ou pas »
 Rester **100 % procédural** pour ce périmètre : le projet n'a aucune dépendance d'asset pour les
 personnages, le pipeline actuel (MeshKit + matériaux générés) est cohérent et léger en mémoire.

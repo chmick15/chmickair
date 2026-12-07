@@ -59,6 +59,7 @@
   <h2>Studio</h2>
   <div class="ligne"><label>Pilote seul (plein cadre)</label><input type="checkbox" id="seul"></div>
   <div class="ligne"><label>Auto-rotation</label><input type="checkbox" id="autorot"></div>
+  <div class="ligne"><label>Cinéma (bloom + contraste)</label><input type="checkbox" id="cinema" checked></div>
   <div class="ligne"><label>Vue</label><select id="vue"><option value="34">Trois-quarts</option><option value="face">Face</option><option value="profil">Profil</option><option value="dos">Dos</option><option value="plongee">Plongée</option><option value="pieds">Niveau des pieds</option></select></div>
   <h2>Couleurs</h2>
   <div class="ligne"><label>Veste</label><input type="color" id="c-veste" value="#295cc7"></div>
@@ -68,7 +69,7 @@
   <div class="ligne"><label>Cheveux</label><input type="color" id="c-cheveux" value="#4d301c"></div>
   <div class="ligne"><label>Voile</label><input type="color" id="c-voile" value="#e8542a"></div>
 </div>
-<div id="note">Maquette d'aperçu (Three.js) — IK deux-os rigide (longueurs de membres constantes, soudure garantie par clamp de portée), semelle à −0,95 m (FeetLocalY) quel que soit le roulis, tête contre-inclinée pour regarder l'horizon, respiration au repos, pointes de pieds ouvertes. Textures 100 % procédurales (canvas) + éclairage PBR, aucun fichier externe. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
+<div id="note">Maquette d'aperçu (Three.js) — IK deux-os rigide (longueurs de membres constantes, soudure garantie par clamp de portée), semelle à −0,95 m (FeetLocalY) quel que soit le roulis, tête contre-inclinée pour regarder l'horizon, respiration au repos, pointes de pieds ouvertes. Rendu « GTA IV/V » : éclairage 3 points + bloom, peau à pores procédurale, visage anatomique, plis et détails vestimentaires. Textures 100 % procédurales (canvas), aucun fichier externe. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
 
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -78,6 +79,10 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a2027);
@@ -98,16 +103,34 @@ document.getElementById('zone').appendChild(renderer.domElement);
 
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 
+// Post-traitement cinéma (GTA V : bloom discret, tonemap filmique) — contournable via la case « Cinéma »
+const compositeur = new EffectComposer(renderer);
+compositeur.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.55, 0.92);
+compositeur.addPass(bloom);
+compositeur.addPass(new OutputPass());
+
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 1.1, 0);
 controls.enableDamping = true;
 
-scene.add(new THREE.HemisphereLight(0xbfd4e6, 0x3a4232, 0.9));
-const soleil = new THREE.DirectionalLight(0xfff2dd, 1.6);
-soleil.position.set(3, 6, 4);
+// Éclairage 3 points cinématographique (clé chaude / remplissage froid / contre-jour)
+scene.add(new THREE.HemisphereLight(0xa8c2e0, 0x2e3528, 0.55));
+const soleil = new THREE.DirectionalLight(0xffe7c4, 2.1);
+soleil.position.set(3.2, 5.5, 3.6);
 soleil.castShadow = true;
-soleil.shadow.mapSize.set(1024, 1024);
+soleil.shadow.mapSize.set(2048, 2048);
+soleil.shadow.bias = -0.0002;
+soleil.shadow.normalBias = 0.02;
+soleil.shadow.camera.left = -4; soleil.shadow.camera.right = 4;
+soleil.shadow.camera.top = 4; soleil.shadow.camera.bottom = -4;
 scene.add(soleil);
+const remplissage = new THREE.DirectionalLight(0x9db8e8, 0.55);
+remplissage.position.set(-4, 2.5, 2.5);
+scene.add(remplissage);
+const contreJour = new THREE.DirectionalLight(0xcfe0ff, 1.5);
+contreJour.position.set(-2.5, 4.5, -4.5);
+scene.add(contreJour);
 
 const Y_SOL = -0.95;            // sol dans le repère pilote (= FeetLocalY)
 const CHEVILLE = -0.86;         // cheville debout : semelle à −0,95 exactement
@@ -176,6 +199,36 @@ const T = {
     for (let i = 0; i < w; i += 5) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
     bruit(x, 400, w, .04, true);
   }, 4, 2),
+  peau: texProc((x, w) => {                      // peau : pores, micro-relief, légères variations de teint (GTA V : détail épidermique)
+    x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, w, w);
+    for (let i = 0; i < 2600; i++) {             // pores
+      x.fillStyle = `rgba(70,45,35,${Math.random() * 0.05})`;
+      x.beginPath(); x.arc(Math.random() * w, Math.random() * w, 0.6 + Math.random() * 0.9, 0, 7); x.fill();
+    }
+    for (let i = 0; i < 10; i++) {               // variations de teint (rougeurs diffuses)
+      const g = x.createRadialGradient(Math.random() * w, Math.random() * w, 2, Math.random() * w, Math.random() * w, 26 + Math.random() * 40);
+      g.addColorStop(0, 'rgba(190,90,70,.05)'); g.addColorStop(1, 'rgba(190,90,70,0)');
+      x.fillStyle = g; x.fillRect(0, 0, w, w);
+    }
+    for (let i = 0; i < 5; i++) {                // taches de rousseur éparses
+      x.fillStyle = 'rgba(120,80,50,.10)';
+      x.beginPath(); x.arc(Math.random() * w, Math.random() * w, 1 + Math.random() * 1.4, 0, 7); x.fill();
+    }
+    bruit(x, 3200, w, .035, false);
+  }, 2.2, 2.2),
+  plis: texProc((x, w) => {                      // grands plis verticaux du buste (bump doux, GTA IV : vêtement « brut »)
+    x.fillStyle = '#b8b8b8'; x.fillRect(0, 0, w, w);
+    for (let i = 0; i < 7; i++) {
+      const cx = (i + 0.5) * w / 7 + (Math.random() - 0.5) * 14;
+      const g = x.createLinearGradient(cx - 16, 0, cx + 16, 0);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.strokeStyle = g; x.lineWidth = 5 + Math.random() * 8;
+      x.beginPath(); x.moveTo(cx + Math.sin(i * 2.3) * 10, -4);
+      x.bezierCurveTo(cx + 14, w * 0.3, cx - 14, w * 0.7, cx + Math.sin(i * 1.7) * 12, w + 4);
+      x.stroke();
+    }
+    bruit(x, 700, w, .05, true);
+  }, 1, 2),
 };
 function matT(c, map, bump, bumpScale, r = 0.75, mtl = 0) {
   const m = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: mtl });
@@ -185,21 +238,29 @@ function matT(c, map, bump, bumpScale, r = 0.75, mtl = 0) {
 }
 
 const M = {
-  veste: matT(0x295cc7, T.tissu, T.tissu, 0.4, 0.72), pantalon: matT(0x383d45, T.denim, T.denim, 0.5, 0.78), peau: mat(0xdba887, 0.55),
+  veste: matT(0x295cc7, T.tissu, T.tissu, 0.4, 0.72), vesteBuste: matT(0x295cc7, T.tissu, T.plis, 0.55, 0.72),
+  pantalon: matT(0x383d45, T.denim, T.denim, 0.5, 0.78), peau: matT(0xdba887, T.peau, T.peau, 0.35, 0.5),
   cheveux: mat(0x4d301c, 0.6), casque: matT(0xebebe3, T.grain, T.grain, 0.15, 0.35), casquette: matT(0x1a3326, T.tissu, T.tissu, 0.3, 0.55),
   levres: mat(0xa96a63, 0.5), blanc: mat(0xf2f2ee, 0.3), iris: mat(0x3a2a1c, 0.25),
+  narine: mat(0x4a2e22, 0.65), orbite: mat(0xc08a6e, 0.6), joue: mat(0xd29a80, 0.6), pupille: mat(0x0a0806, 0.2),
   sellette: matT(0x40454d, T.tissu, T.tissu, 0.6, 0.85), sangle: mat(0x0b0b0d, 0.8),
   metal: mat(0xc7c9cf, 0.25, 0.9), gants: matT(0x0d0d0e, T.daim, T.daim, 0.4, 0.75), bottes: matT(0x8c6e4f, T.daim, T.daim, 0.5, 0.68),
   semelle: matT(0x2c2c30, null, T.semelle, 1.2, 0.92), lacets: mat(0xd8d4c8, 0.85),
   visiere: mat(0x1a2026, 0.4, 0.3), plastique: mat(0x0f0f12, 0.45), ecran: mat(0x18414f, 0.5),
   voile: matT(0xe8542a, T.toile, T.toile, 0.25, 0.8), voile2: matT(0xf2f0e8, T.toile, T.toile, 0.25, 0.8), ligne: new THREE.LineBasicMaterial({ color: 0x1c1c1e }),
+  reflet: new THREE.MeshBasicMaterial({ color: 0xffffff }),
 };
 
 // --- matériaux physiques (clearcoat/sheen) pour un rendu plus riche ---
 function phys(base, o) { const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: base }, o)); return m; }
 M.visiere = phys(0x1a2026, { roughness: 0.18, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.1 });
 M.casque.clearcoat = 0.55; M.casque.clearcoatRoughness = 0.35;
-M.peau = phys(0xdba887, { roughness: 0.5, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color(0xff9d80) });
+M.peau = phys(0xdba887, { roughness: 0.48, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9d80) });
+M.peau.map = T.peau; M.peau.bumpMap = T.peau; M.peau.bumpScale = 0.35;   // pores + micro-relief épidermique
+M.levres.clearcoat = 0.5; M.levres.clearcoatRoughness = 0.4;             // lèvres légèrement humides
+M.blanc.roughness = 0.25;
+M.iris.clearcoat = 0.9; M.iris.clearcoatRoughness = 0.12;                // cornée brillante
+M.vesteBuste.color = M.veste.color;                                      // même teinte pilotée par le sélecteur
 M.voile.sheen = 0.5; M.voile.sheenRoughness = 0.5; M.voile2.sheen = 0.5; M.voile2.sheenRoughness = 0.5;
 M.metal.envMapIntensity = 1.4;
 
@@ -413,40 +474,83 @@ function construirePilote(cfg) {
     const [y0, w0, d0] = sections[i], [y1, w1, d1] = sections[i + 1];
     for (let k = 0; k < 3; k++) {
       const t = k / 3, y = y0 + (y1 - y0) * t, w = w0 + (w1 - w0) * t, d = d0 + (d1 - d0) * t;
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(d, d, (y1 - y0) / 3 + 0.012, 18), M.veste);
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(d, d, (y1 - y0) / 3 + 0.012, 18), M.vesteBuste);
       seg.scale.set(w / d, 1, 1);
       seg.position.y = y + (y1 - y0) / 6;
       seg.castShadow = true;
       busteG.add(seg);
     }
   }
-  for (const s of [-1, 1]) ellipsoide(busteG, [s * ecartEpaule, 0.52, -0.08], [0.056 * bw, 0.06, 0.062], M.veste);
+  // Détails vestimentaires (GTA V : coutures lisibles) — zip central, col, ceinture, ourlet de poitrine
+  boite(busteG, [0, 0.24, 0.121], [0.005, 0.21, 0.004], null, M.metal);             // zip central
+  boite(busteG, [0, 0.455, 0.116], [0.006, 0.016, 0.005], null, M.metal);           // curseur de zip
+  boite(busteG, [0, 0.435, 0.114], [0.003, 0.02, 0.002], null, M.metal);            // tirette
+  const col = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.015, 8, 22, Math.PI), M.vesteBuste);
+  col.position.set(0, 0.56, 0.0);
+  col.rotation.set(Math.PI / 2, 0, Math.PI);                                        // col ouvert vers l'avant
+  col.castShadow = true;
+  busteG.add(col);
+  const ceinture = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.012, 8, 24), M.sangle);
+  ceinture.position.set(0, -0.02, 0.01);
+  ceinture.rotation.x = Math.PI / 2;
+  ceinture.scale.set(1.05, 1, 0.78);
+  ceinture.castShadow = true;
+  busteG.add(ceinture);
+  boite(busteG, [0, -0.02, 0.135], [0.016, 0.014, 0.006], null, M.metal);           // boucle
+  for (const s of [-1, 1]) ellipsoide(busteG, [s * ecartEpaule, 0.52, -0.08], [0.062 * bw, 0.066, 0.068], M.veste);  // deltoïdes
+  for (const s of [-1, 1]) ellipsoide(busteG, [s * 0.048, 0.505, -0.015], [0.034, 0.052, 0.048], M.veste);           // trapèzes
   if (femme) for (const s of [-1, 1]) ellipsoide(busteG, [s * 0.056, 0.40, 0.095], [0.055, 0.045, 0.045], M.veste);
   segment(busteG, [0, 0.50, -0.01], [0, 0.62, 0.01], 0.047, 0.042, M.peau);
   if (cfg.equipement) boite(busteG, [-0.15, 0.44, 0.12], [0.015, 0.026, 0.010], null, M.plastique); // radio
 
-  // --- tête (enfant du buste) ---
+  // --- tête (enfant du buste) — anatomie renforcée style GTA V (crâne, mâchoire, nez 3D, bouche, oreilles) ---
   const teteG = new THREE.Group();
   teteG.position.set(0, 0.72, 0.01);
   busteG.add(teteG);
-  ellipsoide(teteG, [0, 0, 0], [0.076, 0.100, 0.094], M.peau);
-  ellipsoide(teteG, [0, -0.052, 0.028], [femme ? 0.054 : 0.060, 0.050, 0.062], M.peau);
-  ellipsoide(teteG, [0, -0.010, 0.092], [0.0135, 0.024, 0.021], M.peau);
-  ellipsoide(teteG, [0, -0.088, 0.070], [0.026, 0.018, 0.020], M.peau);
+  ellipsoide(teteG, [0, 0.008, -0.006], [0.076, 0.098, 0.092], M.peau);            // crâne
+  ellipsoide(teteG, [0, 0.050, 0.044], [0.062, 0.040, 0.050], M.peau);             // front
+  ellipsoide(teteG, [0, -0.052, 0.028], [femme ? 0.054 : 0.060, 0.050, 0.062], M.peau);  // massif facial
+  ellipsoide(teteG, [0, -0.088, 0.056], [femme ? 0.026 : 0.030, 0.020, 0.026], M.peau);  // menton
+  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.044, -0.072, 0.026], [0.024, 0.013, 0.040], M.peau); // ligne de mâchoire
+  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.042, -0.018, 0.062], [0.026, 0.020, 0.024], M.peau); // pommettes
+  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.038, -0.038, 0.060], [0.016, 0.011, 0.013], M.joue); // pli naso-génien rosé
+  // Nez : arête + pointe + ailes + narines (relief lisible de profil)
+  ellipsoide(teteG, [0, -0.012, 0.090], [0.0105, 0.027, 0.013], M.peau);
+  ellipsoide(teteG, [0, -0.040, 0.100], [0.0125, 0.011, 0.012], M.peau);
   for (const s of [-1, 1]) {
-    ellipsoide(teteG, [s * 0.040, -0.018, 0.068], [0.026, 0.020, 0.022], M.peau);   // pommettes
-    ellipsoide(teteG, [s * 0.077, 0.0, -0.005], [0.010, 0.027, 0.018], M.peau);     // oreilles
-    ellipsoide(teteG, [s * 0.030, 0.032, 0.082], [0.026, 0.007, 0.010], M.cheveux); // arcades sourcilières (poils)
+    ellipsoide(teteG, [s * 0.012, -0.040, 0.095], [0.006, 0.008, 0.010], M.peau);  // ailes du nez
+    ellipsoide(teteG, [s * 0.006, -0.049, 0.103], [0.0035, 0.002, 0.004], M.narine);
   }
-  const lk = femme ? 1.2 : 1;
-  ellipsoide(teteG, [0, -0.048, 0.088], [0.019 * lk, 0.004, 0.007 * lk], M.levres);
-  ellipsoide(teteG, [0, -0.056, 0.086], [0.016 * lk, 0.004, 0.007 * lk], M.levres);
+  // Bouche : philtrum, lèvre supérieure en arc de Cupidon, lèvre inférieure plus pleine
+  ellipsoide(teteG, [0, -0.060, 0.084], [0.007, 0.012, 0.005], M.peau);
+  const lk = femme ? 1.18 : 1;
+  ellipsoide(teteG, [0, -0.073, 0.089], [0.020 * lk, 0.0042, 0.008 * lk], M.levres);
+  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.013 * lk, -0.0725, 0.0875], [0.008 * lk, 0.005, 0.0065 * lk], M.levres);
+  ellipsoide(teteG, [0, -0.082, 0.088], [0.016 * lk, 0.0055, 0.0075 * lk], M.levres);
+  // Oreilles : pavillon + hélice
   for (const s of [-1, 1]) {
-    ellipsoide(teteG, [s * 0.034, -0.006, 0.084], [0.0105, 0.008, 0.006], M.blanc);   // blanc
-    const paup = ellipsoide(teteG, [s * 0.034, 0.001, 0.085], [0.0105, 0.003, 0.006], M.peau); // paupière
+    ellipsoide(teteG, [s * 0.077, 0.0, -0.005], [0.010, 0.027, 0.018], M.peau);
+    const helice = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0035, 6, 14, Math.PI * 1.5), M.peau);
+    helice.position.set(s * 0.081, 0.004, -0.006);
+    helice.rotation.set(0, Math.PI / 2, s * 0.5);
+    teteG.add(helice);
+  }
+  // Yeux : creux d'orbite, blanc, iris + pupille + reflet de cornée, paupière (le regard pilote l'iris)
+  for (const s of [-1, 1]) {
+    ellipsoide(teteG, [s * 0.034, 0.003, 0.077], [0.013, 0.010, 0.007], M.orbite);
+    ellipsoide(teteG, [s * 0.034, -0.006, 0.084], [0.0105, 0.008, 0.006], M.blanc);
+    const iris = ellipsoide(teteG, [s * 0.034, -0.006, 0.0890], [0.0042, 0.0042, 0.0022], M.iris);
+    ellipsoide(teteG, [s * 0.034, -0.006, 0.0902], [0.0016, 0.0016, 0.001], M.pupille);
+    ellipsoide(teteG, [s * 0.0312, -0.0032, 0.0905], [0.0011, 0.0011, 0.0006], M.reflet);
+    const paup = ellipsoide(teteG, [s * 0.034, 0.001, 0.085], [0.0105, 0.003, 0.006], M.peau);
     paup.scale.set(0.0105, 0.003, 0.006);
-    const iris = ellipsoide(teteG, [s * 0.034, -0.006, 0.0895], [0.0042, 0.0042, 0.0022], M.iris); // iris (se déplace avec le regard)
     ipos.push({ iris, paup, s });
+  }
+  // Sourcils (poils) + arcades
+  for (const s of [-1, 1]) {
+    const sourcil = boite(teteG, [s * 0.034, 0.026, 0.084], [0.019, 0.003, 0.005], null, M.cheveux);
+    sourcil.rotation.z = -s * 0.10;
+    ellipsoide(teteG, [s * 0.030, 0.036, 0.078], [0.026, 0.007, 0.010], M.peau);
   }
   ellipsoide(teteG, [0, 0.026, -0.008], [0.089, 0.113, 0.107], M.cheveux);
   const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
@@ -478,6 +582,10 @@ function construirePilote(cfg) {
     const epaule = new THREE.Vector3(s * ecartEpaule, 0.52, -0.08);
     const haut = segment(busteG, epaule.toArray(), [s * (ecartEpaule + 0.06), 0.30, 0.0], 0.050 * (1 + (bw - 1) * 0.7), 0.045 * (1 + (bw - 1) * 0.7), M.veste);
     const avant = segment(busteG, [s * (ecartEpaule + 0.06), 0.30, 0.0], [s * 0.26, 0.05, 0.05], 0.039 * (1 + (bw - 1) * 0.7), 0.030 * (1 + (bw - 1) * 0.7), M.veste);
+    const lh = haut.cyl.geometry.parameters.height, lb = avant.cyl.geometry.parameters.height;
+    const rh = 0.050 * (1 + (bw - 1) * 0.7);
+    ellipsoide(haut.g, [0, 0, lh * 0.32], [rh * 1.18, rh * 1.10, lh * 0.24], M.veste);              // biceps
+    ellipsoide(avant.g, [0, 0, lb * 0.28], [rh * 0.92, rh * 0.92, lb * 0.22], M.veste);             // palantir de l'avant-bras
     const main = construireMain(s);
     main.position.set(0, 0, AVBRAS);            // soudée au poignet : suit l'avant-bras sans recalcul
     avant.g.add(main);
@@ -489,6 +597,9 @@ function construirePilote(cfg) {
   for (const s of [-1, 1]) {
     const cuisse = segment(P, [s * 0.095, -0.15, 0.02], [s * 0.105, -0.50, 0.24], 0.084, 0.058, M.pantalon);
     const tibia = segment(P, [s * 0.105, -0.50, 0.24], [s * 0.12, CHEVILLE, 0.05], 0.056, 0.044, M.pantalon);
+    const lc = cuisse.cyl.geometry.parameters.height, lt = tibia.cyl.geometry.parameters.height;
+    ellipsoide(cuisse.g, [0, 0, lc * 0.55], [0.088, 0.086, lc * 0.30], M.pantalon);                 // quadriceps
+    ellipsoide(tibia.g, [0, 0, lt * 0.30], [0.050, 0.046, lt * 0.24], M.pantalon);                  // mollet
     const botte = construireBotte();
     botte.position.set(s * 0.12, CHEVILLE, 0.05);
     P.add(botte);
@@ -710,6 +821,7 @@ function relire() {
   $('v-roulis').textContent = cfgAmeliore.pose.roulis;
   $('v-regard').textContent = cfgAmeliore.pose.regard;
   M.veste.color.set($('c-veste').value);
+  M.vesteBuste.color.set($('c-veste').value);
   M.pantalon.color.set($('c-pantalon').value);
   M.casque.color.set($('c-casque').value);
   M.casquette.color.set($('c-casque').value);
@@ -756,6 +868,7 @@ $('seul').addEventListener('change', () => {
   appliquerVue();
 });
 $('autorot').addEventListener('change', () => { controls.autoRotate = $('autorot').checked; });
+$('cinema').addEventListener('change', () => { bloom.enabled = $('cinema').checked; });
 $('vue').addEventListener('change', appliquerVue);
 
 // --- Boucle ---
@@ -763,6 +876,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  compositeur.setSize(innerWidth, innerHeight);
 });
 const horloge = new THREE.Clock();
 function boucle() {
@@ -771,7 +885,7 @@ function boucle() {
   piloteActuel.userData.appliquerPose(t);
   piloteAmeliore.userData.appliquerPose(t);
   controls.update();
-  renderer.render(scene, camera);
+  compositeur.render();
 }
 boucle();
 </script>
