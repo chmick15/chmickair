@@ -190,6 +190,129 @@ function bruit(x, n, w, alpha, clair) {
     x.fillRect(Math.random() * w, Math.random() * w, 1.5, 1.5);
   }
 }
+const fract1 = (v) => v - Math.floor(v);
+const hash2 = (x, y) => fract1(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);   // bruit déterministe (textures stables)
+function vnoise(x, y) {                                                          // value noise lissé
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return hash2(xi, yi) * (1 - u) * (1 - v) + hash2(xi + 1, yi) * u * (1 - v)
+       + hash2(xi, yi + 1) * (1 - u) * v + hash2(xi + 1, yi + 1) * u * v;
+}
+function textureTete(femme) {           // peau du visage peinte PAR TEXEL (direction → teinte) : pores, mottling, lèvres, ombre de barbe, occlusions — le saut de réalisme vient d'ici
+  const cle = femme ? 'femme' : 'homme';
+  if (textureTete.cache[cle]) return textureTete.cache[cle];
+  const W = 768, H = 384;
+  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const cA = mk(), cR = mk(), cB = mk();
+  const xA = cA.getContext('2d'), xR = cR.getContext('2d'), xB = cB.getContext('2d');
+  const iA = xA.createImageData(W, H), iR = xR.createImageData(W, H), iB = xB.createImageData(W, H);
+  const sst = (v, a, b) => { const t = Math.min(Math.max((v - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+  const gg = (v, c, w) => Math.exp(-((v - c) / w) * ((v - c) / w));
+  const barbe = femme ? 0.30 : 1;
+  for (let y = 0; y < H; y++) {
+    const th = (y + 0.5) / H * Math.PI, cth = Math.cos(th), sth = Math.sin(th);
+    for (let x = 0; x < W; x++) {
+      const ph = (x + 0.5) / W * 2 * Math.PI;
+      const dx = -Math.cos(ph) * sth, dy = cth, dz = Math.sin(ph) * sth;
+      const ax = Math.abs(dx);
+      const mott = vnoise(dx * 4 + 11, dy * 4 + dz * 2) - 0.5;        // variations larges de teint
+      const pore = vnoise(dx * 55 + 31, dy * 55 + dz * 33) - 0.5;     // pores
+      let r = 0.90 + mott * 0.10 + pore * 0.05, g = r, b = r;
+      const rouge = 0.55 * gg(dx, 0, 0.075) * gg(dy, -0.35, 0.13) * sst(dz, 0.5, 0.85)   // nez
+                  + 0.45 * gg(ax - 0.45, 0, 0.11) * gg(dy, -0.25, 0.10) * sst(dz, 0.3, 0.6)   // joues
+                  + 0.30 * gg(ax - 0.81, 0, 0.10) * gg(dy, 0, 0.10);                          // zone oreilles
+      g *= 1 - rouge * 0.16; b *= 1 - rouge * 0.18; r *= 1 + rouge * 0.02;
+      const levre = Math.max(gg(dy, -0.585, 0.036) * 0.92, gg(dy, -0.685, 0.044) * 1.05) * (1 - sst(ax, 0.24, 0.34)) * sst(dz, 0.48, 0.75);
+      const stria = vnoise(ax * 90, (dy + 0.685) * 26) - 0.5;             // striations verticales des lèvres
+      r *= 1 - 0.10 * levre;
+      g *= 1 - (0.38 + stria * 0.06) * levre;
+      b *= 1 - (0.40 + stria * 0.06) * levre;
+      const ligne = gg(dy, -0.615, 0.011) * (1 - sst(ax, 0.20, 0.30)) * sst(dz, 0.6, 0.85);
+      r = r * (1 - ligne) + 0.55 * ligne; g = g * (1 - ligne) + 0.30 * ligne; b = b * (1 - ligne) + 0.27 * ligne;
+      const zoneBarbe = sst(-dy, 0.40, 0.62) * sst(dz, -0.25, 0.30) * (1 - levre) * (1 - gg(ax, 0, 0.06));
+      const speck = hash2(x * 1.71, y * 2.37) < 0.36 ? 1 : 0;             // poils de barbe (points statiques)
+      const om = zoneBarbe * barbe;
+      const q = om * (0.20 + 0.30 * speck);
+      r *= 1 - q * 0.35; g *= 1 - q * 0.42; b *= 1 - q * 0.38;
+      const occ = 0.32 * gg(ax - 0.34, 0, 0.052) * gg(dy + 0.02, 0, 0.050) * sst(dz, 0.72, 0.95)
+                + 0.24 * gg(ax - 0.34, 0, 0.055) * gg(dy - 0.055, 0, 0.032) * sst(dz, 0.78, 0.95)
+                + 0.50 * gg(ax - 0.105, 0, 0.026) * gg(dy + 0.50, 0, 0.028) * sst(dz, 0.7, 0.9)
+                + 0.40 * ligne
+                + 0.16 * gg(ax - 0.20, 0, 0.07) * gg(dy + 0.50, 0, 0.08) * sst(dz, 0.55, 0.85)
+                + 0.20 * sst(-dy, 0.86, 1.02) * (1 - sst(dz, 0.35, 0.6))
+                + 0.12 * gg(ax - 0.58, 0, 0.13) * gg(dy - 0.14, 0, 0.13)
+                + 0.28 * gg(ax - 0.34, 0, 0.075) * gg(dy - 0.125, 0, 0.030) * sst(dz, 0.75, 0.92)
+                + 0.20 * gg(ax - 0.81, 0, 0.045) * gg(dy + 0.02, 0, 0.055) * (1 - sst(Math.abs(dz), 0.05, 0.30));
+      const oa = 1 - Math.min(occ, 0.75);
+      r *= oa; g *= oa; b *= oa;
+      const grain = (hash2(x * 0.913, y * 0.717) - 0.5) * 0.03;
+      const k = (y * W + x) * 4;
+      iA.data[k] = Math.max(0, Math.min(255, (r + grain) * 255));
+      iA.data[k + 1] = Math.max(0, Math.min(255, (g + grain) * 255));
+      iA.data[k + 2] = Math.max(0, Math.min(255, (b + grain) * 255));
+      iA.data[k + 3] = 255;
+      const tz = Math.max(gg(dx, 0, 0.10) * gg(dy, -0.2, 0.30), gg(dy, 0.35, 0.30) * gg(dz, 0.85, 0.2)) * sst(dz, 0.5, 0.9);
+      const ro = 0.60 - 0.13 * tz - 0.22 * levre + 0.10 * om + pore * 0.08;
+      const vr = Math.max(0, Math.min(255, ro * 255));
+      iR.data[k] = iR.data[k + 1] = iR.data[k + 2] = vr; iR.data[k + 3] = 255;
+      const bp = 0.5 + pore * 0.6 + speck * om * 0.5 - stria * 0.10 * levre;
+      const vb = Math.max(0, Math.min(255, bp * 255));
+      iB.data[k] = iB.data[k + 1] = iB.data[k + 2] = vb; iB.data[k + 3] = 255;
+    }
+  }
+  xA.putImageData(iA, 0, 0); xR.putImageData(iR, 0, 0); xB.putImageData(iB, 0, 0);
+  const mkT = (c, srgb) => { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  textureTete.cache[cle] = { map: mkT(cA, true), rough: mkT(cR, false), bump: mkT(cB, false) };
+  return textureTete.cache[cle];
+}
+textureTete.cache = {};
+function textureIris() {                // iris en coordonnées polaires (x = angle, y = rayon) pour calotte sphérique : pupille, fibres, colerette, limbe
+  const W = 256, H = 128, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), img = x.createImageData(W, H), d = img.data;
+  for (let j = 0; j < H; j++) {
+    const rad = j / (H - 1);
+    for (let i = 0; i < W; i++) {
+      let r, g, b;
+      if (rad < 0.30) { r = 13; g = 9; b = 5; }                          // pupille
+      else {
+        const rr = (rad - 0.30) / 0.70;
+        const fibre = vnoise(i * 0.55, rad * 9 + Math.sin(i * 0.045) * 1.5);
+        const crypte = hash2(i * 1.3, j * 2.1) < 0.05 ? 0.35 : 0;
+        const k = Math.min(1, 0.25 + fibre * 0.75 + crypte);              // 0 = clair (ambre), 1 = sombre
+        r = 138 + (42 - 138) * k; g = 106 + (28 - 106) * k; b = 64 + (16 - 64) * k;
+        const coler = Math.exp(-((rr - 0.62) / 0.12) * ((rr - 0.62) / 0.12)) * 0.18;   // colerette
+        r *= 1 - coler; g *= 1 - coler; b *= 1 - coler;
+        const limbe = sst0(rr, 0.78, 0.97);
+        r = r * (1 - limbe) + 29 * limbe; g = g * (1 - limbe) + 18 * limbe; b = b * (1 - limbe) + 6 * limbe;
+        if (rr > 0.985) { r = 13; g = 9; b = 5; }
+      }
+      const k = (j * W + i) * 4;
+      d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function sst0(v, a, b) { const t = Math.min(Math.max((v - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); }
+function textureSclere() {              // scléra : blanc chaud + vaisseaux fragiles
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#e9e2d6'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 14; i++) {
+    x.strokeStyle = `rgba(190,80,70,${0.07 + Math.random() * 0.11})`;
+    x.lineWidth = 0.7 + Math.random();
+    const y0 = Math.random() * 128;
+    x.beginPath(); x.moveTo(0, y0);
+    x.bezierCurveTo(40, y0 + (Math.random() - 0.5) * 30, 80, y0 + (Math.random() - 0.5) * 40, 128, y0 + (Math.random() - 0.5) * 20);
+    x.stroke();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 const T = {
   denim: texProc((x, w) => {                     // sergé diagonale du jean
     x.fillStyle = '#b6bac2'; x.fillRect(0, 0, w, w);
@@ -223,23 +346,6 @@ const T = {
     for (let i = 0; i < w; i += 5) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
     bruit(x, 400, w, .04, true);
   }, 4, 2),
-  irisT: texProc((x, w) => {                     // iris : fond radial, fibres, colerette, limbe sombre
-    const c = w / 2;
-    const g = x.createRadialGradient(c, c, 2, c, c, c);
-    g.addColorStop(0, '#8a6a40'); g.addColorStop(0.5, '#5d4226'); g.addColorStop(0.8, '#41301c'); g.addColorStop(1, '#1d1206');
-    x.fillStyle = g; x.beginPath(); x.arc(c, c, c, 0, 7); x.fill();
-    for (let i = 0; i < 150; i++) {
-      const a = Math.random() * 6.283, r1 = c * (0.18 + Math.random() * 0.62);
-      x.strokeStyle = `rgba(${Math.random() > 0.5 ? '255,224,168' : '26,16,6'},${0.10 + Math.random() * 0.22})`;
-      x.lineWidth = 1 + Math.random() * 1.6;
-      x.beginPath(); x.moveTo(c + Math.cos(a) * c * 0.16, c + Math.sin(a) * c * 0.16);
-      x.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); x.stroke();
-    }
-    x.strokeStyle = 'rgba(70,48,28,.45)'; x.lineWidth = 2.5;
-    x.beginPath(); x.arc(c, c, c * 0.46, 0, 7); x.stroke();
-    x.strokeStyle = 'rgba(12,7,3,.95)'; x.lineWidth = w * 0.055;
-    x.beginPath(); x.arc(c, c, c * 0.925, 0, 7); x.stroke();
-  }, 1, 1),
   peau: texProc((x, w) => {                      // peau : pores, micro-relief, légères variations de teint (GTA V : détail épidermique)
     x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, w, w);
     for (let i = 0; i < 2600; i++) {             // pores
@@ -298,10 +404,11 @@ M.visiere = phys(0x1a2026, { roughness: 0.18, metalness: 0.1, clearcoat: 1, clea
 M.casque.clearcoat = 0.55; M.casque.clearcoatRoughness = 0.35;
 M.peau = phys(0xdba887, { roughness: 0.48, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9d80) });
 M.peau.map = T.peau; M.peau.bumpMap = T.peau; M.peau.bumpScale = 0.35;   // pores + micro-relief épidermique
-M.peauTete = M.peau.clone(); M.peauTete.vertexColors = true;             // tête : couleur par vertex (lèvres, narines, joues)
+M.peauTete = M.peau.clone();                                             // tête : remplacée par la peau peinte par texel dans construirePilote
 M.levres.clearcoat = 0.5; M.levres.clearcoatRoughness = 0.4;             // lèvres légèrement humides
-M.blanc.roughness = 0.25;
-M.iris = phys(0xffffff, { roughness: 0.35, map: T.irisT, clearcoat: 0.9, clearcoatRoughness: 0.15 });   // iris texturé + cornée brillante
+M.irisCap = phys(0xffffff, { map: textureIris(), roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.12 });   // iris en calotte : pupille, fibres, colerette, limbe
+M.sclere = phys(0xffffff, { map: textureSclere(), roughness: 0.28 });                                           // scléra veinée
+M.cornee = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.15, roughness: 0.03, depthWrite: false });   // cornée en dôme brillant
 M.vesteBuste.color = M.veste.color;                                      // même teinte pilotée par le sélecteur
 M.voile.sheen = 0.5; M.voile.sheenRoughness = 0.5; M.voile2.sheen = 0.5; M.voile2.sheenRoughness = 0.5;
 M.metal.envMapIntensity = 1.4;
@@ -585,28 +692,21 @@ function construirePilote(cfg) {
     r += 0.0090 * sg(dx, 0, 0.13) * sg(dy, -0.88, 0.10) * dv(dz, 0.0, 0.35);                 // menton (plan chin Asaro)
     return r;
   }
+  const TT = textureTete(femme);                                    // peau du visage : albedo/roughness/bump peints par texel (mise en cache par sexe)
   const geoTete = new THREE.SphereGeometry(1, 96, 72);
   const pTete = geoTete.attributes.position;
-  const coulTete = new Float32Array(pTete.count * 3);
   for (let i = 0; i < pTete.count; i++) {
     const dx = pTete.getX(i), dy = pTete.getY(i), dz = pTete.getZ(i);
     const n = Math.hypot(dx, dy, dz), ux = dx / n, uy = dy / n, uz = dz / n;
     const r = rayonTete(ux, uy, uz);
     pTete.setXYZ(i, ux * r, uy * r, uz * r);
-    const ax = Math.abs(ux);
-    const levre = Math.max(sg(uy, -0.565, 0.033) * (1 - dv(ax, 0.22, 0.32)), sg(uy, -0.665, 0.036) * (1 - dv(ax, 0.24, 0.34))) * dv(uz, 0.45, 0.7);
-    const ligne = sg(uy, -0.615, 0.010) * (1 - dv(ax, 0.20, 0.30)) * dv(uz, 0.6, 0.85);      // ligne de fermeture des lèvres
-    const narine = sg(ax - 0.105, 0, 0.030) * sg(uy, -0.50, 0.025) * dv(uz, 0.7, 0.9);
-    const joue = 0.45 * sg(ax - 0.45, 0, 0.10) * sg(uy, -0.25, 0.09) * dv(uz, 0.3, 0.6);     // teinte rosée diffuse
-    let cr = 1, cg = 1, cb = 1;
-    cg = cg * (1 - levre) + 0.60 * levre; cb = cb * (1 - levre) + 0.58 * levre;
-    cg = cg * (1 - ligne) + 0.30 * ligne; cb = cb * (1 - ligne) + 0.26 * ligne;
-    cg = cg * (1 - narine) + 0.30 * narine; cb = cb * (1 - narine) + 0.26 * narine;
-    cg = cg * (1 - joue) + 0.86 * joue; cb = cb * (1 - joue) + 0.82 * joue;
-    coulTete[i * 3] = cr; coulTete[i * 3 + 1] = cg; coulTete[i * 3 + 2] = cb;
   }
-  geoTete.setAttribute('color', new THREE.BufferAttribute(coulTete, 3));
   geoTete.computeVertexNormals();
+  M.peauTete = new THREE.MeshPhysicalMaterial({                     // peau : teinte pilotée par le slider, détail venu de la texture
+    map: TT.map, roughnessMap: TT.rough, bumpMap: TT.bump, bumpScale: 0.45, roughness: 1,
+    sheen: 0.5, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9d80), clearcoat: 0.07, clearcoatRoughness: 0.55
+  });
+  M.peauTete.color.set(0xdba887);
   const teteM = new THREE.Mesh(geoTete, M.peauTete);
   teteM.castShadow = true;
   teteG.add(teteM);
@@ -627,31 +727,41 @@ function construirePilote(cfg) {
     antihelice.rotation.set(0, Math.PI / 2, s * 0.15);
     teteG.add(antihelice);
   }
-  // Yeux : creux d'orbite, blanc, iris + pupille + reflet de cornée, paupière (le regard pilote l'iris)
+  // Yeux : creux d'orbite + globe scléra veinée + iris en calotte texturée + cornée en dôme + paupière (le regard pivote le globe)
   for (const s of [-1, 1]) {
     ellipsoide(teteG, [s * 0.031, 0.007, 0.077], [0.013, 0.010, 0.007], M.orbite);
-    ellipsoide(teteG, [s * 0.031, -0.002, 0.084], [0.0105, 0.008, 0.006], M.blanc);
-    const iris = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 24), M.iris);   // iris texturé (fibres, colerette, limbe)
-    iris.position.set(s * 0.031, -0.002, 0.0900);
-    teteG.add(iris);
-    const pupille = new THREE.Mesh(new THREE.CircleGeometry(0.0014, 16), M.pupille);
-    pupille.position.set(s * 0.031, -0.002, 0.0904);
-    teteG.add(pupille);
-    ellipsoide(teteG, [s * 0.0285, 0.0008, 0.0905], [0.0011, 0.0011, 0.0006], M.reflet);
-    const paup = ellipsoide(teteG, [s * 0.031, 0.0045, 0.085], [0.0105, 0.0042, 0.006], M.peau);
-    paup.scale.set(0.0105, 0.0042, 0.006);
-    ipos.push({ iris, paup, s });
+    const oeil = new THREE.Group();                                 // pivot au centre du globe : le regard tourne naturellement
+    oeil.position.set(s * 0.031, -0.002, 0.0795);
+    teteG.add(oeil);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.0122, 32, 24), M.sclere);
+    globe.scale.y = 0.94;
+    oeil.add(globe);
+    const iris = new THREE.Mesh(new THREE.SphereGeometry(0.0124, 32, 16, 0, Math.PI * 2, 0, 0.40), M.irisCap);
+    iris.rotation.x = Math.PI / 2;                                  // pôle de la calotte vers l'avant
+    oeil.add(iris);
+    const cornee = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 24, 12), M.cornee);
+    cornee.position.set(0, 0, 0.0116);
+    oeil.add(cornee);
+    const reflet = new THREE.Mesh(new THREE.SphereGeometry(0.0008, 8, 6), M.reflet);
+    reflet.position.set(-0.0024, 0.0015, 0.0130);
+    oeil.add(reflet);
+    const paup = ellipsoide(teteG, [s * 0.031, 0.0050, 0.0855], [0.0115, 0.0055, 0.0065], M.peau);
+    ipos.push({ oeil, paup });
   }
-  for (const s of [-1, 1]) {                                        // sourcils : mèches courbes posées sur l'arcade sculptée
-    const pts = [];
-    for (let k = 0; k <= 6; k++) {
-      const u = k / 6 - 0.5;
-      const d = new THREE.Vector3(s * (0.34 + u * 0.28), 0.125 - u * u * 0.05, 0.93 - u * u * 0.06).normalize();
-      pts.push(d.clone().multiplyScalar(rayonTete(d.x, d.y, d.z) + 0.0016));
+  for (const s of [-1, 1]) {                                        // sourcils : ~24 mèches fines implantées sur l'arcade (variance déterministe)
+    const epais = femme ? 0.0009 : 0.0013;
+    for (let i = 0; i < 24; i++) {
+      const u = i / 23 - 0.5 + (hash2(i * 3.7 + s * 1.3, 1.7) - 0.5) * 0.016;
+      const j2 = hash2(i * 5.1 + s, 2.9), j3 = hash2(i * 7.3 + s, 4.3);
+      const a = new THREE.Vector3(s * (0.34 + u * 0.30), 0.125 - u * u * 0.05 - j2 * 0.004, 0.93 - u * u * 0.06).normalize();
+      const b = new THREE.Vector3(a.x * 1.02, a.y + 0.05 + j3 * 0.015, a.z * 0.99).normalize();
+      const p0 = a.clone().multiplyScalar(rayonTete(a.x, a.y, a.z) + 0.0004);
+      const p1 = b.clone().multiplyScalar(rayonTete(b.x, b.y, b.z) + 0.0016 + j2 * 0.001);
+      const pm = p0.clone().lerp(p1, 0.5); pm.y += 0.0006;
+      const sourcil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([p0, pm, p1]), 6, epais, 4), M.cheveux);
+      sourcil.castShadow = true;
+      teteG.add(sourcil);
     }
-    const sourcil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0035, 6), M.cheveux);   // sourcils épais (références photo)
-    sourcil.castShadow = true;
-    teteG.add(sourcil);
   }
   ellipsoide(teteG, [0, 0.024, -0.008], [0.092, 0.120, 0.110], M.cheveux);
   const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
@@ -776,9 +886,10 @@ function construirePilote(cfg) {
     // tête : contre-inclinaison (regarde l'horizon) + contre-roulis partiel + orientation du regard
     teteG.quaternion.setFromEuler(new THREE.Euler(bustePitch * 0.55 * PAL, regard / 100 * 25 * PAL, 5 * ws * PAL));
     const cyc = (t % 4) / 4, bl = cyc < 0.045 ? Math.sin(cyc / 0.045 * Math.PI) : 0;   // clignement des yeux ~ toutes les 4 s
-    for (const { iris, paup, s } of ipos) {
-      iris.position.x = s * 0.031 + regard / 100 * 0.0035;   // écart pupillaire canon (~6,2 cm)
-      paup.scale.y = 0.003 + 0.011 * bl;
+    for (const { oeil, paup } of ipos) {
+      oeil.rotation.y = regard / 100 * 0.22;                 // le regard accompagne la tête (pivot au centre du globe)
+      oeil.rotation.x = -regard / 100 * 0.06;
+      paup.scale.y = 0.0055 + 0.012 * bl;
     }
 
     // mains : cibles dans le repère P (élévateurs/freins), converties dans le repère du buste pour l'IK
@@ -934,6 +1045,7 @@ function relire() {
   M.casque.color.set($('c-casque').value);
   M.casquette.color.set($('c-casque').value);
   M.peau.color.set($('c-peau').value);
+  if (M.peauTete) M.peauTete.color.set($('c-peau').value);   // la tête suit le même teint (texture en espace « teinte »)
   M.levres.color.set(new THREE.Color($('c-peau').value).lerp(new THREE.Color(0x9e3838), 0.5));
   M.cheveux.color.set($('c-cheveux').value);
   M.voile.color.set($('c-voile').value);

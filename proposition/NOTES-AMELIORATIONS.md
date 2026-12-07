@@ -604,3 +604,34 @@ creux dessous**. Ajustements appliqués :
 Validation inchangée : lint 0 erreur ; grille complète × 2 morphologies — 0 NaN, 0 explosion,
 r min 0,079, profil avant décroissant, tous les repères Loomis dans la tolérance
 (`/tmp/test_tete3.mjs` synchronisé sur la formule).
+
+## v16e — peau, yeux et sourcils : le réalisme par la matière (références photo)
+
+La géométrie v16c/v16d avait les bons plans et les bonnes proportions, mais le rendu restait
+« plastique » : la tête utilisait la texture du corps + une peinture par **sommets** (96×72 ≈
+7 000 nuances floues) et des yeux en disques plats. Or sur les photos de référence, le
+photoréalisme vient de la **micro-structure de la peau**, des **yeux** et de la **lumière**.
+
+1. **Peau peinte par texel** (texture dédiée 768×384 générée une fois par sexe, mise en cache) :
+   chaque texel évalue sa **direction 3D** et reçoit : teint de base + mottling (variations
+   larges), **pores** (bruit haute fréquence), rougeurs diffuses (nez, joues, zone oreilles),
+   **lèvres détaillées** (dégradé, striations verticales, ligne de fermeture sombre), **ombre de
+   barbe + poils** (homme ; ×0,3 femme), **occlusions** (orbites, pli de paupière, narines, ligne
+   des lèvres, pli naso-génien, sous-menton, tempes, ombre des sourcils, conduit auditif) et
+   grain final. La peinture se fait en « espace teinte » : le sélecteur de couleur de peau
+   continue de piloter la teinte réelle. Une **roughnessMap** (zone T plus lisse, lèvres
+   brillantes, barbe mate) et une **bumpMap** (pores, poils, striations) sortent du même passage.
+2. **Matière peau** : MeshPhysicalMaterial avec sheen cutané chaud + clearcoat léger (sébum) —
+   la lumière « accroche » comme sur les photos.
+3. **Yeux reconstruits** : globe sphérique en **scléra veinée** (texture dédiée), **iris en
+   calotte sphérique** texturée en coordonnées polaires (pupille, fibres, colerette, limbe) au
+   lieu d'un disque plat, **cornée en dôme transparent** brillant + reflet ; le regard pivote le
+   globe entier (rotation naturelle, plus de glissement de l'iris).
+4. **Sourcils** : 24 **mèches fines** implantées par sourcil (variance déterministe, plus fins
+   chez la femme) au lieu d'un tube unique — texture pileuse + ombre peinte dessous.
+5. Coût : ~1-2 s de génération une seule fois par sexe (cache), rien par image.
+
+Validation : lint 0 erreur ; tests numériques — géométrie inchangée (tous les repères Loomis v16c
+re-passent) ; textures vérifiées par échantillonnage (aucun NaN, orbite assombrie −30 % vs front,
+lèvres G/B abaissés, limbe d'iris sombre, roughness lèvres < tempe, barbe homme 187 vs femme 223
+sur le bas de joue).
