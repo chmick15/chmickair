@@ -279,6 +279,43 @@ Retour visuel : en croisement de jambe, la chaussure de la jambe croisée sembla
 Aucune cible de cheville modifiée : l'audit anti-collision (6 480 cas, 0 défaut) reste valable — seul
 l'orientation du pied change.
 
+## Inclinaison de la jambe croisée vers l'appui (v13, suite)
+
+Retour : « ce n'est pas juste le fait de lever la jambe, il faut chercher à l'incliner du côté où le
+pilote se penche, il faut de la cohérence ». La jambe croisée montait droit, sans pencher dans le virage.
+
+**Cause** : la cible de croisement `cross` était uniquement décalée en hauteur (+24 cm), en dehors
+(+14 cm) et en avant (+22 cm) — jamais latéralement vers l'intérieur du virage. La jambe restait
+verticale alors que tout le corps roule du côté de l'appui.
+
+**Correctif (C# et HTML, formules identiques)** :
+
+```
+penche  = signe(dissym)                      // virage à gauche = dissym < 0 = penche = −1
+incline = penche · (0,04 + 0,06·|dissym|) · (1 − 0,55·|ws|)
+cross.x = outer.x + side·0,14 + incline      // le pied glisse vers l'intérieur du virage
+cross.y = outer.y + 0,26                     // surélévation portée de 0,24 à 0,26 (C#)
+                                             // (HTML : ySur = 0,32·wC pour compenser l'échelle locale)
+```
+
+- La jambe entière s'incline du côté de l'appui (le genou ET le pied suivent via l'IK), pas seulement
+  le pied : cohérence avec le roulis du buste et de la sellette.
+- Atténuation `(1 − 0,55·|ws|)` sous fort roulis : les pieds ont déjà suivi le débattement `ws·0,10`,
+  l'inclinaison supplémentaire diminue quand le corps penche déjà beaucoup.
+- Premier essai sans atténuation (`0,06 + 0,10·|dissym|`) : 137 défauts de collision (pire marge
+  −1,65 cm) → rejeté.
+
+**Validation numérique** (grille 5 sb × 9 ws × 9 dissym × 16 t, capsules coniques, distance
+segment-segment exacte) :
+
+| Audit | Cas | Défauts | Pire marge |
+|---|---|---|---|
+| C# (`PilotRig.cs`) | 6 480 | **0** | 2,2 cm (`botteR-tibia`, sb=0, ws=−1, dissym=−0,45) |
+| HTML (`apercu-pilote.html`) | 31 546 | **0** | 11,9 cm (min toutes paires, vol) |
+
+Visible dans l'aperçu HTML : frein à fond en vol (dissymétrie > 0,15) → la jambe intérieure au virage
+monte ET penche du côté où le pilote se penche. Dans Unity : recompiler après pull.
+
 ## Marche 1 — chantier démarré : enveloppe skinnée (Unity)
 
 Première pierre de la marche 1 (skinned mesh), **dans le pilote existant**, sans rien casser :
