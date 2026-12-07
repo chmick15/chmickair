@@ -547,33 +547,39 @@ function construirePilote(cfg) {
   busteG.add(teteG);
   // --- tête sculptée : UN maillage paramétrique (crâne de base + champs de déplacement par vertex,
   // normales recalculées) + couleur par vertex (lèvres, narines, joues) — aucune primitive visible ---
-  const CR = { x: 0.077, y: 0.106, z: 0.096 };                       // demi-axes du crâne (tête ~0,215 m : canon Loomis)
+  const CR = { x: 0.079, y: 0.106, z: 0.096 };                       // demi-axes du crâne (tête 3,5 unités Loomis : hauteur = profondeur = 0,215 m)
   const sg = (v, c, w) => Math.exp(-((v - c) / w) * ((v - c) / w));  // gaussienne : champ de sculpture
   const dv = (v, a, b) => THREE.MathUtils.smoothstep(v, a, b);       // rampe douce
   // Ancrages = canons de proportions (Loomis + canons néoclassiques, cf. NOTES-AMELIORATIONS) :
   // ligne des yeux à mi-hauteur de la tête ; tiers égaux arcade → base du nez → menton ; bouche au
   // 1/3 du dernier tiers ; largeur du nez = une largeur d'œil ; oreilles entre arcade et base du nez.
   function rayonTete(dx, dy, dz) {                                   // rayon sculpté dans la direction (dx,dy,dz) unitaire
-    const ax = Math.abs(dx), face = dv(dz, 0.2, 0.6), mand = femme ? 0.6 : 1;
-    let r = 1 / Math.sqrt((dx / CR.x) ** 2 + (dy / CR.y) ** 2 + (dz / CR.z) ** 2);
-    r += 0.004 * sg(dy, -0.30, 0.30) * face;                                                 // massif médio-facial (le visage n'est pas une sphère)
-    r += 0.004 * mand * sg(ax - 0.62, 0, 0.25) * sg(dy, -0.45, 0.30);                        // plénitude de la mâchoire
-    r += 0.005 * sg(dy, -0.85, 0.22) * sg(dx, 0, 0.35);                                      // nuque / bas du crâne pleins
-    r -= 0.0035 * sg(ax - 0.60, 0, 0.13) * sg(dy, 0.28, 0.13) * dv(dz, -0.2, 0.2);           // tempes
-    r += 0.013 * sg(dx, 0, 0.070) * sg(dy, -0.20, 0.15) * face;                              // arête du nez
-    r += 0.020 * sg(dx, 0, 0.060) * sg(dy, -0.35, 0.060) * dv(dz, 0.45, 0.85);               // pointe (relief de profil)
-    r += 0.008 * sg(ax - 0.16, 0, 0.055) * sg(dy, -0.35, 0.055) * dv(dz, 0.5, 0.8);          // ailes (largeur ~ une largeur d'œil)
-    r -= 0.0065 * sg(ax - 0.375, 0, 0.10) * sg(dy, -0.05, 0.10) * dv(dz, 0.45, 0.8);         // orbites (yeux à mi-hauteur)
-    r += 0.0045 * sg(ax - 0.36, 0, 0.13) * sg(dy, 0.28, 0.075) * dv(dz, 0.4, 0.75);          // arcades sourcilières
-    r += 0.0055 * sg(ax - 0.42, 0, 0.13) * sg(dy, -0.22, 0.11) * dv(dz, 0.15, 0.5);          // pommettes
-    r -= 0.0035 * sg(ax - 0.20, 0, 0.07) * sg(dy, -0.46, 0.08) * dv(dz, 0.55, 0.85);         // pli naso-génien
-    r -= 0.0022 * sg(dx, 0, 0.028) * sg(dy, -0.50, 0.035) * dv(dz, 0.6, 0.9);                // philtrum
+    const ax = Math.abs(dx), mand = femme ? 0.85 : 1;
+    // « bille + plans » (Loomis planche 9, tête Asaro) : le visage est un bloc quasi plan en
+    // triangle inversé qui se resserre vers le menton — super-ellipsoïde côté face, sphère à l'arrière.
+    const face = dv(dz, 0.3, 0.65) * dv(dy, -0.95, -0.7) * (1 - dv(dy, 0.55, 0.85));
+    const n = 2 + (femme ? 0.7 : 1.0) * face;
+    const s = Math.min(Math.max((-dy - 0.32) / 0.68, 0), 1);                                 // mâchoire : largeur resserrée vers le menton (triangle inversé, ratio ≈ 0,75)
+    const rx = CR.x * (1 - 0.30 * mand * s);
+    let r = Math.pow((ax / rx) ** n + (Math.abs(dy) / CR.y) ** n + (dz / CR.z) ** n, -1 / n);
+    r -= 0.008 * sg(dy, -0.97, 0.06) * dv(dz, 0.25, 0.55);                                   // plan sous le menton (gorge)
+    r += 0.005 * sg(dy, -0.85, 0.22) * sg(dx, 0, 0.35) * (1 - dv(dz, 0.1, 0.4));             // nuque / bas du crâne pleins (arrière)
+    r += 0.004 * sg(dy, -0.30, 0.30) * face;                                                 // massif médio-facial
+    r += 0.003 * sg(dy, -0.60, 0.12) * face;                                                 // museau de la bouche (passe sur l'arc dentaire)
+    r -= 0.0035 * sg(ax - 0.58, 0, 0.13) * sg(dy, 0.14, 0.13) * dv(dz, -0.2, 0.2);           // tempes
+    r += 0.013 * sg(dx, 0, 0.070) * sg(dy, -0.12, 0.16) * face;                              // arête du nez
+    r += 0.020 * sg(dx, 0, 0.060) * sg(dy, -0.40, 0.060) * dv(dz, 0.45, 0.85);               // pointe (base du nez à 2,5 unités du sommet)
+    r += 0.008 * sg(ax - 0.16, 0, 0.055) * sg(dy, -0.40, 0.055) * dv(dz, 0.5, 0.8);          // ailes (largeur ~ une largeur d'œil)
+    r -= 0.0080 * sg(ax - 0.34, 0, 0.10) * sg(dy, -0.02, 0.10) * dv(dz, 0.45, 0.8);          // orbites creusées sous l'arcade
+    r += 0.0045 * sg(ax - 0.32, 0, 0.13) * sg(dy, 0.14, 0.075) * dv(dz, 0.4, 0.75);          // arcades sourcilières (ligne des sourcils à 1,5 unité)
+    r += 0.0055 * sg(ax - 0.40, 0, 0.13) * sg(dy, -0.25, 0.11) * dv(dz, 0.15, 0.5);          // pommettes (plan zygomatique)
+    r -= 0.0035 * sg(ax - 0.20, 0, 0.07) * sg(dy, -0.50, 0.08) * dv(dz, 0.55, 0.85);         // pli naso-génien
+    r -= 0.0022 * sg(dx, 0, 0.028) * sg(dy, -0.52, 0.035) * dv(dz, 0.6, 0.9);                // philtrum
     const arc = femme ? 1.16 : 1, fadeSup = 1 - dv(ax, 0.24, 0.34), fadeInf = 1 - dv(ax, 0.26, 0.36);
-    r += 0.0060 * arc * fadeSup * (1 - 0.45 * sg(dx, 0, 0.05)) * sg(dy, -0.565, 0.038) * dv(dz, 0.5, 0.8); // lèvre sup. (arc de Cupidon)
-    r += 0.0080 * fadeInf * sg(dy, -0.665, 0.042) * dv(dz, 0.5, 0.8);                        // lèvre inf. (plus pleine)
-    r -= 0.0030 * sg(dx, 0, 0.12) * sg(dy, -0.735, 0.045) * dv(dz, 0.45, 0.8);               // creux mento-labial
-    r += 0.0090 * mand * sg(dx, 0, 0.13) * sg(dy, -0.87, 0.10) * dv(dz, 0.0, 0.35);          // menton (plus fin chez la femme)
-    r += 0.0050 * mand * sg(ax - 0.55, 0, 0.18) * sg(dy, -0.62, 0.16) * dv(dz, -0.1, 0.25);  // angle mandibulaire
+    r += 0.0060 * arc * fadeSup * (1 - 0.45 * sg(dx, 0, 0.05)) * sg(dy, -0.585, 0.038) * dv(dz, 0.5, 0.8); // lèvre sup. (arc de Cupidon)
+    r += 0.0080 * fadeInf * sg(dy, -0.685, 0.042) * dv(dz, 0.5, 0.8);                        // lèvre inf. (bord bas à mi-distance nez-menton)
+    r -= 0.0030 * sg(dx, 0, 0.12) * sg(dy, -0.75, 0.045) * dv(dz, 0.45, 0.8);                // creux mento-labial
+    r += 0.0090 * sg(dx, 0, 0.13) * sg(dy, -0.88, 0.10) * dv(dz, 0.0, 0.35);                 // menton (plan chin Asaro)
     return r;
   }
   const geoTete = new THREE.SphereGeometry(1, 96, 72);
@@ -587,7 +593,7 @@ function construirePilote(cfg) {
     const ax = Math.abs(ux);
     const levre = Math.max(sg(uy, -0.565, 0.033) * (1 - dv(ax, 0.22, 0.32)), sg(uy, -0.665, 0.036) * (1 - dv(ax, 0.24, 0.34))) * dv(uz, 0.45, 0.7);
     const ligne = sg(uy, -0.615, 0.010) * (1 - dv(ax, 0.20, 0.30)) * dv(uz, 0.6, 0.85);      // ligne de fermeture des lèvres
-    const narine = sg(ax - 0.105, 0, 0.030) * sg(uy, -0.47, 0.025) * dv(uz, 0.7, 0.9);
+    const narine = sg(ax - 0.105, 0, 0.030) * sg(uy, -0.50, 0.025) * dv(uz, 0.7, 0.9);
     const joue = 0.45 * sg(ax - 0.45, 0, 0.10) * sg(uy, -0.25, 0.09) * dv(uz, 0.3, 0.6);     // teinte rosée diffuse
     let cr = 1, cg = 1, cb = 1;
     cg = cg * (1 - levre) + 0.60 * levre; cb = cb * (1 - levre) + 0.58 * levre;
@@ -602,34 +608,34 @@ function construirePilote(cfg) {
   teteM.castShadow = true;
   teteG.add(teteM);
   for (const s of [-1, 1]) {                                        // narines posées sur la surface sculptée
-    const d = new THREE.Vector3(s * 0.105, -0.47, 0.877).normalize();
+    const d = new THREE.Vector3(s * 0.105, -0.50, 0.86).normalize();
     const p = d.multiplyScalar(rayonTete(d.x, d.y, d.z) - 0.0015);
     ellipsoide(teteG, [p.x, p.y, p.z], [0.0035, 0.002, 0.004], M.narine);
   }
-  // Oreilles : pavillon + hélice + anti-hélice (haut à l'arcade, bas à la base du nez — canon)
+  // Oreilles : pavillon + hélice + anti-hélice (hauteur = 1 unité Loomis, de l'arcade à la base du nez)
   for (const s of [-1, 1]) {
-    ellipsoide(teteG, [s * 0.079, -0.007, -0.006], [0.011, 0.031, 0.021], M.peau);
+    ellipsoide(teteG, [s * 0.081, -0.017, -0.006], [0.011, 0.030, 0.021], M.peau);
     const helice = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0032, 6, 16, Math.PI * 1.45), M.peau);
-    helice.position.set(s * 0.083, -0.002, -0.007);
+    helice.position.set(s * 0.085, -0.012, -0.007);
     helice.rotation.set(0, Math.PI / 2, s * 0.35);
     teteG.add(helice);
     const antihelice = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0022, 6, 12, Math.PI * 1.1), M.peau);
-    antihelice.position.set(s * 0.080, -0.006, -0.004);
+    antihelice.position.set(s * 0.082, -0.016, -0.004);
     antihelice.rotation.set(0, Math.PI / 2, s * 0.15);
     teteG.add(antihelice);
   }
   // Yeux : creux d'orbite, blanc, iris + pupille + reflet de cornée, paupière (le regard pilote l'iris)
   for (const s of [-1, 1]) {
-    ellipsoide(teteG, [s * 0.034, 0.003, 0.077], [0.013, 0.010, 0.007], M.orbite);
-    ellipsoide(teteG, [s * 0.034, -0.006, 0.084], [0.0105, 0.008, 0.006], M.blanc);
+    ellipsoide(teteG, [s * 0.031, 0.007, 0.077], [0.013, 0.010, 0.007], M.orbite);
+    ellipsoide(teteG, [s * 0.031, -0.002, 0.084], [0.0105, 0.008, 0.006], M.blanc);
     const iris = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 24), M.iris);   // iris texturé (fibres, colerette, limbe)
-    iris.position.set(s * 0.034, -0.006, 0.0900);
+    iris.position.set(s * 0.031, -0.002, 0.0900);
     teteG.add(iris);
     const pupille = new THREE.Mesh(new THREE.CircleGeometry(0.0014, 16), M.pupille);
-    pupille.position.set(s * 0.034, -0.006, 0.0904);
+    pupille.position.set(s * 0.031, -0.002, 0.0904);
     teteG.add(pupille);
-    ellipsoide(teteG, [s * 0.0312, -0.0032, 0.0905], [0.0011, 0.0011, 0.0006], M.reflet);
-    const paup = ellipsoide(teteG, [s * 0.034, 0.001, 0.085], [0.0105, 0.003, 0.006], M.peau);
+    ellipsoide(teteG, [s * 0.0285, 0.0008, 0.0905], [0.0011, 0.0011, 0.0006], M.reflet);
+    const paup = ellipsoide(teteG, [s * 0.031, 0.005, 0.085], [0.0105, 0.003, 0.006], M.peau);
     paup.scale.set(0.0105, 0.003, 0.006);
     ipos.push({ iris, paup, s });
   }
@@ -637,14 +643,14 @@ function construirePilote(cfg) {
     const pts = [];
     for (let k = 0; k <= 6; k++) {
       const u = k / 6 - 0.5;
-      const d = new THREE.Vector3(s * (0.375 + u * 0.30), 0.30 - u * u * 0.05, 0.880 - u * u * 0.10).normalize();
+      const d = new THREE.Vector3(s * (0.34 + u * 0.28), 0.14 - u * u * 0.05, 0.93 - u * u * 0.06).normalize();
       pts.push(d.clone().multiplyScalar(rayonTete(d.x, d.y, d.z) + 0.0016));
     }
     const sourcil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0028, 6), M.cheveux);
     sourcil.castShadow = true;
     teteG.add(sourcil);
   }
-  ellipsoide(teteG, [0, 0.024, -0.008], [0.090, 0.120, 0.110], M.cheveux);
+  ellipsoide(teteG, [0, 0.024, -0.008], [0.092, 0.120, 0.110], M.cheveux);
   const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
   const longueur = longueurs[cfg.coiffure];
   for (let i = -5; i <= 5; i++) {
@@ -768,7 +774,7 @@ function construirePilote(cfg) {
     teteG.quaternion.setFromEuler(new THREE.Euler(bustePitch * 0.55 * PAL, regard / 100 * 25 * PAL, 5 * ws * PAL));
     const cyc = (t % 4) / 4, bl = cyc < 0.045 ? Math.sin(cyc / 0.045 * Math.PI) : 0;   // clignement des yeux ~ toutes les 4 s
     for (const { iris, paup, s } of ipos) {
-      iris.position.x = s * 0.034 + regard / 100 * 0.0035;
+      iris.position.x = s * 0.031 + regard / 100 * 0.0035;   // écart pupillaire canon (~6,2 cm)
       paup.scale.y = 0.003 + 0.011 * bl;
     }
 

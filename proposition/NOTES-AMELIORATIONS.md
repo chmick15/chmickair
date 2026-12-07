@@ -535,3 +535,47 @@ Changements appliqués (`rayonTete` réécrite, ancrages en commentaires) :
 Validation : lint 0 erreur ; grille 160 801 directions (r min 0,077 — pas de pincement, r max
 0,126 à la pointe du nez) ; tous les rapports canon vérifiés numériquement (script `rayonTete`
 répliqué, mesures ci-dessus).
+
+## v16c — structure « bille + plans » du visage (Loomis planches 9 et 18, tête Asaro)
+
+Le visage restait « amorphe » malgré les bonnes proportions : un ellipsoïde déformé par des
+gaussiennes donne des bosses molles, jamais des **plans**. Or ce qui rend une tête lisible, c'est
+la structure en plans (méthode Loomis planche 9, tête Asaro) : le visage est un bloc quasi plat,
+en **triangle inversé** qui se rétrécit vers le menton, posé sur la bille du crâne.
+
+Références (domaine public / analyse) :
+- Loomis, *Drawing the Head and Hands*, **planche 18** (wikisource, p. 38) : la tête mesure
+  **3,5 unités de haut = 3,5 unités de profondeur** (nez → arrière), ~3 unités de large oreilles
+  comprises ; les 3 unités du visage = front / nez / mâchoire ; **oreilles, nez (arcade → base),
+  lèvres et menton = 1 unité chacun** ; ligne des yeux à mi-hauteur.
+- Loomis, **planche 9** (p. 28) : plans de base et secondaires (front, tempes, pommettes,
+  mâchoire, nez, menton).
+- **Tête Asaro** (~41 plans ; cf. gridmakerpro.com, canmom.art) : les plans frontaux forment un
+  triangle inversé qui se rétrécit vers le menton ; 6 plans clés : front, tempe, pommette,
+  mâchoire, côtés du nez, menton.
+
+Changements (`rayonTete` réécrite — avec correctif `Math.abs(dy)` : la puissance fractionnaire
+d'une valeur négative produisait des sommets NaN et une explosion radiale par annulation de
+termes près de dy ≈ −0,7) :
+
+1. **Super-ellipsoïde facial** : exposant `n = 2 + face·(1,0 | 0,7 femme)` avec `face` rampe
+   douce côté avant — n≈3 côté visage (**faces quasi planes**), n=2 à l'arrière (bille du crâne).
+2. **Mâchoire en triangle inversé** : resserrement progressif `rx = CR.x·(1 − 0,30·mand·s)`
+   vers le menton (mand 0,85 femme) — ratio bigonial/bizygomatique mesuré **0,71** (canon ~0,75).
+3. **Ancrages Loomis exacts** (H = 0,212 m, u = 0,0606) : ligne des sourcils à 1,5 u sous le
+   sommet (**+0,016 mesuré vs +0,015 canon**), base du nez à 2,5 u (**−0,050 vs −0,045**),
+   menton à 3,5 u (**−0,109**), oreilles = 1 unité (centre −0,017).
+4. **Plans sculptés** (18 champs) : plan sous-menton/gorge, museau de la bouche (arc dentaire),
+   tempes creusées, arête + pointe + ailes du nez, **orbites creusées** (fond à 0,088 < globe
+   0,090 — l'œil est dans l'orbite, plus plaqué dessus), arcades saillantes, pommettes (plan
+   zygomatique), pli naso-génien, philtrum, arc de Cupidon, creux mento-labial, **menton-plan
+   Asaro** ; nuque pleine.
+5. **Yeux resserrés au canon** : écart pupillaire 6,2 cm (x = ±0,031), ligne des yeux ≈ mi-hauteur
+   (y ≈ −0,002) ; sourcils, narines, animation du regard et cap capillaires recalés.
+6. **Profil structuré vérifié** (décroissance monotone après le nez) : front 0,095/0,097 → nez
+   0,105/0,113 → bouche 0,095 → 0,092 → 0,075 → menton 0,054 : le visage se lit en plans, plus
+   en bosses.
+
+Validation : lint 0 erreur ; grille 160 801 directions × 2 morphologies, **0 NaN, 0 explosion**
+(r min 0,078 — pas de pincement ; r max 0,127 à la pointe du nez), tous les repères ci-dessus
+numériquement dans la tolérance (script `/tmp/test_tete3.mjs`, `rayonTete` répliquée à l'identique).
