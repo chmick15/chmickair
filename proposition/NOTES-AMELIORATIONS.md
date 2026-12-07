@@ -703,3 +703,59 @@ accélération, marche, gonflage, atterrissage — code embarqué du HTML testé
 extraction du module, avec diagnostic par articulation) ; échelle ∆ = 0 % ; lint 0 erreur.
 Limites : le slider « Longueur des bras » et les couleurs veste/pantalon n'ont pas d'effet en
 mode FBX (fixées par le rig et l'atlas). Licence des zips à vérifier (aucune fournie).
+
+## v18 — corps importé corrigé : jonctions, sellette ajustée, tête/cheveux, nouveau casque
+
+Retours utilisateur sur la v17 : « éléments et jonctions, cheveux, tête pas entièrement visible,
+style de casque, chaussures pas collées aux jambes, pilote pas dans la sellette ».
+Tout a été vérifié par rendus automatiques (Chromium sans fenêtre) et par mesures numériques.
+
+**Défauts de la v17 trouvés (et corrigés)**
+1. **Corps décalé de ≈ 15 cm vers le haut** : le recentrage soustrayait la position *monde* du bassin
+   dans le repère du buste (la position du buste comptait deux fois). Les os n'étaient donc pas sur les
+   cibles (pied femme à −0,19 au lieu de −0,33…), contrairement au « 0,000 mm » annoncé.
+   → mesure dans le repère du buste (`worldToLocal`). Écart os/cibles mesuré : **0 mm** (pieds et
+   mains, femme et homme, debout et en vol).
+2. **Atlas « repeints » corrompus** (rayures, moitié inférieure noire) : tout le corps sortait noir.
+   → on embarque les **textures d'origine** et on les recolore à l'exécution : chaque triangle est
+   peint dans l'espace UV selon sa zone (veste / pantalon), en gardant le relief du tissu. Les
+   couleurs **Veste** et **Pantalon** du panneau fonctionnent maintenant aussi en mode FBX.
+3. **Tête, mains et pieds du modèle écrasés à 2 %** (os réduits) : cela créait des « bulles » et un
+   col noir qui cachait le visage. → les triangles de la tête et des mains sont **retirés** du maillage.
+4. **Pieds** : le modèle femme est très peu dense (un seul anneau de sommets entre mi-tibia et pied).
+   Retirer le pied coupait tout le bas de la jambe. → les sommets sous la cheville sont **ramenés dans
+   la tige de la botte** (cheville + 25 mm, rayon ≤ 38 mm), via la matrice exacte du tibia (la pose
+   de repos de la femme diffère de sa pose de liaison).
+5. **Poids de peau de la femme** : cuisse et tibia mélangés sur une grande zone, et faces de tibia
+   inversées. Genou plié en vol, le bas de jambe se repliait. → re-pondération géométrique des bras
+   et des jambes (fondu de ±35 mm autour du genou et du coude), matériau double face.
+
+**Ajouts**
+- **Sellette ajustée au corps** (mode FBX) : assise (mousse + planchette, à plat en vol, pendante
+  derrière les cuisses au sol), dossier, flancs, **bretelles**, **sangle de poitrine**, **ventrale**,
+  **tours de cuisses**. Les sangles sont posées *sur* la surface réelle du torse (lancers de rayons
+  sur le torse figé du modèle). La sellette « bulles » reste celle du corps procédural.
+- **Pose assise en vol** (mode FBX) : cuisses sur l'assise (+8°), tibias pendants (≈ 58°). Avant,
+  les genoux remontaient vers la poitrine. Les variations de virage, de croisement et d'accélérateur
+  sont conservées (décalage appliqué à la cible de cheville).
+- **Cou et col montant** : cou (peau) de l'os du cou jusque sous la tête, col de veste ouvert vers le
+  haut. Il n'y a plus de trou entre le corps et la tête.
+- **Casque de parapente** : coque ouverte qui épouse le crâne et les cheveux (+16 mm), front dégagé
+  au-dessus des sourcils, couvre-oreilles, bord caoutchouc, petite visière, aérations, bande centrale
+  à la couleur de la voile, jugulaire. Le visage est **entièrement visible** (l'écran sombre devant
+  les yeux est supprimé).
+- **Cheveux** : la masse qui tombe est une nappe sculptée continue (bas irrégulier, léger évasement,
+  mèches effilées en relief). Elle remplace le « rideau de tubes ». Les mèches du dessus sont plus
+  fines, plus nombreuses, effilées, et partent du sommet. Sous le casque, les cheveux sortent
+  naturellement sous le bord.
+- Cockpit : posé sur les cuisses en vol, contre le ventre au sol.
+
+Ces ajouts (casque et cheveux) s'appliquent aussi au corps procédural. Son corps et sa sellette ne
+changent pas.
+
+Validation : `node --check` OK ; eslint 0 erreur (1 avertissement préexistant : `expo` inutilisé) ;
+rendus des 2 corps × debout / vol / virage / accélérateur / gonflage / atterrissage, plus le corps
+procédural (non-régression) : voir `apercu-v18.png`. Accès de débogage : `window.__apercu`
+(caméra, scène, pilote) et `pilote.userData.dbg`.
+Limites : le slider « Longueur des bras » reste sans effet en mode FBX (longueurs du rig).
+Licence des modèles fournis : toujours à vérifier.
