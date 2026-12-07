@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ChMickair — Aperçu du pilote : actuel vs amélioré (proposition v27)</title>
+<title>ChMickair — Aperçu du pilote (proposition)</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -22,19 +22,14 @@
   .valeur { min-width: 34px; text-align: right; color: #9fb0bf; font-variant-numeric: tabular-nums; }
   #zone { position: fixed; inset: 0; }
   .etiquette { position: fixed; top: 70px; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 6px; z-index: 5; }
-  #et-gauche { left: 16%; background: rgba(120,130,140,.25); }
-  #et-droite { right: 300px; background: rgba(80,180,120,.25); }
   #note { position: fixed; bottom: 10px; left: 12px; right: 12px; font-size: 11px; color: #7d8fa0; z-index: 10; }
-  .apropos { color: #78c98f; }
-</style>
+  .apropos { color: #78c98f; }</style>
 </head>
 <body>
 <header>
   <h1>ChMickair — proposition d'amélioration du pilote (PilotRig v27)</h1>
-  <p>IK rigide (longueurs constantes), pieds ancrés au sol, chaussures de rando à lacets, textures procédurales et éclairage PBR. Glisser pour tourner, molette pour zoomer.</p>
+  <p>IK rigide (longueurs constantes), pieds ancrés au sol, chaussures de rando à lacets, textures procédurales et éclairage cinéma. Glisser pour tourner, molette pour zoomer.</p>
 </header>
-<div class="etiquette" id="et-gauche">Actuel (v26)</div>
-<div class="etiquette" id="et-droite">Amélioré (proposition)</div>
 <div id="zone"></div>
 <div id="panneau">
   <h2>Position &amp; commandes</h2>
@@ -57,7 +52,6 @@
   <div class="ligne"><label>Équipement complet</label><input type="checkbox" id="equipement" checked></div>
   <div class="ligne"><label>Voile &amp; suspentes</label><input type="checkbox" id="voile" checked></div>
   <h2>Studio</h2>
-  <div class="ligne"><label>Pilote seul (plein cadre)</label><input type="checkbox" id="seul"></div>
   <div class="ligne"><label>Auto-rotation</label><input type="checkbox" id="autorot"></div>
   <div class="ligne"><label>Cinéma (bloom + contraste)</label><input type="checkbox" id="cinema" checked></div>
   <div class="ligne"><label>Vue</label><select id="vue"><option value="34">Trois-quarts</option><option value="face">Face</option><option value="profil">Profil</option><option value="dos">Dos</option><option value="plongee">Plongée</option><option value="pieds">Niveau des pieds</option></select></div>
@@ -295,9 +289,6 @@ function ombreContact(xp) {
   scene.add(o);
   return o;
 }
-const rim = new THREE.DirectionalLight(0x9fc0ff, 0.7);
-rim.position.set(-4, 3, -4);
-scene.add(rim);
 soleil.shadow.camera.left = soleil.shadow.camera.bottom = -4;
 soleil.shadow.camera.right = soleil.shadow.camera.top = 4;
 soleil.shadow.camera.near = 0.5; soleil.shadow.camera.far = 20;
@@ -497,8 +488,7 @@ function construirePilote(cfg) {
   ceinture.castShadow = true;
   busteG.add(ceinture);
   boite(busteG, [0, -0.02, 0.135], [0.016, 0.014, 0.006], null, M.metal);           // boucle
-  for (const s of [-1, 1]) ellipsoide(busteG, [s * ecartEpaule, 0.52, -0.08], [0.062 * bw, 0.066, 0.068], M.veste);  // deltoïdes
-  for (const s of [-1, 1]) ellipsoide(busteG, [s * 0.048, 0.505, -0.015], [0.034, 0.052, 0.048], M.veste);           // trapèzes
+  for (const s of [-1, 1]) ellipsoide(busteG, [s * ecartEpaule, 0.52, -0.08], [0.056 * bw, 0.06, 0.062], M.veste);
   if (femme) for (const s of [-1, 1]) ellipsoide(busteG, [s * 0.056, 0.40, 0.095], [0.055, 0.045, 0.045], M.veste);
   segment(busteG, [0, 0.50, -0.01], [0, 0.62, 0.01], 0.047, 0.042, M.peau);
   if (cfg.equipement) boite(busteG, [-0.15, 0.44, 0.12], [0.015, 0.026, 0.010], null, M.plastique); // radio
@@ -582,10 +572,6 @@ function construirePilote(cfg) {
     const epaule = new THREE.Vector3(s * ecartEpaule, 0.52, -0.08);
     const haut = segment(busteG, epaule.toArray(), [s * (ecartEpaule + 0.06), 0.30, 0.0], 0.050 * (1 + (bw - 1) * 0.7), 0.045 * (1 + (bw - 1) * 0.7), M.veste);
     const avant = segment(busteG, [s * (ecartEpaule + 0.06), 0.30, 0.0], [s * 0.26, 0.05, 0.05], 0.039 * (1 + (bw - 1) * 0.7), 0.030 * (1 + (bw - 1) * 0.7), M.veste);
-    const lh = haut.cyl.geometry.parameters.height, lb = avant.cyl.geometry.parameters.height;
-    const rh = 0.050 * (1 + (bw - 1) * 0.7);
-    ellipsoide(haut.g, [0, 0, lh * 0.32], [rh * 1.18, rh * 1.10, lh * 0.24], M.veste);              // biceps
-    ellipsoide(avant.g, [0, 0, lb * 0.28], [rh * 0.92, rh * 0.92, lb * 0.22], M.veste);             // palantir de l'avant-bras
     const main = construireMain(s);
     main.position.set(0, 0, AVBRAS);            // soudée au poignet : suit l'avant-bras sans recalcul
     avant.g.add(main);
@@ -597,9 +583,6 @@ function construirePilote(cfg) {
   for (const s of [-1, 1]) {
     const cuisse = segment(P, [s * 0.095, -0.15, 0.02], [s * 0.105, -0.50, 0.24], 0.084, 0.058, M.pantalon);
     const tibia = segment(P, [s * 0.105, -0.50, 0.24], [s * 0.12, CHEVILLE, 0.05], 0.056, 0.044, M.pantalon);
-    const lc = cuisse.cyl.geometry.parameters.height, lt = tibia.cyl.geometry.parameters.height;
-    ellipsoide(cuisse.g, [0, 0, lc * 0.55], [0.088, 0.086, lc * 0.30], M.pantalon);                 // quadriceps
-    ellipsoide(tibia.g, [0, 0, lt * 0.30], [0.050, 0.046, lt * 0.24], M.pantalon);                  // mollet
     const botte = construireBotte();
     botte.position.set(s * 0.12, CHEVILLE, 0.05);
     P.add(botte);
@@ -789,17 +772,10 @@ function construirePilote(cfg) {
 }
 
 // --- Deux pilotes côte à côte ---
-const cfgActuel = { carrure: 1, membres: 1, femme: false, coiffure: 'milieu', tetiere: 'casque', lunettes: false, yeux: false, equipement: false, voile: false, pose: { position: 'debout', freinG: 0, freinD: 0, speed: 0, roulis: 0, regard: 0, marche: false } };
-let cfgAmeliore = { ...cfgActuel, yeux: true, equipement: true, voile: true, pose: { ...cfgActuel.pose } };
-
-const piloteActuel = construirePilote(cfgActuel);
-piloteActuel.position.x = -0.85;
-scene.add(piloteActuel);
-let piloteAmeliore = construirePilote(cfgAmeliore);
-piloteAmeliore.position.x = 0.85;
-scene.add(piloteAmeliore);
-const ombreGauche = ombreContact(-0.85);
-const ombreDroite = ombreContact(0.85);
+let cfgPilote = { carrure: 1, membres: 1, femme: false, coiffure: 'milieu', tetiere: 'casque', lunettes: false, yeux: true, equipement: true, voile: true, pose: { position: 'debout', freinG: 0, freinD: 0, speed: 0, roulis: 0, regard: 0, marche: false } };
+let pilote = construirePilote(cfgPilote);
+scene.add(pilote);
+ombreContact(0);
 
 // --- Contrôles ---
 const $ = id => document.getElementById(id);
@@ -807,19 +783,19 @@ function relire() {
   const coiffureSel = $('coiffure').value;
   const femme = $('sexe').value === 'femme';
   const coiffure = coiffureSel === 'auto' ? (femme ? 'longue' : 'milieu') : { courte: 'courte', milieu: 'milieu', longue: 'longue' }[coiffureSel];
-  cfgAmeliore = {
+  cfgPilote = {
     carrure: +$('carrure').value, membres: +$('membres').value, femme, coiffure,
     tetiere: $('tetiere').value, lunettes: $('lunettes').checked, yeux: true,
     equipement: $('equipement').checked, voile: $('voile').checked,
     pose: { position: $('position').value, freinG: +$('freinG').value, freinD: +$('freinD').value, speed: +$('speed').value, roulis: +$('roulis').value, regard: +$('regard').value, marche: $('marche').checked },
   };
-  $('v-carrure').textContent = cfgAmeliore.carrure.toFixed(2);
-  $('v-membres').textContent = cfgAmeliore.membres.toFixed(2);
-  $('v-freinG').textContent = cfgAmeliore.pose.freinG;
-  $('v-freinD').textContent = cfgAmeliore.pose.freinD;
-  $('v-speed').textContent = cfgAmeliore.pose.speed;
-  $('v-roulis').textContent = cfgAmeliore.pose.roulis;
-  $('v-regard').textContent = cfgAmeliore.pose.regard;
+  $('v-carrure').textContent = cfgPilote.carrure.toFixed(2);
+  $('v-membres').textContent = cfgPilote.membres.toFixed(2);
+  $('v-freinG').textContent = cfgPilote.pose.freinG;
+  $('v-freinD').textContent = cfgPilote.pose.freinD;
+  $('v-speed').textContent = cfgPilote.pose.speed;
+  $('v-roulis').textContent = cfgPilote.pose.roulis;
+  $('v-regard').textContent = cfgPilote.pose.regard;
   M.veste.color.set($('c-veste').value);
   M.vesteBuste.color.set($('c-veste').value);
   M.pantalon.color.set($('c-pantalon').value);
@@ -829,10 +805,9 @@ function relire() {
   M.levres.color.set(new THREE.Color($('c-peau').value).lerp(new THREE.Color(0x9e3838), 0.5));
   M.cheveux.color.set($('c-cheveux').value);
   M.voile.color.set($('c-voile').value);
-  scene.remove(piloteAmeliore);
-  piloteAmeliore = construirePilote(cfgAmeliore);
-  piloteAmeliore.position.x = 0.85;
-  scene.add(piloteAmeliore);
+  scene.remove(pilote);
+  pilote = construirePilote(cfgPilote);
+  scene.add(pilote);
 }
 document.querySelectorAll('#panneau input, #panneau select').forEach(e => e.addEventListener('input', relire));
 $('preset').addEventListener('change', () => { if ($('preset').value) { $('carrure').value = $('preset').value; relire(); } });
@@ -852,21 +827,10 @@ const VUES = {
 };
 function appliquerVue() {
   const v = VUES[$('vue').value];
-  const xOff = $('seul').checked ? 0 : 0.85;   // les deux pilotes sont symétriques autour de x=0 ; seul, l'amélioré est en x=0
-  camera.position.set(v.p[0] + xOff, v.p[1], v.p[2]);
-  controls.target.set(v.c[0] + xOff, v.c[1], v.c[2]);
+  camera.position.set(v.p[0], v.p[1], v.p[2]);
+  controls.target.set(v.c[0], v.c[1], v.c[2]);
   controls.update();
 }
-$('seul').addEventListener('change', () => {
-  const seul = $('seul').checked;
-  piloteActuel.visible = !seul;
-  piloteAmeliore.position.x = seul ? 0 : 0.85;
-  ombreGauche.visible = !seul;
-  ombreDroite.position.x = seul ? 0 : 0.85;
-  $('et-gauche').style.display = seul ? 'none' : '';
-  $('et-droite').style.display = seul ? 'none' : '';
-  appliquerVue();
-});
 $('autorot').addEventListener('change', () => { controls.autoRotate = $('autorot').checked; });
 $('cinema').addEventListener('change', () => { bloom.enabled = $('cinema').checked; });
 $('vue').addEventListener('change', appliquerVue);
@@ -882,8 +846,7 @@ const horloge = new THREE.Clock();
 function boucle() {
   requestAnimationFrame(boucle);
   const t = horloge.getElapsedTime();
-  piloteActuel.userData.appliquerPose(t);
-  piloteAmeliore.userData.appliquerPose(t);
+  pilote.userData.appliquerPose(t);
   controls.update();
   compositeur.render();
 }

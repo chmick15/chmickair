@@ -213,10 +213,15 @@ gta-v-graphics-study, et décompilations des shaders RAGE)
 2. **Visage anatomique** : crâne + front, menton, ligne de mâchoire, nez en relief (arête, pointe,
    ailes, narines), bouche en 3 volumes (arc de Cupidon), philtrum, creux d'orbites, pommettes +
    pli naso-génien rosé, oreilles à hélice, sourcils obliques en poils.
-3. **Musculature** : deltoïdes, trapèzes, biceps, avant-bras, quadriceps, mollets (gastrocnémiens).
-4. **Vêtements** : plis verticaux (bump) sur le buste, zip + curseur + tirette métal, col ouvert,
+3. **Vêtements** : plis verticaux (bump) sur le buste, zip + curseur + tirette métal, col ouvert,
    ceinture noire à boucle métal, coloris veste synchronisé avec le sélecteur.
-5. **Éclairage cinéma** : 3 points + bloom (case « Cinéma » désactivable), exposition 1,05 ACES.
+4. **Éclairage cinéma** : 3 points + bloom (case « Cinéma » désactivable), exposition 1,05 ACES.
+
+Abandonné après retour visuel : les bourrelets musculaires (biceps, quadriceps, mollets, trapèzes,
+deltoïdes gonflés) — jugés artificiels ; les membres sont revenus aux cônes d'origine, plus
+naturels. Une vraie musculature passera par le skinned mesh de la marche 1 (silhouette sculptée +
+normal maps), pas par des ellipsoïdes ajoutés. La vue est désormais **un seul pilote** en plein
+cadre (le comparatif « actuel v26 » a été retiré, la case « Pilote seul » n'a plus lieu d'être).
 
 ### Ce que Three.js/procédural ne peut PAS atteindre (honnêteté)
 - Pas de **SSS réel** ni de **wrinkle maps animées** (expressions) sans shaders custom lourds.
@@ -243,7 +248,7 @@ README.
 
 ### Indispensable vs facultatif
 - **Indispensable** (fait en v11) : éclairage 3 points + bloom, peau texturée, visage anatomique,
-  plis/zip/ceinture, musculature légère.
+  plis/zip/ceinture, pilote unique.
 - **Facultatif** (après validation) : barbe optionnelle, variations de visages (3 morphologies de
   tête), dossier du studio (cyclorama incurvé), version « capture d'écran » haute qualité (ombres
   4 096², pixelRatio 2 forcé) — l'aperçu reste la version jeu, légère.
