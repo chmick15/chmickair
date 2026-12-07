@@ -741,8 +741,9 @@ function construirePilote(cfg) {
           crois = Math.max(crois, 0.3 * wR);
         }
         // virage appuyé : la jambe intérieure au virage croise par-dessus l'autre pour accentuer l'appui ;
-        // le croisement latéral ne progresse qu'à mesure que la surélévation garantit le passage au-dessus de l'autre botte
-        const wC = THREE.MathUtils.smoothstep(Math.abs(dissym), 0.15, 0.7);
+        // porte d'accélérateur identique au C# (pas de croisement raide et tendu à haute vitesse) ;
+        // cible avancée en avant : jambe dépliée, détendue, pied qui pend naturellement
+        const wC = THREE.MathUtils.smoothstep(Math.abs(dissym), 0.15, 0.7) * (1 - THREE.MathUtils.smoothstep(sb, 0.3, 0.7));
         if (wC > 0 && -Math.sign(dissym) * s > 0) {
           // cohérence avec l'appui : le pied croisé glisse vers l'intérieur du virage (le côté où le
           // pilote se penche), atténué sous fort roulis — formules identiques au C# (v13)
@@ -751,7 +752,7 @@ function construirePilote(cfg) {
           const ySur = 0.32 * wC;
           const wX = THREE.MathUtils.smoothstep(ySur, 0.14, 0.28);
           const xC = chev.x * (1 - wX) + (-s * 0.045) * wX;
-          chev.lerp(new THREE.Vector3(xC + incline, -0.32 + 0.13 * sb + ySur, 0.55 + 0.22 * sb), wC);
+          chev.lerp(new THREE.Vector3(xC + incline, -0.32 + 0.13 * sb + ySur, 0.65 + 0.22 * sb), wC);
           toePitch += 8 * wC;
           crois = wC;
         }

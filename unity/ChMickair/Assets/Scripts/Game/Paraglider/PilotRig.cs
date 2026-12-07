@@ -1792,9 +1792,9 @@ namespace ChMickair.Game.Glider
                         }
                         // Virage appuyé : la jambe intérieure croise par-dessus l'autre pour accentuer l'appui. Sa cible
                         // est ancrée sur le pied extérieur réel (mêmes formules) : +26 cm au-dessus, +14 cm en dehors,
-                        // +22 cm en avant, et inclinée du côté de l'appui (intérieur du virage, atténuée sous fort roulis)
-                        // — passage garanti au-dessus de la botte et du tibia adverse (v13, audit 6 480 cas, 0 collision,
-                        // marge 2,35 cm).
+                        // +30 cm en avant (jambe dépliée, détendue, pied qui pend), et inclinée du côté de l'appui
+                        // (intérieur du virage, atténuée sous fort roulis) — passage garanti au-dessus de la botte et du
+                        // tibia adverse (v13, audit 6 480 cas, 0 collision).
                         float wC = Ramp(0.15f, 0.7f, Mathf.Abs(dissym)) * (1f - Ramp(0.3f, 0.7f, sb));
                         if (wC > 0f && -Mathf.Sign(dissym) * side > 0f)
                         {
@@ -1816,7 +1816,7 @@ namespace ChMickair.Game.Glider
                             // (les pieds ont déjà suivi le débattement ws·0,10).
                             float penche = Mathf.Sign(dissym);
                             float incline = penche * (0.04f + 0.06f * Mathf.Abs(dissym)) * (1f - 0.55f * Mathf.Abs(ws));
-                            var cross = new Vector3(outer.x + side * 0.14f + incline, outer.y + 0.26f, outer.z + 0.22f);
+                            var cross = new Vector3(outer.x + side * 0.14f + incline, outer.y + 0.26f, outer.z + 0.30f);
                             local = Vector3.Lerp(local, cross, wC);
                             crois = wC;
                         }
