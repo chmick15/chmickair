@@ -223,6 +223,23 @@ const T = {
     for (let i = 0; i < w; i += 5) { x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
     bruit(x, 400, w, .04, true);
   }, 4, 2),
+  irisT: texProc((x, w) => {                     // iris : fond radial, fibres, colerette, limbe sombre
+    const c = w / 2;
+    const g = x.createRadialGradient(c, c, 2, c, c, c);
+    g.addColorStop(0, '#8a6a40'); g.addColorStop(0.5, '#5d4226'); g.addColorStop(0.8, '#41301c'); g.addColorStop(1, '#1d1206');
+    x.fillStyle = g; x.beginPath(); x.arc(c, c, c, 0, 7); x.fill();
+    for (let i = 0; i < 150; i++) {
+      const a = Math.random() * 6.283, r1 = c * (0.18 + Math.random() * 0.62);
+      x.strokeStyle = `rgba(${Math.random() > 0.5 ? '255,224,168' : '26,16,6'},${0.10 + Math.random() * 0.22})`;
+      x.lineWidth = 1 + Math.random() * 1.6;
+      x.beginPath(); x.moveTo(c + Math.cos(a) * c * 0.16, c + Math.sin(a) * c * 0.16);
+      x.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); x.stroke();
+    }
+    x.strokeStyle = 'rgba(70,48,28,.45)'; x.lineWidth = 2.5;
+    x.beginPath(); x.arc(c, c, c * 0.46, 0, 7); x.stroke();
+    x.strokeStyle = 'rgba(12,7,3,.95)'; x.lineWidth = w * 0.055;
+    x.beginPath(); x.arc(c, c, c * 0.925, 0, 7); x.stroke();
+  }, 1, 1),
   peau: texProc((x, w) => {                      // peau : pores, micro-relief, légères variations de teint (GTA V : détail épidermique)
     x.fillStyle = '#e6e6e6'; x.fillRect(0, 0, w, w);
     for (let i = 0; i < 2600; i++) {             // pores
@@ -265,7 +282,7 @@ const M = {
   veste: matT(0x295cc7, T.tissu, T.tissu, 0.4, 0.72), vesteBuste: matT(0x295cc7, T.tissu, T.plis, 0.55, 0.72),
   pantalon: matT(0x383d45, T.denim, T.denim, 0.5, 0.78), peau: matT(0xdba887, T.peau, T.peau, 0.35, 0.5),
   cheveux: mat(0x4d301c, 0.6), casque: matT(0xebebe3, T.grain, T.grain, 0.15, 0.35), casquette: matT(0x1a3326, T.tissu, T.tissu, 0.3, 0.55),
-  levres: mat(0xa96a63, 0.5), blanc: mat(0xf2f2ee, 0.3), iris: mat(0x3a2a1c, 0.25),
+  levres: mat(0xa96a63, 0.5), blanc: mat(0xe9e2d6, 0.35), iris: mat(0x3a2a1c, 0.25),
   narine: mat(0x4a2e22, 0.65), orbite: mat(0xc08a6e, 0.6), joue: mat(0xd29a80, 0.6), pupille: mat(0x0a0806, 0.2),
   sellette: matT(0x40454d, T.tissu, T.tissu, 0.6, 0.85), sangle: mat(0x0b0b0d, 0.8),
   metal: mat(0xc7c9cf, 0.25, 0.9), gants: matT(0x0d0d0e, T.daim, T.daim, 0.4, 0.75), bottes: matT(0x8c6e4f, T.daim, T.daim, 0.5, 0.68),
@@ -284,7 +301,7 @@ M.peau.map = T.peau; M.peau.bumpMap = T.peau; M.peau.bumpScale = 0.35;   // pore
 M.peauTete = M.peau.clone(); M.peauTete.vertexColors = true;             // tête : couleur par vertex (lèvres, narines, joues)
 M.levres.clearcoat = 0.5; M.levres.clearcoatRoughness = 0.4;             // lèvres légèrement humides
 M.blanc.roughness = 0.25;
-M.iris.clearcoat = 0.9; M.iris.clearcoatRoughness = 0.12;                // cornée brillante
+M.iris = phys(0xffffff, { roughness: 0.35, map: T.irisT, clearcoat: 0.9, clearcoatRoughness: 0.15 });   // iris texturé + cornée brillante
 M.vesteBuste.color = M.veste.color;                                      // même teinte pilotée par le sélecteur
 M.voile.sheen = 0.5; M.voile.sheenRoughness = 0.5; M.voile2.sheen = 0.5; M.voile2.sheenRoughness = 0.5;
 M.metal.envMapIntensity = 1.4;
@@ -530,27 +547,33 @@ function construirePilote(cfg) {
   busteG.add(teteG);
   // --- tête sculptée : UN maillage paramétrique (crâne de base + champs de déplacement par vertex,
   // normales recalculées) + couleur par vertex (lèvres, narines, joues) — aucune primitive visible ---
-  const CR = { x: 0.076, y: 0.098, z: 0.094 };                       // demi-axes du crâne
+  const CR = { x: 0.077, y: 0.106, z: 0.096 };                       // demi-axes du crâne (tête ~0,215 m : canon Loomis)
   const sg = (v, c, w) => Math.exp(-((v - c) / w) * ((v - c) / w));  // gaussienne : champ de sculpture
   const dv = (v, a, b) => THREE.MathUtils.smoothstep(v, a, b);       // rampe douce
+  // Ancrages = canons de proportions (Loomis + canons néoclassiques, cf. NOTES-AMELIORATIONS) :
+  // ligne des yeux à mi-hauteur de la tête ; tiers égaux arcade → base du nez → menton ; bouche au
+  // 1/3 du dernier tiers ; largeur du nez = une largeur d'œil ; oreilles entre arcade et base du nez.
   function rayonTete(dx, dy, dz) {                                   // rayon sculpté dans la direction (dx,dy,dz) unitaire
     const ax = Math.abs(dx), face = dv(dz, 0.2, 0.6), mand = femme ? 0.6 : 1;
     let r = 1 / Math.sqrt((dx / CR.x) ** 2 + (dy / CR.y) ** 2 + (dz / CR.z) ** 2);
-    r += 0.017 * sg(dx, 0, 0.075) * sg(dy, -0.16, 0.22) * face;                              // arête du nez
-    r += 0.024 * sg(dx, 0, 0.062) * sg(dy, -0.31, 0.075) * dv(dz, 0.45, 0.85);               // pointe (relief de profil)
-    r += 0.008 * sg(ax - 0.115, 0, 0.055) * sg(dy, -0.30, 0.06) * dv(dz, 0.5, 0.8);          // ailes
-    r -= 0.0065 * sg(ax - 0.375, 0, 0.10) * sg(dy, -0.07, 0.10) * dv(dz, 0.45, 0.8);         // orbites (creux)
-    r += 0.0045 * sg(ax - 0.36, 0, 0.13) * sg(dy, 0.16, 0.075) * dv(dz, 0.4, 0.75);          // arcades sourcilières
-    r += 0.0055 * sg(ax - 0.42, 0, 0.13) * sg(dy, -0.20, 0.11) * dv(dz, 0.15, 0.5);          // pommettes
-    r -= 0.0035 * sg(ax - 0.20, 0, 0.07) * sg(dy, -0.36, 0.08) * dv(dz, 0.55, 0.85);         // pli naso-génien
-    r -= 0.0022 * sg(dx, 0, 0.028) * sg(dy, -0.415, 0.035) * dv(dz, 0.6, 0.9);               // philtrum
-    const arc = femme ? 1.16 : 1;
-    r += 0.0058 * arc * sg(ax - 0.105, 0, 0.10) * sg(dy, -0.475, 0.040) * dv(dz, 0.55, 0.85); // lèvre sup. (arc de Cupidon)
-    r += 0.0080 * sg(dx, 0, 0.13) * sg(dy, -0.535, 0.042) * dv(dz, 0.55, 0.85);              // lèvre inf. (plus pleine)
-    r -= 0.0030 * sg(dx, 0, 0.10) * sg(dy, -0.60, 0.045) * dv(dz, 0.45, 0.8);                // creux sous-lèvre
-    r += 0.0090 * mand * sg(dx, 0, 0.12) * sg(dy, -0.78, 0.11) * dv(dz, 0.0, 0.35);          // menton (plus fin chez la femme)
-    r += 0.0050 * mand * sg(ax - 0.55, 0, 0.18) * sg(dy, -0.60, 0.16) * dv(dz, -0.1, 0.25);  // angle mandibulaire
+    r += 0.004 * sg(dy, -0.30, 0.30) * face;                                                 // massif médio-facial (le visage n'est pas une sphère)
+    r += 0.004 * mand * sg(ax - 0.62, 0, 0.25) * sg(dy, -0.45, 0.30);                        // plénitude de la mâchoire
+    r += 0.005 * sg(dy, -0.85, 0.22) * sg(dx, 0, 0.35);                                      // nuque / bas du crâne pleins
     r -= 0.0035 * sg(ax - 0.60, 0, 0.13) * sg(dy, 0.28, 0.13) * dv(dz, -0.2, 0.2);           // tempes
+    r += 0.013 * sg(dx, 0, 0.070) * sg(dy, -0.20, 0.15) * face;                              // arête du nez
+    r += 0.020 * sg(dx, 0, 0.060) * sg(dy, -0.35, 0.060) * dv(dz, 0.45, 0.85);               // pointe (relief de profil)
+    r += 0.008 * sg(ax - 0.16, 0, 0.055) * sg(dy, -0.35, 0.055) * dv(dz, 0.5, 0.8);          // ailes (largeur ~ une largeur d'œil)
+    r -= 0.0065 * sg(ax - 0.375, 0, 0.10) * sg(dy, -0.05, 0.10) * dv(dz, 0.45, 0.8);         // orbites (yeux à mi-hauteur)
+    r += 0.0045 * sg(ax - 0.36, 0, 0.13) * sg(dy, 0.28, 0.075) * dv(dz, 0.4, 0.75);          // arcades sourcilières
+    r += 0.0055 * sg(ax - 0.42, 0, 0.13) * sg(dy, -0.22, 0.11) * dv(dz, 0.15, 0.5);          // pommettes
+    r -= 0.0035 * sg(ax - 0.20, 0, 0.07) * sg(dy, -0.46, 0.08) * dv(dz, 0.55, 0.85);         // pli naso-génien
+    r -= 0.0022 * sg(dx, 0, 0.028) * sg(dy, -0.50, 0.035) * dv(dz, 0.6, 0.9);                // philtrum
+    const arc = femme ? 1.16 : 1, fadeSup = 1 - dv(ax, 0.24, 0.34), fadeInf = 1 - dv(ax, 0.26, 0.36);
+    r += 0.0060 * arc * fadeSup * (1 - 0.45 * sg(dx, 0, 0.05)) * sg(dy, -0.565, 0.038) * dv(dz, 0.5, 0.8); // lèvre sup. (arc de Cupidon)
+    r += 0.0080 * fadeInf * sg(dy, -0.665, 0.042) * dv(dz, 0.5, 0.8);                        // lèvre inf. (plus pleine)
+    r -= 0.0030 * sg(dx, 0, 0.12) * sg(dy, -0.735, 0.045) * dv(dz, 0.45, 0.8);               // creux mento-labial
+    r += 0.0090 * mand * sg(dx, 0, 0.13) * sg(dy, -0.87, 0.10) * dv(dz, 0.0, 0.35);          // menton (plus fin chez la femme)
+    r += 0.0050 * mand * sg(ax - 0.55, 0, 0.18) * sg(dy, -0.62, 0.16) * dv(dz, -0.1, 0.25);  // angle mandibulaire
     return r;
   }
   const geoTete = new THREE.SphereGeometry(1, 96, 72);
@@ -562,11 +585,13 @@ function construirePilote(cfg) {
     const r = rayonTete(ux, uy, uz);
     pTete.setXYZ(i, ux * r, uy * r, uz * r);
     const ax = Math.abs(ux);
-    const levre = Math.max(sg(uy, -0.475, 0.033) * (1 - dv(ax, 0.13, 0.20)), sg(uy, -0.535, 0.036) * (1 - dv(ax, 0.15, 0.22))) * dv(uz, 0.5, 0.75);
-    const narine = sg(ax - 0.10, 0, 0.030) * sg(uy, -0.40, 0.025) * dv(uz, 0.7, 0.9);
+    const levre = Math.max(sg(uy, -0.565, 0.033) * (1 - dv(ax, 0.22, 0.32)), sg(uy, -0.665, 0.036) * (1 - dv(ax, 0.24, 0.34))) * dv(uz, 0.45, 0.7);
+    const ligne = sg(uy, -0.615, 0.010) * (1 - dv(ax, 0.20, 0.30)) * dv(uz, 0.6, 0.85);      // ligne de fermeture des lèvres
+    const narine = sg(ax - 0.105, 0, 0.030) * sg(uy, -0.47, 0.025) * dv(uz, 0.7, 0.9);
     const joue = 0.45 * sg(ax - 0.45, 0, 0.10) * sg(uy, -0.25, 0.09) * dv(uz, 0.3, 0.6);     // teinte rosée diffuse
     let cr = 1, cg = 1, cb = 1;
     cg = cg * (1 - levre) + 0.60 * levre; cb = cb * (1 - levre) + 0.58 * levre;
+    cg = cg * (1 - ligne) + 0.30 * ligne; cb = cb * (1 - ligne) + 0.26 * ligne;
     cg = cg * (1 - narine) + 0.30 * narine; cb = cb * (1 - narine) + 0.26 * narine;
     cg = cg * (1 - joue) + 0.86 * joue; cb = cb * (1 - joue) + 0.82 * joue;
     coulTete[i * 3] = cr; coulTete[i * 3 + 1] = cg; coulTete[i * 3 + 2] = cb;
@@ -577,24 +602,32 @@ function construirePilote(cfg) {
   teteM.castShadow = true;
   teteG.add(teteM);
   for (const s of [-1, 1]) {                                        // narines posées sur la surface sculptée
-    const d = new THREE.Vector3(s * 0.10, -0.40, 0.91).normalize();
+    const d = new THREE.Vector3(s * 0.105, -0.47, 0.877).normalize();
     const p = d.multiplyScalar(rayonTete(d.x, d.y, d.z) - 0.0015);
     ellipsoide(teteG, [p.x, p.y, p.z], [0.0035, 0.002, 0.004], M.narine);
   }
-  // Oreilles : pavillon + hélice
+  // Oreilles : pavillon + hélice + anti-hélice (haut à l'arcade, bas à la base du nez — canon)
   for (const s of [-1, 1]) {
-    ellipsoide(teteG, [s * 0.077, 0.0, -0.005], [0.010, 0.027, 0.018], M.peau);
-    const helice = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0035, 6, 14, Math.PI * 1.5), M.peau);
-    helice.position.set(s * 0.081, 0.004, -0.006);
-    helice.rotation.set(0, Math.PI / 2, s * 0.5);
+    ellipsoide(teteG, [s * 0.079, -0.007, -0.006], [0.011, 0.031, 0.021], M.peau);
+    const helice = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0032, 6, 16, Math.PI * 1.45), M.peau);
+    helice.position.set(s * 0.083, -0.002, -0.007);
+    helice.rotation.set(0, Math.PI / 2, s * 0.35);
     teteG.add(helice);
+    const antihelice = new THREE.Mesh(new THREE.TorusGeometry(0.009, 0.0022, 6, 12, Math.PI * 1.1), M.peau);
+    antihelice.position.set(s * 0.080, -0.006, -0.004);
+    antihelice.rotation.set(0, Math.PI / 2, s * 0.15);
+    teteG.add(antihelice);
   }
   // Yeux : creux d'orbite, blanc, iris + pupille + reflet de cornée, paupière (le regard pilote l'iris)
   for (const s of [-1, 1]) {
     ellipsoide(teteG, [s * 0.034, 0.003, 0.077], [0.013, 0.010, 0.007], M.orbite);
     ellipsoide(teteG, [s * 0.034, -0.006, 0.084], [0.0105, 0.008, 0.006], M.blanc);
-    const iris = ellipsoide(teteG, [s * 0.034, -0.006, 0.0890], [0.0042, 0.0042, 0.0022], M.iris);
-    ellipsoide(teteG, [s * 0.034, -0.006, 0.0902], [0.0016, 0.0016, 0.001], M.pupille);
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 24), M.iris);   // iris texturé (fibres, colerette, limbe)
+    iris.position.set(s * 0.034, -0.006, 0.0900);
+    teteG.add(iris);
+    const pupille = new THREE.Mesh(new THREE.CircleGeometry(0.0014, 16), M.pupille);
+    pupille.position.set(s * 0.034, -0.006, 0.0904);
+    teteG.add(pupille);
     ellipsoide(teteG, [s * 0.0312, -0.0032, 0.0905], [0.0011, 0.0011, 0.0006], M.reflet);
     const paup = ellipsoide(teteG, [s * 0.034, 0.001, 0.085], [0.0105, 0.003, 0.006], M.peau);
     paup.scale.set(0.0105, 0.003, 0.006);
@@ -611,7 +644,7 @@ function construirePilote(cfg) {
     sourcil.castShadow = true;
     teteG.add(sourcil);
   }
-  ellipsoide(teteG, [0, 0.026, -0.008], [0.089, 0.113, 0.107], M.cheveux);
+  ellipsoide(teteG, [0, 0.024, -0.008], [0.090, 0.120, 0.110], M.cheveux);
   const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
   const longueur = longueurs[cfg.coiffure];
   for (let i = -5; i <= 5; i++) {

@@ -498,3 +498,40 @@ La tête n'est plus un assemblage d'ellipsoïdes : c'est **un maillage paramétr
 
 La même fonction de sculpture (`rayonTete`) est réutilisable telle quelle pour le portage C#
 (génération de mesh Unity par déplacement de sommets), quand tu valideras le rendu.
+
+## v16b — visage refait sur références de proportions (canons + Loomis)
+
+La sculpture v16 avait la bonne technique mais de mauvaises proportions (tiers inférieur trop
+court, tête trop petite, bouche étroite, visage « sphérique »). Refonte guidée par des références
+de proportions faciales utilisées en dessin/modélisation :
+
+- **Méthode Loomis** (*Drawing the Head and Hands*, 1956 — cf. grillemakerpro/gridmakerpro.com,
+  wikisource) : la **ligne des yeux est à la mi-hauteur exacte de la tête** ; œil→menton = demi-tête ;
+  le crâne est une « bille + plans » → **masse faciale avancée**, pas une sphère qui fuse.
+- **Canons néoclassiques** (Alberti/Da Vinci, formalisés — cf. qoves.com/insights/facial-
+  proportionality, plasticsurgerykey.com « Facial Analysis ») : **tiers égaux** (ligne des cheveux →
+  arcade → base du nez → menton), **cinquièmes** = largeurs d'œil, **largeur du nez ≈ une largeur
+  d'œil**, **largeur de la bouche ≈ écart pupillaire**, **bouche au 1/3 du tiers inférieur** (rapport
+  1:2 base du nez→bouche→menton), **oreilles entre l'arcade et la base du nez**.
+
+Changements appliqués (`rayonTete` réécrite, ancrages en commentaires) :
+1. **Crâne agrandi** : demi-axes (0,077, 0,106, 0,096) → tête de **0,215 m** ( était ~0,19) ; menton
+   à −0,109, recouvrement cou intact.
+2. **Yeux à mi-hauteur** (mesuré −0,0044 vs mi-hauteur −0,0016) au lieu de yeux trop hauts.
+3. **Tiers rééquilibrés** : arcade 0,028 / base du nez −0,044 / menton −0,109 → tiers médian
+   0,071 vs inférieur 0,065 (égaux à 9 % près ; avant : 0,071 vs 0,049).
+4. **Bouche** descendue au bon tiers (−0,0646 ; canon −0,0657) et **élargie** (0,059 m ≈ écart
+   pupillaire) ; lèvre supérieure en vrai **arc de Cupidon** (creux central, plus de bosse décentrée).
+5. **Masse faciale** : massif médio-facial avancé, mâchoire pleine, nuque pleine — le visage n'est
+   plus une calotte sphérique ; **saillie du nez 2,5 cm** (profil lisible, dans la norme 2–3 cm).
+6. **Nez** : largeur 0,035 m ≈ une largeur d'œil ; narines repositionnées sous la pointe.
+7. **Yeux réalistes** : **iris texturé procéduralement** (fond radial, 150 fibres, colerette, limbe
+   sombre) sur un disque géométrique + pupille nette ; scléra réchauffée (0xe9e2d6) ; cornée
+   brillante (clearcoat).
+8. **Oreilles** : haut à l'arcade (0,024 vs 0,027), bas à la base du nez (−0,038 vs −0,044) ;
+   **anti-hélice** ajoutée.
+9. Casquette/casque et coiffe recalés sur la nouvelle calotte crânienne.
+
+Validation : lint 0 erreur ; grille 160 801 directions (r min 0,077 — pas de pincement, r max
+0,126 à la pointe du nez) ; tous les rapports canon vérifiés numériquement (script `rayonTete`
+répliqué, mesures ci-dessus).
