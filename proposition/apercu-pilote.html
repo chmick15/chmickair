@@ -64,7 +64,7 @@
   <div class="ligne"><label>Cheveux</label><input type="color" id="c-cheveux" value="#4d301c"></div>
   <div class="ligne"><label>Voile</label><input type="color" id="c-voile" value="#e8542a"></div>
 </div>
-<div id="note">Maquette d'aperçu (Three.js) — IK deux-os rigide (longueurs de membres constantes, soudure garantie par clamp de portée), semelle à −0,95 m (FeetLocalY) quel que soit le roulis, tête contre-inclinée pour regarder l'horizon, respiration au repos, pointes de pieds ouvertes. Rendu « GTA IV/V » : éclairage 3 points + bloom, peau à pores procédurale, visage sculpté (maillage paramétrique déplacé vertex par vertex, couleur par vertex — aucune primitive visible), plis et détails vestimentaires. Textures 100 % procédurales (canvas), aucun fichier externe. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
+<div id="note">Maquette d'aperçu (Three.js) — IK deux-os rigide (longueurs de membres constantes, soudure garantie par clamp de portée), semelle à −0,95 m (FeetLocalY) quel que soit le roulis, tête contre-inclinée pour regarder l'horizon, respiration au repos, pointes de pieds ouvertes. Rendu « GTA IV/V » : éclairage 3 points + bloom, peau à pores procédurale, visage sculpté (maillage paramétrique « bille + plans », peau texturée par texel, coque capillaire sculptée — aucune primitive visible), plis et détails vestimentaires. Textures 100 % procédurales (canvas), aucun fichier externe. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
 
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -402,6 +402,7 @@ const M = {
 function phys(base, o) { const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: base }, o)); return m; }
 M.visiere = phys(0x1a2026, { roughness: 0.18, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.1 });
 M.casque.clearcoat = 0.55; M.casque.clearcoatRoughness = 0.35;
+M.cheveux.clearcoat = 0.35; M.cheveux.clearcoatRoughness = 0.5;          // reflet capillaire (cheveux « jeu », pas matières ternes)
 M.peau = phys(0xdba887, { roughness: 0.48, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9d80) });
 M.peau.map = T.peau; M.peau.bumpMap = T.peau; M.peau.bumpScale = 0.35;   // pores + micro-relief épidermique
 M.peauTete = M.peau.clone();                                             // tête : remplacée par la peau peinte par texel dans construirePilote
@@ -644,8 +645,14 @@ function construirePilote(cfg) {
   busteG.add(ceinture);
   boite(busteG, [0, -0.02, 0.135], [0.016, 0.014, 0.006], null, M.metal);           // boucle
   for (const s of [-1, 1]) ellipsoide(busteG, [s * ecartEpaule, 0.52, -0.08], [0.056 * bw, 0.06, 0.062], M.veste);
+  ellipsoide(busteG, [0, 0.36, -0.125], [0.135 * wk, 0.105, 0.045], M.vesteBuste);          // dos / omoplates (volume dorsal, plus de dos plat)
+  if (!femme) for (const s of [-1, 1]) ellipsoide(busteG, [s * 0.068 * wk, 0.37, 0.105], [0.062, 0.055, 0.030], M.vesteBuste);  // pectoraux (relief du torse)
   if (femme) for (const s of [-1, 1]) ellipsoide(busteG, [s * 0.056, 0.40, 0.095], [0.055, 0.045, 0.045], M.veste);
   segment(busteG, [0, 0.50, -0.01], [0, 0.62, 0.01], 0.047, 0.042, M.peau);
+  for (const s of [-1, 1]) {                                        // trapèzes : pente cou→épaule (plus crédible qu'un cou cylindrique)
+    const tr = ellipsoide(busteG, [s * 0.062, 0.545, -0.012], [0.058, 0.030, 0.048], M.veste);
+    tr.rotation.z = -s * 0.38;
+  }
   if (cfg.equipement) boite(busteG, [-0.15, 0.44, 0.12], [0.015, 0.026, 0.010], null, M.plastique); // radio
 
   // --- tête (enfant du buste) — anatomie renforcée style GTA V (crâne, mâchoire, nez 3D, bouche, oreilles) ---
@@ -690,6 +697,8 @@ function construirePilote(cfg) {
     r += 0.0062 * fadeInf * sg(dy, -0.685, 0.042) * dv(dz, 0.5, 0.8);                        // lèvre inf. fine (bord bas à mi-distance nez-menton)
     r -= 0.0030 * sg(dx, 0, 0.12) * sg(dy, -0.75, 0.045) * dv(dz, 0.45, 0.8);                // creux mento-labial
     r += 0.0090 * sg(dx, 0, 0.13) * sg(dy, -0.88, 0.10) * dv(dz, 0.0, 0.35);                 // menton (plan chin Asaro)
+    r += 0.0060 * sg(dz, -0.88, 0.18) * sg(dy, 0.05, 0.40);                                  // occiput plein (crâne « jeu AAA », plus de profil fuyant)
+    r += 0.0012 * dx * sg(dy, -0.25, 0.50) * dv(dz, -0.1, 0.5);                              // asymétrie discrète : un vrai visage n'est jamais parfaitement symétrique
     return r;
   }
   const TT = textureTete(femme);                                    // peau du visage : albedo/roughness/bump peints par texel (mise en cache par sexe)
@@ -753,7 +762,7 @@ function construirePilote(cfg) {
     for (let i = 0; i < 24; i++) {
       const u = i / 23 - 0.5 + (hash2(i * 3.7 + s * 1.3, 1.7) - 0.5) * 0.016;
       const j2 = hash2(i * 5.1 + s, 2.9), j3 = hash2(i * 7.3 + s, 4.3);
-      const a = new THREE.Vector3(s * (0.34 + u * 0.30), 0.125 - u * u * 0.05 - j2 * 0.004, 0.93 - u * u * 0.06).normalize();
+      const a = new THREE.Vector3(s * (0.34 + u * 0.30), 0.125 - u * u * 0.05 - j2 * 0.004 + s * 0.003, 0.93 - u * u * 0.06).normalize();   // léger désaxé (asymétrie vivante)
       const b = new THREE.Vector3(a.x * 1.02, a.y + 0.05 + j3 * 0.015, a.z * 0.99).normalize();
       const p0 = a.clone().multiplyScalar(rayonTete(a.x, a.y, a.z) + 0.0004);
       const p1 = b.clone().multiplyScalar(rayonTete(b.x, b.y, b.z) + 0.0016 + j2 * 0.001);
@@ -763,14 +772,52 @@ function construirePilote(cfg) {
       teteG.add(sourcil);
     }
   }
-  ellipsoide(teteG, [0, 0.024, -0.008], [0.092, 0.120, 0.110], M.cheveux);
-  const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
+  // --- coiffure : coque capillaire sculptée (épouse le crâne via rayonTete, ligne d'implantation bruitée) + mèches ---
+  const volume = femme ? 1.2 : 1;
+  const rcCoque = (ux, uy, uz) => {                 // rayon de la masse capillaire dans une direction unitaire (coque, mèches et pattes partagent la même surface)
+    const ph = Math.atan2(uz, -ux);
+    const ligne = -0.25 + 0.93 * dv(uz, -0.35, 0.9) + (vnoise(ph * 2.5, 3.7) - 0.5) * 0.06;    // implantation : nuque à l'arrière, haute au front, irrégulière
+    const masque = dv(uy, ligne - 0.14, ligne + 0.06);
+    const ep = (0.007 + 0.007 * dv(uy, 0.2, 0.8) + 0.004 * (1 - dv(uz, -0.3, 0.5))) * volume;  // épaisseur : sommet et arrière crânien plus fournis
+    return rayonTete(ux, uy, uz) - 0.004 + masque * (ep + 0.004);                              // hors masque : passe SOUS la peau (bord net)
+  };
+  const geoCap = new THREE.SphereGeometry(1, 64, 48);
+  const pCap = geoCap.attributes.position;
+  for (let i = 0; i < pCap.count; i++) {
+    const dx = pCap.getX(i), dy = pCap.getY(i), dz = pCap.getZ(i);
+    const n = Math.hypot(dx, dy, dz), ux = dx / n, uy = dy / n, uz = dz / n;
+    const rc = rcCoque(ux, uy, uz);
+    pCap.setXYZ(i, ux * rc, uy * rc, uz * rc);
+  }
+  geoCap.computeVertexNormals();
+  const coque = new THREE.Mesh(geoCap, M.cheveux);
+  coque.castShadow = true;
+  teteG.add(coque);
+  if (!femme) for (const s of [-1, 1]) {                            // pattes devant les oreilles (homme) : voile fin posé sur la joue
+    const dP = new THREE.Vector3(s * 0.90, -0.28, 0.33).normalize();
+    const rP = rayonTete(dP.x, dP.y, dP.z) - 0.001;
+    const patte = ellipsoide(teteG, [dP.x * rP, dP.y * rP, dP.z * rP], [0.005, 0.022, 0.018], M.cheveux);
+    patte.rotation.z = s * 0.18;
+  }
+  const longueurs = { courte: 0.06, milieu: 0.165, longue: 0.300 };
   const longueur = longueurs[cfg.coiffure];
-  for (let i = -5; i <= 5; i++) {
-    const x = i * 0.0155, bend = 1 - Math.abs(i) * 0.08;
-    const pts = [new THREE.Vector3(x * 0.9, 0.098, -0.030), new THREE.Vector3(x * 1.05, 0.068, -0.080),
-                 new THREE.Vector3(x * 1.15 * bend, -0.02, -0.112), new THREE.Vector3(x * 1.2 * bend, -longueur, -0.122 + longueur * 0.05)];
-    const meche = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.0085, 6), M.cheveux);
+  const nM = cfg.coiffure === 'courte' ? 16 : 14;
+  const surCap = (vx, vy, vz, sur) => {             // point posé sur la masse capillaire (ni flottant, ni enfoui)
+    const n = Math.hypot(vx, vy, vz) || 1;
+    const r = rcCoque(vx / n, vy / n, vz / n) + sur;
+    return new THREE.Vector3(vx / n * r, vy / n * r, vz / n * r);
+  };
+  for (let i = 0; i < nM; i++) {                                    // mèches : suivent le crâne puis retombent côté/arrière (jamais devant le visage)
+    const ph = (i / nM) * 2 * Math.PI + 0.15;
+    const j = hash2(i * 2.3, 5.1), j2 = hash2(i * 5.7, 1.9);
+    const uxy = Math.sin(ph), uzz = -Math.cos(ph);
+    const haut = surCap(uxy * 0.45, 1.0, uzz * 0.45 - 0.20, 0.002 + j * 0.002);
+    const milieu = surCap(uxy * 0.92, 0.45 + 0.25 * dv(uzz, -0.3, 0.9), uzz * 0.92 - 0.07, 0.002 + j2 * 0.002);
+    const bas = surCap(uxy, -0.25 + 0.93 * dv(uzz, -0.35, 0.9) + 0.10, uzz, 0.002 + j * 0.002);
+    const pts = [haut, milieu, bas];
+    if (cfg.coiffure !== 'courte' && uzz < 0.3)
+      pts.push(new THREE.Vector3(uxy * (0.10 + j2 * 0.012) + milieu.x * 0.04, bas.y - longueur * 0.85 - 0.02, bas.z - 0.035 - longueur * 0.15 + j * 0.012));
+    const meche = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, cfg.coiffure === 'courte' ? 0.0055 : 0.0075, 6), M.cheveux);
     meche.castShadow = true;
     teteG.add(meche);
   }

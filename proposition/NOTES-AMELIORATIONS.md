@@ -635,3 +635,36 @@ Validation : lint 0 erreur ; tests numériques — géométrie inchangée (tous 
 re-passent) ; textures vérifiées par échantillonnage (aucun NaN, orbite assombrie −30 % vs front,
 lèvres G/B abaissés, limbe d'iris sombre, roughness lèvres < tempe, barbe homme 187 vs femme 223
 sur le bas de joue).
+
+## v16f — crédibilité « personnage de jeu vidéo » : cheveux, crâne et corps
+
+Le visage avait la bonne structure, mais trois éléments trahissaient encore la maquette :
+la **coiffure** (un ellipsoïde posé = casque de cheveux), le **crâne** (profil fuyant, symétrie
+parfaite irréelle) et le **buste** (sections cylindriques = robot). Traitement par élément :
+
+1. **Coque capillaire sculptée** : la coiffure n'est plus une primitive posée, c'est un
+   **deuxième passage de `rayonTete`** (64×48) décalé : `rc = rayonTete − 0,004 + masque·(ep+0,004)`.
+   Hors zone capillaire, la coque passe **sous la peau** (bord net invisible) ; dans la zone,
+   elle ajoute 7 à 18 mm de chevelure (plus fournie au sommet et à l'arrière crânien, ×1,2 femme).
+   La **ligne d'implantation** est bruitée (`vnoise`, ±3 %) et va de la **nuque (uy −0,25)** à
+   l'avant (**uy 0,68 au front**) — plus de nuque dégarnie, plus de front caché. Pattes (homme) :
+   voile fin (5×22×18 mm) posé sur la joue devant l'oreille au lieu d'un ellipsoïde enterré.
+2. **Mèches par coupe** : chaque mèche est une courbe de 3-4 points **posés sur la coque elle-même**
+   (`surCap`, écart 2-4 mm mesuré) — la v16f intermédiaire les calculait à ~40 mm du centre et ils
+   étaient **enfouis dans le crâne** (défaut détecté par la validation numérique, corrigé).
+   Courte : 16 touffes au ras qui suivent le crâne sans retomber. Mi-longue/longue : 14 mèches qui
+   retombent **côtés et arrière uniquement** (jamais devant le visage — aucun croisement du plan
+   facial, enfoncement du segment de chute mesuré : 0,00 mm), jusqu'à −0,30 (épaules).
+3. **Crâne** : **occiput plein** (+6 mm, fondu gaussien sur l'arrière-haut — plus de profil fuyant
+   « casque vide ») et **asymétrie discrète** (±1,2 mm, fondu vers l'avant, nulle à l'arrière) —
+   un vrai visage n'est jamais parfaitement symétrique.
+4. **Buste** : **trapèzes** (ellipsoïdes inclinés −0,38 rad au-dessus des épaules), **dos/omoplates**
+   (nappe dorsale wk-dépendante à z −0,125, hors de la protection dorsale de la sellette
+   z −0,34..−0,46), **pectoraux** (homme, sous la ligne des épaules). Le buste gagne les masses
+   musculaires lisses d'un torse vêtu, sans silhouettes de « robot ».
+5. Sourcils légèrement désaxés (+0,003·s) ; reflets capillaires (clearcoat 0,35, roughness 0,5).
+
+Validation : lint 0 erreur ; 19 tests numériques coiffe (coque sous la peau hors masque 3072/3072,
+nuque couverte masque 0,999, front dégarni, oreilles dégagées tip 0,092 > coque 0,089, mèches sur
+la coque 2-4 mm, chute 0,00 mm d'enfoncement, pattes affleurantes ±1 mm) ; géométrie du visage et
+textures re-testées (tous passent).
