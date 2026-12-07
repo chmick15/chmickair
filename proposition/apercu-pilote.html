@@ -64,7 +64,7 @@
   <div class="ligne"><label>Cheveux</label><input type="color" id="c-cheveux" value="#4d301c"></div>
   <div class="ligne"><label>Voile</label><input type="color" id="c-voile" value="#e8542a"></div>
 </div>
-<div id="note">Maquette d'aperçu (Three.js) — IK deux-os rigide (longueurs de membres constantes, soudure garantie par clamp de portée), semelle à −0,95 m (FeetLocalY) quel que soit le roulis, tête contre-inclinée pour regarder l'horizon, respiration au repos, pointes de pieds ouvertes. Rendu « GTA IV/V » : éclairage 3 points + bloom, peau à pores procédurale, visage anatomique, plis et détails vestimentaires. Textures 100 % procédurales (canvas), aucun fichier externe. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
+<div id="note">Maquette d'aperçu (Three.js) — IK deux-os rigide (longueurs de membres constantes, soudure garantie par clamp de portée), semelle à −0,95 m (FeetLocalY) quel que soit le roulis, tête contre-inclinée pour regarder l'horizon, respiration au repos, pointes de pieds ouvertes. Rendu « GTA IV/V » : éclairage 3 points + bloom, peau à pores procédurale, visage sculpté (maillage paramétrique déplacé vertex par vertex, couleur par vertex — aucune primitive visible), plis et détails vestimentaires. Textures 100 % procédurales (canvas), aucun fichier externe. Le patch C# correspondant est dans <span class="apropos">proposition/PilotRig.cs.patch</span>.</div>
 
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -281,6 +281,7 @@ M.visiere = phys(0x1a2026, { roughness: 0.18, metalness: 0.1, clearcoat: 1, clea
 M.casque.clearcoat = 0.55; M.casque.clearcoatRoughness = 0.35;
 M.peau = phys(0xdba887, { roughness: 0.48, sheen: 0.5, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9d80) });
 M.peau.map = T.peau; M.peau.bumpMap = T.peau; M.peau.bumpScale = 0.35;   // pores + micro-relief épidermique
+M.peauTete = M.peau.clone(); M.peauTete.vertexColors = true;             // tête : couleur par vertex (lèvres, narines, joues)
 M.levres.clearcoat = 0.5; M.levres.clearcoatRoughness = 0.4;             // lèvres légèrement humides
 M.blanc.roughness = 0.25;
 M.iris.clearcoat = 0.9; M.iris.clearcoatRoughness = 0.12;                // cornée brillante
@@ -527,26 +528,59 @@ function construirePilote(cfg) {
   const teteG = new THREE.Group();
   teteG.position.set(0, 0.72, 0.01);
   busteG.add(teteG);
-  ellipsoide(teteG, [0, 0.008, -0.006], [0.076, 0.098, 0.092], M.peau);            // crâne
-  ellipsoide(teteG, [0, 0.050, 0.044], [0.062, 0.040, 0.050], M.peau);             // front
-  ellipsoide(teteG, [0, -0.052, 0.028], [femme ? 0.054 : 0.060, 0.050, 0.062], M.peau);  // massif facial
-  ellipsoide(teteG, [0, -0.088, 0.056], [femme ? 0.026 : 0.030, 0.020, 0.026], M.peau);  // menton
-  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.044, -0.072, 0.026], [0.024, 0.013, 0.040], M.peau); // ligne de mâchoire
-  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.042, -0.018, 0.062], [0.026, 0.020, 0.024], M.peau); // pommettes
-  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.038, -0.038, 0.060], [0.016, 0.011, 0.013], M.joue); // pli naso-génien rosé
-  // Nez : arête + pointe + ailes + narines (relief lisible de profil)
-  ellipsoide(teteG, [0, -0.012, 0.090], [0.0105, 0.027, 0.013], M.peau);
-  ellipsoide(teteG, [0, -0.040, 0.100], [0.0125, 0.011, 0.012], M.peau);
-  for (const s of [-1, 1]) {
-    ellipsoide(teteG, [s * 0.012, -0.040, 0.095], [0.006, 0.008, 0.010], M.peau);  // ailes du nez
-    ellipsoide(teteG, [s * 0.006, -0.049, 0.103], [0.0035, 0.002, 0.004], M.narine);
+  // --- tête sculptée : UN maillage paramétrique (crâne de base + champs de déplacement par vertex,
+  // normales recalculées) + couleur par vertex (lèvres, narines, joues) — aucune primitive visible ---
+  const CR = { x: 0.076, y: 0.098, z: 0.094 };                       // demi-axes du crâne
+  const sg = (v, c, w) => Math.exp(-((v - c) / w) * ((v - c) / w));  // gaussienne : champ de sculpture
+  const dv = (v, a, b) => THREE.MathUtils.smoothstep(v, a, b);       // rampe douce
+  function rayonTete(dx, dy, dz) {                                   // rayon sculpté dans la direction (dx,dy,dz) unitaire
+    const ax = Math.abs(dx), face = dv(dz, 0.2, 0.6), mand = femme ? 0.6 : 1;
+    let r = 1 / Math.sqrt((dx / CR.x) ** 2 + (dy / CR.y) ** 2 + (dz / CR.z) ** 2);
+    r += 0.017 * sg(dx, 0, 0.075) * sg(dy, -0.16, 0.22) * face;                              // arête du nez
+    r += 0.024 * sg(dx, 0, 0.062) * sg(dy, -0.31, 0.075) * dv(dz, 0.45, 0.85);               // pointe (relief de profil)
+    r += 0.008 * sg(ax - 0.115, 0, 0.055) * sg(dy, -0.30, 0.06) * dv(dz, 0.5, 0.8);          // ailes
+    r -= 0.0065 * sg(ax - 0.375, 0, 0.10) * sg(dy, -0.07, 0.10) * dv(dz, 0.45, 0.8);         // orbites (creux)
+    r += 0.0045 * sg(ax - 0.36, 0, 0.13) * sg(dy, 0.16, 0.075) * dv(dz, 0.4, 0.75);          // arcades sourcilières
+    r += 0.0055 * sg(ax - 0.42, 0, 0.13) * sg(dy, -0.20, 0.11) * dv(dz, 0.15, 0.5);          // pommettes
+    r -= 0.0035 * sg(ax - 0.20, 0, 0.07) * sg(dy, -0.36, 0.08) * dv(dz, 0.55, 0.85);         // pli naso-génien
+    r -= 0.0022 * sg(dx, 0, 0.028) * sg(dy, -0.415, 0.035) * dv(dz, 0.6, 0.9);               // philtrum
+    const arc = femme ? 1.16 : 1;
+    r += 0.0058 * arc * sg(ax - 0.105, 0, 0.10) * sg(dy, -0.475, 0.040) * dv(dz, 0.55, 0.85); // lèvre sup. (arc de Cupidon)
+    r += 0.0080 * sg(dx, 0, 0.13) * sg(dy, -0.535, 0.042) * dv(dz, 0.55, 0.85);              // lèvre inf. (plus pleine)
+    r -= 0.0030 * sg(dx, 0, 0.10) * sg(dy, -0.60, 0.045) * dv(dz, 0.45, 0.8);                // creux sous-lèvre
+    r += 0.0090 * mand * sg(dx, 0, 0.12) * sg(dy, -0.78, 0.11) * dv(dz, 0.0, 0.35);          // menton (plus fin chez la femme)
+    r += 0.0050 * mand * sg(ax - 0.55, 0, 0.18) * sg(dy, -0.60, 0.16) * dv(dz, -0.1, 0.25);  // angle mandibulaire
+    r -= 0.0035 * sg(ax - 0.60, 0, 0.13) * sg(dy, 0.28, 0.13) * dv(dz, -0.2, 0.2);           // tempes
+    return r;
   }
-  // Bouche : philtrum, lèvre supérieure en arc de Cupidon, lèvre inférieure plus pleine
-  ellipsoide(teteG, [0, -0.060, 0.084], [0.007, 0.012, 0.005], M.peau);
-  const lk = femme ? 1.18 : 1;
-  ellipsoide(teteG, [0, -0.073, 0.089], [0.020 * lk, 0.0042, 0.008 * lk], M.levres);
-  for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.013 * lk, -0.0725, 0.0875], [0.008 * lk, 0.005, 0.0065 * lk], M.levres);
-  ellipsoide(teteG, [0, -0.082, 0.088], [0.016 * lk, 0.0055, 0.0075 * lk], M.levres);
+  const geoTete = new THREE.SphereGeometry(1, 96, 72);
+  const pTete = geoTete.attributes.position;
+  const coulTete = new Float32Array(pTete.count * 3);
+  for (let i = 0; i < pTete.count; i++) {
+    const dx = pTete.getX(i), dy = pTete.getY(i), dz = pTete.getZ(i);
+    const n = Math.hypot(dx, dy, dz), ux = dx / n, uy = dy / n, uz = dz / n;
+    const r = rayonTete(ux, uy, uz);
+    pTete.setXYZ(i, ux * r, uy * r, uz * r);
+    const ax = Math.abs(ux);
+    const levre = Math.max(sg(uy, -0.475, 0.033) * (1 - dv(ax, 0.13, 0.20)), sg(uy, -0.535, 0.036) * (1 - dv(ax, 0.15, 0.22))) * dv(uz, 0.5, 0.75);
+    const narine = sg(ax - 0.10, 0, 0.030) * sg(uy, -0.40, 0.025) * dv(uz, 0.7, 0.9);
+    const joue = 0.45 * sg(ax - 0.45, 0, 0.10) * sg(uy, -0.25, 0.09) * dv(uz, 0.3, 0.6);     // teinte rosée diffuse
+    let cr = 1, cg = 1, cb = 1;
+    cg = cg * (1 - levre) + 0.60 * levre; cb = cb * (1 - levre) + 0.58 * levre;
+    cg = cg * (1 - narine) + 0.30 * narine; cb = cb * (1 - narine) + 0.26 * narine;
+    cg = cg * (1 - joue) + 0.86 * joue; cb = cb * (1 - joue) + 0.82 * joue;
+    coulTete[i * 3] = cr; coulTete[i * 3 + 1] = cg; coulTete[i * 3 + 2] = cb;
+  }
+  geoTete.setAttribute('color', new THREE.BufferAttribute(coulTete, 3));
+  geoTete.computeVertexNormals();
+  const teteM = new THREE.Mesh(geoTete, M.peauTete);
+  teteM.castShadow = true;
+  teteG.add(teteM);
+  for (const s of [-1, 1]) {                                        // narines posées sur la surface sculptée
+    const d = new THREE.Vector3(s * 0.10, -0.40, 0.91).normalize();
+    const p = d.multiplyScalar(rayonTete(d.x, d.y, d.z) - 0.0015);
+    ellipsoide(teteG, [p.x, p.y, p.z], [0.0035, 0.002, 0.004], M.narine);
+  }
   // Oreilles : pavillon + hélice
   for (const s of [-1, 1]) {
     ellipsoide(teteG, [s * 0.077, 0.0, -0.005], [0.010, 0.027, 0.018], M.peau);
@@ -566,11 +600,16 @@ function construirePilote(cfg) {
     paup.scale.set(0.0105, 0.003, 0.006);
     ipos.push({ iris, paup, s });
   }
-  // Sourcils (poils) + arcades
-  for (const s of [-1, 1]) {
-    const sourcil = boite(teteG, [s * 0.034, 0.026, 0.084], [0.019, 0.003, 0.005], null, M.cheveux);
-    sourcil.rotation.z = -s * 0.10;
-    ellipsoide(teteG, [s * 0.030, 0.036, 0.078], [0.026, 0.007, 0.010], M.peau);
+  for (const s of [-1, 1]) {                                        // sourcils : mèches courbes posées sur l'arcade sculptée
+    const pts = [];
+    for (let k = 0; k <= 6; k++) {
+      const u = k / 6 - 0.5;
+      const d = new THREE.Vector3(s * (0.375 + u * 0.30), 0.30 - u * u * 0.05, 0.880 - u * u * 0.10).normalize();
+      pts.push(d.clone().multiplyScalar(rayonTete(d.x, d.y, d.z) + 0.0016));
+    }
+    const sourcil = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0028, 6), M.cheveux);
+    sourcil.castShadow = true;
+    teteG.add(sourcil);
   }
   ellipsoide(teteG, [0, 0.026, -0.008], [0.089, 0.113, 0.107], M.cheveux);
   const longueurs = { courte: 0.10, milieu: 0.165, longue: 0.300 };
@@ -590,8 +629,9 @@ function construirePilote(cfg) {
   } else if (cfg.tetiere === 'casquette') {
     const calotte = ellipsoide(teteG, [0, 0.024, -0.010], [0.097, 0.122, 0.115], M.casquette);
     calotte.geometry = new THREE.SphereGeometry(1, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.5);
-    const visiere = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.005, 0.08), M.casquette);
-    visiere.position.set(0, 0.045, 0.12);
+    const visiere = new THREE.Mesh(new THREE.CylinderGeometry(0.132, 0.132, 0.0055, 30, 1, false, -Math.PI * 0.28, Math.PI * 0.56), M.casquette);  // visière cintrée (arc de cercle)
+    visiere.position.set(0, 0.045, 0.014);
+    visiere.rotation.x = 0.05;
     teteG.add(visiere);
   }
   if (cfg.lunettes) for (const s of [-1, 1]) ellipsoide(teteG, [s * 0.036, -0.006, 0.096], [0.026, 0.014, 0.0045], M.visiere);

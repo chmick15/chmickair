@@ -457,3 +457,44 @@ Inversions corrigées (5 points, tous dans `apercu-pilote.html`) :
 **Validation** : lint 0 erreur ; audits anti-collision relancés **sans modification** (les formules
 sont exprimées en `(s, dissym)` avec grille symétrique, le mapping touches→dissym est hors
 périmètre) : **31 546 cas HTML, 0 défaut ; 6 480 cas C#, 0 défaut**.
+
+## Contrat d'orientation — garantie à l'intégration Unity
+
+Convention figée et vérifiée des deux côtés (aperçu + jeu) :
+
+| Élément | Aperçu (three.js, main droite) | Jeu (Unity, main gauche) |
+|---|---|---|
+| Face du pilote | +z | +z local |
+| Côté **gauche** du pilote | **+x** | **−x** |
+| Frein gauche tiré | `dissym > 0` → bras `s = +1` (+x) | `side = -1` (« L », en −right) |
+| Virage gauche | corps penché +x, jambe **droite** croise | corps penché vers la gauche anatomique, même jambe |
+
+- `PilotRig.cs` respecte déjà ce contrat (commentaire de contrat ajouté au-dessus de `Side()`) —
+  **aucune formule à changer côté jeu**.
+- Si le virage paraissait un jour en miroir **en jeu**, la cause serait le conteneur du rig tourné
+  de 180° en lacet : corriger la rotation du conteneur, jamais les formules du rig.
+- Test de recette en jeu : **flèche gauche** → main gauche tire, le pilote penche à gauche, la
+  jambe droite croise, la voile s'incline à gauche (et symétriquement à droite).
+
+## v16 — visage sculpté : un vrai maillage, plus aucune primitive visible
+
+La tête n'est plus un assemblage d'ellipsoïdes : c'est **un maillage paramétrique unique**
+(sphère 96×72, crâne de base + champs de déplacement gaussiens par vertex, normales recalculées).
+
+- **Relief facial** : arête du nez profilée, pointe saillante (relief lisible de profil, z = 0,123 m),
+  ailes du nez, **orbites creusées** (le globe oculaire s'y enfonce, l'iris reste visible — vérifié
+  numériquement), arcades sourcilières, pommettes, pli naso-génien, philtrum, lèvre supérieure en
+  **arc de Cupidon** (double bosse), lèvre inférieure plus pleine, creux sous-lèvre, menton, angle
+  mandibulaire, tempes discrètement plates.
+- **Couleur par vertex** (matériau `vertexColors`) : lèvres rosées, narines sombres, joues avec
+  teinte rosée diffuse — les teintes suivent la sculpture au lieu d'être des pastilles posées.
+- **Sourcils** : mèches courbes (tubes sur l'arcade sculptée, posés à `rayon(direction) + 1,6 mm`)
+  au lieu de boîtes ; les **narines** sont posées sur la surface exacte du nez.
+- **Variantes** : mâchoire/menton plus fins et lèvres plus pleures chez la femme (`mand`, `arc`).
+- **Visière de casquette** : arc de cylindre cintré (suivant la calotte) au lieu d'une boîte plate.
+- **Validation** : lint 0 erreur ; grille de 160 801 directions — aucun pincement (rayon min
+  0,076 m sur la tempe, max 0,129 m à la pointe du nez) ; bas de tête à 0,6265 dans le buste =
+  recouvrement du cou (0,62) sans trou ; globe oculaire en avant du fond d'orbite (0,090 > 0,079).
+
+La même fonction de sculpture (`rayonTete`) est réutilisable telle quelle pour le portage C#
+(génération de mesh Unity par déplacement de sommets), quand tu valideras le rendu.

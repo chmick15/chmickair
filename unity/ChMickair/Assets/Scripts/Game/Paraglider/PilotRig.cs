@@ -441,6 +441,12 @@ namespace ChMickair.Game.Glider
             if (PeauSkinee) ConstruirePeauSkinee();
         }
 
+        // Contrat d'orientation (synchronisé avec proposition/apercu-pilote.html) : le rig est
+        // construit face +z local et, Unity étant en main gauche, le côté GAUCHE anatomique du
+        // pilote est en -x. side = -1 ("L") est toujours ce côté gauche : riserDirL, frein gauche,
+        // bras gauche, jambe qui croise en virage à gauche. Ne jamais inverser ce repère dans le
+        // code : si un jour le virage paraît en miroir en jeu, c'est le conteneur du rig qui est
+        // tourné de 180° en lacet — corriger la rotation du conteneur, pas les formules ci-dessous.
         static string Side(int i) => i == 0 ? "L" : "R";
 
         Transform Part(string name, MeshKit kit, params Material[] mats)
