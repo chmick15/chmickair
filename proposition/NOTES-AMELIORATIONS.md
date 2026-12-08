@@ -843,3 +843,45 @@ voir `apercu-v20.png`.
 Limites : hauts et bas variables seulement sur le corps importé (le corps procédural garde sa
 tenue, mais profite des chaussures et couvre-chefs) ; le pantacourt de l'homme suit l'évasement de
 son jean d'origine.
+
+## v21 — casque NPB Aéro 2.0, sellettes selon la pratique, instrument porté, catalogue boutique
+
+Retours utilisateur : casque NPB d'après 5 photos du TSG Pass Pro 2.0 (coloris de la boutique), autres
+modèles et coloris = articles distincts de la boutique, rangés par catégories ; l'instrument sur les
+genoux doit bouger ; différentes sellettes selon la pratique.
+
+**Casque NPB Aéro 2.0** (`tetiere=npbAero`) — inspiré des photos, sans marque TSG :
+- Coque satinée (matériau à reflet doux) en **goutte** : la queue est un déplacement vers l'arrière
+  seulement (un gonflement radial donnait une silhouette en champignon).
+- Grand écran enveloppant sur deux **pivots** ronds (disque sombre, bague transparente, « NPB »),
+  liseré clair intérieur, joint sombre, onglet de verrouillage.
+- Mentonnière avec **4 aérations obliques**, bouton et fente d'oreille, arête latérale.
+- Gros **« NPB »** sur la mentonnière, écusson + « NPB » + « AÉRO 2.0 » à l'arrière.
+- Écran au choix (articles « Écrans ») : miroir argent, miroir bleu iridium, fumé, clair (visage visible).
+- Coloris : la page de la boutique indiquée a refusé la lecture automatique (erreur 429) ; coloris pris
+  des fiches revendeurs du casque de référence : menthe, noir, olive, rouge doux, jaune acide (satinés)
+  + propositions : blanc, orange, lilas, bleu nuit.
+
+**Autres casques** : casque bol skate (nouveau : sans couvre-oreilles, aérations rondes) ; casque
+ouvert et intégral classique conservés.
+
+**Sellettes selon la pratique** (`sellette=`, couleur au choix) — les 4 styles du jeu + 1 nouveau :
+école/loisir (std), hike & fly (légère : panneau dorsal étroit, sans mousse ni flancs), confort
+airbag (coussin sous l'assise + dans le dos), cross (cocon : fuseau autour des jambes recalculé à
+chaque image + carénage arrière ; jambes allongées, pieds dans le cocon), **acro** (nouveau : grosse
+protection dorsale, 2 conteneurs de secours ventraux à poignée rouge).
+Pénétration de l'assise re-mesurée : 0 sommet (cocon, légère + accélérateur, acro + virage, airbag + roulis).
+
+**Instrument porté par les cuisses** : cockpit + vario + radio posés au milieu des deux cuisses
+(55 % de leur longueur), normale = « haut » du pilote rabattu perpendiculairement aux cuisses, deux
+sangles vers les mousquetons ; sur le cocon, posé sur le fuseau. Mesure : 115 mm au-dessus du milieu
+des cuisses dans tous les cas (neutre, accélérateur, virage) — il suit l'accélérateur et les virages.
+
+**Catalogue boutique** (`tools/catalogue/catalogue_boutique.py`, source unique) → 7 catégories,
+24 modèles, 139 articles (modèle × coloris, identifiants `clé_coloris` comme `ShopCatalog` du jeu) :
+- `catalogue-boutique.json` (injecté dans la page : panneau « Boutique », un clic = équiper),
+- `CATALOGUE-BOUTIQUE.md` (tableau lisible),
+- `ClothingRange.propositions.cs.txt` (lignes au format de `Sim/Items/ClothingRange.cs`, **non
+  compilées** : nouveaux `ClothingStyle` et emplacement `Headwear` à créer dans le jeu).
+Les modèles « en jeu » reprennent les clés, prix et poids existants ; les autres sont marqués « nouveau ».
+Captures : `apercu-v21.png`, `apercu-v21-boutique.png`.

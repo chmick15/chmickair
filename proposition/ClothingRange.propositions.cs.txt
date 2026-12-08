@@ -1,0 +1,60 @@
+// Proposition (aperçu du pilote) — lignes au format de Sim/Items/ClothingRange.cs. NON compilé : à intégrer à la main.
+// Nouveaux ClothingStyle à ajouter à l'enum et à construire dans PilotRig : BeaniePompom, BeanieStd, CapStd, HarnessAcro, HelmetAero, HelmetSkate, JacketCrop, JacketKnit, JacketTee, PantsCapri, PantsShort, ShoesBoot, VisorAero.
+// Nouveaux ShopSlot proposés : Headwear (casquettes/bonnets portés au sol). Les écrans sont des accessoires du casque NPB Aéro.
+
+static readonly ClothingColour[] Palette_helmet_std = { C("blanc", 0.92f, 0.92f, 0.89f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.80f, 0.12f, 0.10f), C("bleu", 0.30f, 0.62f, 0.92f), C("jaune", 0.96f, 0.80f, 0.12f) };
+static readonly ClothingColour[] Palette_helmet_bol = { C("blanc", 0.92f, 0.92f, 0.89f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.80f, 0.12f, 0.10f), C("bleu", 0.30f, 0.62f, 0.92f), C("jaune", 0.96f, 0.80f, 0.12f) };
+static readonly ClothingColour[] Palette_helmet_pro = { C("blanc", 0.92f, 0.92f, 0.89f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.80f, 0.12f, 0.10f), C("bleu", 0.30f, 0.62f, 0.92f), C("jaune", 0.96f, 0.80f, 0.12f) };
+static readonly ClothingColour[] Palette_helmet_npb_aero = { C("menthe", 0.49f, 0.78f, 0.68f), C("noir_satin", 0.11f, 0.11f, 0.12f), C("olive", 0.42f, 0.44f, 0.28f), C("rouge_doux", 0.79f, 0.32f, 0.29f), C("jaune_acide", 0.85f, 0.88f, 0.29f), C("blanc_satin", 0.91f, 0.91f, 0.89f), C("orange_satin", 0.88f, 0.46f, 0.18f), C("lilas", 0.71f, 0.64f, 0.84f), C("bleu_nuit", 0.14f, 0.23f, 0.39f) };
+static readonly ClothingColour[] Palette_visor_npb = { C("miroir_argent", 0.81f, 0.84f, 0.87f), C("miroir_bleu", 0.36f, 0.56f, 0.84f), C("fume", 0.23f, 0.27f, 0.32f), C("clair", 0.87f, 0.91f, 0.93f) };
+static readonly ClothingColour[] Palette_cap_std = { C("rouge", 0.75f, 0.22f, 0.17f), C("bleu", 0.18f, 0.42f, 0.56f), C("noir", 0.10f, 0.11f, 0.12f), C("moutarde", 0.78f, 0.60f, 0.17f), C("prune", 0.42f, 0.18f, 0.36f), C("blanc", 0.93f, 0.92f, 0.90f) };
+static readonly ClothingColour[] Palette_beanie_std = { C("rouge", 0.75f, 0.22f, 0.17f), C("bleu", 0.18f, 0.42f, 0.56f), C("noir", 0.10f, 0.11f, 0.12f), C("moutarde", 0.78f, 0.60f, 0.17f), C("prune", 0.42f, 0.18f, 0.36f), C("blanc", 0.93f, 0.92f, 0.90f) };
+static readonly ClothingColour[] Palette_beanie_pompon = { C("rouge", 0.75f, 0.22f, 0.17f), C("bleu", 0.18f, 0.42f, 0.56f), C("noir", 0.10f, 0.11f, 0.12f), C("moutarde", 0.78f, 0.60f, 0.17f), C("prune", 0.42f, 0.18f, 0.36f), C("blanc", 0.93f, 0.92f, 0.90f) };
+static readonly ClothingColour[] Palette_jacket_std = { C("bleu", 0.16f, 0.36f, 0.78f), C("rouge", 0.80f, 0.14f, 0.12f), C("vert", 0.14f, 0.42f, 0.24f), C("jaune", 0.95f, 0.78f, 0.14f), C("noir", 0.08f, 0.08f, 0.09f), C("orange", 0.88f, 0.33f, 0.12f) };
+static readonly ClothingColour[] Palette_jacket_pull = { C("noir", 0.08f, 0.08f, 0.09f), C("blanc", 0.91f, 0.89f, 0.82f), C("bordeaux", 0.48f, 0.12f, 0.17f), C("gris", 0.54f, 0.55f, 0.57f), C("bleu", 0.18f, 0.37f, 0.66f), C("vert", 0.44f, 0.65f, 0.56f) };
+static readonly ClothingColour[] Palette_jacket_tee = { C("noir", 0.08f, 0.08f, 0.09f), C("blanc", 0.91f, 0.89f, 0.82f), C("bordeaux", 0.48f, 0.12f, 0.17f), C("gris", 0.54f, 0.55f, 0.57f), C("bleu", 0.18f, 0.37f, 0.66f), C("vert", 0.44f, 0.65f, 0.56f) };
+static readonly ClothingColour[] Palette_jacket_court = { C("noir", 0.08f, 0.08f, 0.09f), C("blanc", 0.91f, 0.89f, 0.82f), C("bordeaux", 0.48f, 0.12f, 0.17f), C("gris", 0.54f, 0.55f, 0.57f), C("bleu", 0.18f, 0.37f, 0.66f), C("vert", 0.44f, 0.65f, 0.56f) };
+static readonly ClothingColour[] Palette_pants_std = { C("kaki", 0.36f, 0.31f, 0.22f), C("vert", 0.20f, 0.30f, 0.20f), C("ardoise", 0.25f, 0.27f, 0.32f), C("olive", 0.27f, 0.32f, 0.17f), C("noir", 0.15f, 0.16f, 0.18f), C("jean", 0.24f, 0.37f, 0.55f) };
+static readonly ClothingColour[] Palette_pants_rando = { C("kaki", 0.36f, 0.31f, 0.22f), C("vert", 0.20f, 0.30f, 0.20f), C("ardoise", 0.25f, 0.27f, 0.32f), C("olive", 0.27f, 0.32f, 0.17f), C("noir", 0.15f, 0.16f, 0.18f), C("jean", 0.24f, 0.37f, 0.55f) };
+static readonly ClothingColour[] Palette_pants_pantacourt = { C("kaki", 0.36f, 0.31f, 0.22f), C("vert", 0.20f, 0.30f, 0.20f), C("ardoise", 0.25f, 0.27f, 0.32f), C("olive", 0.27f, 0.32f, 0.17f), C("noir", 0.15f, 0.16f, 0.18f), C("jean", 0.24f, 0.37f, 0.55f) };
+static readonly ClothingColour[] Palette_pants_short = { C("kaki", 0.36f, 0.31f, 0.22f), C("vert", 0.20f, 0.30f, 0.20f), C("ardoise", 0.25f, 0.27f, 0.32f), C("olive", 0.27f, 0.32f, 0.17f), C("noir", 0.15f, 0.16f, 0.18f), C("jean", 0.24f, 0.37f, 0.55f) };
+static readonly ClothingColour[] Palette_shoes_std = { C("brun", 0.30f, 0.22f, 0.15f), C("noir", 0.10f, 0.10f, 0.11f), C("orange", 0.85f, 0.45f, 0.12f), C("blanc", 0.96f, 0.96f, 0.95f), C("gris", 0.55f, 0.56f, 0.58f) };
+static readonly ClothingColour[] Palette_shoes_basses = { C("brun", 0.30f, 0.22f, 0.15f), C("noir", 0.10f, 0.10f, 0.11f), C("orange", 0.85f, 0.45f, 0.12f), C("blanc", 0.96f, 0.96f, 0.95f), C("gris", 0.55f, 0.56f, 0.58f) };
+static readonly ClothingColour[] Palette_shoes_bottine = { C("brun", 0.30f, 0.22f, 0.15f), C("noir", 0.10f, 0.10f, 0.11f), C("orange", 0.85f, 0.45f, 0.12f), C("blanc", 0.96f, 0.96f, 0.95f), C("gris", 0.55f, 0.56f, 0.58f) };
+static readonly ClothingColour[] Palette_harness_std = { C("gris", 0.25f, 0.27f, 0.30f), C("bleu", 0.16f, 0.30f, 0.62f), C("orange", 0.90f, 0.42f, 0.10f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.64f, 0.15f, 0.16f), C("vert", 0.18f, 0.35f, 0.24f) };
+static readonly ClothingColour[] Palette_harness_light = { C("gris", 0.25f, 0.27f, 0.30f), C("bleu", 0.16f, 0.30f, 0.62f), C("orange", 0.90f, 0.42f, 0.10f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.64f, 0.15f, 0.16f), C("vert", 0.18f, 0.35f, 0.24f) };
+static readonly ClothingColour[] Palette_harness_airbag = { C("gris", 0.25f, 0.27f, 0.30f), C("bleu", 0.16f, 0.30f, 0.62f), C("orange", 0.90f, 0.42f, 0.10f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.64f, 0.15f, 0.16f), C("vert", 0.18f, 0.35f, 0.24f) };
+static readonly ClothingColour[] Palette_harness_cocoon = { C("gris", 0.25f, 0.27f, 0.30f), C("bleu", 0.16f, 0.30f, 0.62f), C("orange", 0.90f, 0.42f, 0.10f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.64f, 0.15f, 0.16f), C("vert", 0.18f, 0.35f, 0.24f) };
+static readonly ClothingColour[] Palette_harness_acro = { C("gris", 0.25f, 0.27f, 0.30f), C("bleu", 0.16f, 0.30f, 0.62f), C("orange", 0.90f, 0.42f, 0.10f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.64f, 0.15f, 0.16f), C("vert", 0.18f, 0.35f, 0.24f) };
+
+// Casques de vol
+// (existant) M("helmet_std", ShopSlot.Helmet, 0, 0.6f, ArticleEffect.None, ClothingStyle.HelmetBowl, Palette_helmet_std),
+M("helmet_bol", ShopSlot.Helmet, 12, 0.45f, ArticleEffect.None, ClothingStyle.HelmetSkate, Palette_helmet_bol),
+// (existant) M("helmet_pro", ShopSlot.Helmet, 18, 0.9f, ArticleEffect.None, ClothingStyle.HelmetFull, Palette_helmet_pro),
+M("helmet_npb_aero", ShopSlot.Helmet, 34, 1.1f, ArticleEffect.None, ClothingStyle.HelmetAero, Palette_helmet_npb_aero),
+// Écrans (NPB Aéro 2.0)
+M("visor_npb", ShopSlot.Accessory, 9, 0.08f, ArticleEffect.None, ClothingStyle.VisorAero, Palette_visor_npb),
+// Casquettes & bonnets (au sol)
+M("cap_std", ShopSlot.Headwear, 6, 0.08f, ArticleEffect.None, ClothingStyle.CapStd, Palette_cap_std),
+M("beanie_std", ShopSlot.Headwear, 7, 0.08f, ArticleEffect.None, ClothingStyle.BeanieStd, Palette_beanie_std),
+M("beanie_pompon", ShopSlot.Headwear, 9, 0.1f, ArticleEffect.None, ClothingStyle.BeaniePompom, Palette_beanie_pompon),
+// Hauts
+// (existant) M("jacket_std", ShopSlot.Jacket, 0, 0.4f, ArticleEffect.None, ClothingStyle.JacketStd, Palette_jacket_std),
+M("jacket_pull", ShopSlot.Jacket, 16, 0.5f, ArticleEffect.None, ClothingStyle.JacketKnit, Palette_jacket_pull),
+M("jacket_tee", ShopSlot.Jacket, 8, 0.15f, ArticleEffect.None, ClothingStyle.JacketTee, Palette_jacket_tee),
+M("jacket_court", ShopSlot.Jacket, 12, 0.2f, ArticleEffect.None, ClothingStyle.JacketCrop, Palette_jacket_court),
+// Bas
+// (existant) M("pants_std", ShopSlot.Pants, 0, 0.7f, ArticleEffect.None, ClothingStyle.PantsStd, Palette_pants_std),
+// (existant) M("pants_rando", ShopSlot.Pants, 18, 0.6f, ArticleEffect.None, ClothingStyle.PantsCargo, Palette_pants_rando),
+M("pants_pantacourt", ShopSlot.Pants, 14, 0.45f, ArticleEffect.None, ClothingStyle.PantsCapri, Palette_pants_pantacourt),
+M("pants_short", ShopSlot.Pants, 10, 0.3f, ArticleEffect.None, ClothingStyle.PantsShort, Palette_pants_short),
+// Chaussures
+// (existant) M("shoes_std", ShopSlot.Shoes, 0, 1.0f, ArticleEffect.None, ClothingStyle.ShoesHigh, Palette_shoes_std),
+// (existant) M("shoes_basses", ShopSlot.Shoes, 18, 0.7f, ArticleEffect.None, ClothingStyle.ShoesLow, Palette_shoes_basses),
+M("shoes_bottine", ShopSlot.Shoes, 22, 0.8f, ArticleEffect.None, ClothingStyle.ShoesBoot, Palette_shoes_bottine),
+// Sellettes (selon la pratique)
+// (existant) M("harness_std", ShopSlot.Harness, 0, 3.5f, ArticleEffect.None, ClothingStyle.HarnessStd, Palette_harness_std),
+// (existant) M("harness_light", ShopSlot.Harness, 45, 2.4f, ArticleEffect.None, ClothingStyle.HarnessLight, Palette_harness_light),
+// (existant) M("harness_airbag", ShopSlot.Harness, 60, 5.6f, ArticleEffect.None, ClothingStyle.HarnessAirbag, Palette_harness_airbag),
+// (existant) M("harness_cocoon", ShopSlot.Harness, 60, 4.4f, ArticleEffect.Cocoon, ClothingStyle.HarnessCocoon, Palette_harness_cocoon),
+M("harness_acro", ShopSlot.Harness, 75, 6.2f, ArticleEffect.None, ClothingStyle.HarnessAcro, Palette_harness_acro),

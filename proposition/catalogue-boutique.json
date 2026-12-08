@@ -1,0 +1,1148 @@
+{
+ "categories": [
+  {
+   "id": "casques",
+   "nom": "Casques de vol",
+   "modeles": [
+    {
+     "key": "helmet_std",
+     "nom": "Casque ouvert",
+     "slot": "Helmet",
+     "prix": 0,
+     "kg": 0.6,
+     "style": "HelmetBowl",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "tetiere": "casque",
+      "couleur": "casque"
+     },
+     "desc": "Casque de parapente ouvert : couvre-oreilles, petite visière, bord caoutchouc.",
+     "coloris": [
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#ebebe3"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#121214"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#cc1f1a"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#4c9eeb"
+      },
+      {
+       "key": "jaune",
+       "nom": "Jaune",
+       "hex": "#f5cc1f"
+      }
+     ]
+    },
+    {
+     "key": "helmet_bol",
+     "nom": "Casque bol skate",
+     "slot": "Helmet",
+     "prix": 12,
+     "kg": 0.45,
+     "style": "HelmetSkate",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "tetiere": "bol",
+      "couleur": "casque"
+     },
+     "desc": "Bol léger sans couvre-oreilles, aérations rondes.",
+     "coloris": [
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#ebebe3"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#121214"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#cc1f1a"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#4c9eeb"
+      },
+      {
+       "key": "jaune",
+       "nom": "Jaune",
+       "hex": "#f5cc1f"
+      }
+     ]
+    },
+    {
+     "key": "helmet_pro",
+     "nom": "Intégral classique",
+     "slot": "Helmet",
+     "prix": 18,
+     "kg": 0.9,
+     "style": "HelmetFull",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "tetiere": "integral",
+      "couleur": "casque"
+     },
+     "desc": "Intégral de descente : mentonnière, écran fumé, logos NPB.",
+     "coloris": [
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#ebebe3"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#121214"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#cc1f1a"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#4c9eeb"
+      },
+      {
+       "key": "jaune",
+       "nom": "Jaune",
+       "hex": "#f5cc1f"
+      }
+     ]
+    },
+    {
+     "key": "helmet_npb_aero",
+     "nom": "NPB Aéro 2.0",
+     "slot": "Helmet",
+     "prix": 34,
+     "kg": 1.1,
+     "style": "HelmetAero",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "tetiere": "npbAero",
+      "couleur": "casque"
+     },
+     "desc": "Intégral aérodynamique inspiré du casque de descente de référence : coque satinée en goutte, grand écran intégré à pivots, aérations de mentonnière, gros logo NPB. Écran au choix (catégorie Écrans).",
+     "coloris": [
+      {
+       "key": "menthe",
+       "nom": "Menthe satiné",
+       "hex": "#7cc8ae"
+      },
+      {
+       "key": "noir_satin",
+       "nom": "Noir satiné",
+       "hex": "#1b1d1f"
+      },
+      {
+       "key": "olive",
+       "nom": "Olive satiné",
+       "hex": "#6b7048"
+      },
+      {
+       "key": "rouge_doux",
+       "nom": "Rouge doux satiné",
+       "hex": "#c9524a"
+      },
+      {
+       "key": "jaune_acide",
+       "nom": "Jaune acide satiné",
+       "hex": "#d8e04a"
+      },
+      {
+       "key": "blanc_satin",
+       "nom": "Blanc satiné",
+       "hex": "#e9e8e2"
+      },
+      {
+       "key": "orange_satin",
+       "nom": "Orange satiné",
+       "hex": "#e0752e"
+      },
+      {
+       "key": "lilas",
+       "nom": "Lilas satiné",
+       "hex": "#b4a3d6"
+      },
+      {
+       "key": "bleu_nuit",
+       "nom": "Bleu nuit satiné",
+       "hex": "#243a63"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ecrans",
+   "nom": "Écrans (NPB Aéro 2.0)",
+   "modeles": [
+    {
+     "key": "visor_npb",
+     "nom": "Écran NPB Aéro",
+     "slot": "Accessory",
+     "prix": 9,
+     "kg": 0.08,
+     "style": "VisorAero",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "ecran": true
+     },
+     "desc": "Écran de rechange du NPB Aéro 2.0 (un coloris = un article).",
+     "coloris": [
+      {
+       "key": "miroir_argent",
+       "nom": "Miroir argent",
+       "hex": "#cfd6de"
+      },
+      {
+       "key": "miroir_bleu",
+       "nom": "Miroir bleu iridium",
+       "hex": "#5b8fd6"
+      },
+      {
+       "key": "fume",
+       "nom": "Fumé",
+       "hex": "#3a4652"
+      },
+      {
+       "key": "clair",
+       "nom": "Clair",
+       "hex": "#dfe8ee"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "couvrechefs",
+   "nom": "Casquettes & bonnets (au sol)",
+   "modeles": [
+    {
+     "key": "cap_std",
+     "nom": "Casquette",
+     "slot": "Headwear",
+     "prix": 6,
+     "kg": 0.08,
+     "style": "CapStd",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "tetiere": "casquette",
+      "couleur": "casque"
+     },
+     "desc": "Casquette ajustée ; se porte aussi à l'envers (option de port, même article).",
+     "coloris": [
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#c0392b"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu pétrole",
+       "hex": "#2d6a8f"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#1a1b1e"
+      },
+      {
+       "key": "moutarde",
+       "nom": "Moutarde",
+       "hex": "#c79a2c"
+      },
+      {
+       "key": "prune",
+       "nom": "Prune",
+       "hex": "#6b2d5c"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#ecebe6"
+      }
+     ]
+    },
+    {
+     "key": "beanie_std",
+     "nom": "Bonnet",
+     "slot": "Headwear",
+     "prix": 7,
+     "kg": 0.08,
+     "style": "BeanieStd",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "tetiere": "bonnet",
+      "couleur": "casque"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#c0392b"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu pétrole",
+       "hex": "#2d6a8f"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#1a1b1e"
+      },
+      {
+       "key": "moutarde",
+       "nom": "Moutarde",
+       "hex": "#c79a2c"
+      },
+      {
+       "key": "prune",
+       "nom": "Prune",
+       "hex": "#6b2d5c"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#ecebe6"
+      }
+     ]
+    },
+    {
+     "key": "beanie_pompon",
+     "nom": "Bonnet à pompon",
+     "slot": "Headwear",
+     "prix": 9,
+     "kg": 0.1,
+     "style": "BeaniePompom",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "tetiere": "bonnetPompon",
+      "couleur": "casque"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#c0392b"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu pétrole",
+       "hex": "#2d6a8f"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#1a1b1e"
+      },
+      {
+       "key": "moutarde",
+       "nom": "Moutarde",
+       "hex": "#c79a2c"
+      },
+      {
+       "key": "prune",
+       "nom": "Prune",
+       "hex": "#6b2d5c"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#ecebe6"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hauts",
+   "nom": "Hauts",
+   "modeles": [
+    {
+     "key": "jacket_std",
+     "nom": "Veste zippée",
+     "slot": "Jacket",
+     "prix": 0,
+     "kg": 0.4,
+     "style": "JacketStd",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "haut": "veste",
+      "couleur": "veste"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#295cc7"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#cc241f"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert",
+       "hex": "#246b3d"
+      },
+      {
+       "key": "jaune",
+       "nom": "Jaune",
+       "hex": "#f2c724"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#141417"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#e1541e"
+      }
+     ]
+    },
+    {
+     "key": "jacket_pull",
+     "nom": "Pull col roulé",
+     "slot": "Jacket",
+     "prix": 16,
+     "kg": 0.5,
+     "style": "JacketKnit",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "haut": "pull",
+      "couleur": "veste"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#151518"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc cassé",
+       "hex": "#e9e3d2"
+      },
+      {
+       "key": "bordeaux",
+       "nom": "Bordeaux",
+       "hex": "#7a1f2b"
+      },
+      {
+       "key": "gris",
+       "nom": "Gris chiné",
+       "hex": "#8a8d92"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#2f5fa8"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert d'eau",
+       "hex": "#6fa58f"
+      }
+     ]
+    },
+    {
+     "key": "jacket_tee",
+     "nom": "Tee-shirt",
+     "slot": "Jacket",
+     "prix": 8,
+     "kg": 0.15,
+     "style": "JacketTee",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "haut": "tee",
+      "couleur": "veste"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#151518"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc cassé",
+       "hex": "#e9e3d2"
+      },
+      {
+       "key": "bordeaux",
+       "nom": "Bordeaux",
+       "hex": "#7a1f2b"
+      },
+      {
+       "key": "gris",
+       "nom": "Gris chiné",
+       "hex": "#8a8d92"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#2f5fa8"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert d'eau",
+       "hex": "#6fa58f"
+      }
+     ]
+    },
+    {
+     "key": "jacket_court",
+     "nom": "Haut court col montant",
+     "slot": "Jacket",
+     "prix": 12,
+     "kg": 0.2,
+     "style": "JacketCrop",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "haut": "court",
+      "couleur": "veste"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#151518"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc cassé",
+       "hex": "#e9e3d2"
+      },
+      {
+       "key": "bordeaux",
+       "nom": "Bordeaux",
+       "hex": "#7a1f2b"
+      },
+      {
+       "key": "gris",
+       "nom": "Gris chiné",
+       "hex": "#8a8d92"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#2f5fa8"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert d'eau",
+       "hex": "#6fa58f"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bas",
+   "nom": "Bas",
+   "modeles": [
+    {
+     "key": "pants_std",
+     "nom": "Pantalon",
+     "slot": "Pants",
+     "prix": 0,
+     "kg": 0.7,
+     "style": "PantsStd",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "bas": "pantalon",
+      "couleur": "pantalon"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "kaki",
+       "nom": "Kaki",
+       "hex": "#5c4f38"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert",
+       "hex": "#334c33"
+      },
+      {
+       "key": "ardoise",
+       "nom": "Ardoise",
+       "hex": "#404552"
+      },
+      {
+       "key": "olive",
+       "nom": "Olive",
+       "hex": "#46512c"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#26292e"
+      },
+      {
+       "key": "jean",
+       "nom": "Jean",
+       "hex": "#3d5f8c"
+      }
+     ]
+    },
+    {
+     "key": "pants_rando",
+     "nom": "Pantalon cargo",
+     "slot": "Pants",
+     "prix": 18,
+     "kg": 0.6,
+     "style": "PantsCargo",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "bas": "cargo",
+      "couleur": "pantalon"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "kaki",
+       "nom": "Kaki",
+       "hex": "#5c4f38"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert",
+       "hex": "#334c33"
+      },
+      {
+       "key": "ardoise",
+       "nom": "Ardoise",
+       "hex": "#404552"
+      },
+      {
+       "key": "olive",
+       "nom": "Olive",
+       "hex": "#46512c"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#26292e"
+      },
+      {
+       "key": "jean",
+       "nom": "Jean",
+       "hex": "#3d5f8c"
+      }
+     ]
+    },
+    {
+     "key": "pants_pantacourt",
+     "nom": "Pantacourt",
+     "slot": "Pants",
+     "prix": 14,
+     "kg": 0.45,
+     "style": "PantsCapri",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "bas": "pantacourt",
+      "couleur": "pantalon"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "kaki",
+       "nom": "Kaki",
+       "hex": "#5c4f38"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert",
+       "hex": "#334c33"
+      },
+      {
+       "key": "ardoise",
+       "nom": "Ardoise",
+       "hex": "#404552"
+      },
+      {
+       "key": "olive",
+       "nom": "Olive",
+       "hex": "#46512c"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#26292e"
+      },
+      {
+       "key": "jean",
+       "nom": "Jean",
+       "hex": "#3d5f8c"
+      }
+     ]
+    },
+    {
+     "key": "pants_short",
+     "nom": "Short",
+     "slot": "Pants",
+     "prix": 10,
+     "kg": 0.3,
+     "style": "PantsShort",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "bas": "short",
+      "couleur": "pantalon"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "kaki",
+       "nom": "Kaki",
+       "hex": "#5c4f38"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert",
+       "hex": "#334c33"
+      },
+      {
+       "key": "ardoise",
+       "nom": "Ardoise",
+       "hex": "#404552"
+      },
+      {
+       "key": "olive",
+       "nom": "Olive",
+       "hex": "#46512c"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#26292e"
+      },
+      {
+       "key": "jean",
+       "nom": "Jean",
+       "hex": "#3d5f8c"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chaussures",
+   "nom": "Chaussures",
+   "modeles": [
+    {
+     "key": "shoes_std",
+     "nom": "Rando montantes",
+     "slot": "Shoes",
+     "prix": 0,
+     "kg": 1.0,
+     "style": "ShoesHigh",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "chaussures": "rando",
+      "couleur": "chaussures"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "brun",
+       "nom": "Brun",
+       "hex": "#4c3826"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#1a1a1c"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#d9731f"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#f4f4f2"
+      },
+      {
+       "key": "gris",
+       "nom": "Gris",
+       "hex": "#8b8e93"
+      }
+     ]
+    },
+    {
+     "key": "shoes_basses",
+     "nom": "Baskets",
+     "slot": "Shoes",
+     "prix": 18,
+     "kg": 0.7,
+     "style": "ShoesLow",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "chaussures": "basket",
+      "couleur": "chaussures"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "brun",
+       "nom": "Brun",
+       "hex": "#4c3826"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#1a1a1c"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#d9731f"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#f4f4f2"
+      },
+      {
+       "key": "gris",
+       "nom": "Gris",
+       "hex": "#8b8e93"
+      }
+     ]
+    },
+    {
+     "key": "shoes_bottine",
+     "nom": "Bottines",
+     "slot": "Shoes",
+     "prix": 22,
+     "kg": 0.8,
+     "style": "ShoesBoot",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "chaussures": "bottine",
+      "couleur": "chaussures"
+     },
+     "desc": "",
+     "coloris": [
+      {
+       "key": "brun",
+       "nom": "Brun",
+       "hex": "#4c3826"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#1a1a1c"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#d9731f"
+      },
+      {
+       "key": "blanc",
+       "nom": "Blanc",
+       "hex": "#f4f4f2"
+      },
+      {
+       "key": "gris",
+       "nom": "Gris",
+       "hex": "#8b8e93"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sellettes",
+   "nom": "Sellettes (selon la pratique)",
+   "modeles": [
+    {
+     "key": "harness_std",
+     "nom": "École / loisir",
+     "slot": "Harness",
+     "prix": 0,
+     "kg": 3.5,
+     "style": "HarnessStd",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "sellette": "std",
+      "couleur": "sellette"
+     },
+     "desc": "Assise ouverte et dossier mousse : la sellette de l'école et des vols du dimanche.",
+     "coloris": [
+      {
+       "key": "gris",
+       "nom": "Gris",
+       "hex": "#40454c"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#294c9e"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#e66b1a"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#121214"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#a3262a"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert sapin",
+       "hex": "#2f5a3c"
+      }
+     ]
+    },
+    {
+     "key": "harness_light",
+     "nom": "Hike & fly (légère)",
+     "slot": "Harness",
+     "prix": 45,
+     "kg": 2.4,
+     "style": "HarnessLight",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "sellette": "light",
+      "couleur": "sellette"
+     },
+     "desc": "Sangles et panneau dorsal fin, sans mousse : se plie dans le sac de marche.",
+     "coloris": [
+      {
+       "key": "gris",
+       "nom": "Gris",
+       "hex": "#40454c"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#294c9e"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#e66b1a"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#121214"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#a3262a"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert sapin",
+       "hex": "#2f5a3c"
+      }
+     ]
+    },
+    {
+     "key": "harness_airbag",
+     "nom": "Confort airbag",
+     "slot": "Harness",
+     "prix": 60,
+     "kg": 5.6,
+     "style": "HarnessAirbag",
+     "effet": "None",
+     "existant": true,
+     "apercu": {
+      "sellette": "airbag",
+      "couleur": "sellette"
+     },
+     "desc": "Gros airbag sous l'assise et dans le dos : protection maximale au décollage et à l'atterrissage.",
+     "coloris": [
+      {
+       "key": "gris",
+       "nom": "Gris",
+       "hex": "#40454c"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#294c9e"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#e66b1a"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#121214"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#a3262a"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert sapin",
+       "hex": "#2f5a3c"
+      }
+     ]
+    },
+    {
+     "key": "harness_cocoon",
+     "nom": "Cross (cocon)",
+     "slot": "Harness",
+     "prix": 60,
+     "kg": 4.4,
+     "style": "HarnessCocoon",
+     "effet": "Cocoon",
+     "existant": true,
+     "apercu": {
+      "sellette": "cocoon",
+      "couleur": "sellette"
+     },
+     "desc": "Cocon qui enveloppe les jambes et carénage arrière : moins de traînée pour le cross.",
+     "coloris": [
+      {
+       "key": "gris",
+       "nom": "Gris",
+       "hex": "#40454c"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#294c9e"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#e66b1a"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#121214"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#a3262a"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert sapin",
+       "hex": "#2f5a3c"
+      }
+     ]
+    },
+    {
+     "key": "harness_acro",
+     "nom": "Acro",
+     "slot": "Harness",
+     "prix": 75,
+     "kg": 6.2,
+     "style": "HarnessAcro",
+     "effet": "None",
+     "existant": false,
+     "apercu": {
+      "sellette": "acro",
+      "couleur": "sellette"
+     },
+     "desc": "Assise basse, grosse protection dorsale et deux conteneurs de secours ventraux (voltige).",
+     "coloris": [
+      {
+       "key": "gris",
+       "nom": "Gris",
+       "hex": "#40454c"
+      },
+      {
+       "key": "bleu",
+       "nom": "Bleu",
+       "hex": "#294c9e"
+      },
+      {
+       "key": "orange",
+       "nom": "Orange",
+       "hex": "#e66b1a"
+      },
+      {
+       "key": "noir",
+       "nom": "Noir",
+       "hex": "#121214"
+      },
+      {
+       "key": "rouge",
+       "nom": "Rouge",
+       "hex": "#a3262a"
+      },
+      {
+       "key": "vert",
+       "nom": "Vert sapin",
+       "hex": "#2f5a3c"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
