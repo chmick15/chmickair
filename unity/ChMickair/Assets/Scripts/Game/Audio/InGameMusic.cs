@@ -1,59 +1,117 @@
+using System.Collections.Generic;
 using ChMickair.Game.UI;
 using ChMickair.Sim.Audio;
 using UnityEngine;
 
-// Musique d'accompagnement en jeu (v25) : boucle lo-fi générée au premier besoin (LofiMusic, procédural), en boucle,
-// jouée en vol, à pied, à vélo et au sol quand le réglage « Musique en vol » est actif. Volume propre (Réglages),
-// multiplié par le volume général. Désactivée par défaut ; coupée en fondu quand le réglage est éteint.
+// Musique d'ambiance en jeu (v27) : les quatre pistes proc\u00e9durales d'AmbienceMusic, rendues au premier besoin et
+// gard\u00e9es en cache, jou\u00e9es en boucle par deux AudioSources qui se fondent l'une dans l'autre (fondu crois\u00e9 de 2 s)
+// \u00e0 chaque changement de piste via SetTrack. Volume propre (\u00ab Musique en vol \u00bb des R\u00e9glages), multipli\u00e9 par le
+// volume g\u00e9n\u00e9ral ; coup\u00e9 quand le r\u00e9glage est \u00e9teint. Discr\u00e9tion constante : aucune variation r\u00e9active au gameplay,
+// la piste ne change que sur demande explicite d'un \u00e9tat de jeu.
 namespace ChMickair.Game.Audio
 {
     [RequireComponent(typeof(AudioSource))]
     public sealed class InGameMusic : MonoBehaviour
     {
-        // Niveau relatif : la musique reste sous l'ambiance et le vario (discrète).
-        const float Level = 0.30f;
+        public const string DefaultTrack = "vallee";
+        const float Level = 0.30f;                           // sous l'ambiance et le vario : discr\u00e8te
+        const float FadeSeconds = 2f;
 
-        AudioSource _src;
-        AudioClip _clip;
+        readonly Dictionary<AmbienceTrack, AudioClip> _clips = new Dictionary<AmbienceTrack, AudioClip>();
+        AudioSource _a, _b;
+        AudioSource _current;
+        AmbienceTrack _track;
+        float _fade = 1f;                                    // 0 = ancienne piste, 1 = piste courante
+        bool _fading;
 
         void Awake()
         {
-            _src = GetComponent<AudioSource>();
-            _src.playOnAwake = false;
-            _src.loop = true;
-            _src.spatialBlend = 0f;
-            _src.volume = 0f;
+            _a = GetComponent<AudioSource>();
+            _b = gameObject.AddComponent<AudioSource>();
+            foreach (var s in new[] { _a, _b })
+            {
+                s.playOnAwake = false;
+                s.loop = true;
+                s.spatialBlend = 0f;
+                s.volume = 0f;
+            }
+            _current = _a;
             GameSettings.Changed += Apply;
+            SetTrack(DefaultTrack);
             Apply();
         }
 
         void OnDestroy()
         {
             GameSettings.Changed -= Apply;
-            if (_clip != null) Destroy(_clip);
+            foreach (var clip in _clips.Values)
+                if (clip != null) Destroy(clip);
+        }
+
+        /// <summary>Encha\u00eene une autre ambiance en fondu crois\u00e9 (\u00ab ciel-bemol \u00bb, \u00ab ciel-bemol-montee \u00bb, \u00ab vallee \u00bb, \u00ab vallee-montee \u00bb).</summary>
+        public void SetTrack(string name)
+        {
+            if (!AmbienceMusic.TryParse(name, out var track) || track == _track) return;
+            var from = _current;
+            _current = from == _a ? _b : _a;
+            _track = track;
+            if (GameSettings.GameMusic)
+            {
+                EnsureClip(_track);
+                _current.clip = _clips[_track];
+                _current.Play();
+            }
+            _fade = 0f;
+            _fading = true;
+            ApplyVolumes();
         }
 
         void Apply()
         {
-            if (_src == null) return;
+            if (_a == null) return;
             if (!GameSettings.GameMusic)
             {
-                _src.volume = 0f;
-                if (_src.isPlaying) _src.Stop();
+                _fading = false;
+                _a.volume = 0f;
+                _b.volume = 0f;
+                if (_a.isPlaying) _a.Stop();
+                if (_b.isPlaying) _b.Stop();
                 return;
             }
-            if (_clip == null) BuildClip();
-            _src.volume = Level * GameSettings.GameMusicVolume;
-            if (!_src.isPlaying && _clip != null) _src.Play();
+            EnsureClip(_track);
+            if (_current.clip != null && !_current.isPlaying) _current.Play();
+            ApplyVolumes();
         }
 
-        void BuildClip()
+        void Update()
         {
-            // Calcul unique (environ 0,3 s) ; la boucle est écrite une fois, puis jouée sans fin.
-            var samples = LofiMusic.Render();
-            _clip = AudioClip.Create("Musique d'accompagnement", samples.Length, 1, LofiMusic.Rate, false);
-            _clip.SetData(samples, 0);
-            _src.clip = _clip;
+            if (!_fading) return;
+            _fade = Mathf.Min(1f, _fade + Time.deltaTime / FadeSeconds);
+            ApplyVolumes();
+            if (_fade >= 1f)
+            {
+                _fading = false;
+                var idle = _current == _a ? _b : _a;
+                if (idle.isPlaying) idle.Stop();
+            }
+        }
+
+        void ApplyVolumes()
+        {
+            float target = GameSettings.GameMusic ? Level * GameSettings.GameMusicVolume : 0f;
+            var idle = _current == _a ? _b : _a;
+            _current.volume = target * _fade;
+            idle.volume = target * (1f - _fade);
+        }
+
+        void EnsureClip(AmbienceTrack track)
+        {
+            if (_clips.TryGetValue(track, out var clip) && clip != null) return;
+            // Calcul unique (environ 3 s) ; la boucle est \u00e9crite une fois, puis jou\u00e9e sans fin.
+            var samples = AmbienceMusic.Render(track);
+            clip = AudioClip.Create("Ambiance " + track, samples.Length, 1, AmbienceMusic.Rate, false);
+            clip.SetData(samples, 0);
+            _clips[track] = clip;
         }
     }
 }
