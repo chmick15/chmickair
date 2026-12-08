@@ -703,3 +703,185 @@ accélération, marche, gonflage, atterrissage — code embarqué du HTML testé
 extraction du module, avec diagnostic par articulation) ; échelle ∆ = 0 % ; lint 0 erreur.
 Limites : le slider « Longueur des bras » et les couleurs veste/pantalon n'ont pas d'effet en
 mode FBX (fixées par le rig et l'atlas). Licence des zips à vérifier (aucune fournie).
+
+## v18 — corps importé corrigé : jonctions, sellette ajustée, tête/cheveux, nouveau casque
+
+Retours utilisateur sur la v17 : « éléments et jonctions, cheveux, tête pas entièrement visible,
+style de casque, chaussures pas collées aux jambes, pilote pas dans la sellette ».
+Tout a été vérifié par rendus automatiques (Chromium sans fenêtre) et par mesures numériques.
+
+**Défauts de la v17 trouvés (et corrigés)**
+1. **Corps décalé de ≈ 15 cm vers le haut** : le recentrage soustrayait la position *monde* du bassin
+   dans le repère du buste (la position du buste comptait deux fois). Les os n'étaient donc pas sur les
+   cibles (pied femme à −0,19 au lieu de −0,33…), contrairement au « 0,000 mm » annoncé.
+   → mesure dans le repère du buste (`worldToLocal`). Écart os/cibles mesuré : **0 mm** (pieds et
+   mains, femme et homme, debout et en vol).
+2. **Atlas « repeints » corrompus** (rayures, moitié inférieure noire) : tout le corps sortait noir.
+   → on embarque les **textures d'origine** et on les recolore à l'exécution : chaque triangle est
+   peint dans l'espace UV selon sa zone (veste / pantalon), en gardant le relief du tissu. Les
+   couleurs **Veste** et **Pantalon** du panneau fonctionnent maintenant aussi en mode FBX.
+3. **Tête, mains et pieds du modèle écrasés à 2 %** (os réduits) : cela créait des « bulles » et un
+   col noir qui cachait le visage. → les triangles de la tête et des mains sont **retirés** du maillage.
+4. **Pieds** : le modèle femme est très peu dense (un seul anneau de sommets entre mi-tibia et pied).
+   Retirer le pied coupait tout le bas de la jambe. → les sommets sous la cheville sont **ramenés dans
+   la tige de la botte** (cheville + 25 mm, rayon ≤ 38 mm), via la matrice exacte du tibia (la pose
+   de repos de la femme diffère de sa pose de liaison).
+5. **Poids de peau de la femme** : cuisse et tibia mélangés sur une grande zone, et faces de tibia
+   inversées. Genou plié en vol, le bas de jambe se repliait. → re-pondération géométrique des bras
+   et des jambes (fondu de ±35 mm autour du genou et du coude), matériau double face.
+
+**Ajouts**
+- **Sellette ajustée au corps** (mode FBX) : assise (mousse + planchette, à plat en vol, pendante
+  derrière les cuisses au sol), dossier, flancs, **bretelles**, **sangle de poitrine**, **ventrale**,
+  **tours de cuisses**. Les sangles sont posées *sur* la surface réelle du torse (lancers de rayons
+  sur le torse figé du modèle). La sellette « bulles » reste celle du corps procédural.
+- **Pose assise en vol** (mode FBX) : cuisses sur l'assise (+8°), tibias pendants (≈ 58°). Avant,
+  les genoux remontaient vers la poitrine. Les variations de virage, de croisement et d'accélérateur
+  sont conservées (décalage appliqué à la cible de cheville).
+- **Cou et col montant** : cou (peau) de l'os du cou jusque sous la tête, col de veste ouvert vers le
+  haut. Il n'y a plus de trou entre le corps et la tête.
+- **Casque de parapente** : coque ouverte qui épouse le crâne et les cheveux (+16 mm), front dégagé
+  au-dessus des sourcils, couvre-oreilles, bord caoutchouc, petite visière, aérations, bande centrale
+  à la couleur de la voile, jugulaire. Le visage est **entièrement visible** (l'écran sombre devant
+  les yeux est supprimé).
+- **Cheveux** : la masse qui tombe est une nappe sculptée continue (bas irrégulier, léger évasement,
+  mèches effilées en relief). Elle remplace le « rideau de tubes ». Les mèches du dessus sont plus
+  fines, plus nombreuses, effilées, et partent du sommet. Sous le casque, les cheveux sortent
+  naturellement sous le bord.
+- Cockpit : posé sur les cuisses en vol, contre le ventre au sol.
+
+Ces ajouts (casque et cheveux) s'appliquent aussi au corps procédural. Son corps et sa sellette ne
+changent pas.
+
+Validation : `node --check` OK ; eslint 0 erreur (1 avertissement préexistant : `expo` inutilisé) ;
+rendus des 2 corps × debout / vol / virage / accélérateur / gonflage / atterrissage, plus le corps
+procédural (non-régression) : voir `apercu-v18.png`. Accès de débogage : `window.__apercu`
+(caméra, scène, pilote) et `pilote.userData.dbg`.
+Limites : le slider « Longueur des bras » reste sans effet en mode FBX (longueurs du rig).
+Licence des modèles fournis : toujours à vérifier.
+
+## v19 — visage harmonieux : tête des modèles fournis
+
+Retour utilisateur : « corrige le visage, il est laid ; visage harmonieux, inspire-toi de male_casual
+et female_secretary ».
+
+- En mode « Importé (FBX) », le pilote garde **le visage et la coiffure du modèle** (texture peinte
+  d'origine : traits réguliers, yeux, barbe de l'homme, queue de cheval de la femme). Visage et corps
+  ont ainsi le même style. La tête sculptée v16f est masquée dans ce mode.
+- La tête du modèle **suit la pose** du preview (contre-inclinaison en vol, regard, roulis) : l'os de
+  tête est conduit par la rotation de `teteG`, qui pivote à l'articulation réelle du cou.
+- **Casque et casquette ajustés à la tête réelle** (`habillerTete`, code commun aux deux têtes) :
+  - surface mesurée par lancers de rayons sur la tête du modèle, puis lissée (les facettes de la
+    coiffure ne ressortent pas sur la coque) ;
+  - plafond vers la nuque : la queue de cheval et l'évasement des cheveux sortent sous le bord ;
+  - centre du crâne et ligne des yeux pris sur des repères anatomiques (front, menton, canon des
+    yeux à mi-hauteur), parce que le volume de la coiffure faussait la boîte englobante ; bord avant
+    au-dessus des sourcils : les yeux restent visibles.
+- La casquette est maintenant une calotte ajustée avec une visière (avant : dimensions fixes,
+  calotte flottante). Cela vaut pour les deux têtes.
+- « Importé (FBX) » devient le **corps par défaut** à l'ouverture de la page.
+
+Validation : `node --check` OK ; eslint 0 erreur ; rendus casque / casquette / sans casque /
+lunettes × 2 modèles, vol et debout, plus le corps procédural (non-régression) : voir `apercu-v19.png`.
+Limites : en mode FBX, les couleurs Peau et Cheveux et le choix de coiffure n'agissent pas (ce sont
+le visage et la coiffure du modèle). Le corps procédural garde la tête sculptée v16f.
+
+## v20 — siège corrigé, garde-robe, couvre-chefs, style « Aventurière »
+
+Retours utilisateur : « la femme passe à travers le siège » ; style de la femme largement inspiré de
+Kim Possible ; série d'accessoires (casques dont un inspiré du TSG Pass Pro 2.0 marqué « NPB »,
+casquettes, bonnets, vestes, tee-shirts, pulls, pantalons, pantacourts, shorts, chaussures), en
+plusieurs couleurs.
+
+**Siège (mesuré : 0 sommet de jambe sous l'assise, 2 corps × 10 scénarios de vol)**
+- Cause principale : chez la femme, le rayon qui mesurait le dos au niveau du bassin traversait un
+  trou du gabarit et touchait le *devant* du corps. L'assise était avancée de 20 cm, sous les genoux.
+  On prend maintenant plusieurs rayons, le plus en arrière, avec un garde-fou à 80 mm derrière la hanche.
+- Cuisses posées **le long de l'assise** (repère du buste, qui bascule avec le dossier et
+  l'accélérateur). L'accélérateur ouvre le genou au lieu de faire plonger la cuisse. Assise
+  ramenée à 36 cm (les genoux dépassent du bord).
+- Jupe d'origine de la femme resserrée en jambes de pantalon (95 → 70 mm autour de l'axe de la
+  cuisse) ; fondu du genou élargi (±60 mm) : l'arrière du genou ne pivote plus sous la cuisse.
+
+**Garde-robe (corps importé)** — menus Haut / Bas / Chaussures / Couvre-chef, couleurs Haut / Bas /
+Chaussures / Couvre-chef / Cheveux, préréglages de tenue.
+- Hauts : veste zippée (col montant + fermeture éclair posée sur le torse), pull col roulé (maille),
+  tee-shirt (manches courtes + revers), haut court col montant (ventre découvert).
+- Bas : pantalon, cargo (toile + poches sur les cuisses), pantacourt, short (revers).
+- Découpe **exacte** des vêtements : chaque triangle est coupé le long de la ligne de coupe (champ
+  affine par sommet, le long de la chaîne hanche→genou→cheville ou depuis l'épaule) → bord droit.
+  Revers mesurés sur le maillage (intersection des arêtes avec la coupe : centre, axe et rayon
+  réels — le modèle est trop peu dense pour avoir des sommets pile à la coupe) et **accrochés à l'os
+  du modèle** (ils suivent exactement la peau, dans toutes les poses).
+- Peau découverte : teint moyen du visage du modèle (raccord harmonieux).
+- Correctif couleurs : les couleurs peintes étaient écrites en linéaire dans une texture sRGB (trop
+  sombres et trop saturées) ; conversion sRGB + albédo de tissu aligné sur les pièces 3D.
+- Chaussures : rando montantes, baskets (semelle blanche, liseré, bout renforcé), bottines (cuir,
+  zip latéral) ; couleur au choix.
+
+**Couvre-chefs** (sur la tête réelle, coques rigides sur ellipsoïde ajusté et lissé)
+- Casque ouvert (v18), en couleur au choix.
+- **Casque intégral « NPB »** inspiré du TSG Pass Pro 2.0 (casque intégral de descente : coque lisse
+  profilée en goutte, mentonnière enveloppante, grand écran fumé intégré avec joint, aérations
+  nasales, fentes d'oreilles, aérations hautes) ; logos « NPB » sur les flancs et à l'arrière
+  (pas de marque TSG).
+- Casquette ajustée, casquette à l'envers, bonnet, bonnet à pompon.
+
+**Cheveux** : « Teindre les cheveux » recolore la coiffure du modèle (séparation géométrique
+visage/coiffure — blond et peau ont des teintes trop proches —, plus la couleur pour les zones
+sombres et la barbe) ; « Coiffure : Longue » ajoute une chevelure longue posée sur la coiffure du
+modèle.
+
+**Préréglage « Aventurière (mission) »** : inspiré de la tenue de mission d'une héroïne de dessin
+animé — haut noir court à col montant, cargo vert olive à poches, gants et bottines noirs, longs
+cheveux auburn. C'est une inspiration de style : ni le nom, ni le visage, ni le logo du personnage
+ne sont repris. Autres préréglages : Pilote classique, Été, Hiver, Descente (intégral).
+
+Validation : `node --check` OK ; eslint 0 erreur ; pénétration de l'assise 0 sommet (femme et
+homme, vol neutre / virages / accélérateur / roulis / combinés, avec les préréglages) ; rendus :
+voir `apercu-v20.png`.
+Limites : hauts et bas variables seulement sur le corps importé (le corps procédural garde sa
+tenue, mais profite des chaussures et couvre-chefs) ; le pantacourt de l'homme suit l'évasement de
+son jean d'origine.
+
+## v21 — casque NPB Aéro 2.0, sellettes selon la pratique, instrument porté, catalogue boutique
+
+Retours utilisateur : casque NPB d'après 5 photos du TSG Pass Pro 2.0 (coloris de la boutique), autres
+modèles et coloris = articles distincts de la boutique, rangés par catégories ; l'instrument sur les
+genoux doit bouger ; différentes sellettes selon la pratique.
+
+**Casque NPB Aéro 2.0** (`tetiere=npbAero`) — inspiré des photos, sans marque TSG :
+- Coque satinée (matériau à reflet doux) en **goutte** : la queue est un déplacement vers l'arrière
+  seulement (un gonflement radial donnait une silhouette en champignon).
+- Grand écran enveloppant sur deux **pivots** ronds (disque sombre, bague transparente, « NPB »),
+  liseré clair intérieur, joint sombre, onglet de verrouillage.
+- Mentonnière avec **4 aérations obliques**, bouton et fente d'oreille, arête latérale.
+- Gros **« NPB »** sur la mentonnière, écusson + « NPB » + « AÉRO 2.0 » à l'arrière.
+- Écran au choix (articles « Écrans ») : miroir argent, miroir bleu iridium, fumé, clair (visage visible).
+- Coloris : la page de la boutique indiquée a refusé la lecture automatique (erreur 429) ; coloris pris
+  des fiches revendeurs du casque de référence : menthe, noir, olive, rouge doux, jaune acide (satinés)
+  + propositions : blanc, orange, lilas, bleu nuit.
+
+**Autres casques** : casque bol skate (nouveau : sans couvre-oreilles, aérations rondes) ; casque
+ouvert et intégral classique conservés.
+
+**Sellettes selon la pratique** (`sellette=`, couleur au choix) — les 4 styles du jeu + 1 nouveau :
+école/loisir (std), hike & fly (légère : panneau dorsal étroit, sans mousse ni flancs), confort
+airbag (coussin sous l'assise + dans le dos), cross (cocon : fuseau autour des jambes recalculé à
+chaque image + carénage arrière ; jambes allongées, pieds dans le cocon), **acro** (nouveau : grosse
+protection dorsale, 2 conteneurs de secours ventraux à poignée rouge).
+Pénétration de l'assise re-mesurée : 0 sommet (cocon, légère + accélérateur, acro + virage, airbag + roulis).
+
+**Instrument porté par les cuisses** : cockpit + vario + radio posés au milieu des deux cuisses
+(55 % de leur longueur), normale = « haut » du pilote rabattu perpendiculairement aux cuisses, deux
+sangles vers les mousquetons ; sur le cocon, posé sur le fuseau. Mesure : 115 mm au-dessus du milieu
+des cuisses dans tous les cas (neutre, accélérateur, virage) — il suit l'accélérateur et les virages.
+
+**Catalogue boutique** (`tools/catalogue/catalogue_boutique.py`, source unique) → 7 catégories,
+24 modèles, 139 articles (modèle × coloris, identifiants `clé_coloris` comme `ShopCatalog` du jeu) :
+- `catalogue-boutique.json` (injecté dans la page : panneau « Boutique », un clic = équiper),
+- `CATALOGUE-BOUTIQUE.md` (tableau lisible),
+- `ClothingRange.propositions.cs.txt` (lignes au format de `Sim/Items/ClothingRange.cs`, **non
+  compilées** : nouveaux `ClothingStyle` et emplacement `Headwear` à créer dans le jeu).
+Les modèles « en jeu » reprennent les clés, prix et poids existants ; les autres sont marqués « nouveau ».
+Captures : `apercu-v21.png`, `apercu-v21-boutique.png`.
