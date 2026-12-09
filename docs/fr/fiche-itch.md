@@ -20,7 +20,7 @@ Marche jusqu'au décollage, étale ta voile, gonfle, décolle… et enroule les 
 ## Au programme
 - **Marcher, rouler, voler** — sentiers, VTT, navette et téléphérique pour rejoindre le décollage, puis vol libre au-dessus d'une grande vallée alpine.
 - **Apprendre** — école de vol (du gonflage au thermique), brevets, défis et compétitions contre des pilotes IA.
-- **S'équiper** — 12 voiles en 4 gammes expliquées par classe et niveau ; sellettes, secours, tenue et accessoires à essayer avant d'acheter.
+- **S'équiper** — 20 voiles en 4 gammes expliquées par classe et niveau ; sellettes, secours, tenue et accessoires à essayer avant d'acheter.
 - **Gagner des pièces** — sur les sentiers (elles reviennent), pièces spéciales cachées, trajets à pied ou à vélo.
 
 ![En vol](…)

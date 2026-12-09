@@ -51,7 +51,7 @@ BRANDING_SRC=screenshots/07_voile.png python3 tools/branding/generate_branding.p
 
 ## 5. Cohérence à vérifier avant publication
 
-- [ ] **Nombre de voiles** : cette branche est basée sur `main` (12 voiles). Après fusion de la PR #7 (20 voiles), mettre à jour « 12 » → « 20 » dans les trois README et dans les deux fiches itch (1 ligne chacune), et régénérer si un visuel mentionne le chiffre (aucun ne le mentionne).
+- [x] **Nombre de voiles** : fait — la branche promotion a fusionné la PR #7 (20 voiles) ; « 12 » → « 20 » appliqué dans les trois README et dans les deux fiches itch (aucun visuel ne mentionne le chiffre).
 - [ ] **Version itch = version du zip** : le CHANGELOG indique le jalon courant ; si la page passe en *In development*, ajouter le numéro dans le titre du zip.
 - [ ] **Langues** : la page itch affiche FR + EN (fiches prêtes) ; l'ES peut attendre (le jeu lui-même est trilingue).
 - [ ] **Liens croisés** : la page itch pointe vers le dépôt GitHub (déjà dans les crédits des fiches) ; les README pointent vers la page itch (déjà fait).

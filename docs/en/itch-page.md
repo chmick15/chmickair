@@ -20,7 +20,7 @@ Hike to the take-off, lay out your wing, inflate, launch… and climb in thermal
 ## What's inside
 - **Hike, ride, fly** — trails, mountain bike, shuttle and cable car up to the take-off, then free flight over a large alpine valley.
 - **Learn** — flight school (inflation to thermalling), licences, challenges and competitions against AI pilots.
-- **Gear up** — 12 wings in 4 ranges explained by class and level; harnesses, reserve, clothing and accessories you can try on before buying.
+- **Gear up** — 20 wings in 4 ranges explained by class and level; harnesses, reserve, clothing and accessories you can try on before buying.
 - **Earn coins** — on the trails (they come back), hidden special coins, trips on foot or by bike.
 
 ![In flight](…)

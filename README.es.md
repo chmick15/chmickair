@@ -11,7 +11,7 @@ Simulador gratuito de parapente «Hike & Fly»: camina hasta el despegue, extien
 ## Qué se hace
 - **Caminar, pedalear, volar**: senderos, bici, minibús y teleférico, y vuelo libre sobre un gran valle.
 - **Aprender**: escuela de vuelo (del inflado a la térmica), títulos, retos y competiciones contra pilotos IA.
-- **Equiparse**: 12 velas en 4 gamas explicadas por clase y nivel; arneses, paracaídas de reserva, ropa y accesorios para probar antes de comprar.
+- **Equiparse**: 20 velas en 4 gamas explicadas por clase y nivel; arneses, paracaídas de reserva, ropa y accesorios para probar antes de comprar.
 - **Ganar monedas**: en los senderos (vuelven a aparecer), monedas especiales y recompensas por trayectos a pie o en bici.
 - **Música**: música lo-fi opcional en el juego (en Ajustes).
 - **Accesible**: teclado, mando y ratón; texto del 100 al 150 %; francés, inglés y español.

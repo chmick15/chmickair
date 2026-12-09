@@ -31,6 +31,13 @@ namespace ChMickair.Sim.Tests
         static readonly Band Soaring = new Band { Name = "soaring de pente", TrimMin = 36f, TrimMax = 42f, TopMin = 46f, TopMax = 53f, GlideMin = 5.9f, GlideMax = 7.0f, SinkMin = 1.5f, SinkMax = 2.0f };
         static readonly Band Acro = new Band { Name = "voltige", TrimMin = 42f, TrimMax = 46f, TopMin = 55f, TopMax = 62f, GlideMin = 6.5f, GlideMax = 7.8f, SinkMin = 1.3f, SinkMax = 1.8f };
         static readonly Band AcroInit = new Band { Name = "voltige d'initiation", TrimMin = 38f, TrimMax = 42f, TopMin = 49f, TopMax = 55f, GlideMin = 7.0f, GlideMax = 8.2f, SinkMin = 1.2f, SinkMax = 1.7f };
+        // v27 : enveloppes des nouveaux styles (une par famille physique nouvelle ; les classes EN existantes ne bougent pas).
+        static readonly Band EnBSport = new Band { Name = "EN-B sportive", TrimMin = 35.5f, TrimMax = 42f, TopMin = 46f, TopMax = 55.5f, GlideMin = 8.2f, GlideMax = 9.5f, SinkMin = 1.00f, SinkMax = 1.25f };
+        static readonly Band EnBLegere = new Band { Name = "EN-B légère", TrimMin = 36f, TrimMax = 42.5f, TopMin = 48f, TopMax = 57f, GlideMin = 8.5f, GlideMax = 9.5f, SinkMin = 1.00f, SinkMax = 1.25f };
+        static readonly Band Biplace = new Band { Name = "biplace", TrimMin = 26f, TrimMax = 31f, TopMin = 30f, TopMax = 37f, GlideMin = 8.0f, GlideMax = 9.5f, SinkMin = 0.70f, SinkMax = 1.05f };
+        static readonly Band EnDBilignes = new Band { Name = "EN-D bi-lignes", TrimMin = 40f, TrimMax = 45f, TopMin = 54f, TopMax = 64f, GlideMin = 9.5f, GlideMax = 10.8f, SinkMin = 0.88f, SinkMax = 1.15f };
+        static readonly Band ParakiteVitesse = new Band { Name = "parakite de vitesse", TrimMin = 45f, TrimMax = 51f, TopMin = 56f, TopMax = 65f, GlideMin = 4.4f, GlideMax = 5.5f, SinkMin = 2.2f, SinkMax = 2.9f };
+        static readonly Band EnCHike = new Band { Name = "EN-C Hike & Fly", TrimMin = 38f, TrimMax = 44f, TopMin = 50f, TopMax = 59f, GlideMin = 8.8f, GlideMax = 9.6f, SinkMin = 0.95f, SinkMax = 1.25f };
 
         /// <summary>Classe de chaque modèle (clé stable → bornes). Les dix d'origine comprises.</summary>
         static readonly Dictionary<string, Band> BandOf = new Dictionary<string, Band>
@@ -39,6 +46,9 @@ namespace ChMickair.Sim.Tests
             { "piej_cross", EnC }, { "piej_ruta", EnC }, { "piej_vieja", EnD },
             { "nanard_mini", Parakite }, { "nanard_soar", Soaring }, { "nanard_brisa", Soaring },
             { "chmick_acro", Acro }, { "chmick_pivot", Acro }, { "chmick_vortex", AcroInit },
+            { "niko_zenith", EnBSport }, { "niko_duo", Biplace }, { "piej_alize", EnBLegere },
+            { "piej_boree", EnDBilignes }, { "nanard_sprint", ParakiteVitesse }, { "chmick_epure", EnCHike },
+            { "nanard_volta", PenteParakite }, { "chmick_javelot", EnDBilignes },
         };
 
         /// <summary>Les dix modèles d'origine (clés stables de la sauvegarde) : aucune ne change.</summary>
@@ -76,10 +86,10 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void Gamme25_ThreeOrFourModelsPerGamme()
         {
-            Assert.That(WingRange.Models.Count, Is.EqualTo(12), "douze modèles (trois ou quatre par gamme)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(20), "vingt modèles (v27 : douze + huit nouveaux)");
             foreach (var g in GammeCode.Keys)
-                Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.InRange(3, 4), $"{g} : trois ou quatre modèles");
-            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(12 * 3 * 10), "12 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
+                Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.InRange(4, 5), $"{g} : quatre ou cinq modèles (v27)");
+            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(20 * 3 * 10), "20 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
         }
 
         [Test]

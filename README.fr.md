@@ -11,7 +11,7 @@ Simulateur de parapente « Hike & Fly » gratuit : marche jusqu'au décollage, �
 ## Ce qu'on y fait
 - **Marcher, rouler, voler** : sentiers, vélo, navette et téléphérique, puis vol libre au-dessus d'une grande vallée.
 - **Apprendre** : école de vol (du gonflage au thermique), brevets, défis et compétitions contre des pilotes IA.
-- **S'équiper** : 12 voiles en 4 gammes expliquées par classe et niveau ; sellettes, secours, tenue et accessoires à essayer avant d'acheter.
+- **S'équiper** : 20 voiles en 4 gammes expliquées par classe et niveau ; sellettes, secours, tenue et accessoires à essayer avant d'acheter.
 - **Gagner des pièces** : sur les sentiers (elles reviennent), pièces spéciales, récompenses pour les trajets à pied ou à vélo.
 - **Musique** : petite musique lo-fi en jeu, à activer dans les Réglages.
 - **Accessible** : clavier, manette et souris ; texte de 100 à 150 % ; français, anglais, espagnol.
