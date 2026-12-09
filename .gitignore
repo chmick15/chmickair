@@ -16,3 +16,6 @@ docs/captures/
 tools/butler/
 .DS_Store
 *.trx
+
+# AppId Photon : jamais commité (voir docs/fr/multijoueur-branchage.md, étape 1)
+unity/ChMickair/Assets/PhotonAppId.txt
