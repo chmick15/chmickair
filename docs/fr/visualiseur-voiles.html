@@ -224,6 +224,15 @@ function step(dt) {
 
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function lerp(a, b, t) { return a + (b - a) * t; }
+function rr(ctx, x, y, w, h, r) {          // rectangle arrondi, compatible partout (roundRect manque sur les navigateurs anciens)
+  r = Math.min(r, w / 2, h / 2);
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
 
 // ============================================================================ rendu
 const cv = {};
@@ -368,7 +377,7 @@ function drawFront() {
 
   ctx.save(); ctx.translate(w / 2, h * 0.62);
   ctx.fillStyle = "#1c2a3d"; ctx.strokeStyle = "#3a4f6b";
-  ctx.beginPath(); ctx.roundRect(-16 * d, -6 * d, 32 * d, 34 * d, 8 * d); ctx.fill(); ctx.stroke();
+  rr(ctx, -16 * d, -6 * d, 32 * d, 34 * d, 8 * d); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#dce6f2";
   const off = sim.shift * 14 * d;
   ctx.beginPath(); ctx.arc(off, -14 * d, 7 * d, 0, 7); ctx.fill();
@@ -414,7 +423,7 @@ function drawSide() {
   ctx.beginPath(); ctx.moveTo(-chordPx * 0.28, wingY); ctx.lineTo(-10 * d, pilotY); ctx.moveTo(chordPx * 0.30, wingY); ctx.lineTo(10 * d, pilotY); ctx.stroke();
   ctx.translate(0, pilotY);
   ctx.fillStyle = "#1c2a3d"; ctx.strokeStyle = "#3a4f6b";
-  ctx.beginPath(); ctx.roundRect(-14 * d, 0, 28 * d, 26 * d, 6 * d); ctx.fill(); ctx.stroke();
+  rr(ctx, -14 * d, 0, 28 * d, 26 * d, 6 * d); ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.arc(0, -8 * d, 6.5 * d, 0, 7); ctx.fill();
   ctx.strokeStyle = "#dce6f2"; ctx.lineWidth = 3.5 * d;
   const leg = sim.bar > 0.05 ? 1 : 0;
@@ -560,6 +569,7 @@ const sliders = { sBL: v => sim.bL = v / 100, sBR: v => sim.bR = v / 100, sBar: 
 for (const [id, apply] of Object.entries(sliders)) document.getElementById(id).addEventListener("input", e => apply(+e.target.value));
 
 window.addEventListener("keydown", e => {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
   keys.add(e.code);
   if (e.code === "KeyR") resetSim();
