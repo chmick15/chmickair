@@ -1,4 +1,4 @@
-<p align="center"><img src="screenshots/00_icone.png" width="128" alt="Ch'Mickair"></p>
+<p align="center"><img src="branding/logo-full_640.png" width="420" alt="Ch'Mickair — Hike & Fly"></p>
 
 # Ch'Mickair — Hike & Fly
 
@@ -38,7 +38,10 @@ Le jeu est gratuit et non signé : le premier lancement affiche un avertissement
 - Assets procéduraux ou gratuits uniquement (voir `docs/CREDITS.md`).
 
 ## Limites connues
-Physique de vol encore en cours d'amélioration (spirale trop engagée sur deux petites voiles, virage à 50 % un peu lent).
+Physique de vol encore en amélioration — l'état courant et les mesures de banc qui l'accompagnent sont notés dans `docs/CHANGELOG.md`.
+
+## Presse & identité visuelle
+Textes de page et boutique : [`docs/fr/fiche-itch.md`](docs/fr/fiche-itch.md) (FR) et [`docs/en/itch-page.md`](docs/en/itch-page.md) (EN). Logo, pochette itch (630 × 500) et aperçu social (1280 × 630) générés par code dans [`branding/`](branding/) — la liste de publication figure dans `docs/fr/promotion-plan.md`.
 
 ## Licence
 Code sous GPL-3.0 ou ultérieure (voir [LICENSE](LICENSE)). Assets : voir `docs/CREDITS.md`.
