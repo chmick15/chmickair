@@ -157,6 +157,34 @@ Achète une voile, équipe-la, vole. Lis la fiche avant : elle dit ce que la voi
 
 Reprends la progression ci-dessus et choisis la voile suivante pour toi, en justifiant ton choix par la classe, le niveau et la plage de vent du site.
 
+## 6. Le visualiseur : essayer les voiles hors du jeu
+
+Le document **`docs/fr/visualiseur-voiles.html`** s’ouvre dans un navigateur (double-clic, sans installation).
+Il montre chaque voile en trois vues (dessus, face, profil) et simule son vol avec les polaires **mesurées au banc**
+(vitesse, chute, finesse, frein de décrochage, accéléré, virage à 30 %) — les mêmes chiffres que la soufflerie et la boutique.
+
+Commandes (touches maintenues) : <kbd>↑</kbd> freins des deux mains · <kbd>←</kbd>/<kbd>→</kbd> frein gauche/droit ·
+<kbd>Espace</kbd> accélérateur · <kbd>A</kbd>/<kbd>D</kbd> déplacement du corps (pencher) · <kbd>R</kbd> remonter · <kbd>P</kbd> pause.
+Le bouton « Comparer les 20 voiles » affiche le tableau de la soufflerie (taille et PTV au choix).
+
+À essayer : décrochage symétrique (deux freins à fond), décrochage en rotation (un seul frein), spirale (grande inclinaison sans frein),
+fermeture frontale (accélérateur + freins sur une voile nerveuse), virage au poids du corps.
+
+### 🧠 Explication
+
+Le document lit `docs/fr/voiles-data.js`, généré par le banc du jeu (`sim-tests/VisualiseurVoilesDump.cs`) : rien n’y est inventé
+pour le vol longitudinal (vitesse et chute viennent des points de polaire mesurés). Le latéral (roulis, spirale, poids du corps) est
+une reconstruction simplifiée calée sur le virage mesuré à 30 % : fidèle aux ordres de grandeur, pas un substitut au simulateur.
+
+### 🛠️ Pratique
+
+Pour régénérer les données après une modification de fiches : `dotnet test --filter "FullyQualifiedName~VisualiseurVoilesDump"` (dans `sim-tests/`).
+
+### ✏️ Exercice
+
+Ouvre le visualiseur sur la **Piej Borée 2** et la **Niko École 2** : même frein à 50 %, compare la vitesse et la chute sur la polaire,
+puis décroche-les (deux freins à fond). La Borée vole plus vite et décroche plus tôt ; l’École amortit et pardonne.
+
 ## Références
 
 - Fiches et valeurs : `unity/ChMickair/Assets/Scripts/Sim/Flight/WingSpec.cs` (fiches), `WingRange.cs` (gammes, modèles, coloris), `unity/ChMickair/Assets/Scripts/Sim/Items/ShopCatalog.cs` (prix).

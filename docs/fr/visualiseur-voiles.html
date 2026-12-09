@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visualiseur de voiles — Ch'Mickair</title>
+<style>
+  :root { --bg:#0e1520; --panel:#141e2b; --line:#24344a; --txt:#dce6f2; --dim:#8ba3bd; --accent:#e8b437; --ok:#7fd08a; --warn:#ff6b5e; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:10px 14px; background:var(--panel); border-bottom:1px solid var(--line); }
+  h1 { font-size:17px; margin:0 12px 0 0; color:var(--accent); white-space:nowrap; }
+  select, button { background:#1c2a3d; color:var(--txt); border:1px solid var(--line); border-radius:6px; padding:6px 10px; font:inherit; cursor:pointer; }
+  button:hover, select:hover { border-color:var(--accent); }
+  main { display:grid; grid-template-columns: 1fr 340px; gap:12px; padding:12px; max-width:1500px; margin:0 auto; }
+  #views { display:grid; grid-template-columns: 1fr 1fr; grid-template-rows: 300px 300px; gap:12px; }
+  canvas { background:linear-gradient(#12203a, #0c1524); border:1px solid var(--line); border-radius:8px; width:100%; height:100%; display:block; }
+  #plan { grid-column: 1 / 3; }
+  .viewlabel { position:relative; }
+  aside { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  .hud { display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; }
+  .hud div b { display:block; font-size:11px; color:var(--dim); font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+  .hud div span { font-size:19px; font-variant-numeric:tabular-nums; }
+  #state { min-height:22px; font-weight:700; }
+  .warn { color:var(--warn); } .ok { color:var(--ok); }
+  kbd { background:#223349; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 5px; font:12px monospace; }
+  .help { font-size:12.5px; color:var(--dim); }
+  .help table { border-collapse:collapse; }
+  .help td { padding:2px 6px 2px 0; }
+  .sliders label { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim); margin-top:4px; }
+  .sliders input { flex:1; accent-color:var(--accent); }
+  #polarWrap { border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  #polar { width:100%; height:190px; background:#0c1524; }
+  #overlay { position:fixed; inset:0; background:rgba(5,10,18,.85); display:none; overflow:auto; padding:30px; }
+  #overlay.show { display:block; }
+  #overlay table { border-collapse:collapse; margin:0 auto; background:var(--panel); }
+  #overlay th, #overlay td { border:1px solid var(--line); padding:5px 10px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  #overlay th { background:#1c2a3d; position:sticky; top:0; }
+  #overlay tr.clickable:hover { background:#223349; cursor:pointer; }
+  #closeOverlay { margin:0 auto 12px; display:block; }
+  footer { color:var(--dim); font-size:12px; padding:4px 16px 16px; max-width:1500px; margin:0 auto; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } #views { grid-template-rows: 260px 260px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🪂 Visualiseur de voiles — soufflerie de poche</h1>
+  <select id="wing" title="Modèle"></select>
+  <select id="size" title="Taille"><option value="S">Taille S</option><option value="M" selected>Taille M</option><option value="L">Taille L</option></select>
+  <select id="colour" title="Coloris"></select>
+  <button id="resetBtn">Reprendre de l’altitude (R)</button>
+  <button id="tableBtn">Comparer les 20 voiles</button>
+  <button id="pauseBtn">Pause (P)</button>
+</header>
+
+<main>
+  <section id="views">
+    <div class="viewlabel"><canvas id="plan"></canvas></div>
+    <div class="viewlabel"><canvas id="front"></canvas></div>
+    <div class="viewlabel"><canvas id="side"></canvas></div>
+  </section>
+
+  <aside>
+    <div class="hud">
+      <div><b>Vitesse air</b><span id="hV">–</span></div>
+      <div><b>Chute (vario)</b><span id="hSink">–</span></div>
+      <div><b>Finesse</b><span id="hGlide">–</span></div>
+      <div><b>Altitude</b><span id="hAlt">–</span></div>
+      <div><b>Inclinaison</b><span id="hBank">–</span></div>
+      <div><b>Cap</b><span id="hHead">–</span></div>
+      <div><b>Frein G / D</b><span id="hBrakes">–</span></div>
+      <div><b>Accélérateur</b><span id="hBar">–</span></div>
+    </div>
+    <div id="state" class="ok">Vol stable — agis sur les commandes.</div>
+
+    <div id="polarWrap"><canvas id="polar"></canvas></div>
+
+    <div class="help">
+      <b>Commandes (maintenir la touche)</b>
+      <table>
+        <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>freins des deux mains (ralentir, décrocher)</td></tr>
+        <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>frein gauche / droit (virer, s’incliner)</td></tr>
+        <tr><td><kbd>Espace</kbd></td><td>accélérateur (piquer, gagner de la vitesse)</td></tr>
+        <tr><td><kbd>A</kbd> / <kbd>D</kbd></td><td>déplacement du corps : pencher à gauche / à droite</td></tr>
+        <tr><td><kbd>R</kbd></td><td>remettre à plat et remonter à 1 500 m</td></tr>
+        <tr><td><kbd>P</kbd></td><td>pause</td></tr>
+      </table>
+      Essaie : <i>frein à fond d’un seul côté</i> (décrochage en rotation), <i>deux freins à fond</i> (pendule avant),
+      <i>accélérateur + freins</i> (fermeture frontale sur les voiles nerveuses), <i>pencher sans frein</i> (virage poids du corps).
+    </div>
+
+    <div class="sliders">
+      <label>Frein G <input type="range" id="sBL" min="0" max="100" value="0"></label>
+      <label>Frein D <input type="range" id="sBR" min="0" max="100" value="0"></label>
+      <label>Accél. <input type="range" id="sBar" min="0" max="100" value="0"></label>
+      <label>Corps <input type="range" id="sShift" min="-100" max="100" value="0"></label>
+    </div>
+  </aside>
+</main>
+
+<div id="overlay">
+  <button id="closeOverlay">Fermer</button>
+  <div id="tableHolder"></div>
+</div>
+
+<footer>
+  Les polaires (vitesse, chute, finesse, frein de décrochage, accéléré, virage à 30 %) sont <b>mesurées au banc du jeu</b>
+  (<code>FlightBench</code>, 1 000 m ISA, PTV 85 kg, air calme) — les mêmes chiffres que la soufflerie et la boutique.
+  Le document lit <code>docs/fr/voiles-data.js</code> : le modèle de vol latéral (roulis, spirale, déplacement du corps) est
+  une reconstruction simplifiée calée sur le virage mesuré à 30 % — fidèle aux ordres de grandeur, pas un substitut au simulateur.
+  Ouvrir ce fichier dans un navigateur (double-clic) ou via <code>python3 tools/serve_web.py</code>.
+  Régénérer les données : <code>dotnet test --filter "FullyQualifiedName~VisualiseurVoilesDump"</code> (dans <code>sim-tests/</code>).
+</footer>
+
+<script src="voiles-data.js"></script>
+<script>
+"use strict";
+// ============================================================================ données
+const WINGS = VOILES_DATA.wings;
+const PTV = VOILES_DATA.ptv;
+const PATTERNS = ["Classic", "Chevron", "Bands", "Checker", "Fade", "Diagonal", "Rainbow"];
+
+function sizeData() { return wing().sizes[ui.size]; }
+function wing() { return WINGS.find(w => w.key === ui.wing); }
+function polarCruise(sz) { return sz.polar.filter(p => !p.stalled); }
+function stallCm(sz) { return sz.stallCm < 0 ? Infinity : sz.stallCm; }
+
+function interpPolar(sz, cm) {
+  const pts = polarCruise(sz);
+  if (cm <= pts[0].cm) return { kmh: pts[0].kmh, sink: pts[0].sink, alpha: pts[0].alpha };
+  const last = pts[pts.length - 1];
+  if (cm >= last.cm) return { kmh: last.kmh, sink: last.sink, alpha: last.alpha };
+  for (let i = 1; i < pts.length; i++) {
+    if (cm <= pts[i].cm) {
+      const a = pts[i - 1], b = pts[i], t = (cm - a.cm) / (b.cm - a.cm);
+      return { kmh: a.kmh + t * (b.kmh - a.kmh), sink: a.sink + t * (b.sink - a.sink), alpha: a.alpha + t * (b.alpha - a.alpha) };
+    }
+  }
+  return { kmh: last.kmh, sink: last.sink, alpha: last.alpha };
+}
+
+// ============================================================================ état
+const ui = { wing: "niko_bio", size: "M", colourIdx: -1, paused: false };
+const sim = {};
+const keys = new Set();
+
+function resetSim() {
+  Object.assign(sim, { h: 1500, x: 0, z: 0, psi: 0, phi: 0, bL: 0, bR: 0, bar: 0, shift: 0,
+                       stalled: false, stallSince: 0, closed: 0, landed: false, t: 0, trail: [] });
+}
+
+// ============================================================================ physique
+function step(dt) {
+  const sz = sizeData();
+  // commandes : ↑ = freins des deux mains, ←/→ = une seule main, ↓ = relâcher ; sans touche, la main remonte d'elle-même
+  const up = keys.has("ArrowUp"), down = keys.has("ArrowDown");
+  const dBrake = down ? -0.9 : 0.9;
+  sim.bL = clamp(sim.bL + ((up || keys.has("ArrowLeft")) ? dBrake : -0.9) * dt, 0, 1);
+  sim.bR = clamp(sim.bR + ((up || keys.has("ArrowRight")) ? dBrake : -0.9) * dt, 0, 1);
+  const key = c => keys.has(c) ? 1 : 0;
+  sim.bar = clamp(sim.bar + (key("Space") ? 1.0 : -1.4) * dt, 0, 1);
+  sim.shift = clamp(sim.shift + ((key("KeyD") ? 1 : 0) - (key("KeyA") ? 1 : 0)) * 1.5 * dt, -1, 1);
+
+  const sym = 0.5 * (sim.bL + sim.bR);
+  const asym = sim.bR - sim.bL;
+  const symCm = sym * wing().handTravelCm;   // course de frein réelle de la fiche (cm)
+
+  // --- longitudinal : polaire MESURÉE
+  let V, sink, alpha;
+  const st = stallCm(sz);
+  if (sim.stalled) {
+    sim.stallSince += dt;
+    V = lerp(V || 20, 18, 1 - Math.exp(-dt * 2.5));
+    sink = lerp(sink || 6.5, 7.5, 1 - Math.exp(-dt * 2.0));
+    alpha = 0.5;
+    if (symCm < st - 8 && sim.stallSince > 0.5 / Math.max(0.3, wing().angularDamping + 0.4)) sim.stalled = false;
+  } else if (st !== Infinity && symCm >= st) {
+    sim.stalled = true; sim.stallSince = 0;
+    V = interpPolar(sz, st - 6).kmh * 0.8; sink = interpPolar(sz, st - 6).sink * 2.2; alpha = 0.5;
+  } else {
+    const p = interpPolar(sz, symCm);
+    const aEff = sim.bar * clamp(1 - symCm / 15, 0, 1);
+    V = lerp(p.kmh, sz.topKmh, aEff);
+    sink = lerp(p.sink, sz.topSink, aEff);
+    alpha = p.alpha - aEff * 0.25;
+    // fermeture frontale : accélérateur profond + freins encore tenus, sur une voile qui n’encaisse pas
+    const risk = sim.bar > 0.7 && sym > 0.05 && symCm < st - 10 && sz.collapseAlpha > -0.045;
+    if (risk) sim.closed = clamp(sim.closed + dt * 1.2, 0, 1);
+    else sim.closed = clamp(sim.closed - dt * 1.6, 0, 1);
+    if (sim.closed > 0.5) { V *= 1 - 0.45 * sim.closed; sink += 3.2 * sim.closed; }
+  }
+
+  // --- latéral : roulis reconstruit, calé sur le virage mesuré à 30 %
+  const live = !sim.stalled && sim.closed < 0.5 && !sim.landed;
+  const asymEff = Math.tanh(asym * 1.6) * (wing().asymGain > 1 ? 1 : 0.82);
+  let phiTarget = clamp((asymEff * 0.62 + sim.shift * 0.38) * 68, -72, 72);
+  if (!live) phiTarget = sim.phi;                         // décroché ou fermeture : plus de contrôle actif
+  const rollSpeed = 1.7 + 0.9 * (1 - Math.min(1, wing().angularDamping / 3));
+  sim.phi += (phiTarget - sim.phi) * (1 - Math.exp(-dt * rollSpeed));
+  if (live && Math.abs(sim.phi) > 55 && sym < 0.30 && Math.abs(asym) < 0.05)
+    sim.phi += Math.sign(sim.phi) * dt * Math.max(0.4, 2.2 - wing().angularDamping) * 1.6;   // tendance spirale
+  if (sim.stalled) sim.phi += asym * dt * 55;             // décroché asymétrique : rotation engagée
+
+  const phi = sim.phi * Math.PI / 180;
+  const n = 1 / Math.max(0.25, Math.cos(phi));
+  const Vms = Math.max(4, V / 3.6) * Math.sqrt(n);
+  const sinkEff = sink * n * n + 0.25 * sim.shift * sim.shift;
+  const dpsi = sim.stalled ? 2.2 * Math.sign(sim.phi || 1) : 9.81 * Math.tan(phi) / Math.max(Vms, 6);
+
+  if (!sim.landed) {
+    sim.psi += dpsi * dt;
+    sim.h -= sinkEff * dt;
+    sim.x += Vms * Math.sin(sim.psi) * dt;
+    sim.z -= Vms * Math.cos(sim.psi) * dt;
+    sim.t += dt;
+    if (!sim.trail.length || sim.t - sim.trail[sim.trail.length - 1].t > 0.25) {
+      sim.trail.push({ x: sim.x, z: sim.z, t: sim.t });
+      if (sim.trail.length > 600) sim.trail.shift();
+    }
+    if (sim.h <= 0) { sim.h = 0; sim.landed = true; }
+  }
+  sim.disp = { V, sink, sinkEff, Vms, alpha, sym, asym, symCm, glide: Vms / Math.max(0.1, sinkEff) };
+}
+
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// ============================================================================ rendu
+const cv = {};
+for (const id of ["plan", "front", "side", "polar"]) cv[id] = document.getElementById(id);
+
+function resize() {
+  for (const id of ["plan", "front", "side", "polar"]) {
+    const c = cv[id], r = c.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    if (c.width !== Math.round(r.width * d)) { c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); }
+  }
+}
+window.addEventListener("resize", resize);
+
+function mainColour() {
+  const w = wing();
+  if (ui.colourIdx < 0) return { main: [0.90, 0.14, 0.10], accent: w.origin.accent, pattern: w.origin.pattern, rep: w.origin.rep };
+  const c = w.colours[ui.colourIdx];
+  return { main: c.main, accent: c.accent, pattern: c.pattern, rep: c.rep };
+}
+const css = rgb => `rgb(${rgb.map(v => Math.round(v * 255)).join(",")})`;
+
+// --- dessin du contour de voile (arc en plan, corde réduite aux bouts, bord de fuite courbé)
+function canopyPath(ctx, span, chord, curve) {
+  const half = span / 2, k = span * 0.16;
+  ctx.beginPath();
+  for (let i = 0; i <= 24; i++) { const t = -half + span * i / 24; ctx.lineTo(t, k * Math.pow(t / half, 2)); }
+  for (let i = 24; i >= 0; i--) {
+    const t = -half + span * i / 24, s = Math.abs(t / half);
+    ctx.lineTo(t, k * Math.pow(s, 2) + chord * (1 - curve * 1.1 * s * s));
+  }
+  ctx.closePath();
+}
+function chordY(w, sz, s, defl) { return sz.span * 0.16 * s * s + sz.chord * (1 - w.trailingCurve * 1.1 * s * s) + defl * sz.chord * 0.5; }
+
+function drawPattern(ctx, pathFn, col, bb) {
+  ctx.save(); pathFn(); ctx.clip();
+  ctx.fillStyle = css(col.main); ctx.fill();
+  const acc = css(col.accent);
+  ctx.fillStyle = acc; ctx.strokeStyle = acc;
+  const rep = Math.max(1, col.rep);
+  const u = Math.max(bb.w, bb.h) / 20;   // unité de motif, à l'échelle du dessin
+  if (col.pattern === 1) {          // Chevron
+    ctx.lineWidth = u * 0.7;
+    for (let i = 0; i < rep; i++) {
+      const x = bb.x + (i + 0.5) * bb.w / rep;
+      ctx.beginPath(); ctx.moveTo(x - u * 1.6, bb.y); ctx.lineTo(x + u * 0.4, bb.y + bb.h / 2); ctx.lineTo(x - u * 1.6, bb.y + bb.h);
+      ctx.stroke();
+    }
+  } else if (col.pattern === 2) {   // Bands
+    for (let i = 0; i < rep; i++) ctx.fillRect(bb.x + (i + 0.1) * bb.w / rep, bb.y, bb.w / rep * 0.45, bb.h);
+  } else if (col.pattern === 3) {   // Checker
+    const n = Math.max(2, rep), sw = bb.w / n, sh = bb.h / Math.max(2, Math.round(n * bb.h / bb.w));
+    for (let i = 0; i < n; i++) for (let j = 0; j < Math.max(2, Math.round(n * bb.h / bb.w)); j++)
+      if ((i + j) % 2 === 0) ctx.fillRect(bb.x + i * sw, bb.y + j * sh, sw, sh);
+  } else if (col.pattern === 4) {   // Fade
+    const g = ctx.createLinearGradient(bb.x, 0, bb.x + bb.w, 0);
+    g.addColorStop(0, css(col.main)); g.addColorStop(1, acc);
+    ctx.fillStyle = g; ctx.fillRect(bb.x - u, bb.y - u, bb.w + 2 * u, bb.h + 2 * u);
+  } else if (col.pattern === 5) {   // Diagonal
+    ctx.lineWidth = u * 0.6;
+    for (let i = -6; i < rep * 2 + 6; i++) {
+      const o = i * bb.w / rep * 0.5;
+      ctx.beginPath(); ctx.moveTo(bb.x + o, bb.y); ctx.lineTo(bb.x + o + bb.h, bb.y + bb.h); ctx.stroke();
+    }
+  } else if (col.pattern === 6) {   // Rainbow
+    for (let i = 0; i < 6; i++) { ctx.fillStyle = `hsl(${i * 60},85%,55%)`; ctx.fillRect(bb.x + i * bb.w / 6, bb.y - u, bb.w / 6, bb.h + 2 * u); }
+  }
+  ctx.restore();
+}
+
+// --- vue du dessus
+function drawPlan() {
+  const c = cv.plan, ctx = c.getContext("2d"), w = c.width, h = c.height, d = window.devicePixelRatio || 1;
+  ctx.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2;
+  ctx.strokeStyle = "rgba(70,100,140,.25)"; ctx.lineWidth = 1;
+  for (let g = 0; g < w; g += 40 * d) { ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, h); ctx.stroke(); }
+  for (let g = 0; g < h; g += 40 * d) { ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(w, g); ctx.stroke(); }
+
+  if (sim.trail.length > 1) {
+    ctx.strokeStyle = "rgba(232,180,55,.7)"; ctx.lineWidth = 2 * d; ctx.beginPath();
+    sim.trail.forEach((p, i) => { const px = cx + (p.x - sim.x) / 2 * d, py = cy + (p.z - sim.z) / 2 * d; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke();
+  }
+  const sz = sizeData(), w0 = wing();
+  const scale = d * Math.min(w, h) / (sz.span * 2.6);
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-sim.psi);
+  ctx.scale(scale * Math.max(0.35, Math.cos(sim.phi * Math.PI / 180)), scale);
+  const col = mainColour();
+  const path = () => canopyPath(ctx, sz.span, sz.chord, w0.trailingCurve);
+  const bb = { x: -sz.span / 2, y: 0, w: sz.span, h: sz.chord * 1.25 };
+  drawPattern(ctx, path, col, bb);
+  ctx.lineWidth = 1.5 / scale; ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.stroke();
+  ctx.beginPath();
+  for (let i = 1; i < w0.cells; i++) {
+    const s = -1 + 2 * i / w0.cells, x = s * sz.span / 2, y0 = sz.span * 0.16 * s * s;
+    const y1 = chordY(w0, sz, Math.abs(s), 0);
+    ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+  }
+  ctx.strokeStyle = "rgba(0,0,0,.28)"; ctx.stroke();
+  const defl = Math.min(1, sim.disp.symCm / 20);
+  ctx.strokeStyle = "rgba(255,80,60,.9)"; ctx.lineWidth = 3 / scale;
+  if (sim.bL > 0.05) { ctx.beginPath(); ctx.moveTo(-sz.span * 0.45, chordY(w0, sz, 0.9, 0)); ctx.lineTo(-sz.span * 0.45, chordY(w0, sz, 0.9, +defl)); ctx.stroke(); }
+  if (sim.bR > 0.05) { ctx.beginPath(); ctx.moveTo(sz.span * 0.45, chordY(w0, sz, 0.9, 0)); ctx.lineTo(sz.span * 0.45, chordY(w0, sz, 0.9, +defl)); ctx.stroke(); }
+  ctx.restore();
+
+  ctx.fillStyle = "rgba(220,230,242,.75)"; ctx.font = `${12 * d}px sans-serif`;
+  ctx.fillText("N ↑", 8 * d, 16 * d);
+  ctx.fillText(`trace : ${Math.round(Math.hypot(sim.x, sim.z))} m du départ`, 8 * d, h - 10 * d);
+}
+
+// --- vue de face (derrière le pilote)
+function drawFront() {
+  const c = cv.front, ctx = c.getContext("2d"), w = c.width, h = c.height, d = window.devicePixelRatio || 1;
+  ctx.clearRect(0, 0, w, h);
+  const phi = sim.phi * Math.PI / 180;
+  ctx.save(); ctx.translate(w / 2, h * 0.55); ctx.rotate(-phi * 0.35);
+  ctx.strokeStyle = "rgba(139,163,189,.5)"; ctx.lineWidth = 1.5 * d;
+  ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(w, 0); ctx.stroke();
+  ctx.restore();
+
+  const sz = sizeData(), w0 = wing();
+  const proj = sz.projSpan / sz.span;
+  const scale = d * Math.min(w * 0.85, h * 0.55) / sz.span;
+  ctx.save(); ctx.translate(w / 2, h * 0.26); ctx.rotate(phi);
+  ctx.scale(scale, scale * Math.max(0.35, Math.cos(phi)));
+  const col = mainColour();
+  const sag = sz.span * 0.10 / proj;
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(-sz.span / 2 * proj, 0);
+    ctx.quadraticCurveTo(0, sag * 2, sz.span / 2 * proj, 0);
+    const deflL = sim.bL > 0.03 ? Math.min(1, sim.disp.symCm / 18) : 0;
+    const deflR = sim.bR > 0.03 ? Math.min(1, sim.disp.symCm / 18) : 0;
+    ctx.lineTo(sz.span / 2 * proj, sz.chord * 0.32 + deflR * sz.chord * 0.5);
+    ctx.quadraticCurveTo(0, sag * 2 + sz.chord * 0.32, -sz.span / 2 * proj, sz.chord * 0.32 + deflL * sz.chord * 0.5);
+    ctx.closePath();
+  };
+  const bb = { x: -sz.span / 2 * proj, y: 0, w: sz.span * proj, h: sz.chord * 0.32 };
+  drawPattern(ctx, path, col, bb);
+  ctx.restore();
+
+  ctx.save(); ctx.translate(w / 2, h * 0.62);
+  ctx.fillStyle = "#1c2a3d"; ctx.strokeStyle = "#3a4f6b";
+  ctx.beginPath(); ctx.roundRect(-16 * d, -6 * d, 32 * d, 34 * d, 8 * d); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#dce6f2";
+  const off = sim.shift * 14 * d;
+  ctx.beginPath(); ctx.arc(off, -14 * d, 7 * d, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgba(220,230,242,.6)"; ctx.font = `${11 * d}px sans-serif`; ctx.textAlign = "center";
+  ctx.fillText(sim.shift !== 0 ? (sim.shift > 0 ? "corps à droite" : "corps à gauche") : "pilote", 0, 44 * d);
+  ctx.restore();
+}
+
+// --- vue de profil
+function drawSide() {
+  const c = cv.side, ctx = c.getContext("2d"), w = c.width, h = c.height, d = window.devicePixelRatio || 1;
+  ctx.clearRect(0, 0, w, h);
+  const sz = sizeData();
+  const chordPx = d * Math.min(w * 0.5, 190);
+  const alpha = sim.disp.alpha;
+  ctx.save(); ctx.translate(w / 2, h * 0.34); ctx.rotate(-alpha * 0.9);
+  // profil cambré
+  const col = mainColour();
+  ctx.beginPath();
+  ctx.moveTo(-chordPx / 2, 0);
+  ctx.bezierCurveTo(-chordPx / 6, -chordPx * 0.14, chordPx / 6, -chordPx * 0.14, chordPx / 2, -chordPx * 0.02);
+  // bord de fuite = volet braqué par les freins
+  const flap = sim.disp.sym * Math.PI / 3;
+  ctx.quadraticCurveTo(chordPx / 2 + chordPx * 0.1, chordPx * Math.sin(flap) * 0.6, chordPx * 0.18, chordPx * 0.05 + chordPx * Math.sin(flap) * 0.5);
+  ctx.quadraticCurveTo(0, chordPx * 0.07, -chordPx / 2, 0);
+  ctx.closePath();
+  ctx.fillStyle = css(col.main); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.5 * d; ctx.stroke();
+  // entrées d’air
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(-chordPx * 0.32, -chordPx * 0.05, chordPx * 0.045, chordPx * 0.02, 0, 0, 7); ctx.fill();
+  if (sim.stalled) {
+    ctx.fillStyle = "rgba(255,107,94,.85)"; ctx.font = `bold ${13 * d}px sans-serif`; ctx.textAlign = "center";
+    ctx.fillText("écoulement décollé", 0, -chordPx * 0.35);
+  }
+  ctx.restore();
+
+  // suspentes + pilote (accélérateur = jambes tendues)
+  ctx.save(); ctx.translate(w / 2, h * 0.34);
+  ctx.strokeStyle = "rgba(200,215,235,.7)"; ctx.lineWidth = 1.2 * d;
+  const wingY = -chordPx * 0.06;
+  const pilotY = chordPx * 1.7;
+  ctx.beginPath(); ctx.moveTo(-chordPx * 0.28, wingY); ctx.lineTo(-10 * d, pilotY); ctx.moveTo(chordPx * 0.30, wingY); ctx.lineTo(10 * d, pilotY); ctx.stroke();
+  ctx.translate(0, pilotY);
+  ctx.fillStyle = "#1c2a3d"; ctx.strokeStyle = "#3a4f6b";
+  ctx.beginPath(); ctx.roundRect(-14 * d, 0, 28 * d, 26 * d, 6 * d); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -8 * d, 6.5 * d, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#dce6f2"; ctx.lineWidth = 3.5 * d;
+  const leg = sim.bar > 0.05 ? 1 : 0;
+  ctx.beginPath(); ctx.moveTo(-6 * d, 26 * d); ctx.lineTo(-6 * d - (1 - leg) * 6 * d, 44 * d - leg * 6 * d);
+  ctx.moveTo(6 * d, 26 * d); ctx.lineTo(6 * d + (1 - leg) * 6 * d, 44 * d - leg * 6 * d); ctx.stroke();
+  ctx.fillStyle = "rgba(220,230,242,.6)"; ctx.font = `${11 * d}px sans-serif`; ctx.textAlign = "center";
+  ctx.fillText(sim.bar > 0.05 ? "accélérateur" : (sim.disp.sym > 0.03 ? "freins" : "bras hauts"), 0, 60 * d);
+  ctx.restore();
+
+  ctx.fillStyle = "rgba(220,230,242,.75)"; ctx.font = `${12 * d}px sans-serif`;
+  ctx.fillText(`α ≈ ${(alpha * 57.3).toFixed(0)}°`, 10 * d, 18 * d);
+}
+
+// --- polaire (mesurée) + point courant
+function drawPolar() {
+  const c = cv.polar, ctx = c.getContext("2d"), w = c.width, h = c.height, d = window.devicePixelRatio || 1;
+  ctx.clearRect(0, 0, w, h);
+  const sz = sizeData();
+  const pts = sz.polar;
+  const maxV = Math.max(sz.topKmh, ...pts.map(p => p.kmh)) + 4;
+  const maxS = Math.max(2.6, ...pts.map(p => p.sink)) + 0.4;
+  const X = v => 34 * d + (v / maxV) * (w - 44 * d);
+  const Y = s => (h - 26 * d) - (s / maxS) * (h - 40 * d);
+  // axes
+  ctx.strokeStyle = "rgba(139,163,189,.5)"; ctx.fillStyle = "rgba(139,163,189,.9)"; ctx.lineWidth = 1;
+  ctx.font = `${10 * d}px sans-serif`;
+  ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(maxV), Y(0)); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(0), Y(maxS)); ctx.stroke();
+  for (let v = 0; v <= maxV; v += 10) ctx.fillText(v, X(v) - 6 * d, h - 10 * d);
+  for (let s = 0; s <= maxS; s += 0.5) ctx.fillText(s.toFixed(1), 4 * d, Y(s) + 4 * d);
+  ctx.fillText("km/h", X(maxV) - 26 * d, h - 10 * d);
+  ctx.fillText("m/s", 4 * d, 12 * d);
+  // courbe : croisière (trait plein) puis zone décrochée (pointillé rouge)
+  ctx.beginPath();
+  let drawing = false;
+  for (const p of pts) {
+    if (p.stalled) { drawing = false; continue; }
+    if (!drawing) { ctx.moveTo(X(p.kmh), Y(p.sink)); drawing = true; } else ctx.lineTo(X(p.kmh), Y(p.sink));
+  }
+  ctx.strokeStyle = "#7fd08a"; ctx.lineWidth = 2 * d; ctx.stroke();
+  ctx.setLineDash([4 * d, 4 * d]); ctx.strokeStyle = "#ff6b5e"; ctx.beginPath(); drawing = false;
+  for (const p of pts) { if (!p.stalled) continue; if (!drawing) { ctx.moveTo(X(p.kmh), Y(p.sink)); drawing = true; } else ctx.lineTo(X(p.kmh), Y(p.sink)); }
+  ctx.stroke(); ctx.setLineDash([]);
+  for (const p of pts) { ctx.fillStyle = p.stalled ? "#ff6b5e" : "#7fd08a"; ctx.beginPath(); ctx.arc(X(p.kmh), Y(p.sink), 2.2 * d, 0, 7); ctx.fill(); }
+  // accéléré
+  ctx.fillStyle = "#e8b437"; ctx.beginPath(); ctx.arc(X(sz.topKmh), Y(sz.topSink), 4 * d, 0, 7); ctx.fill();
+  ctx.fillText("accél.", X(sz.topKmh) - 12 * d, Y(sz.topSink) - 6 * d);
+  // point courant
+  const cur = interpPolar(sz, sim.disp.symCm);
+  const curSink = sim.disp.sink;
+  const curV = sim.disp.V;
+  ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(X(curV), Y(Math.min(curSink, maxS)), 4.5 * d, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#e8b437"; ctx.lineWidth = 2 * d; ctx.stroke();
+}
+
+// ============================================================================ HUD
+function hud() {
+  const s = sim.disp;
+  set("hV", s.V.toFixed(1) + " km/h");
+  set("hSink", s.sinkEff.toFixed(2) + " m/s");
+  set("hGlide", s.glide.toFixed(1) + " : 1");
+  set("hAlt", Math.round(sim.h) + " m");
+  set("hBank", sim.phi.toFixed(0) + "°");
+  set("hHead", ((sim.psi * 57.29578 % 360 + 360) % 360).toFixed(0) + "°");
+  set("hBrakes", Math.round(sim.bL * 100) + " % / " + Math.round(sim.bR * 100) + " %");
+  set("hBar", Math.round(sim.bar * 100) + " %");
+  const el = document.getElementById("state");
+  if (sim.landed) { el.textContent = "Posé — R pour remonter à 1 500 m."; el.className = "warn"; }
+  else if (sim.stalled) { el.textContent = "DÉCROCHAGE — relâche les freins (↓), attends la ressource."; el.className = "warn"; }
+  else if (sim.closed > 0.5) { el.textContent = "Fermeture frontale ! Lâche l’accélérateur."; el.className = "warn"; }
+  else if (Math.abs(sim.phi) > 55 && s.sinkEff > 4.5) { el.textContent = "Spirale — frein extérieur + corps à l’opposé."; el.className = "warn"; }
+  else if (s.symCm > stallCm(sizeData()) - 10) { el.textContent = "Proche du décrochage (marge " + Math.max(0, Math.round(stallCm(sizeData()) - s.symCm)) + " cm de frein)."; el.className = "warn"; }
+  else { el.textContent = "Vol stable — agis sur les commandes."; el.className = "ok"; }
+}
+function set(id, v) { document.getElementById(id).textContent = v; }
+
+// ============================================================================ boucle
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (!ui.paused) { let rest = dt; while (rest > 0) { step(Math.min(0.02, rest)); rest -= 0.02; } }
+  resize(); drawPlan(); drawFront(); drawSide(); drawPolar(); hud();
+  requestAnimationFrame(frame);
+}
+
+// ============================================================================ UI
+function fillSelectors() {
+  const wsel = document.getElementById("wing");
+  const byG = {};
+  for (const w of WINGS) (byG[w.gamme] = byG[w.gamme] || []).push(w);
+  for (const g of ["Niko", "Piej", "Nanard", "Ch'Mick"]) {
+    if (!byG[g]) continue;
+    const og = document.createElement("optgroup"); og.label = g;
+    for (const w of byG[g]) {
+      const o = document.createElement("option");
+      o.value = w.key; o.textContent = `${w.model} (${w.certification})`;
+      og.appendChild(o);
+    }
+    wsel.appendChild(og);
+  }
+  wsel.value = ui.wing;
+  fillColours();
+}
+function fillColours() {
+  const csel = document.getElementById("colour");
+  csel.innerHTML = "";
+  const w = wing();
+  const o = document.createElement("option"); o.value = "-1"; o.textContent = "Origine"; csel.appendChild(o);
+  w.colours.forEach((c, i) => { const el = document.createElement("option"); el.value = i; el.textContent = c.key.replace(/_/g, " "); csel.appendChild(el); });
+  csel.value = String(ui.colourIdx);
+}
+
+function buildTable() {
+  const rows = WINGS.map(w => {
+    const sz = w.sizes[ui.size];
+    const cruise = polarCruise(sz);
+    const minSink = cruise.reduce((a, b) => b.sink < a.sink ? b : a);
+    const best = cruise.reduce((a, b) => b.kmh / 3.6 / b.sink > a.kmh / 3.6 / a.sink ? b : a);
+    return `<tr class="clickable" data-key="${w.key}"><td>${w.gamme}</td><td>${w.model}</td><td>${w.certification}</td>` +
+      `<td>${sz.trimKmh.toFixed(1)}</td><td>${sz.topKmh.toFixed(1)}</td><td>+${(sz.topKmh - sz.trimKmh).toFixed(1)}</td>` +
+      `<td>${minSink.sink.toFixed(2)}</td><td>${minSink.cm.toFixed(0)}</td><td>${(best.kmh / 3.6 / best.sink).toFixed(2)}</td>` +
+      `<td>${best.cm.toFixed(0)}</td><td>${sz.stallCm < 0 ? "—" : sz.stallCm}</td><td>${sz.loading.toFixed(2)}</td>` +
+      `<td>${(sz.span * sz.span / sz.area).toFixed(2)}</td><td>${w.ease}</td><td>${w.price}</td></tr>`;
+  }).join("");
+  document.getElementById("tableHolder").innerHTML =
+    `<table><thead><tr><th>Marque</th><th>Modèle</th><th>Classe</th><th>Trim km/h</th><th>Accél. km/h</th><th>Gain</th>` +
+    `<th>Chute mini</th><th>à cm</th><th>Finesse</th><th>à cm</th><th>Décroch. cm</th><th>kg/m²</th><th>AR</th><th>Facilité</th><th>Prix</th></tr></thead>` +
+    `<tbody>${rows}</tbody></table><p style="text-align:center;color:var(--dim)">Taille ${ui.size}, PTV ${PTV} kg, 1 000 m ISA — cliquer une ligne pour la sélectionner.</p>`;
+  document.querySelectorAll("#overlay tr.clickable").forEach(tr => tr.addEventListener("click", () => {
+    ui.wing = tr.dataset.key; document.getElementById("wing").value = ui.wing; ui.colourIdx = -1; fillColours(); resetSim();
+    document.getElementById("overlay").classList.remove("show");
+  }));
+}
+
+document.getElementById("wing").addEventListener("change", e => { ui.wing = e.target.value; ui.colourIdx = -1; fillColours(); resetSim(); });
+document.getElementById("size").addEventListener("change", e => { ui.size = e.target.value; resetSim(); });
+document.getElementById("colour").addEventListener("change", e => { ui.colourIdx = parseInt(e.target.value, 10); });
+document.getElementById("resetBtn").addEventListener("click", resetSim);
+document.getElementById("pauseBtn").addEventListener("click", () => { ui.paused = !ui.paused; document.getElementById("pauseBtn").textContent = ui.paused ? "Reprendre (P)" : "Pause (P)"; });
+document.getElementById("tableBtn").addEventListener("click", () => { buildTable(); document.getElementById("overlay").classList.add("show"); });
+document.getElementById("closeOverlay").addEventListener("click", () => document.getElementById("overlay").classList.remove("show"));
+
+const sliders = { sBL: v => sim.bL = v / 100, sBR: v => sim.bR = v / 100, sBar: v => sim.bar = v / 100, sShift: v => sim.shift = v / 100 };
+for (const [id, apply] of Object.entries(sliders)) document.getElementById(id).addEventListener("input", e => apply(+e.target.value));
+
+window.addEventListener("keydown", e => {
+  if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+  keys.add(e.code);
+  if (e.code === "KeyR") resetSim();
+  if (e.code === "KeyP") { ui.paused = !ui.paused; document.getElementById("pauseBtn").textContent = ui.paused ? "Reprendre (P)" : "Pause (P)"; }
+});
+window.addEventListener("keyup", e => keys.delete(e.code));
+
+fillSelectors();
+resetSim();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
