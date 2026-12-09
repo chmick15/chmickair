@@ -9,8 +9,9 @@
 >
 > 1. Travaille les chantiers dans l'ordre du § 3, un chantier à la fois, une branche par chantier.
 > 2. Pour chaque chantier, le document spécialisé référencé est ta consigne détaillée
->    (fichiers, valeurs, critères d'acceptation, tests). Ne modifie rien que ces documents ne
->    demandent pas.
+>    (fichiers, valeurs, critères d'acceptation, tests). La **carte du dépôt** (§ 2 bis) renvoie
+>    vers chaque dossier, fichier de code, suite de tests et outil de chaque partie — commence
+>    par là pour savoir où ouvrir. Ne modifie rien que ces documents ne demandent pas.
 > 3. À chaque élément terminé : passe son statut à ✅ ici et dans le document spécialisé, ajoute
 >    une ligne datée au journal (§ 7), mets à jour `docs/CHANGELOG.md`, et passe les tests (§ 8).
 > 4. Ne décide jamais seul une question marquée ❓ : liste-la au client et attends sa réponse.
@@ -50,13 +51,41 @@ branches (PR #7, #9, #10, #11), dans le respect de la méthode du dépôt.
 
 Tout est déjà fusionné entre branches dans l'ordre : chaque PR contient les précédentes (A ⊂ B ⊂ C ⊂ D).
 
+## 2 bis. Carte du dépôt — où tout se trouve (renvois par chantier)
+
+Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque chantier est la consigne
+; cette carte dit **où ouvrir** : documents, code, tests, outils, assets.
+
+**Commun à tous les chantiers** :
+
+- Méthode et contexte : `CLAUDE.md` (règles du dépôt), `docs/CHANGELOG.md` (journal obligatoire),
+  `docs/cahier-des-charges.md`, `docs/fr/decisions-techniques.md`, `docs/fr/glossaire.md`.
+- Code sim (pur C#, testable hors Unity) : `unity/ChMickair/Assets/Scripts/Sim/` — sous-dossiers
+  `Flight/`, `Missions/`, `Competition/`, `Weather/`, `World/`, `Net/`, `Items/`, `Hud/`,
+  `Radio/`, `Audio/`, `Core/`.
+- Tests : `sim-tests/` (suite principale, net10.0/NUnit) + suites annexes `sim-tests-flight/`,
+  `sim-tests-world/`, `sim-tests-missions/`, `sim-tests-weather/` (commandes et 9 échecs
+  préexistants : § 8).
+- Outils : `tools/` (`unity_batch.sh` build sans éditeur, `run_tests.sh`, `branding/`,
+  `package_release.sh`, `serve_web.py`…).
+- Preuves de jeu du client : `docs/fr/preuves/` (nommage dans le README du dossier).
+
+| Chantier | Documents (spec) | Code | Tests | Outils / assets |
+|---|---|---|---|---|
+| **1. Voiles** | `cahier-branchage-voiles.md` (M1–M6, E1–E8, tableau stallCm, journal) ; compléments : `voiles-par-discipline.md`, `guide-des-voiles.md` | `Sim/Flight/WingSpec.cs` (20 voiles, `BrakeHandTravelCm`, `BigEarsSpan`), `Sim/Flight/Paraglider.cs` (physique, décrochage, oreilles), `Sim/Flight/FlightControls.cs` (`KeyBrakeMax`), `Sim/Items/ShopCatalog.cs` (boutique, écran d'achat M3) | `WingModelBenchTests.cs`, `WingRangeTests.cs`, `WingCatalogTests.cs` (banc M5) | visualiseur : `docs/fr/visualiseur-voiles.html` + `voiles-data.js` ; planches : `docs/fr/voiles-planches/` (21 PNG) |
+| **1b. Leçons, missions, défis** | `lecons-ecole-ameliorations.md` (L1–L6, § 2 bis à 2 sexies, MS1–MS5, défi) ; contexte : `jalon-06-missions-ecole.md` | `Sim/Missions/Lessons.cs` (18 leçons + étapes `Build`), `Sim/Missions/School.cs` (moniteur), `Sim/Missions/MissionCatalog.cs`, `Tasks.cs`, `MissionProgress.cs`, `Sim/Hud/HikeFlySchool.cs` (4 vues), `MissionsMenu`/`MissionHud` | `V21Tests.cs`, `V22Tests.cs`, `V25SchoolTextTests.cs` ; `LessonReachTests.cs`, `LessonScenarioTests.cs` (sim-tests-missions) | clés i18n `LS_*`/`MS_*`/`SCH_*` dans `strings.csv` |
+| **2. UI/UX** | spec dans le § 3 de ce document (chantier 2) ; preuve : `docs/fr/preuves/2026-12-09-ui-message-pliage-brut-centre.jpg` | `Sim/Hud/PlayHud.cs` (`_progressTxt` ≈ l. 1118, `PROGRESS_FOLD`), autres écrans de `Sim/Hud/` | `V25HudLayoutTests.cs`, `LocalizationTests.cs` | `strings.csv` (keys,fr,en,es ; `%s`/`%d`/`%.1f`/`%%`) |
+| **3. Multijoueur** | `multijoueur-branchage.md` (kit 8 étapes, § 9 décisions) + `regles-disciplines-en-ligne.md` (5 disciplines, ~50 clés i18n, 7 tests) ; analyse : `multijoueur-photon.md` | socle testé `Sim/Net/` (`NetInput`, `NetSnapshot`, `NetReconciler`, `NetClock`, `NetSessionConfig`) ; transport `Game/Net/` et `IPilotSource` à poser (étapes 3–4 du kit) | `NetSessionTests.cs` (29) | secret : `unity/ChMickair/Assets/PhotonAppId.txt` (gitignore, chmod 600, jamais commité) |
+| **4. Promotion** | `promotion-plan.md`, `captures-a-prendre.md` ; textes : `fiche-itch.md` (FR), `docs/en/itch-page.md` (EN) | 3 README (`README.md`, `README.fr.md`, `README.es.md`) | — (captures et builds) | branding : `branding/` + `tools/branding/generate_branding.py`, `wing_gallery.py` ; build : `tools/unity_batch.sh` ; publication : itch (butler) + release GitHub |
+| **5. Météo/thermiques** | `meteo-thermiques-ameliorations.md` (P1–P7, P7 = 4 modes de visualisation) | `Sim/Weather/` (`ThermalField`, préréglages, bulletin), `Sim/World/ThermalViz.cs` (à créer, P7) | `sim-tests-weather/` (17/17) | — |
+
 ## 3. Ordre de travail
 
 | Chantier | Contenu | Statut |
 |---|---|---|
 | **0. Fusionner les PR** | Sur GitHub, dans l'ordre **#7 → #9 → #10 → #11**, une par une en vérifiant le vert entre chaque (toutes `MERGEABLE`, chaque PR contient les précédentes). Le reste de ce document suppose que `main` contient tout. | 🔜 |
 | **1. Voiles — comportement et achat** | Suivre `cahier-branchage-voiles.md` : M1 (plafond de frein par voile) → M2 (oreilles parakites) → M3 (écran d'achat taille/PTV) → M4 (guide pilote) → M5 (tests de régression banc) → M6 (vérif multijoueur). Puis `voiles-par-discipline.md` (4 fiches, conseil boutique, déblocage, secours au poids). | 🔜 |
-| **1b. Leçons, missions et défis** | Suivre `lecons-ecole-ameliorations.md` dans l'ordre : **L1–L6** (recommandation complète au § 2 bis : niveau débloqué par leçon avec licences `decollage`/`cross`/`siv` et pièces, voile conseillée par leçon, déblocages missions/compétitions ; L3 briefs après M1/M2, L5 après M3, L6 après le chantier 3). **Règle absolue (§ 2 sexies)** : chaque leçon, mission et défi doit donner au joueur des actions explicites à faire pour valider — les 18 leçons l'ont déjà (étapes vérifiées, ne pas réduire) ; ajouter **MS5** (étapes guidées de mission, jalons non fatals + repères). **En parallèle, missions MS1–MS3** (§ 2 quater : voile recommandée par mission, briefs, cohérence récompenses) ; **MS4** (leçon Lift → discipline Gain, kind `Altitude`) avec le chantier 3. **Défi du jour** (§ 2 quinquies) après MS1–MS3, il réutilise MS5 — ❓ récompense à décider. Vérification UI/UX faite (§ 2 ter) : tout est faisable dans les 4 vues existantes de l'école, aucun nouvel écran. | 🔜 |
+| **1b. Leçons, missions et défis** | Suivre `lecons-ecole-ameliorations.md` dans l'ordre : **L1–L6** (recommandation complète au § 2 bis : niveau débloqué par leçon avec licences `decollage`/`cross`/`siv` et pièces, voile conseillée par leçon, déblocages missions/compétitions ; L3 briefs après M1/M2, L5 après M3, L6 après le chantier 3). **Règle absolue (§ 2 sexies)** : chaque leçon, mission et défi doit donner au joueur des actions explicites à faire pour valider — les 18 leçons l'ont déjà (étapes vérifiées, ne pas réduire) ; ajouter **MS5** (étapes guidées de mission, jalons non fatals + repères). **En parallèle, missions MS1–MS3** (§ 2 quater : voile recommandée par mission, briefs, cohérence récompenses) ; **MS4** (leçon Lift → discipline Gain, kind `Altitude`) avec le chantier 3. **Défi du jour** (§ 2 quinquies) après MS1–MS3, il réutilise MS5 — récompense ✅ actée : pièces + cosmétique (badge, streak 3/7/30 j ; seul le défi hebdomadaire reste ❓ facultatif). **Prévisualisation des objectifs** (§ 2 sexies) : tous les objectifs visibles avant la leçon, cochés au fil de l'eau, mesure en direct — à brancher avec L1. Vérification UI/UX faite (§ 2 ter) : tout est faisable dans les 4 vues existantes de l'école, aucun nouvel écran. | 🔜 |
 | **2. UI/UX — passe messages** | **Constat (preuve `2026-12-09-ui-message-pliage-brut-centre.jpg`)** : le message de progression du pliage (`PROGRESS_FOLD`, affiché par `PlayHud.cs` — texte central `_progressTxt`, ≈ ligne 1118) se superpose à l'aide centrale « Maintenir Espace : plus vite » et s'affiche tronqué : « Pliage de la Espace mainte » — illisible. **Règle absolue : aucun message ne peut apparaître brut, tronqué ou superposé à un autre texte.** Passe à faire : (a) inventaire de tous les textes éphémères (progressions centrales, événements de vol `Raise(EVENT_*)`, aides contextuelles, messages boutique/dialogues) ; (b) charte : une seule zone par rôle (progression au centre seule, aides clavier en bas, événements de vol dans une zone dédiée avec durée et file d'attente), jamais deux textes au même endroit, troncature interdite (texte plus court ou taille auto), i18n FR/EN/ES ; (c) hiérarchie de priorité : sécurité (fermeture, décrochage, secours) remplace l'aide contextuelle, jamais l'inverse ; (d) tests : clés présentes en 3 langues, pas de chevauchement des zones. | 🔜 |
 | **3. Multijoueur** | Suivre `multijoueur-branchage.md` étape par étape (~2,5 semaines) et `regles-disciplines-en-ligne.md` pour les 5 disciplines (écrans, i18n, `NetSessionConfig`, 7 tests d'acceptation). Décisions actées : speedfly discipline à part entière, pseudo saisi à chaque session, **6 joueurs max**, RPC Fusion, récompenses gelées, `NET_ROOM_FULL`. ⚠️ AppId Photon dans `unity/ChMickair/Assets/PhotonAppId.txt` (gitignore) — le lire au runtime, jamais l'écrire en dur ni le commiter. | 🔜 |
 | **4. Promotion — refondre, nettoyer, republier** | (a) **Nettoyer GitHub** : inventorier et retirer ce qui ne sert plus (captures obsolètes, fichiers redondants, branches fusionnées à supprimer côté distant, doublons) — proposer la liste au client avant suppression ; (b) **Refaire la documentation itch.io** : réécrire la page avec l'état actuel (20 voiles, disciplines, météo) à partir de `fiche-itch.md`/`itch-page.md` ; (c) **Recompiler** : build Unity sans `error CS` (`tools/unity_batch.sh --nographics`) puis build distribuable ; (d) **Actualiser l'ensemble** : vraies captures 3D selon `captures-a-prendre.md`, branding régénéré depuis une capture fraîche (`tools/branding/generate_branding.py`), README, aperçu social, description, topics ; (e) **Republier** : itch.io (butler, `tools/butler/`) et release GitHub. | 🔜 |
@@ -139,6 +168,7 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-09 | Vibe | Passe 2 leçons : recommandation complète des 18 leçons (niveaux/licences/déblocages, voile conseillée par leçon), vérification UI/UX (faisable sans nouvel écran), missions MS1–MS4, faisabilité défi du jour. |
 | 2026-12-09 | Vibe | Passe 3 leçons : actions de validation du joueur partout — tableau des 18 leçons leçon par leçon (étapes réelles extraites de `Lessons.cs`), nouveau chantier **MS5** (étapes guidées de mission, jalons non fatals), déroulé d'actions du défi du jour ; règle commune « aucune validation passive silencieuse ». |
 | 2026-12-09 | Client | Décisions actées : prévisualisation des objectifs de leçon (tous visibles avant de commencer, cochés au fur et à mesure, mesure en direct type « 18/30 m ») ; récompense du défi du jour = pièces + cosmétique (badge, streak 3/7/30 j). |
+| 2026-12-09 | Vibe | Cahier général enrichi : carte du dépôt (§ 2 bis) avec renvois par chantier vers chaque dossier, document, fichier de code, suite de tests et outil ; message d'introduction mis à jour ; récompense du défi actée dans le chantier 1b. |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
 `cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*
