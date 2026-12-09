@@ -1056,6 +1056,16 @@ Format : une entrée par jalon ou correction. Les documents concernés sont mis 
   - `WalkerDeflectTests.HeadOnTrunkBlocksAndSaysSo` : hors sentier, le tronc de face bloque et est signalé.
 - **Suites** : sim-tests 880 réussis, 29 ignorés, 0 échec ; sim-tests-world 169/169 ; sim-tests-flight 346 réussis, 29 ignorés, 0 échec ; sim-tests-missions 128/128 ; sim-tests-weather 17/17. Unity 6000.5.8f1 : compilation sans `error CS` (`tools/unity_batch.sh --nographics`).
 
+## v27 — musiques d'ambiance procédurales « Ciel Bémol » et « Vallée » (2026-12-05)
+- **Quatre ambiances composées avec le client** (maquettes Strudel sur strudel.cc, validées « J'ADORE »), transcrit en synthèse procédurale C# : `Assets/Scripts/Sim/Audio/AmbienceMusic.cs` — aucun fichier audio, aucune dépendance (philosophie « audio procédural » conservée, `LofiMusic` intact et toujours testé).
+  - « Ciel Bémol » (69 BPM, Si bémol mineur) : piano électrique mélancolique, nappe, basse, souffle — menu et vol tranquille. Demi-tempo de la référence Matrix (Mona Lisa Overdrive).
+  - « Ciel Bémol — Montée » (94 BPM) : même thème, nappe plus basse, grosse caisse sourde sur le temps 1, arpège clairsemé.
+  - « Vallée » (84 BPM, La mineur — accords Am–F–C–G du thème du titre) : thème chantant en quatre phrases, basse, claquements de rim (« pas du pilote »).
+  - « Vallée — Montée » (104 BPM) : même thème + pulsation douce et arpège, pour le cross et la vitesse.
+- **Règles de composition validées** : au plus trois à quatre éléments simultanés, discrétion constante en vol (aucune variation réactive au gameplay), filtres lents uniquement, aucune saturation. Boucles de 16 mesures raccordées sans clic (événements écrits modulo la longueur de la boucle).
+- **Lecture** : `InGameMusic` joue maintenant les ambiances d'`AmbienceMusic` (à la place de la boucle lo-fi v25) par deux `AudioSource` en fondu croisé de 2 s ; `SetTrack("vallee" | "vallee-montee" | "ciel-bemol" | "ciel-bemol-montee")` change de piste sur demande explicite d'un état de jeu. Réglages « Musique en vol » et volume inchangés ; niveau discret maintenu (0,30). Rendu au premier besoin (~3 s) et mis en cache.
+- **Tests** : `sim-tests/AmbienceMusicTests.cs` (V27) : tempo et mesures entières, déterminisme, niveau, absence de clics, raccord de boucle, quatre pistes distinctes, noms de pistes.
+- **Suite à venir (hors de ce jalon)** : appels `SetTrack` depuis les états de jeu (menu → « ciel-bemol », vol tranquille → « vallee », cross/vitesse → « vallee-montee ») — à cadrer avec le client.
 ## v27 — voiles : soufflerie et six nouveaux modèles
 - **Soufflerie (`Soufflerie.cs`).** Banc d'essai rapide construit sur `FlightBench` : pour une fiche `WingSpec`, mesure le trim, l'accéléré, le gain, la chute mini (avec son frein), la meilleure finesse (avec son frein), la finesse au trim, le frein de décrochage, la charge alaire, l'allongement à plat et la fraction de fermeture maximale du balayage de frein (`BrakeSweepCm = 0…60`). `RunAll` balaie toute la gamme, `Compare` aligne les résultats en tableau. Une mesure = un point de banc (≈ 0,7 s murale) : on jauge une voile complète en quelques secondes, sans lancer le vol.
 - **`FlightBench.SteadyResult.MaxCollapsedFraction`.** Le banc restitue désormais la fermeture maximale observée pendant la mesure (utile pour juger la tendance au crise d'une fiche).

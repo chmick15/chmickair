@@ -105,6 +105,6 @@ Tous les sons du jeu sont calculés par le code (`Assets/Scripts/Sim/Audio/`, `A
 | Police Liberation Sans (`TextMesh Pro/Fonts/LiberationSans.ttf`) | Red Hat / SIL — github.com/liberationfonts | SIL Open Font License 1.1 (texte : `TextMesh Pro/Fonts/LiberationSans - OFL.txt`) |
 | Icône du jeu (`Assets/Branding/icon.png`, `screenshots/00_icone.png`) | Procédural maison (voile rouge et orange, montagnes, script Python sans dépendance, hors projet) | Projet Ch'Mickair |
 | Logo, pochette itch et aperçu social (`branding/`) | Procéduraux maison — `tools/branding/generate_branding.py` (Pillow, hors projet) sur capture du jeu ; police : DejaVu Sans Bold si présente sur la machine (Bitstream Vera / OFL, fichier non commité), sinon fonte monoline maison tracée par code | Projet Ch'Mickair |
-| Musique d'accompagnement en vol (`Sim/Audio/LofiMusic.cs`) et musique du titre (`TitleMusic`) | Procédural maison (synthèse en code, aucun fichier audio) | Projet Ch'Mickair |
+| Musique d'accompagnement en vol (`Sim/Audio/LofiMusic.cs`), musiques d'ambiance « Ciel Bémol » et « Vallée » (`Sim/Audio/AmbienceMusic.cs`) et musique du titre (`TitleMusic`) | Procédural maison (synthèse en code, aucun fichier audio ; maquettes composées dans [Strudel](https://strudel.cc/workshop/getting-started/), voir `docs/fr/musique-ambiances.md`) | Projet Ch'Mickair |
 
 L'écran titre et sa musique (`TitleMusic`) n'utilisent aucun autre fichier. Son fond (`StreamingAssets/Titre/fond_vallee.jpg`) est une capture de la vallée rendue par le jeu.
