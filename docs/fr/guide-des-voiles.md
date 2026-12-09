@@ -163,9 +163,14 @@ Le document **`docs/fr/visualiseur-voiles.html`** s’ouvre dans un navigateur (
 Il montre chaque voile en trois vues (dessus, face, profil) et simule son vol avec les polaires **mesurées au banc**
 (vitesse, chute, finesse, frein de décrochage, accéléré, virage à 30 %) — les mêmes chiffres que la soufflerie et la boutique.
 
-Commandes (touches maintenues) : <kbd>↑</kbd> freins des deux mains · <kbd>←</kbd>/<kbd>→</kbd> frein gauche/droit ·
-<kbd>Espace</kbd> accélérateur · <kbd>A</kbd>/<kbd>D</kbd> déplacement du corps (pencher) · <kbd>R</kbd> remonter · <kbd>P</kbd> pause.
+Commandes (touches maintenues) — **exactement celles du jeu en vol**, avec les mêmes rampes (frein 0,6 s, retour 0,4 s,
+accélérateur monté en 1,4 s) : <kbd>↑</kbd> (ou <kbd>Z</kbd>) accélérateur · <kbd>↓</kbd> (ou <kbd>S</kbd>) freins des deux mains ·
+<kbd>←</kbd>/<kbd>→</kbd> (ou <kbd>Q</kbd>/<kbd>D</kbd>) frein gauche/droit · <kbd>Maj</kbd> freins à fond ·
+<kbd>A</kbd>/<kbd>E</kbd> sellette (touches physiques <kbd>Q</kbd>/<kbd>E</kbd> du jeu) · <kbd>R</kbd> remonter · <kbd>P</kbd> pause.
 Le bouton « Comparer les 20 voiles » affiche le tableau de la soufflerie (taille et PTV au choix).
+
+Le plafond de frein du jeu s’applique tel quel : une touche seule s’arrête à **60 %** (virage stabilisé, impossible de décrocher),
+seule <kbd>Maj</kbd> donne les 100 % qui permettent le décrochage — la même règle que le § 15.12 du cahier des charges.
 
 À essayer : décrochage symétrique (deux freins à fond), décrochage en rotation (un seul frein), spirale (grande inclinaison sans frein),
 fermeture frontale (accélérateur + freins sur une voile nerveuse), virage au poids du corps.

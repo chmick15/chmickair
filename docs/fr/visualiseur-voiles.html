@@ -78,15 +78,18 @@
     <div class="help">
       <b>Commandes (maintenir la touche)</b>
       <table>
-        <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>freins des deux mains (ralentir, décrocher)</td></tr>
-        <tr><td><kbd>←</kbd> / <kbd>→</kbd></td><td>frein gauche / droit (virer, s’incliner)</td></tr>
-        <tr><td><kbd>Espace</kbd></td><td>accélérateur (piquer, gagner de la vitesse)</td></tr>
-        <tr><td><kbd>A</kbd> / <kbd>D</kbd></td><td>déplacement du corps : pencher à gauche / à droite</td></tr>
+        <tr><td><kbd>↑</kbd> (ou <kbd>Z</kbd>)</td><td>accélérateur — comme dans le jeu, piqûre progressive (0,7 s)</td></tr>
+        <tr><td><kbd>↓</kbd> (ou <kbd>S</kbd>)</td><td>freins des deux mains — ralentir ; avec <kbd>Maj</kbd> seulement : décrocher</td></tr>
+        <tr><td><kbd>←</kbd>/<kbd>→</kbd> (ou <kbd>Q</kbd>/<kbd>D</kbd>)</td><td>frein gauche / droit — virer ; une touche seule plafonne à 60 % (virage stabilisé)</td></tr>
+        <tr><td><kbd>Maj</kbd></td><td>freins à fond : lève le plafond de 60 % à 100 % (c’est aussi vrai dans le jeu)</td></tr>
+        <tr><td><kbd>A</kbd> / <kbd>E</kbd></td><td>sellette (touches physiques Q/E du jeu) : pencher le corps à gauche / à droite</td></tr>
         <tr><td><kbd>R</kbd></td><td>remettre à plat et remonter à 1 500 m</td></tr>
         <tr><td><kbd>P</kbd></td><td>pause</td></tr>
       </table>
       Essaie : <i>frein à fond d’un seul côté</i> (décrochage en rotation), <i>deux freins à fond</i> (pendule avant),
       <i>accélérateur + freins</i> (fermeture frontale sur les voiles nerveuses), <i>pencher sans frein</i> (virage poids du corps).
+      Sans <kbd>Maj</kbd>, impossible de décrocher au clavier : c’est exactement le comportement du jeu (rampes de frein 0,6 s,
+      retour 0,4 s, plafond 60 %, accélérateur monté en 1,4 s).
     </div>
 
     <div class="sliders">
@@ -152,14 +155,22 @@ function resetSim() {
 // ============================================================================ physique
 function step(dt) {
   const sz = sizeData();
-  // commandes : ↑ = freins des deux mains, ←/→ = une seule main, ↓ = relâcher ; sans touche, la main remonte d'elle-même
-  const up = keys.has("ArrowUp"), down = keys.has("ArrowDown");
-  const dBrake = down ? -0.9 : 0.9;
-  sim.bL = clamp(sim.bL + ((up || keys.has("ArrowLeft")) ? dBrake : -0.9) * dt, 0, 1);
-  sim.bR = clamp(sim.bR + ((up || keys.has("ArrowRight")) ? dBrake : -0.9) * dt, 0, 1);
-  const key = c => keys.has(c) ? 1 : 0;
-  sim.bar = clamp(sim.bar + (key("Space") ? 1.0 : -1.4) * dt, 0, 1);
-  sim.shift = clamp(sim.shift + ((key("KeyD") ? 1 : 0) - (key("KeyA") ? 1 : 0)) * 1.5 * dt, -1, 1);
+  // commandes du JEU (PlayInput + FlightControls, libellés AZERTY ; touches physiques) :
+  // Z/↑ accélérateur · S/↓ freins deux · Q/D ou ←/→ freins unilatéraux · Maj = freins à fond · sellette = touches physiques Q/E
+  const barKey = keys.has("KeyW") || keys.has("ArrowUp");
+  const both = keys.has("KeyS") || keys.has("ArrowDown");
+  const leftK = keys.has("KeyA") || keys.has("ArrowLeft");
+  const rightK = keys.has("KeyD") || keys.has("ArrowRight");
+  const full = keys.has("ShiftLeft") || keys.has("ShiftRight");
+  const cap = full ? 1 : 0.6;                        // une touche seule plafonne à 60 % (virage stabilisé) ; Maj donne 100 %
+  sim.brakeCap = cap;
+  const ramp = (v, held) => { const t = held ? cap : 0; const r = t > v ? 1 / 0.6 : 1 / 0.4; return v + clamp(t - v, -r * dt, r * dt); };
+  sim.bL = clamp(ramp(sim.bL, leftK || both), 0, 1);
+  sim.bR = clamp(ramp(sim.bR, rightK || both), 0, 1);
+  sim.bar = clamp(sim.bar + (barKey ? 0.7 : -1.5) * dt, 0, 1);
+  const shiftTarget = (keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") ? 1 : 0);
+  const shiftAway = Math.abs(shiftTarget) > Math.abs(sim.shift);
+  sim.shift += clamp(shiftTarget - sim.shift, -dt * (shiftAway ? 1 / 0.6 : 1 / 0.4), dt * (shiftAway ? 1 / 0.6 : 1 / 0.4));
 
   const sym = 0.5 * (sim.bL + sim.bR);
   const asym = sim.bR - sim.bL;
@@ -487,11 +498,12 @@ function hud() {
   set("hAlt", Math.round(sim.h) + " m");
   set("hBank", sim.phi.toFixed(0) + "°");
   set("hHead", ((sim.psi * 57.29578 % 360 + 360) % 360).toFixed(0) + "°");
-  set("hBrakes", Math.round(sim.bL * 100) + " % / " + Math.round(sim.bR * 100) + " %");
+  set("hBrakes", Math.round(sim.bL * 100) + " % / " + Math.round(sim.bR * 100) + " %" +
+      (sim.brakeCap === 1 ? " — Maj : à fond" : ""));
   set("hBar", Math.round(sim.bar * 100) + " %");
   const el = document.getElementById("state");
   if (sim.landed) { el.textContent = "Posé — R pour remonter à 1 500 m."; el.className = "warn"; }
-  else if (sim.stalled) { el.textContent = "DÉCROCHAGE — relâche les freins (↓), attends la ressource."; el.className = "warn"; }
+  else if (sim.stalled) { el.textContent = "DÉCROCHAGE — lâche les touches et attends la ressource."; el.className = "warn"; }
   else if (sim.closed > 0.5) { el.textContent = "Fermeture frontale ! Lâche l’accélérateur."; el.className = "warn"; }
   else if (Math.abs(sim.phi) > 55 && s.sinkEff > 4.5) { el.textContent = "Spirale — frein extérieur + corps à l’opposé."; el.className = "warn"; }
   else if (s.symCm > stallCm(sizeData()) - 10) { el.textContent = "Proche du décrochage (marge " + Math.max(0, Math.round(stallCm(sizeData()) - s.symCm)) + " cm de frein)."; el.className = "warn"; }
