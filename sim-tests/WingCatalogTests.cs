@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 
-// Gamme de voiles en exemplaires (modèle × taille × coloris) : catalogue (dix modèles, quatre marques, classes EN),
+// Gamme de voiles en exemplaires (modèle × taille × coloris) : catalogue (seize modèles, quatre marques, classes EN),
 // cohérence des fiches (tailles, PTV, vitesses, finesse), coloris propres à chaque modèle avec leur motif, achat par
 // coloris (plus de recoloration libre) et migration des anciennes sauvegardes (Bios → Niko Bio, etc.).
 namespace ChMickair.Sim.Tests
@@ -13,13 +13,13 @@ namespace ChMickair.Sim.Tests
     {
         static readonly Dictionary<string, string> GammeClasses = new Dictionary<string, string>
         {
-            { "Niko", "EN-A,EN-B" }, { "Piej", "EN-B,EN-C,EN-D" }, { "Nanard", "Hors EN" }, { "Ch'Mick", "Non homologuée,EN-C,EN-D" },
+            { "Niko", "EN-A,EN-B" }, { "Piej", "EN-B,EN-C,EN-D" }, { "Nanard", "Hors EN" }, { "Ch'Mick", "Non homologuée,EN-B,EN-C,EN-D" },
         };
 
         [Test]
         public void Catalog_EveryModelHasThreeSizesAndTenColours()
         {
-            Assert.That(WingRange.Models.Count, Is.EqualTo(12), "douze modèles (trois ou quatre par marque, v25)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(16), "seize modèles (quatre modèles de plus que la v25 : soufflerie)");
             foreach (var m in WingRange.Models)
             {
                 Assert.That(WingRange.Sizes, Is.EqualTo(new[] { "S", "M", "L" }));
@@ -27,7 +27,7 @@ namespace ChMickair.Sim.Tests
                 Assert.That(m.Colours.Length, Is.EqualTo(10), $"{m.Key} : trois propres, six communs et l'arc-en-ciel secret (v26)");
                 Assert.That(m.Colours.Count(c => c.Common), Is.EqualTo(6));
             }
-            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(12 * 3 * 10));
+            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(16 * 3 * 10));
         }
 
         [Test]
@@ -87,10 +87,10 @@ namespace ChMickair.Sim.Tests
                     Assert.That(s.TargetTopKmh, Is.GreaterThan(s.TargetTrimKmh), id + " : accéléré > trim");
                     Assert.That(s.TargetGlide, Is.InRange(4f, 11f), id + " : finesse plausible");
                     Assert.That(s.TargetMinSink, Is.InRange(0.9f, 2.2f), id + " : chute mini plausible");
-                    Assert.That(s.FlatAspectRatio(), Is.InRange(4.0f, 7.0f), id + " : allongement");
+                    Assert.That(s.FlatAspectRatio(), Is.InRange(4.0f, 7.6f), id + " : allongement");
                     Assert.That(s.FlatSpan * s.FlatSpan / s.FlatArea, Is.EqualTo(s.FlatAspectRatio()).Within(1e-4f));
                     Assert.That(s.ProjectedArea, Is.LessThan(s.FlatArea), id);
-                    Assert.That(s.CanopyMass, Is.InRange(2.5f, 6.0f), id + " : masse de voile");
+                    Assert.That(s.CanopyMass, Is.InRange(1.8f, 7.5f), id + " : masse de voile");
                 }
         }
 

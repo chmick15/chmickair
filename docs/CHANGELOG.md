@@ -2,6 +2,25 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## [Voiles · soufflerie] — 2026-12-09 — Gamme : quatre nouveaux modèles (Unity, sim pure)
+- **Quatre voiles de styles nouveaux** dans la gamme boutique (`WingSpec.cs`, `WingRange.cs`, 12 → 16 modèles, 480 exemplaires) :
+  **Niko Plume 2** (EN-B ultra-légère hike & fly, 2,1 kg, tissu souple, freins courts), **Piej Alto 2** (EN-B sportive,
+  allongement 5,98), **Piej Strato 2** (EN-C deux lignes, allongement 7,45, calage avant, réouverture lente) et
+  **Ch'Mick Duo 39** (biplace 39 m², très amortie, décrochage tardif, fermetures rares).
+- **Soufflerie** : nouveau banc `sim-tests/WingCatalogWindTunnelTests.cs` — balaie les 16 modèles (taille M, PTV médian) :
+  fiche constructeur (trim, accéléré, finesse, chute mini), virage 30 %, fermeture 50 %, ordonnancement des styles
+  (2 lignes > EN-B sportive > Bio > biplace) et cohérence des tailles S/M/L. Les fiches des nouveaux modèles sont calées
+  sur le banc (le Duo vole en réalité à 40,5 km/h au trim pour 8,4 de finesse ; la Strato part en décrochage au-delà de
+  50 % d'accélérateur si la course dépasse ~12 cm : course ramenée à 11 cm).
+- **Banc** : `FlightBench.BrakePolar`/`SteadyBrakeCm` acceptent un PTV (défaut 85 kg, comportement inchangé) ; la polaire
+  des nouveaux modèles est mesurée à leur PTV médian dans les tests v25. `WingModelBenchTests` mesure chaque modèle à
+  85 kg quand sa plage l'accepte, sinon à son PTV médian (biplace, ultra-légère).
+- **Boutique et textes** : coloris propres (12), textes vendeur (niveau, pratique, points forts, limites) et noms en
+  fr/en/es (`strings.csv`) ; la gamme Ch'Mick accepte désormais l'EN-B (biplace).
+- Tests mis à jour : `WingRangeTests`, `WingCatalogTests`, `V25WingsTests` (16 modèles, bandes « EN-C deux lignes » et
+  « biplace »). Doc : `docs/recherche/gamme-voiles.md` § 2 bis.
+
+
 ## [0.0.1] — 2026-11-12 — Jalon 0 : Fondations
 - Dépôt Git, structure `game/` `tools/` `docs/`.
 - Projet Godot 4.7.2, renderer Compatibility, export Web sans threads.

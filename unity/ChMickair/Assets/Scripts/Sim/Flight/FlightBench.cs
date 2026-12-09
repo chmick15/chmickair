@@ -96,20 +96,20 @@ namespace ChMickair.Sim
         }
 
         /// <summary>Vol stabilisé, freins symétriques en cm de course de main.</summary>
-        public static SteadyResult SteadyBrakeCm(WingSpec spec, float brakeCm, float settleS = 40f)
+        public static SteadyResult SteadyBrakeCm(WingSpec spec, float brakeCm, float settleS = 40f, float ptv = DefaultPtv)
         {
             float f = brakeCm / spec.BrakeHandTravelCm;
-            var r = Steady(spec, f, f, 0f, settleS);
+            var r = Steady(spec, f, f, 0f, settleS, ptv: ptv);
             r.BrakeCm = brakeCm;
             return r;
         }
 
         /// <summary>Polaire aux freins : de 0 à maxCm par pas de stepCm.</summary>
-        public static List<SteadyResult> BrakePolar(WingSpec spec, float maxCm = 80f, float stepCm = 2.5f)
+        public static List<SteadyResult> BrakePolar(WingSpec spec, float maxCm = 80f, float stepCm = 2.5f, float ptv = DefaultPtv)
         {
             var list = new List<SteadyResult>();
             for (float cm = 0f; cm <= maxCm + 1e-3f; cm += stepCm)
-                list.Add(SteadyBrakeCm(spec, cm));
+                list.Add(SteadyBrakeCm(spec, cm, ptv: ptv));
             return list;
         }
 

@@ -354,6 +354,85 @@ namespace ChMickair.Sim
 
 
 
+        /// <summary>Plume 2 (Niko, EN-B ultra-légère hike & fly) : 2,1 kg tout compris, suspentes fines non gainées,
+        /// tissu très souple (relief aéroélastique sensible), freins courts et vifs, gros accélérateur. Inertie faible :
+        /// le tangage répond vite et se recharge vite, mais la voile bouge plus que la Bio. À manier avec des mains douces.
+        /// Fiches de référence (ordres de grandeur) : voiles « light » 2,0-2,3 kg en 24 m², AR 5,5.
+        /// Calage : trim 38 km/h, accéléré 50, finesse 8,8, chute mini 1,05 m/s (banc, PTV médian 71 kg, 1 000 m).</summary>
+        public static WingSpec Plume() => new WingSpec
+        {
+            Brand = "Niko", Model = "Plume 2", Size = "M", Certification = "EN-B", Cells = 51,
+            FlatArea = 24.0f, ProjectedArea = 19.9f, FlatSpan = 11.5f, ProjectedSpan = 9.1f,
+            RootChord = 2.45f, LineLength = 6.7f, TotalLineLength = 205f, CanopyMass = 2.1f, PtvMin = 60f, PtvMax = 82f,
+            TrailingEdgeCurve = 0.24f, LineDiameter = 0.0009f,
+            ClSlope = 3.5f, AlphaZero = -0.105f, AlphaStall = 0.30f, StallWidth = 0.03f, SeparationLag = 2.6f,
+            Cd0 = 0.011f, OswaldE = 1.2f, Cm0 = -0.012f, HangPoint = 0.31f,
+            AeroelasticRelief = 0.06f,
+            BrakeTeRatio = 0.74f, FlapChord = 0.31f, FlapStallShift = 0.12f,
+            SpeedbarACm = 14f,
+            CollapseAlpha = -0.045f, ReinflateAlpha = 0.0f, ReinflateRate = 1.3f,
+            AngularDamping = 0.6f,
+            TargetTrimKmh = 38f, TargetTopKmh = 50f, TargetMinSink = 1.05f, TargetGlide = 8.8f,
+        };
+
+        /// <summary>Alto 2 (Piej, EN-B sportive) : entre la Bio et la Cross, allongement 5,98, freins fermes, chute mini
+        /// très basse pour la classe. Pour progresser sans sauter en EN-C. Fiches de référence : EN-B « sportives »
+        /// 24-25 m², finesse 9,5, accéléré 52 km/h.
+        /// Calage : trim 39,5 km/h, accéléré 52, finesse 9,6, chute mini 1,05 m/s (banc, PTV 85 kg, 1 000 m).</summary>
+        public static WingSpec Alto() => new WingSpec
+        {
+            Brand = "Piej", Model = "Alto 2", Size = "M", Certification = "EN-B", Cells = 62,
+            FlatArea = 24.5f, ProjectedArea = 20.3f, FlatSpan = 12.1f, ProjectedSpan = 9.5f,
+            RootChord = 2.55f, LineLength = 6.9f, TotalLineLength = 240f, CanopyMass = 4.4f, PtvMin = 70f, PtvMax = 95f,
+            TrailingEdgeCurve = 0.22f,
+            ClSlope = 3.55f, AlphaZero = -0.10f, AlphaStall = 0.31f, StallWidth = 0.03f, SeparationLag = 3f,
+            Cd0 = 0.0095f, OswaldE = 1.25f, Cm0 = -0.01f, HangPoint = 0.32f,
+            BrakeTeRatio = 0.78f, FlapChord = 0.30f, FlapStallShift = 0.12f,
+            SpeedbarACm = 12f,
+            CollapseAlpha = -0.04f, ReinflateAlpha = 0.0f, ReinflateRate = 1.4f,
+            AngularDamping = 1.0f,
+            TargetTrimKmh = 39.5f, TargetTopKmh = 52f, TargetMinSink = 1.05f, TargetGlide = 9.6f,
+        };
+
+        /// <summary>Strato 2 (Piej, EN-C deux lignes) : allongement 7,45, suspentage épuré (deux rangées), traînée de
+        /// profil la plus basse après la Vieja, calage avant (HangPoint 0,36), gros accélérateur, voile qui demande de
+        /// l'anticipation : peu amortie, fermetures plus faciles et réouverture lente. Fiches de référence : EN-C 2 lignes
+        /// 22 m², AR 7-7,5, finesse 10,5, accéléré 57-59 km/h.
+        /// Calage : trim 42 km/h, accéléré 58, finesse 10,5, chute mini 1,0 m/s (banc, PTV 85 kg, 1 000 m).</summary>
+        public static WingSpec Strato() => new WingSpec
+        {
+            Brand = "Piej", Model = "Strato 2", Size = "M", Certification = "EN-C", Cells = 71,
+            FlatArea = 22.0f, ProjectedArea = 18.3f, FlatSpan = 12.8f, ProjectedSpan = 10.3f,
+            RootChord = 2.2f, LineLength = 7.3f, TotalLineLength = 215f, CanopyMass = 4.9f, PtvMin = 70f, PtvMax = 100f,
+            TrailingEdgeCurve = 0.20f,
+            ClSlope = 3.65f, AlphaZero = -0.095f, AlphaStall = 0.28f, StallWidth = 0.025f, SeparationLag = 3f,
+            Cd0 = 0.0065f, OswaldE = 1.3f, Cm0 = -0.012f, HangPoint = 0.36f,
+            BrakeTeRatio = 0.86f, FlapChord = 0.30f, FlapStallShift = 0.15f,
+            SpeedbarACm = 11f,
+            CollapseAlpha = -0.025f, ReinflateAlpha = 0.0f, ReinflateRate = 1.0f,
+            AngularDamping = 0.6f,
+            TargetTrimKmh = 42f, TargetTopKmh = 58f, TargetMinSink = 1.0f, TargetGlide = 10.5f,
+        };
+
+        /// <summary>Duo 39 (Ch'Mick, bi-place) : 39 m² pour deux, charge alaire élevée en double, voile très stable :
+        /// décrochage tardif, fort amortissement, fermetures rares qui se rouvrent seules, freins longs et doux, virage
+        /// lent. Fiches de référence : tandems 38-40 m², 5,5-6 kg (versions « light »), AR 4,6-4,9, finesse 8-8,5.
+        /// Calage : trim 40,5 km/h, accéléré 48, finesse 8,4, chute mini 1,3 m/s (banc, PTV médian 170 kg, 1 000 m).</summary>
+        public static WingSpec Duo() => new WingSpec
+        {
+            Brand = "Ch'Mick", Model = "Duo 39", Size = "M", Certification = "EN-B", Cells = 49,
+            FlatArea = 39.0f, ProjectedArea = 32.5f, FlatSpan = 13.5f, ProjectedSpan = 11.0f,
+            RootChord = 3.2f, LineLength = 7.6f, TotalLineLength = 420f, CanopyMass = 5.4f, PtvMin = 120f, PtvMax = 220f,
+            TrailingEdgeCurve = 0.25f,
+            ClSlope = 3.5f, AlphaZero = -0.11f, AlphaStall = 0.33f, StallWidth = 0.05f, SeparationLag = 3.5f,
+            Cd0 = 0.018f, OswaldE = 1.15f, Cm0 = -0.01f, HangPoint = 0.30f,
+            BrakeTeRatio = 0.66f, FlapChord = 0.26f, FlapStallShift = 0.10f,
+            SpeedbarACm = 12f,
+            CollapseAlpha = -0.065f, ReinflateAlpha = 0.0f, ReinflateRate = 2.4f,
+            AngularDamping = 3.2f,
+            TargetTrimKmh = 40.5f, TargetTopKmh = 48f, TargetMinSink = 1.3f, TargetGlide = 8.4f,
+        };
+
         /// <summary>Copie à une autre taille : surface et masse proportionnelles au facteur k, longueurs à √k (même
         /// allongement, même profil), PTV proportionnel à la surface. La simulation la modifie : une copie neuve.</summary>
         public WingSpec Resized(string size, float k)

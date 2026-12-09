@@ -443,12 +443,12 @@ namespace ChMickair.Sim.Tests
         {
             var keys = WingRange.Models.Select(m => m.Key).ToList();
             TestContext.WriteLine("gamme : " + string.Join(" ; ", WingRange.Models.Select(m => $"{m.Gamme} {m.Key} ({m.Colours.Length} coloris, {m.Price} pièces)")));
-            Assert.That(keys.Distinct().Count(), Is.EqualTo(12), "douze modèles (v25 : trois ou quatre par marque)");
+            Assert.That(keys.Distinct().Count(), Is.EqualTo(16), "seize modèles (quatre de plus que la v25 : soufflerie)");
             CollectionAssert.AreEquivalent(new[] { "Niko", "Piej", "Nanard", "Ch'Mick" }, WingRange.Models.Select(m => m.Gamme).Distinct());
-            Assert.That(WingRange.Models.Count(m => m.Gamme == "Niko"), Is.InRange(3, 4));
-            Assert.That(WingRange.Models.Count(m => m.Gamme == "Piej"), Is.InRange(3, 4));
-            Assert.That(WingRange.Models.Count(m => m.Gamme == "Nanard"), Is.InRange(3, 4));
-            Assert.That(WingRange.Models.Count(m => m.Gamme == "Ch'Mick"), Is.InRange(3, 4));
+            Assert.That(WingRange.Models.Count(m => m.Gamme == "Niko"), Is.InRange(3, 5));
+            Assert.That(WingRange.Models.Count(m => m.Gamme == "Piej"), Is.InRange(3, 5));
+            Assert.That(WingRange.Models.Count(m => m.Gamme == "Nanard"), Is.InRange(3, 5));
+            Assert.That(WingRange.Models.Count(m => m.Gamme == "Ch'Mick"), Is.InRange(3, 5));
             foreach (var m in WingRange.Models)
                 foreach (var size in WingRange.Sizes)
                     Assert.That(m.Spec(size).Model, Is.Not.Empty, $"{m.Key} {size} sans fiche");

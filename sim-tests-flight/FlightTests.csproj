@@ -25,6 +25,7 @@
     <Compile Include="../sim-tests/GroundRulesTests.cs" />
     <Compile Include="../sim-tests/LaunchLandingTests.cs" />
     <Compile Include="../sim-tests/WingRangeTests.cs" />
+    <Compile Include="../sim-tests/WingCatalogWindTunnelTests.cs" />
     <Compile Include="../sim-tests/RescueTests.cs" />
   </ItemGroup>
   <ItemGroup>
