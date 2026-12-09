@@ -155,7 +155,7 @@ Rangs cumulés, points totaux, mention `NET_REWARDS_FROZEN`, boutons **Rejouer**
 | `CP_SOARING_NAME` | Soaring — %d min | Soaring — %d min | Dinámica — %d min |
 | `CP_SOARING_BRIEF` | Tiens le plus longtemps dans le vent de la crête | Stay up on the ridge as long as you can | Aguanta lo máximo en el viento de la cresta |
 
-Les clés de l'ancienne liste (`NET_*` de l'étape 6 du kit, `CP_SPEEDFLY_NAME`, `CP_SPEEDFLY_BRIEF`) sont conservées et complétées par ce tableau. Les `%d`/`%f` suivent le formatage existant de `strings.csv` (pas de `%` nu — cf. correctif école v26).
+Les clés de l'ancienne liste (`NET_*` de l'étape 6 du kit, `CP_SPEEDFLY_NAME`, `CP_SPEEDFLY_BRIEF`) sont conservées et complétées par ce tableau. Les `%d`/`%.1f` suivent le formatage existant de `strings.csv` (« %s », « %d », « %.1f », « %% » — comme Godot, cf. `Loc.cs` ; pas de `%` nu — cf. correctif école v26).
 
 ---
 
