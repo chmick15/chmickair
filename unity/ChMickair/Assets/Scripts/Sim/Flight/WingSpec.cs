@@ -465,6 +465,48 @@ namespace ChMickair.Sim
             TargetTrimKmh = 41.5f, TargetTopKmh = 55f, TargetMinSink = 1.14f, TargetGlide = 9.2f,
         };
 
+        /// <summary>Volta 13 (Nanard, parakite de précision, hors EN) : le pendant agile du Sprint — moins rapide,
+        /// moins chargée, mais le virage le plus court des parakites et une course de frein franche : slalom entre les
+        /// reliefs et pose au mètre. Fiche : Jester 13 / Dune 14 (ordre de grandeur). Calage (soufflerie, 85 kg) :
+        /// trim 43,5, accéléré 53,5, finesse 5,6, chute mini 2,0.</summary>
+        public static WingSpec Volta() => new WingSpec
+        {
+            BrakeAsymGain = 1f,   // réglée sur ses propres critères (voir Acro)
+            Brand = "Nanard", Model = "Volta 13", Size = "M", Certification = "Hors EN", Cells = 48,
+            FlatArea = 13.0f, ProjectedArea = 11.7f, FlatSpan = 7.55f, ProjectedSpan = 6.4f,
+            RootChord = 2.0f, LineLength = 4.7f, TotalLineLength = 135f, CanopyMass = 3.1f, PtvMin = 65f, PtvMax = 100f,
+            TrailingEdgeCurve = 0.20f,
+            ClSlope = 3.0f, AlphaZero = -0.17f, AlphaStall = 0.27f, StallWidth = 0.025f, SeparationLag = 2f,
+            Cd0 = 0.036f, OswaldE = 1.0f, Cm0 = -0.01f, HangPoint = 0.30f,
+            BrakeTeRatio = 0.75f, FlapChord = 0.34f, FlapStallShift = 0.14f,
+            SpeedbarACm = 12.5f,
+            CollapseAlpha = -0.02f, ReinflateAlpha = 0.0f, ReinflateRate = 0.9f,
+            AngularDamping = 0.25f,
+            TargetTrimKmh = 43.5f, TargetTopKmh = 53.5f, TargetMinSink = 2.0f, TargetGlide = 5.6f,
+        };
+
+        /// <summary>Javelot 2 (Ch'Mick, EN-D bi-lignes de compétition) : la première voile de la gamme à voler avec un
+        /// relief aéroélastique (AeroelasticRelief 0,35, § 15.21) — les caissons extérieurs se tordent et rendent
+        /// l'excès d'incidence au centre, la voile encaisse mieux l'accélérateur et les ascendingents irréguliers.
+        /// Allongement 7,5, profil le plus fin de la gamme. Calage (soufflerie, 85 kg) : trim 42,5, accéléré 58,
+        /// finesse 10,4, chute mini 0,97.</summary>
+        public static WingSpec Javelot() => new WingSpec
+        {
+            Brand = "Ch'Mick", Model = "Javelot 2", Size = "M", Certification = "EN-D", Cells = 80,
+            FlatArea = 21.0f, ProjectedArea = 17.6f, FlatSpan = 12.55f, ProjectedSpan = 10.1f,
+            RootChord = 2.2f, LineLength = 7.25f, TotalLineLength = 230f, CanopyMass = 4.0f, PtvMin = 70f, PtvMax = 100f,
+            TrailingEdgeCurve = 0.18f,
+            ClSlope = 3.8f, AlphaZero = -0.098f, AlphaStall = 0.285f, StallWidth = 0.025f, SeparationLag = 3.0f,
+            Cd0 = 0.0050f, OswaldE = 1.40f, Cm0 = -0.01f, HangPoint = 0.36f,
+            BrakeTeRatio = 0.85f, FlapChord = 0.33f, FlapStallShift = 0.15f,
+            SpeedbarACm = 10f,
+            CollapseAlpha = -0.04f, ReinflateAlpha = 0.0f, ReinflateRate = 0.8f,
+            AeroelasticRelief = 0.35f,
+            BrakeAsymGain = 1f,   // réglée sur ses propres critères (voir Acro)
+            AngularDamping = 0.3f,
+            TargetTrimKmh = 42.5f, TargetTopKmh = 58f, TargetMinSink = 0.97f, TargetGlide = 10.4f,
+        };
+
 
         /// <summary>Copie à une autre taille : surface et masse proportionnelles au facteur k, longueurs à √k (même
         /// allongement, même profil), PTV proportionnel à la surface. La simulation la modifie : une copie neuve.</summary>

@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using NUnit.Framework;
 
-// Soufflerie (v27) : banc d'essai rapide des voiles (Soufflerie.Run). Les six nouveaux modèles y sont mesurés :
+// Soufflerie (v27) : banc d'essai rapide des voiles (Soufflerie.Run). Les huit nouveaux modèles y sont mesurés :
 // la fiche (cibles de WingSpec) est respectée au banc, la polaire est cohérente (accéléré, chute mini au frein,
 // marge au décrochage, pas de fermeture), les physiques se classent comme prévu, et la gamme entière se compare
 // en un tableau. Conditions : taille M, PTV 85 kg, 1 000 m ISA, air calme (comme WingModelBenchTests).
@@ -12,10 +12,11 @@ namespace ChMickair.Sim.Tests
     [Category("Soufflerie")]
     public class SoufflerieTests
     {
-        /// <summary>Les six nouveaux modèles v27, chaque physique est un style différent.</summary>
+        /// <summary>Les huit nouveaux modèles v27, chaque physique est un style différent.</summary>
         static readonly string[] NewKeys =
         {
             "niko_zenith", "niko_duo", "piej_alize", "piej_boree", "nanard_sprint", "chmick_epure",
+            "nanard_volta", "chmick_javelot",
         };
 
         static string[] Keys() => NewKeys;
@@ -61,12 +62,19 @@ namespace ChMickair.Sim.Tests
             Assert.That(cross, Is.GreaterThan(epure), "la Cross garde la finesse devant l'Épure (plus légère, pas plus fine)");
             Assert.That(epure, Is.GreaterThan(ecole), "l'Épure dépasse l'École");
 
+            float javelot = Soufflerie.Run(WingRange.SpecOf("chmick_javelot", "M")).BestGlide;
+            TestContext.WriteLine($"finesse : javelot {javelot:F2} > borée {boree:F2}");
+            Assert.That(javelot, Is.GreaterThan(boree), "le Javelot (relief aéroélastique) dépasse la Borée");
+
             var all = Soufflerie.RunAll(WingRange.Models).ToDictionary(r => r.Name, r => r);
             var sprint = all["Nanard Sprint 11 M"];
             var duo = all["Niko Duo 40 M"];
+            var volta = all["Nanard Volta 13 M"];
             Assert.That(sprint.TrimKmh, Is.EqualTo(all.Values.Max(r => r.TrimKmh)), "le Sprint est le plus rapide de toute la gamme");
             Assert.That(duo.TrimKmh, Is.EqualTo(all.Values.Min(r => r.TrimKmh)), "le Duo est le plus lent de toute la gamme");
             Assert.That(duo.WingLoading, Is.EqualTo(all.Values.Min(r => r.WingLoading)), "le Duo a la charge alaire la plus faible");
+            Assert.That(volta.BestGlide, Is.GreaterThan(sprint.BestGlide), "le Volta, moins chargé, plane mieux que le Sprint");
+            Assert.That(volta.MinSink, Is.LessThan(sprint.MinSink), "le Volta descend moins vite que le Sprint");
             float epureMass = WingRange.SpecOf("chmick_epure", "M").CanopyMass;
             Assert.That(epureMass, Is.EqualTo(WingRange.Models.Min(m => m.Spec("M").CanopyMass)), "l'Épure est la voile la plus légère");
         }

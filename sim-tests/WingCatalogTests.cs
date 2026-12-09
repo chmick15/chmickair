@@ -19,7 +19,7 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void Catalog_EveryModelHasThreeSizesAndTenColours()
         {
-            Assert.That(WingRange.Models.Count, Is.EqualTo(18), "dix-huit modèles (v27 : douze + six nouveaux)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(20), "vingt modèles (v27 : douze + huit nouveaux)");
             foreach (var m in WingRange.Models)
             {
                 Assert.That(WingRange.Sizes, Is.EqualTo(new[] { "S", "M", "L" }));
@@ -27,7 +27,7 @@ namespace ChMickair.Sim.Tests
                 Assert.That(m.Colours.Length, Is.EqualTo(10), $"{m.Key} : trois propres, six communs et l'arc-en-ciel secret (v26)");
                 Assert.That(m.Colours.Count(c => c.Common), Is.EqualTo(6));
             }
-            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(18 * 3 * 10));
+            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(20 * 3 * 10));
         }
 
         [Test]
@@ -43,7 +43,7 @@ namespace ChMickair.Sim.Tests
                     Assert.That(spec.Brand, Is.EqualTo(m.Gamme), $"{m.Key} : la marque de la fiche est la gamme");
                 }
             Assert.That(WingRange.Models.Count(m => m.Spec("M").Certification == "EN-A"), Is.EqualTo(2), "école, Tranquila");
-            Assert.That(WingRange.Models.Count(m => m.Spec("M").Certification == "EN-D"), Is.EqualTo(2), "Vieja 4 et Borée 2 (Piej, v27)");
+            Assert.That(WingRange.Models.Count(m => m.Spec("M").Certification == "EN-D"), Is.EqualTo(3), "Vieja 4, Borée 2 (Piej) et Javelot 2 (Ch'Mick, v27)");
         }
 
         [Test]

@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Numerics;
 
 // Gamme de voiles (boutique) : 4 marques fictives (Niko, Piej, Nanard, Ch'Mick), 12 modèles en v25 (dont 10
-// d'origine), 6 de plus en v27 (styles et physiques contrastés, calibrés en soufflerie), 3 tailles (S, M, L).
+// d'origine), 8 de plus en v27 (styles et physiques contrastés, calibrés en soufflerie), 3 tailles (S, M, L).
 // Coloris : 3 propres à chaque modèle, chacun avec son motif, plus 6 communs à tous (le premier, « origine », est le
 // dessin d'origine ; les 6 communs sont les 6 coloris de l'ancienne Bios, pour que la migration garde la couleur).
 // Un exemplaire = un modèle × une taille × un coloris : c'est l'article acheté (ShopCatalog).
 // La physique de chaque taille vient de la fiche du modèle (WingSpec), mise à l'échelle (WingSpec.Resized).
 // Clés stables (sauvegarde) : modèles niko_bio, niko_ecole, niko_tranquila, piej_cross, piej_ruta, piej_vieja,
 // nanard_mini, nanard_soar, chmick_acro, chmick_pivot, niko_zenith, niko_duo, piej_alize, piej_boree,
-// nanard_sprint, chmick_epure ; coloris communs origine, vert_sapin, jaune_soleil,
+// nanard_sprint, chmick_epure, nanard_volta, chmick_javelot ; coloris communs origine, vert_sapin, jaune_soleil,
 // bleu_glacier, violet_alpin, gris_anthracite.
 namespace ChMickair.Sim
 {
@@ -127,6 +127,8 @@ namespace ChMickair.Sim
                 ["piej_boree"] = (WingPattern.Fade, 2, new Vector3(0.98f, 0.98f, 0.96f)),
                 ["nanard_sprint"] = (WingPattern.Chevron, 4, new Vector3(0.10f, 0.10f, 0.40f)),
                 ["chmick_epure"] = (WingPattern.Bands, 5, new Vector3(0.10f, 0.10f, 0.40f)),
+                ["nanard_volta"] = (WingPattern.Checker, 3, new Vector3(0.98f, 0.85f, 0.20f)),
+                ["chmick_javelot"] = (WingPattern.Fade, 3, new Vector3(0.98f, 0.98f, 0.96f)),
             };
 
         /// <summary>Les douze modèles, par marque (trois ou quatre par gamme). Une taille M de référence (fiche) ; S et L à −8 % et +8 % de surface.</summary>
@@ -206,6 +208,16 @@ namespace ChMickair.Sim
                 Col("plume", 0.92f, 0.90f, 0.85f, 0.10f, 0.10f, 0.40f, WingPattern.Bands, 2),
                 Col("outremer", 0.25f, 0.55f, 0.95f, 0.95f, 0.95f, 0.90f, WingPattern.Diagonal, 4),
                 Col("encre2", 0.10f, 0.10f, 0.12f, 0.98f, 0.85f, 0.10f, WingPattern.Chevron, 5)),
+
+            // --- v27 (suite) : deux modèles de plus, physiques inédites, calibrés en soufflerie ---
+            Model("nanard_volta", "Nanard", 3, 2, 115, 10f, 36f, Scaled(WingSpec.Volta),
+                Col("cible", 0.90f, 0.15f, 0.12f, 0.98f, 0.98f, 0.96f, WingPattern.Chevron, 5),
+                Col("melon", 0.98f, 0.55f, 0.10f, 0.12f, 0.10f, 0.14f, WingPattern.Bands, 6),
+                Col("cactus", 0.25f, 0.55f, 0.30f, 0.95f, 0.92f, 0.60f, WingPattern.Diagonal, 5)),
+            Model("chmick_javelot", "Ch'Mick", 3, 1, 130, 10f, 40f, Scaled(WingSpec.Javelot),
+                Col("fulgure", 0.08f, 0.10f, 0.20f, 0.95f, 0.75f, 0.10f, WingPattern.Fade, 1),
+                Col("mercure", 0.75f, 0.78f, 0.82f, 0.10f, 0.12f, 0.18f, WingPattern.Chevron, 7),
+                Col("abysses", 0.05f, 0.15f, 0.35f, 0.90f, 0.95f, 0.98f, WingPattern.Checker, 4)),
         });
 
         static List<WingModel> WithOriginLooks(List<WingModel> list)

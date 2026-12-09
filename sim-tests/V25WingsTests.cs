@@ -48,6 +48,7 @@ namespace ChMickair.Sim.Tests
             { "chmick_acro", Acro }, { "chmick_pivot", Acro }, { "chmick_vortex", AcroInit },
             { "niko_zenith", EnBSport }, { "niko_duo", Biplace }, { "piej_alize", EnBLegere },
             { "piej_boree", EnDBilignes }, { "nanard_sprint", ParakiteVitesse }, { "chmick_epure", EnCHike },
+            { "nanard_volta", PenteParakite }, { "chmick_javelot", EnDBilignes },
         };
 
         /// <summary>Les dix modèles d'origine (clés stables de la sauvegarde) : aucune ne change.</summary>
@@ -85,10 +86,10 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void Gamme25_ThreeOrFourModelsPerGamme()
         {
-            Assert.That(WingRange.Models.Count, Is.EqualTo(18), "dix-huit modèles (v27 : douze + six nouveaux)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(20), "vingt modèles (v27 : douze + huit nouveaux)");
             foreach (var g in GammeCode.Keys)
                 Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.InRange(4, 5), $"{g} : quatre ou cinq modèles (v27)");
-            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(18 * 3 * 10), "18 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
+            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(20 * 3 * 10), "20 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
         }
 
         [Test]

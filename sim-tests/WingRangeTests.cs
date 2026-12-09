@@ -443,7 +443,7 @@ namespace ChMickair.Sim.Tests
         {
             var keys = WingRange.Models.Select(m => m.Key).ToList();
             TestContext.WriteLine("gamme : " + string.Join(" ; ", WingRange.Models.Select(m => $"{m.Gamme} {m.Key} ({m.Colours.Length} coloris, {m.Price} pièces)")));
-            Assert.That(keys.Distinct().Count(), Is.EqualTo(18), "dix-huit modèles (v27 : douze + six nouveaux)");
+            Assert.That(keys.Distinct().Count(), Is.EqualTo(20), "vingt modèles (v27 : douze + huit nouveaux)");
             CollectionAssert.AreEquivalent(new[] { "Niko", "Piej", "Nanard", "Ch'Mick" }, WingRange.Models.Select(m => m.Gamme).Distinct());
             Assert.That(WingRange.Models.Count(m => m.Gamme == "Niko"), Is.InRange(4, 5));
             Assert.That(WingRange.Models.Count(m => m.Gamme == "Piej"), Is.InRange(4, 5));

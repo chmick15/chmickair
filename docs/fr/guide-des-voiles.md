@@ -1,4 +1,4 @@
-# Guide des voiles — les quatre gammes et les dix-huit modèles
+# Guide des voiles — les quatre gammes et les vingt modèles
 
 > **Comment lire ce guide.** Chaque notion est découpée en trois blocs :
 > - 🧠 **Explication** : ce que mesure la fiche d'une voile et pourquoi cela compte.
@@ -97,7 +97,7 @@ Dans la boutique, l'onglet Voiles affiche d'abord les quatre gammes, avec le nom
 
 Dans la gamme Nanard, compare la **Brisa 16 (M)** et la **Mini (M)** : la Brisa a une surface plus grande, une finesse plus élevée et une chute plus faible ; la Mini va plus vite et descend plus vite. Vérifie que la fiche de chacune le dit bien.
 
-## 4. Les dix-huit modèles
+## 4. Les vingt modèles
 
 Le tableau donne, pour la taille M : la classe, le niveau conseillé, la pratique, la plage de vent, le PTV, la masse de la voile, la surface et la facilité (de 1, très exigeante, à 5, très facile). Les points forts et les limites de chaque modèle sont sur sa fiche dans le jeu.
 
@@ -117,10 +117,12 @@ Le tableau donne, pour la taille M : la classe, le niveau conseillé, la pratiqu
 | Nanard Soar | Nanard | Hors norme EN | Expert (formation SIV) | Soaring de pente | 12 – 40 | 70 – 105 | 3,9 | 18 | ●●○○○ |
 | Nanard Mini | Nanard | Hors norme EN | Expert (formation SIV) | Pente en vent fort, vitesse | 14 – 46 | 70 – 110 | 3,4 | 14,1 | ●○○○○ |
 | Nanard Sprint 11 | Nanard | Hors norme EN | Expert (formation SIV) | Vitesse, vitesse-voile léger | 18 – 46 | 65 – 95 | 2,9 | 11 | ●○○○○ |
+| Nanard Volta 13 | Nanard | Hors norme EN | Expert (formation SIV) | Slalom, précision d'atterrissage | 10 – 36 | 65 – 100 | 3,1 | 13 | ●●●○○ |
 | Ch'Mick Vortex 3 | Ch'Mick | Non homologuée | Confirmé (brevet de pilote) | Initiation à la voltige | 8 – 28 | 60 – 95 | 4 | 21 | ●●●○○ |
 | Ch'Mick Acro | Ch'Mick | Non homologuée | Expert (formation SIV) | Voltige | 12 – 40 | 65 – 95 | 4,2 | 17 | ●○○○○ |
 | Ch'Mick Pivot | Ch'Mick | Non homologuée | Expert (formation SIV) | Voltige compacte | 16 – 46 | 65 – 90 | 3,8 | 16 | ●○○○○ |
 | Ch'Mick Épure 2 | Ch'Mick | EN-C | Confirmé (brevet de pilote) | Hike & fly, montagne | 6 – 30 | 65 – 95 | 2,8 | 21,5 | ●●●○○ |
+| Ch'Mick Javelot 2 | Ch'Mick | EN-D | Expert (formation SIV) | Compétition, cross rapide | 10 – 40 | 70 – 100 | 4,0 | 21 | ●○○○○ |
 
 ### 🧠 Explication
 
@@ -139,9 +141,9 @@ Un pilote pèse 90 kg, équipement compris, et vole sur une colline par 12 km/h 
 1. **Premiers pas** : Niko Bio (voile de départ), puis Niko École 2 (EN-A) pour le cursus.
 2. **Brevet initial acquis** : Niko Tranquila 2 pour le vent faible ; Niko Bio (EN-B) pour le loisir.
 3. **Brevet de pilote acquis** : Piej Cross 5 ou Ruta 3 (EN-C) pour le cross.
-4. **Cross et compétition** : Piej Cross 5 ou Ruta 3 pour apprendre, Piej Borée 2 (EN-D bi-lignes) pour le chrono.
+4. **Cross et compétition** : Piej Cross 5 ou Ruta 3 pour apprendre, Piej Borée 2 ou Ch'Mick Javelot 2 (EN-D bi-lignes) pour le chrono.
 5. **Hike & Fly** : Piej Alizé 4 (EN-B légère) pour commencer à porter, Ch'Mick Épure 2 (EN-C, 2,8 kg) quand le vol fin suit la marche.
-6. **Vent établi et pente** : Nanard Brisa 16 et Soar ; puis Mini, et Sprint 11 pour les pilotes qui gonflent et freinent sans y penser.
+6. **Vent établi et pente** : Nanard Brisa 16 et Soar ; puis Mini, et Sprint 11 pour la vitesse, Volta 13 pour le slalom et la précision — pour les pilotes qui gonflent et freinent sans y penser.
 7. **Voltige** : Ch'Mick Vortex 3 pour apprendre, puis Acro 17 et Pivot 16 pour les figures, avec la formation sécurité (SIV).
 8. **Vol à deux** : Niko Duo 40, avec l'habitude des charges lourdes et un encadrement.
 
