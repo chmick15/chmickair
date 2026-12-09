@@ -46,6 +46,7 @@ branches (PR #7, #9, #10, #11), dans le respect de la méthode du dépôt.
 | D | **Météo/thermiques** : analyse et 7 propositions chiffrées P1–P7 | PR #11 (analyse) | `docs/fr/meteo-thermiques-ameliorations.md` (P1–P7, ordre conseillé) | ✅ spécifié — branchage 🔜 |
 | E | **Voiles par discipline** : 4 fiches proposées, conseil boutique, déblocage par palmarès | (dans PR #7) | `docs/fr/voiles-par-discipline.md` (plan en 6 étapes) | ✅ spécifié — branchage 🔜 |
 | F | **UI/UX** : passe complète sur l'affichage des messages (aucun texte brut, tronqué ou superposé) | (nouveau — spec dans le § 3, chantier 2) | preuve : `docs/fr/preuves/2026-12-09-ui-message-pliage-brut-centre.jpg` | 🔜 spec + branchage |
+| G | **Leçons de l'école et recommandations** : voile conseillée par leçon, conseils d'échec enrichis, moniteur contextuel, speedfly aligné disciplines | (dans PR #7, analyse nouvelle) | `docs/fr/lecons-ecole-ameliorations.md` (L1–L6, ~3,25 j) | ✅ spécifié — branchage 🔜 |
 
 Tout est déjà fusionné entre branches dans l'ordre : chaque PR contient les précédentes (A ⊂ B ⊂ C ⊂ D).
 
@@ -55,15 +56,18 @@ Tout est déjà fusionné entre branches dans l'ordre : chaque PR contient les p
 |---|---|---|
 | **0. Fusionner les PR** | Sur GitHub, dans l'ordre **#7 → #9 → #10 → #11**, une par une en vérifiant le vert entre chaque (toutes `MERGEABLE`, chaque PR contient les précédentes). Le reste de ce document suppose que `main` contient tout. | 🔜 |
 | **1. Voiles — comportement et achat** | Suivre `cahier-branchage-voiles.md` : M1 (plafond de frein par voile) → M2 (oreilles parakites) → M3 (écran d'achat taille/PTV) → M4 (guide pilote) → M5 (tests de régression banc) → M6 (vérif multijoueur). Puis `voiles-par-discipline.md` (4 fiches, conseil boutique, déblocage, secours au poids). | 🔜 |
+| **1b. Leçons et recommandations** | Suivre `lecons-ecole-ameliorations.md` dans l'ordre : **L3** (briefs mis à jour après M1/M2 : frein par impulsions, oreilles parakites déconseillées) → **L2** (conseils d'échec enrichis : décrochage, fermeture, balise manquée) → **L1** (voile conseillée par leçon, renvoi boutique) → **L4** (moniteur contextuel selon la voile possédée, le PTV et les leçons ratées) → **L5** (leçon « choisir sa voile », après M3) → **L6** (speedfly aligné sur les disciplines en ligne, après le chantier 3). | 🔜 |
 | **2. UI/UX — passe messages** | **Constat (preuve `2026-12-09-ui-message-pliage-brut-centre.jpg`)** : le message de progression du pliage (`PROGRESS_FOLD`, affiché par `PlayHud.cs` — texte central `_progressTxt`, ≈ ligne 1118) se superpose à l'aide centrale « Maintenir Espace : plus vite » et s'affiche tronqué : « Pliage de la Espace mainte » — illisible. **Règle absolue : aucun message ne peut apparaître brut, tronqué ou superposé à un autre texte.** Passe à faire : (a) inventaire de tous les textes éphémères (progressions centrales, événements de vol `Raise(EVENT_*)`, aides contextuelles, messages boutique/dialogues) ; (b) charte : une seule zone par rôle (progression au centre seule, aides clavier en bas, événements de vol dans une zone dédiée avec durée et file d'attente), jamais deux textes au même endroit, troncature interdite (texte plus court ou taille auto), i18n FR/EN/ES ; (c) hiérarchie de priorité : sécurité (fermeture, décrochage, secours) remplace l'aide contextuelle, jamais l'inverse ; (d) tests : clés présentes en 3 langues, pas de chevauchement des zones. | 🔜 |
 | **3. Multijoueur** | Suivre `multijoueur-branchage.md` étape par étape (~2,5 semaines) et `regles-disciplines-en-ligne.md` pour les 5 disciplines (écrans, i18n, `NetSessionConfig`, 7 tests d'acceptation). Décisions actées : speedfly discipline à part entière, pseudo saisi à chaque session, **6 joueurs max**, RPC Fusion, récompenses gelées, `NET_ROOM_FULL`. ⚠️ AppId Photon dans `unity/ChMickair/Assets/PhotonAppId.txt` (gitignore) — le lire au runtime, jamais l'écrire en dur ni le commiter. | 🔜 |
 | **4. Promotion — refondre, nettoyer, republier** | (a) **Nettoyer GitHub** : inventorier et retirer ce qui ne sert plus (captures obsolètes, fichiers redondants, branches fusionnées à supprimer côté distant, doublons) — proposer la liste au client avant suppression ; (b) **Refaire la documentation itch.io** : réécrire la page avec l'état actuel (20 voiles, disciplines, météo) à partir de `fiche-itch.md`/`itch-page.md` ; (c) **Recompiler** : build Unity sans `error CS` (`tools/unity_batch.sh --nographics`) puis build distribuable ; (d) **Actualiser l'ensemble** : vraies captures 3D selon `captures-a-prendre.md`, branding régénéré depuis une capture fraîche (`tools/branding/generate_branding.py`), README, aperçu social, description, topics ; (e) **Republier** : itch.io (butler, `tools/butler/`) et release GitHub. | 🔜 |
 | **5. Météo/thermiques** | Suivre `meteo-thermiques-ameliorations.md` dans l'ordre conseillé : **P1** (thermiques actifs sur carte) → **P2** (oiseaux) → **P3** (sonde d'air) → **P7** (visualisation des colonnes, 4 modes dans les options, `Game/World/ThermalViz.cs`) → **P4** (brume/ciel voilé) → **P5/P6**. Lecture pure de `ThermalField`, modèle de vol inchangé, réglage de visualisation local (non transmis en multijoueur). | 🔜 |
 
-Dépendances à respecter : le chantier 2 (UI/UX) **avant** le 3 (multijoueur) — les écrans en ligne
-s'ajoutent à une charte de messages déjà propre ; le chantier 3 (multijoueur) vient **après** le 1
-(voiles) car il s'appuie sur `IPilotSource` posé pendant M1/M6 ; le chantier 5 (météo) peut avancer
-en parallèle du 4 ; le P7 de météo se branche avant le multijoueur si possible (il touche le HUD).
+Dépendances à respecter : le chantier 1b (leçons) vient **après** M1–M2 du chantier 1 (ils changent
+la physique que les briefs enseignent) et L5 attend M3 (écran d'achat) ; le chantier 2 (UI/UX)
+**avant** le 3 (multijoueur) — les écrans en ligne s'ajoutent à une charte de messages déjà
+propre ; le chantier 3 (multijoueur) vient **après** le 1 (voiles) car il s'appuie sur
+`IPilotSource` posé pendant M1/M6 ; le chantier 5 (météo) peut avancer en parallèle du 4 ; le P7
+de météo se branche avant le multijoueur si possible (il touche le HUD).
 
 ### 3.1 Organisation du travail — économie de tokens (obligatoire)
 
@@ -129,6 +133,7 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-09 | Client | Retour de vol : décrochage au frein et aux oreilles sur les Nanard → diagnostic banc et cahier des voiles (`cahier-branchage-voiles.md`). |
 | 2026-12-09 | Client | Décisions multijoueur actées : speedfly discipline à part, pseudo à chaque session, 6 joueurs max, RPC Fusion. |
 | 2026-12-09 | Client | Nouveaux chantiers demandés : passe UI/UX (les messages ne doivent jamais apparaître bruts/tronqués/superposés — preuve déposée), refonte documentation itch.io, nettoyage GitHub, recompilation et republication complète. Travail organisé pour économiser les tokens (§ 3.1). |
+| 2026-12-09 | Vibe | Analyse leçons et recommandations (`lecons-ecole-ameliorations.md`) : 18 leçons vérifiées dans le code, moniteur à conseils fixes (5 causes d'échec), aucune recommandation de voile à l'école ; propositions L1–L6 chiffrées (~3,25 j) rattachées au chantier 1b. |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
 `cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*
