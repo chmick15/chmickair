@@ -1,4 +1,4 @@
-# Guide des voiles — les quatre gammes et les douze modèles
+# Guide des voiles — les quatre gammes et les dix-huit modèles
 
 > **Comment lire ce guide.** Chaque notion est découpée en trois blocs :
 > - 🧠 **Explication** : ce que mesure la fiche d'une voile et pourquoi cela compte.
@@ -97,7 +97,7 @@ Dans la boutique, l'onglet Voiles affiche d'abord les quatre gammes, avec le nom
 
 Dans la gamme Nanard, compare la **Brisa 16 (M)** et la **Mini (M)** : la Brisa a une surface plus grande, une finesse plus élevée et une chute plus faible ; la Mini va plus vite et descend plus vite. Vérifie que la fiche de chacune le dit bien.
 
-## 4. Les douze modèles
+## 4. Les dix-huit modèles
 
 Le tableau donne, pour la taille M : la classe, le niveau conseillé, la pratique, la plage de vent, le PTV, la masse de la voile, la surface et la facilité (de 1, très exigeante, à 5, très facile). Les points forts et les limites de chaque modèle sont sur sa fiche dans le jeu.
 
@@ -106,15 +106,21 @@ Le tableau donne, pour la taille M : la classe, le niveau conseillé, la pratiqu
 | Niko Bio | Niko | EN-B | Débutant (brevet initial) | Loisir, premiers virages | 6 – 30 | 85 – 105 | 4,5 | 27,2 | ●●●●○ |
 | Niko École 2 | Niko | EN-A | Élève, loisir | Cursus de l’école | 3 – 24 | 65 – 95 | 4,8 | 25 | ●●●●● |
 | Niko Tranquila 2 | Niko | EN-A | Élève, loisir | Balade, vent faible | 3 – 26 | 65 – 100 | 5 | 27 | ●●●●● |
+| Niko Zenith 2 | Niko | EN-B | Débutant breveté | Progression, thermique | 5 – 30 | 70 – 100 | 4,4 | 24,5 | ●●●●○ |
+| Niko Duo 40 | Niko | EN-B | Débutant breveté | Biplace, vol à deux | 3 – 22 | 120 – 220 | 5,5 | 39,5 | ●●●●● |
 | Piej Cross 5 | Piej | EN-C | Confirmé (brevet de pilote) | Cross, distance, thermique | 8 – 36 | 75 – 100 | 4,6 | 23 | ●●○○○ |
 | Piej Ruta 3 | Piej | EN-C | Confirmé (brevet de pilote) | Cross tranquille, montagne | 7 – 34 | 75 – 100 | 4,5 | 23,5 | ●●●○○ |
 | Piej Vieja 4 | Piej | EN-D | Confirmé (brevet de pilote) | Compétition, cross rapide | 10 – 40 | 70 – 100 | 4,4 | 22,5 | ●○○○○ |
+| Piej Alizé 4 | Piej | EN-B | Débutant breveté | Légèreté, randonnée fly | 6 – 30 | 65 – 95 | 3,5 | 23,5 | ●●●●○ |
+| Piej Borée 2 | Piej | EN-D | Expert (formation SIV) | Compétition, cross rapide | 10 – 40 | 70 – 100 | 4,3 | 22 | ●○○○○ |
 | Nanard Brisa 16 | Nanard | Hors norme EN | Confirmé (brevet de pilote) | Pente, vent modéré | 8 – 30 | 65 – 100 | 3,6 | 16,5 | ●●●○○ |
 | Nanard Soar | Nanard | Hors norme EN | Expert (formation SIV) | Soaring de pente | 12 – 40 | 70 – 105 | 3,9 | 18 | ●●○○○ |
 | Nanard Mini | Nanard | Hors norme EN | Expert (formation SIV) | Pente en vent fort, vitesse | 14 – 46 | 70 – 110 | 3,4 | 14,1 | ●○○○○ |
+| Nanard Sprint 11 | Nanard | Hors norme EN | Expert (formation SIV) | Vitesse, vitesse-voile léger | 18 – 46 | 65 – 95 | 2,9 | 11 | ●○○○○ |
 | Ch'Mick Vortex 3 | Ch'Mick | Non homologuée | Confirmé (brevet de pilote) | Initiation à la voltige | 8 – 28 | 60 – 95 | 4 | 21 | ●●●○○ |
 | Ch'Mick Acro | Ch'Mick | Non homologuée | Expert (formation SIV) | Voltige | 12 – 40 | 65 – 95 | 4,2 | 17 | ●○○○○ |
 | Ch'Mick Pivot | Ch'Mick | Non homologuée | Expert (formation SIV) | Voltige compacte | 16 – 46 | 65 – 90 | 3,8 | 16 | ●○○○○ |
+| Ch'Mick Épure 2 | Ch'Mick | EN-C | Confirmé (brevet de pilote) | Hike & fly, montagne | 6 – 30 | 65 – 95 | 2,8 | 21,5 | ●●●○○ |
 
 ### 🧠 Explication
 
@@ -133,9 +139,11 @@ Un pilote pèse 90 kg, équipement compris, et vole sur une colline par 12 km/h 
 1. **Premiers pas** : Niko Bio (voile de départ), puis Niko École 2 (EN-A) pour le cursus.
 2. **Brevet initial acquis** : Niko Tranquila 2 pour le vent faible ; Niko Bio (EN-B) pour le loisir.
 3. **Brevet de pilote acquis** : Piej Cross 5 ou Ruta 3 (EN-C) pour le cross.
-4. **Cross et compétition** : Piej Vieja 4 (EN-D).
-5. **Vent établi et pente** : Nanard Brisa 16 et Soar ; puis Mini pour les pilotes qui gonflent et freinent sans y penser.
-6. **Voltige** : Ch'Mick Vortex 3 pour apprendre, puis Acro 17 et Pivot 16 pour les figures, avec la formation sécurité (SIV).
+4. **Cross et compétition** : Piej Cross 5 ou Ruta 3 pour apprendre, Piej Borée 2 (EN-D bi-lignes) pour le chrono.
+5. **Hike & Fly** : Piej Alizé 4 (EN-B légère) pour commencer à porter, Ch'Mick Épure 2 (EN-C, 2,8 kg) quand le vol fin suit la marche.
+6. **Vent établi et pente** : Nanard Brisa 16 et Soar ; puis Mini, et Sprint 11 pour les pilotes qui gonflent et freinent sans y penser.
+7. **Voltige** : Ch'Mick Vortex 3 pour apprendre, puis Acro 17 et Pivot 16 pour les figures, avec la formation sécurité (SIV).
+8. **Vol à deux** : Niko Duo 40, avec l'habitude des charges lourdes et un encadrement.
 
 Une voile d'un niveau supérieur ne remplace pas la pratique : la finesse, la vitesse et la chute des voiles expertes se paient en vigilance.
 

@@ -1055,3 +1055,24 @@ Format : une entrée par jalon ou correction. Les documents concernés sont mis 
   - `RegionDataIsValid` : décollages entre **10° et 33°** (au lieu de 17°). La borne de 17° est le critère de la cuisson des décollages générés (`bake_region.gd`, `_snap_to_takeoff`). Les sites posés à la main en v26 sont plus doux par conception : pente-école des Prés 10,6°, décollage acro 14,9°.
   - `WalkerDeflectTests.HeadOnTrunkBlocksAndSaysSo` : hors sentier, le tronc de face bloque et est signalé.
 - **Suites** : sim-tests 880 réussis, 29 ignorés, 0 échec ; sim-tests-world 169/169 ; sim-tests-flight 346 réussis, 29 ignorés, 0 échec ; sim-tests-missions 128/128 ; sim-tests-weather 17/17. Unity 6000.5.8f1 : compilation sans `error CS` (`tools/unity_batch.sh --nographics`).
+
+## v27 — voiles : soufflerie et six nouveaux modèles
+- **Soufflerie (`Soufflerie.cs`).** Banc d'essai rapide construit sur `FlightBench` : pour une fiche `WingSpec`, mesure le trim, l'accéléré, le gain, la chute mini (avec son frein), la meilleure finesse (avec son frein), la finesse au trim, le frein de décrochage, la charge alaire, l'allongement à plat et la fraction de fermeture maximale du balayage de frein (`BrakeSweepCm = 0…60`). `RunAll` balaie toute la gamme, `Compare` aligne les résultats en tableau. Une mesure = un point de banc (≈ 0,7 s murale) : on jauge une voile complète en quelques secondes, sans lancer le vol.
+- **`FlightBench.SteadyResult.MaxCollapsedFraction`.** Le banc restitue désormais la fermeture maximale observée pendant la mesure (utile pour juger la tendance au crise d'une fiche).
+- **Six nouveaux modèles, physiques et styles contrastés** (fiches `WingSpec` + gammes `WingRange`, toutes mesurées en soufflerie puis calées sur leurs cibles ±2,5 km/h trim / ±3 km/h accéléré / ±1 finesse) :
+  - **Niko Zenith 2** (EN-B sport, 24,5 m², 4,4 kg) — la progression joyeuse : trim 39, accéléré 51,5, finesse 9,1, chute 1,08.
+  - **Niko Duo 40** (EN-B biplace, 39,5 m², 5,5 kg, PTV 120–220) — le biplace école : trim 29, accéléré 34, finesse 8,8, chute 0,90.
+  - **Piej Alizé 4** (EN-B légère, 23,5 m², 3,5 kg) — la randonnée fly : trim 40,5, accéléré 53, finesse 9,0, chute 1,10.
+  - **Piej Borée 2** (EN-D compétition 2 lignes, 22 m², 4,3 kg) — la compète : trim 42,5, accéléré 59,5, finesse 10,0, chute 1,00.
+  - **Nanard Sprint 11** (hors EN, 11 m², 2,9 kg, vent 18–46) — la vitesse : trim 48, accéléré 61, finesse 5,0, chute 2,40.
+  - **Ch'Mick Épure 2** (EN-C hike & fly, 21,5 m², 2,8 kg — la plus légère de la gamme) — trim 41,5, accéléré 55, finesse 9,2, chute 1,14.
+- **Boutique et textes.** 18 modèles, 54 articles, 540 combinaisons modèle × taille × coloris ; 54 lignes FR/EN/ES (`SHOP_WING_*`, `SHOP_WI_*`, 18 coloris dont `sapin`, `graphite`, `outremer` ajoutés sans collision de clés — `foret`→`sapin`, `carbone`→`graphite`, `azur`→`outremer`).
+- **Docs.** `docs/fr/guide-des-voiles.md` : tableau des modèles porté à dix-huit lignes (les six nouveaux dans leur groupe de marque), progression mise à jour.
+- **Tests mis à jour, justifiés** :
+  - `V25WingsTests` : six nouvelles bandes de classe propres aux nouveaux styles (`EnBSport`, `EnBLegere`, `Biplace`, `EnDBilignes`, `ParakiteVitesse`, `EnCHike`), mesurées en soufflerie sur les tailles S/M/L — les bandes existantes ne sont pas touchées ; comptages 12 → 18 modèles.
+  - `WingCatalogTests` : 18 modèles, 54 articles, EN-D = 2 (Vieja + Borée) ; cohérence interne élargie aux ordres de grandeur des nouveaux styles — allongement jusqu'à 7,6 (2-lignes de compétition, Borée 7,45) et chute mini jusqu'à 2,6 m/s (mini-voile chargée, Sprint 2,4).
+  - `WingRangeTests` : 18 modèles, au moins 4 nouveaux par gamme concernée.
+  - `V19ShopTests` : `ShopCatalog.WingTotal` 360 → 540 (18 × 3 × 10).
+  - `SoufflerieTests` (nouveau, 14 tests) : chaque fiche respectée en soufflerie, polaire cohérente, les physiques se distinguent (Sprint trim max, Duo trim et charge min, Épure voile la plus légère, Borée finesse max), tableau `Compare` aligné sur toute la gamme.
+- **Accélérateur de la Borée S.** À fond d'accélérateur, la taille S passait sous son incidence de fermeture (`CollapseAlpha` −0,02) et se dégonflait à 92 % (fer à cheval) : l'accéléré mesuré s'effondrait à 45,7 km/h. Seuil porté à −0,04 (une 2-lignes de compétition encaisse l'accélérateur) : accéléré S mesuré 61 km/h, aucune fermeture ; trim, finesse et tailles M/L inchangés.
+- **Virage à 30 % de frein sans spirale.** Calages issus de sondes banc (`Virage_StabiliseSansSpirale`) : le Sprint partait en spirale (couplage bord de fuite trop fort pour une voile si chargée) — `BrakeTeRatio` 0,75 → 0,50, freins plus doux, trim et accélérés inchangés ; l'Épure gagnait trop de roulis au frein asymétrique — `BrakeAsymGain` 1,8 → 1, comme les autres modèles récents. À 30 % de frein : Sprint 360° en 22 s, inclinaison 19°, chute 2,80 m/s ; Épure 19 s, 15°, 1,32 m/s.

@@ -19,7 +19,7 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void Catalog_EveryModelHasThreeSizesAndTenColours()
         {
-            Assert.That(WingRange.Models.Count, Is.EqualTo(12), "douze modèles (trois ou quatre par marque, v25)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(18), "dix-huit modèles (v27 : douze + six nouveaux)");
             foreach (var m in WingRange.Models)
             {
                 Assert.That(WingRange.Sizes, Is.EqualTo(new[] { "S", "M", "L" }));
@@ -27,7 +27,7 @@ namespace ChMickair.Sim.Tests
                 Assert.That(m.Colours.Length, Is.EqualTo(10), $"{m.Key} : trois propres, six communs et l'arc-en-ciel secret (v26)");
                 Assert.That(m.Colours.Count(c => c.Common), Is.EqualTo(6));
             }
-            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(12 * 3 * 10));
+            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(18 * 3 * 10));
         }
 
         [Test]
@@ -43,7 +43,7 @@ namespace ChMickair.Sim.Tests
                     Assert.That(spec.Brand, Is.EqualTo(m.Gamme), $"{m.Key} : la marque de la fiche est la gamme");
                 }
             Assert.That(WingRange.Models.Count(m => m.Spec("M").Certification == "EN-A"), Is.EqualTo(2), "école, Tranquila");
-            Assert.That(WingRange.Models.Count(m => m.Spec("M").Certification == "EN-D"), Is.EqualTo(1), "Vieja 4 (Piej)");
+            Assert.That(WingRange.Models.Count(m => m.Spec("M").Certification == "EN-D"), Is.EqualTo(2), "Vieja 4 et Borée 2 (Piej, v27)");
         }
 
         [Test]
@@ -86,8 +86,10 @@ namespace ChMickair.Sim.Tests
                     Assert.That(s.PtvMin, Is.LessThan(s.PtvMax), id);
                     Assert.That(s.TargetTopKmh, Is.GreaterThan(s.TargetTrimKmh), id + " : accéléré > trim");
                     Assert.That(s.TargetGlide, Is.InRange(4f, 11f), id + " : finesse plausible");
-                    Assert.That(s.TargetMinSink, Is.InRange(0.9f, 2.2f), id + " : chute mini plausible");
-                    Assert.That(s.FlatAspectRatio(), Is.InRange(4.0f, 7.0f), id + " : allongement");
+                    // v27 : une mini-voile très chargée chute fort (Sprint 2,4 m/s ; ordre de grandeur des speed wings).
+                    Assert.That(s.TargetMinSink, Is.InRange(0.9f, 2.6f), id + " : chute mini plausible");
+                    // v27 : les 2-lignes de compétition dépassent 7 (Borée 7,45 ; ordre de grandeur des EN-D modernes, 7,4).
+                    Assert.That(s.FlatAspectRatio(), Is.InRange(4.0f, 7.6f), id + " : allongement");
                     Assert.That(s.FlatSpan * s.FlatSpan / s.FlatArea, Is.EqualTo(s.FlatAspectRatio()).Within(1e-4f));
                     Assert.That(s.ProjectedArea, Is.LessThan(s.FlatArea), id);
                     Assert.That(s.CanopyMass, Is.InRange(2.5f, 6.0f), id + " : masse de voile");
