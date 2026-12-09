@@ -106,15 +106,37 @@ L'IA « triche » : `AiPilot.cs:22` sonde l'air à 25 m de part et d'autre pour 
 - **Tests** : Sim — monotonicité douce, réversibilité à graine fixe, invariance au `DaySpeed` (la même heure donne le même vent).
 - **Effort** : ~1 j. **Risque** : moyen — touche tout le vol ; à plafonner (l'aérologie actuelle est bien équilibrée et testée). **Effet** : les longues manches ne se ressemblent plus.
 
+### P7 — Voir les colonnes en vol : visualisation au choix du joueur (décision client : oui, en option)
+
+**Décision actée** : le pilote pourra voir les colonnes de thermique en vol, avec **le mode d'apparition choisi dans les options**. Le réglage est un sélecteur à quatre positions (une clé `GameSettings`, persistée comme les autres réglages) :
+
+| Mode | Contenu | Effet de jeu |
+|---|---|---|
+| **Off** (défaut) | rien | immersion complète : lecture de l'air par vario, cumulus, oiseaux (P2), sonde (P3) |
+| **Marqueurs** | crochets/ancres à l'écran aux pieds de colonne dans le champ de vue (style points d'intérêt), avec distance et force (m/s) | discret, rien n'est ajouté dans le monde 3D |
+| **Colonnes** | colonne semi-transparente animée (fumée douce procédurale, particules lentes montantes dans le volume `CenterAt`/rayon) + lueur au sommet quand la colonne a atteint le plafond (`CloudAge > 0`) | lecture directe : pied, inclinaison (la colonne suit `Drift`), sommet, diamètre (rayon réel) |
+| **Complet** | « Colonnes » + anneau au sol au pied + bord de colonne en surbrillance (zone de turbulence, `edge` de `VerticalAt`) | tout visible, pensé pour l'apprentissage et le mode accessible |
+
+Règles communes à tous les modes :
+
+- **Honnêteté et déterminisme** : l'affichage est une **lecture pure** de `ThermalField.Active` (positions, `CenterAt`, rayon, force, états `EndAge`/`CloudAge`) — jamais de donnée que la sim ne connaît pas, jamais d'écriture dans la sim. Le réglage ne modifie aucun calcul de vol.
+- **Portée et perf** : colonnes dans un rayon de 3 km, plafond de ~8 colonnes affichées, LOD (marqueurs seuls au-delà de 2 km, colonnes complètes en dessous) — vérifié par capture batch.
+- **Équité en compétition** : le réglage est **local** (rendu uniquement) ; en multijoueur il n'est transmis à personne et ne change ni commandes ni scores.
+- **Accessibilité** : le mode « Complet » est activé automatiquement en vol accessible (`Weather.TurbulenceScale < 1` est déjà le marqueur du mode).
+- **Fichiers** : nouveau `Game/World/ThermalViz.cs` (rendu, lecture seule) + `Game/UI/GameSettings.cs` (clé de réglage) + branchement dans `HikeFlyGame` ; **aucun** fichier Sim.
+- **Tests** : fonction pure de sélection des colonnes affichées (tri par distance, plafond de 8, filtrage `EndAge`) testée en `sim-tests` ; rendu vérifié par capture batch (`tools/unity_batch.sh`), une capture par mode.
+- **Effort** : ~1,5 j (les quatre modes partagent la sélection et la lecture). **Risque** : faible (rendu uniquement), perf tenue par le plafond et le LOD.
+- **Textes i18n** : `THERMIVIZ_OFF` (« Aucune aide thermique » / « No thermal aid » / « Sin ayuda térmica »), `THERMIVIZ_MARKERS` (« Marqueurs » / « Markers » / « Marcadores »), `THERMIVIZ_COLUMNS` (« Colonnes » / « Columns » / « Columnas »), `THERMIVIZ_FULL` (« Complet » / « Full » / « Completo ») + entrée correspondante dans le menu des options.
+
 ### Non recommandé (pourquoi)
 
-- **Révéler les colonnes exactes gratuitement en vol** (halo, colonne de lumière) : triche par rapport à l'IA-free design et tue la lecture de l'air. La sonde P3 donne le même service, gagné.
+- **Révéler les colonnes par défaut** : la décision client est « visible en option » (P7), pas « visible d'office » — le défaut reste Off pour préserver la lecture de l'air comme compétence.
 - **Pluie/orage jouables** : le modèle n'a pas de précipitations ; le risque d'orage est déjà annoncé par la radio et borne le surdéveloppement — une vraie pluie est un gros chantier (physique + visuel + gameplay) pour un gain mince. À ne faire qu'après P1–P4 si envie.
 - **Oiseaux « magiques » hors sim** (décor aléatoire) : ils doivent venir de `ThermalField`, sinon ils mentent.
 
 ### Ordre conseillé
 
-**P1 → P2 → P3** (tout « lecture de l'air », ~2,5 j, risque faible) puis **P4** (ambiance) puis **P5/P6** (facultatifs). Chaque proposition est indépendante : on peut n'en brancher que certaines.
+**P1 → P2 → P3** (tout « lecture de l'air », ~2,5 j, risque faible) puis **P7** (visualisation optionnelle, réutilise P1/P2) puis **P4** (ambiance) puis **P5/P6** (facultatifs). Chaque proposition est indépendante : on peut n'en brancher que certaines.
 
 ---
 
