@@ -22,10 +22,13 @@
 >
 > **Avant tout travail, fais l'action 0 toi-même** : sur GitHub, fusionne les PR dans l'ordre
 > **#7 → #9 → #10 → #11** — une par une, en vérifiant que le CI est vert entre chaque (chaque PR
-> contient les précédentes, toutes `MERGEABLE` au 2026-12-09). Le reste de ce document suppose
-> que `main` contient tout. Si une PR n'est pas fusionnable ou qu'un test échoue, arrête-toi et
-> signale-le au client au lieu de forcer. Rends compte après la fusion, puis avant d'attaquer le
-> chantier 3 (multijoueur : il touche le code de vol).
+> contient les précédentes, toutes `MERGEABLE` au 2026-12-09). La PR **#6 (musiques
+> d'ambiance)** est déjà intégrée dans #11 : elle se marquera « merged » automatiquement quand
+> #11 fusionnera — ne la fusionne pas séparément. La PR **#8 (ancienne gamme de 16 voiles)** est
+> **obsolète** (remplacée par #7, gamme de 20) : ferme-la sans la fusionner. Le reste de ce
+> document suppose que `main` contient tout. Si une PR n'est pas fusionnable ou qu'un test
+> échoue, arrête-toi et signale-le au client au lieu de forcer. Rends compte après la fusion,
+> puis avant d'attaquer le chantier 3 (multijoueur : il touche le code de vol).
 
 ---
 
@@ -52,8 +55,12 @@ branches (PR #7, #9, #10, #11), dans le respect de la méthode du dépôt.
 | E | **Voiles par discipline** : 4 fiches proposées, conseil boutique, déblocage par palmarès | (dans PR #7) | `docs/fr/voiles-par-discipline.md` (plan en 6 étapes) | ✅ spécifié — branchage 🔜 |
 | F | **UI/UX** : passe complète sur l'affichage des messages (aucun texte brut, tronqué ou superposé) | (nouveau — spec dans le § 3, chantier 2) | preuve : `docs/fr/preuves/2026-12-09-ui-message-pliage-brut-centre.jpg` | 🔜 spec + branchage |
 | G | **Leçons, missions et défis** : recommandation complète des 18 leçons (niveau débloqué, voile conseillée, déblocages), **actions de validation du joueur partout** (leçon par leçon § 2 sexies, étapes guidées de mission MS5, déroulé du défi), conseils d'échec enrichis, moniteur contextuel | (dans PR #7, analyse nouvelle) | `docs/fr/lecons-ecole-ameliorations.md` (L1–L6 + § 2 bis à 2 sexies, ~5 j) | ✅ spécifié — branchage 🔜 |
+| H | **Musiques d'ambiance** : 4 thèmes procéduraux « Ciel Bémol » / « Vallée » (+ versions Montée), composés avec le client, déjà branchés et testés | PR #6 (absorbée dans #11) | `docs/fr/musique-ambiances.md` (règles de composition, maquettes Strudel) | ✅ branché — reste l'appel `SetTrack` par état de jeu (❓ § 5) |
 
 Tout est déjà fusionné entre branches dans l'ordre : chaque PR contient les précédentes (A ⊂ B ⊂ C ⊂ D).
+**Hors chaîne** : la PR #6 (musique) est fusionnée dans #11 (elle se clôturera seule) ; la PR
+**#8 est obsolète** — son ancienne gamme de 16 voiles (Plume, Alto, Strato, Duo) a été remplacée
+par les 20 modèles de #7 : à fermer sans fusionner.
 
 ## 2 bis. Carte du dépôt — où tout se trouve (renvois par chantier)
 
@@ -73,6 +80,9 @@ Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque cha
 - Outils : `tools/` (`unity_batch.sh` build sans éditeur, `run_tests.sh`, `branding/`,
   `package_release.sh`, `serve_web.py`…).
 - Preuves de jeu du client : `docs/fr/preuves/` (nommage dans le README du dossier).
+- Musique (déjà branchée, PR #6) : `Sim/Audio/AmbienceMusic.cs` +
+  `Game/Audio/InGameMusic.cs` (fondu croisé, `SetTrack`), doc `docs/fr/musique-ambiances.md`,
+  tests `sim-tests/AmbienceMusicTests.cs` ; restant : appels par état de jeu (chantier 6, § 3).
 
 | Chantier | Documents (spec) | Code | Tests | Outils / assets |
 |---|---|---|---|---|
@@ -94,6 +104,7 @@ Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque cha
 | **3. Multijoueur** | Suivre `multijoueur-branchage.md` étape par étape (~2,5 semaines) et `regles-disciplines-en-ligne.md` pour les 5 disciplines (écrans, i18n, `NetSessionConfig`, 7 tests d'acceptation). Décisions actées : speedfly discipline à part entière, pseudo saisi à chaque session, **6 joueurs max**, RPC Fusion, récompenses gelées, `NET_ROOM_FULL`. ⚠️ AppId Photon dans `unity/ChMickair/Assets/PhotonAppId.txt` (gitignore) — le lire au runtime, jamais l'écrire en dur ni le commiter. | 🔜 |
 | **4. Promotion — refondre, nettoyer, republier** | (a) **Nettoyer GitHub** : inventorier et retirer ce qui ne sert plus (captures obsolètes, fichiers redondants, branches fusionnées à supprimer côté distant, doublons) — proposer la liste au client avant suppression ; (b) **Refaire la documentation itch.io** : réécrire la page avec l'état actuel (20 voiles, disciplines, météo) à partir de `fiche-itch.md`/`itch-page.md` ; (c) **Recompiler** : build Unity sans `error CS` (`tools/unity_batch.sh --nographics`) puis build distribuable ; (d) **Actualiser l'ensemble** : vraies captures 3D selon `captures-a-prendre.md`, branding régénéré depuis une capture fraîche (`tools/branding/generate_branding.py`), README, aperçu social, description, topics ; (e) **Republier** : itch.io (butler, `tools/butler/`) et release GitHub. | 🔜 |
 | **5. Météo/thermiques** | Suivre `meteo-thermiques-ameliorations.md` dans l'ordre conseillé : **P1** (thermiques actifs sur carte) → **P2** (oiseaux) → **P3** (sonde d'air) → **P7** (visualisation des colonnes, 4 modes dans les options, `Game/World/ThermalViz.cs`) → **P4** (brume/ciel voilé) → **P5/P6**. Lecture pure de `ThermalField`, modèle de vol inchangé, réglage de visualisation local (non transmis en multijoueur). | 🔜 |
+| **6. Musique — appels par état de jeu** | Les 4 ambiances sont branchées (`Sim/Audio/AmbienceMusic.cs`, jouées par `Game/Audio/InGameMusic.cs` avec fondu croisé 2 s) ; reste à appeler `SetTrack(...)` depuis les états de jeu : menu → « ciel-bemol », vol tranquille → « vallee », cross/vitesse → « vallee-montee » (proposition dans `musique-ambiances.md`, § « Suite à venir ») — ❓ cadrage client d'abord. | 🔜 |
 
 Dépendances à respecter : le chantier 1b (leçons) vient **après** M1–M2 du chantier 1 (ils changent
 la physique que les briefs enseignent) et L5 attend M3 (écran d'achat) ; le chantier 2 (UI/UX)
@@ -135,6 +146,9 @@ de météo se branche avant le multijoueur si possible (il touche le HUD).
 - ✅ Parachute de secours fonctionnel (`RescueChute`, 16 tests).
 - ✅ Diagnostic banc du comportement des parakites (plafond clavier, oreilles) — voir
   `cahier-branchage-voiles.md` § 3.
+- ✅ Musiques d'ambiance procédurales « Ciel Bémol » et « Vallée » (4 pistes, versions Montée,
+  croisement 2 s, aucun fichier audio) — PR #6, intégrée à #11 ; tests `AmbienceMusicTests`.
+  Reste à cadrer : les appels `SetTrack` selon l'état de jeu (❓ § 5).
 
 ## 5. Questions ❓ en attente du client
 
@@ -145,6 +159,9 @@ de météo se branche avant le multijoueur si possible (il touche le HUD).
 - UI/UX : position définitive de la zone « événements de vol » (haut centre sous le HUD, ou coin) — proposer un mockup au client pendant le chantier 2.
 - Météo : rien — l'ordre P1→P2→P3→P7→P4→P5/P6 est acté.
 - Défis : ✅ récompense actée — pièces + cosmétique (badge « Défi du jour », streak 3/7/30 jours). Reste ❓ (facultatif, non bloquant) : un défi hebdomadaire en plus.
+- Musique : quels appels `SetTrack` par état de jeu (menu → « ciel-bemol », vol tranquille →
+  « vallee », cross/vitesse → « vallee-montee » proposé dans `musique-ambiances.md`) — à cadrer
+  avec le client (`musique-ambiances.md` § « Suite à venir »).
 - Leçons : prévisualisation des objectifs actée — tous les objectifs visibles avant la leçon, cochés au fur et à mesure, mesure en direct sur les objectifs chiffrés (« 18/30 m ») (`lecons-ecole-ameliorations.md` § 2 sexies).
 
 ## 6. Preuves
@@ -174,6 +191,7 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-09 | Client | Décisions actées : prévisualisation des objectifs de leçon (tous visibles avant de commencer, cochés au fur et à mesure, mesure en direct type « 18/30 m ») ; récompense du défi du jour = pièces + cosmétique (badge, streak 3/7/30 j). |
 | 2026-12-09 | Vibe | Cahier général enrichi : carte du dépôt (§ 2 bis) avec renvois par chantier vers chaque dossier, document, fichier de code, suite de tests et outil ; message d'introduction mis à jour ; récompense du défi actée dans le chantier 1b. |
 | 2026-12-09 | Vibe | Message d'introduction : instruction explicite pour Claude de fusionner lui-même les PR #7 → #9 → #10 → #11 (CI vert entre chaque, sans forcer) avant tout travail. |
+| 2026-12-09 | Vibe | Analyse des 6 PR ouvertes : #6 (musique, indépendante) fusionnée dans #11 (CHANGELOG/CREDITS réconciliés) ; #8 (ancienne gamme 16 voiles) obsolète — remplacée par #7 (20 modèles), à fermer sans fusionner ; #9/#10 intégralement couvertes par #11. Ordre de fusion inchangé, chantier 6 (appels `SetTrack` par état de jeu) ajouté. |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
 `cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*
