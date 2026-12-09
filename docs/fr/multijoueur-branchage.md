@@ -54,7 +54,7 @@ Recommandations restées ouvertes (à trancher au branchage, cf. § 9).
 | Soaring : durée | `soaring_duree` | Endurance | `deco_soaring` | le plus longtemps en l'air |
 | Vol libre ensemble | *(nouveau)* | — | au choix de l'hôte | pas de classement : on vole ensemble, on se voit |
 
-**Speedfly : pas encore de mode de compétition.** Le site existe (`deco_speedfly`, cuisiné en v26, utilisé par la leçon « speedfly » de `Lessons.cs`). Recommandation : ajouter au catalogage un 8ᵉ événement `vitesse_speedfly` (Race courte depuis `deco_speedfly`) — c'est une ligne dans `CompetitionCatalog` + textes i18n, à faire dans la même étape que le lobby.
+**Speedfly : décision actée — ajout au catalogue (§ 9).** Le site existe (`deco_speedfly`, cuisiné en v26, utilisé par la leçon « speedfly » de `Lessons.cs`). Spécification complète des épreuves en § 9.1 — à faire dans la même étape que le lobby (lignes `CompetitionCatalog` + textes i18n `CP_SPEEDFLY_*`).
 
 **IA de remplissage** : le lobby laisse le choix du niveau (`AiLevel`, déjà dans `CompetitionController.Start(d, level)`) et du nombre ; les IA prennent les `Entrants` restants, exactement comme en solo.
 
@@ -95,7 +95,7 @@ public sealed class NetSession : MonoBehaviour
 }
 ```
 
-**`NetRelay.cs`** — les deux canaux du protocole (RPC ou `IInputElement` Fusion, au choix du branchage ; les RPC suffisent à 15 Hz) :
+**`NetRelay.cs`** — les deux canaux du protocole en **RPC Fusion** (décision § 9.4 ; les RPC suffisent à 15 Hz) :
 
 ```csharp
 // Canaux (voir formats dans Sim/Net) :
@@ -163,7 +163,7 @@ Intégration dans `CompetitionRun`/`CompetitionController` : `Entrant` gagne un 
 ### Étape 6 — Interface, textes, i18n (2–3 jours)
 1. Écran « Multijoueur » depuis le menu : Créer (choix du mode, du niveau d'IA, du nombre d'IA) → affiche le code ; Rejoindre (saisie du code).
 2. Étiquette de pseudo au-dessus des voiles distantes (le rendu des concurrents IA existe déjà — même chemin, couleur du joueur).
-3. Clés i18n à créer dans `game/i18n/strings.csv` (FR/EN/ES) : `NET_MENU_NAME`, `NET_CREATE`, `NET_JOIN`, `NET_CODE`, `NET_CODE_INVALID`, `NET_WAITING_HOST`, `NET_START_COUNTDOWN`, `NET_PLAYER_LEFT`, `NET_RECONNECT`, `NET_REWARDS_FROZEN`, `NET_MODE_FREEFLIGHT`, `CP_SPEEDFLY_NAME`, `CP_SPEEDFLY_BRIEF` (si l'événement speedfly est ajouté).
+3. Clés i18n à créer dans `game/i18n/strings.csv` (FR/EN/ES) : `NET_MENU_NAME`, `NET_CREATE`, `NET_JOIN`, `NET_CODE`, `NET_CODE_INVALID`, `NET_WAITING_HOST`, `NET_START_COUNTDOWN`, `NET_PLAYER_LEFT`, `NET_RECONNECT`, `NET_REWARDS_FROZEN`, `NET_MODE_FREEFLIGHT`, `CP_SPEEDFLY_NAME`, `CP_SPEEDFLY_BRIEF` (événement speedfly acté, § 9.1).
 4. Pseudo : saisi à chaque session (pas de compte), stocké dans les réglages locales (`GameSettings`).
 
 ### Étape 7 — Plateformes et limites (1–2 jours)
@@ -193,7 +193,7 @@ Commande de régression : `dotnet test sim-tests` (la suite complète ~15 min, b
 | Instantané | 66 o | 1 Hz / pilote | tick (8) + position (12) + vitesse (12) + 8 flottants (32) + état (1) + pieds au sol (1) |
 | Config de salle | ~300 o (JSON) | à l'entrée | région, préréglage, graine, heure/tick de départ, roster |
 
-Bande passante par joueur : **< 2 Ko/s** (hors en-têtes Fusion). À 100 CCU plein régime : ~0,2 Mo/s par salle de 8, très loin sous les 3 Go/mois/CCU du plan.
+Bande passante par joueur : **< 2 Ko/s** (hors en-têtes Fusion). À 100 CCU plein régime : ~0,15 Mo/s par salle de 6, très loin sous les 3 Go/mois/CCU du plan.
 
 ---
 
@@ -224,9 +224,23 @@ Les étapes 3 et 4 portent les vrais risques (toucher au contrôleur de vol) ; t
 
 ---
 
-## 9. Décisions encore ouvertes (à trancher au branchage)
+## 9. Décisions actées (retour client)
 
-1. **Événement speedfly** : l'ajouter au catalogue (recommandé — une ligne + textes) ou attendre ?
-2. **Pseudo** : saisi par session (recommandé) ou mémorisé localement ?
-3. **Nombre max de joueurs par salle** : 8 (recommandé : au-delà, la manche précision devient illisible) ou 16 ?
-4. **Transport des paquets** : RPC Fusion (recommandé, simple) ou input structs Fusion (plus « dans le canon » mais verbeux pour 5 octets) ?
+1. **Événement speedfly : oui, ajouté au catalogue** — spécification en § 9.1.
+2. **Pseudo : saisi à chaque session** (non mémorisé) — à l'entrée d'une salle, champ texte ; stocké dans le roster de `NetSessionConfig`, jamais écrit sur disque.
+3. **Nombre max de joueurs par salle : 6** — roster limité à 6 (humains + IA de remplissage confondus). Vérifier au branchage : limite appliquée à la création de salle et au join (refus au-delà, message `NET_CODE_INVALID` ou clé dédiée).
+4. **Transport des paquets : RPC Fusion** — les RPC suffisent à 15 Hz pour 5 octets ; pas de `IInputElement`.
+
+### 9.1 Épreuves speedfly (catalogue de compétitions)
+
+Le speedfly devient une discipline du catalogue à part entière, sur le site `deco_speedfly`. Trois familles d'épreuves, plusieurs manches et une durée choisissable à la création de la salle :
+
+| Épreuve | Principe | Implémentation proposée |
+|---|---|---|
+| **Gain d'altitude** | celui qui prend le plus de hauteur en un temps donné (3 min, 5 min, durée paramétrable 1–10 min) | nouveau kind `Altitude` : score = max(Pilot.Position.y) − altitude au départ ; chrono de manche existant de `CompetitionRun` |
+| **Slalom soaring** | portes à franchir en vol de pente, dans le vent du relief | kind `Race` existant sur un circuit de portes posées autour de `deco_speedfly` (dorsale/dune) |
+| **Précision d'atterrissage** | toucher le plus près de la cible | kind `Precision` existant, cible posée sur l'atterro du site |
+
+Règles de manches : une session peut enchaîner **plusieurs manches** (même épreuve répétée ou épreuves combinées) ; le classement final cumule les points de manche (même scoring que les compétitions solo). La durée (pour le gain d'altitude) et le nombre de manches sont des champs de la config de salle (`NetSessionConfig`) : extensions JSON déterministes, rétrocompatibles avec le socle déjà testé.
+
+Textes i18n : `CP_SPEEDFLY_NAME`, `CP_SPEEDFLY_BRIEF` (déjà listés à l'étape 6) + libellés des trois épreuves et du choix de durée/manches (à nommer au branchage, préfixe `CP_SPEEDFLY_`).

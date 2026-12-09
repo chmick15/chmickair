@@ -104,13 +104,16 @@ Aucune ne bat Fusion 2 Free100 sur la combinaison « 0 € + WebGL + iOS + Andro
 
 ---
 
-## 9. Décisions à trancher avant branchage
+## 9. Décisions tranchées (retour client — voir `docs/fr/multijoueur-branchage.md` § 9)
 
-1. **Portée v1** : vol seul (recommandé) vs randonnée partagée.
-2. **Récompenses** : gelées en multijoueur (recommandé pour la v1) vs escrow/crédit à la déconnexion.
-3. **Salles** : privées par code (recommandé) vs liste publique.
-4. **Pseudo** : choisi à chaque session vs enregistré dans la sauvegarde locale.
-5. **ADR** : accepter la dépendance Photon (service tiers gratuit) dans `docs/fr/decisions-techniques.md`.
+1. **Portée v1** : vol seul — modes de compétition en ligne (soaring, précision, speedfly, …).
+2. **Récompenses** : gelées en multijoueur.
+3. **Salles** : privées par code.
+4. **Pseudo** : saisi à chaque session (non mémorisé).
+5. **Événement speedfly** : ajouté au catalogue (3 familles d'épreuves — gain d'altitude à durée choisissable, slalom soaring, précision —, plusieurs manches, plusieurs épreuves combinables ; § 9.1 du kit).
+6. **Salle** : 6 joueurs max.
+7. **Transport** : RPC Fusion.
+8. **ADR** : à rédiger au branchage (dépendance Photon acceptée, plan Free100).
 
 ---
 
