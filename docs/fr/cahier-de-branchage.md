@@ -20,8 +20,12 @@
 > 6. Règles permanentes (§ 8) : tester → documenter → monter ; budget 0 € ; assets
 >    procéduraux/CC0 ; secrets jamais commités ; commits sans GPG.
 >
-> Commence par le chantier 0 (fusion des PR), puis rends compte avant d'attaquer le chantier 3
-> (multijoueur : il touche le code de vol).
+> **Avant tout travail, fais l'action 0 toi-même** : sur GitHub, fusionne les PR dans l'ordre
+> **#7 → #9 → #10 → #11** — une par une, en vérifiant que le CI est vert entre chaque (chaque PR
+> contient les précédentes, toutes `MERGEABLE` au 2026-12-09). Le reste de ce document suppose
+> que `main` contient tout. Si une PR n'est pas fusionnable ou qu'un test échoue, arrête-toi et
+> signale-le au client au lieu de forcer. Rends compte après la fusion, puis avant d'attaquer le
+> chantier 3 (multijoueur : il touche le code de vol).
 
 ---
 
@@ -169,6 +173,7 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-09 | Vibe | Passe 3 leçons : actions de validation du joueur partout — tableau des 18 leçons leçon par leçon (étapes réelles extraites de `Lessons.cs`), nouveau chantier **MS5** (étapes guidées de mission, jalons non fatals), déroulé d'actions du défi du jour ; règle commune « aucune validation passive silencieuse ». |
 | 2026-12-09 | Client | Décisions actées : prévisualisation des objectifs de leçon (tous visibles avant de commencer, cochés au fur et à mesure, mesure en direct type « 18/30 m ») ; récompense du défi du jour = pièces + cosmétique (badge, streak 3/7/30 j). |
 | 2026-12-09 | Vibe | Cahier général enrichi : carte du dépôt (§ 2 bis) avec renvois par chantier vers chaque dossier, document, fichier de code, suite de tests et outil ; message d'introduction mis à jour ; récompense du défi actée dans le chantier 1b. |
+| 2026-12-09 | Vibe | Message d'introduction : instruction explicite pour Claude de fusionner lui-même les PR #7 → #9 → #10 → #11 (CI vert entre chaque, sans forcer) avant tout travail. |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
 `cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*
