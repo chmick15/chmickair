@@ -1689,3 +1689,75 @@ NPC_BRUNO_RETURN,Rendre les bâtons (+1 pièce),Return the poles (+1 coin),Devol
 NPC_BRUNO_RENTED,Voilà les bâtons. Rapporte-les-moi avant de partir.,Here are the poles. Bring them back before you leave.,Aquí tienes los bastones. Devuélvemelos antes de irte.
 NPC_BRUNO_RETURNED,Merci ! Voilà une pièce.,Thanks! Here’s a coin.,¡Gracias! Aquí tienes una moneda.
 LOAD_EPREUVE,Préparation de l'épreuve : %s,Getting ready: %s,Preparando la prueba: %s
+SHOP_WCOL_ZEPHYR,Zéphyr,Zephyr,Céfiro
+SHOP_WCOL_LAVE,Lave,Lava,Lava
+SHOP_WCOL_PRAIRIE,Prairie,Meadow,Pradera
+SHOP_WCOL_COUCHER,Coucher de soleil,Sunset,Atardecer
+SHOP_WCOL_NUAGE,Nuage,Cloud,Nube
+SHOP_WCOL_SAPIN,Sapin,Pine,Pino
+SHOP_WCOL_BRISE,Brise,Breeze,Brisa
+SHOP_WCOL_SABLE_DORE,Sable doré,Golden sand,Arena dorada
+SHOP_WCOL_LAGON2,Lagon,Lagoon,Laguna
+SHOP_WCOL_NORD,Nord,North,Norte
+SHOP_WCOL_VERGLAS,Verglas,Ice glaze,Hielo lisa
+SHOP_WCOL_ENCRE,Encre,Ink,Tinta
+SHOP_WCOL_FUSEE,Fusée,Rocket,Cohete
+SHOP_WCOL_GRAPHITE,Graphite,Graphite,Grafito
+SHOP_WCOL_GUERRE,Guerre,War,Guerra
+SHOP_WCOL_PLUME,Plume,Feather,Pluma
+SHOP_WCOL_OUTREMER,Outremer,Ultramarine,Ultramar
+SHOP_WCOL_ENCRE2,Encre profonde,Deep ink,Tinta profunda
+SHOP_WCOL_CIBLE,Cible,Target,Diana
+SHOP_WCOL_MELON,Melon,Melon,Melón
+SHOP_WCOL_CACTUS,Cactus,Cactus,Cactus
+SHOP_WCOL_FULGURE,Fulgure,Fulgurite,Fulgurita
+SHOP_WCOL_MERCURE,Mercure,Mercury,Mercurio
+SHOP_WCOL_ABYSSES,Abysses,Abyss,Abyssos
+SHOP_WING_NIKO_ZENITH,Niko Zenith 2,Niko Zenith 2,Niko Zenith 2
+SHOP_WING_NIKO_ZENITH_DESC,"EN-B sportive de progression : la marche au-dessus de la Bio, plus fine et plus rapide, encore pardonnable.","EN-B sports wing for progression: a step above the Bio, finer and faster, still forgiving.","EN-B deportiva de progresión: un paso por encima de la Bio, más fina y rápida, todavía indulgente."
+SHOP_WI_NIKO_ZENITH_LEVEL,"Après le brevet de pilote, quand la Bio devient tranquille : pour progresser sans sauter une classe.","After the pilot certificate, when the Bio feels quiet: to progress without skipping a class.","Tras el título de piloto, cuando la Bio se queda tranquila: para progresar sin saltarse una clase."
+SHOP_WI_NIKO_ZENITH_PRACT,"Thermique soutenu, premières liaisons, transitions à l'accélérateur.","Sustained thermals, first crossings, transitions on the speedbar.","Térmica sostenida, primeras travesías, transiciones con acelerador."
+SHOP_WI_NIKO_ZENITH_PLUS,"Plus fine et plus rapide que la Bio, freins encore doux et bonne remontée.","Finer and faster than the Bio, brakes still smooth and good climb rate.","Más fina y rápida que la Bio, frenos suaves y buena subida."
+SHOP_WI_NIKO_ZENITH_LIMIT,"Plus vive que la Bio : les fermetures se rouvrent seules mais se méritent.","Liveler than the Bio: collapses reopen on their own but must be earned.","Más viva que la Bio: las caídas se reabren solas pero hay que ganárselas."
+SHOP_WING_NIKO_DUO,Niko Duo 40,Niko Duo 40,Niko Duo 40
+SHOP_WING_NIKO_DUO_DESC,"EN-B biplace : grande surface, lente et très amortie, pour partager le vol sérène à deux.","EN-B tandem: large surface, slow and very damped, to share a serene flight for two.","EN-B biplaza: gran superficie, lenta y muy amortiguada, para compartir un vuelo sereno en pareja."
+SHOP_WI_NIKO_DUO_LEVEL,"Dès le brevet de pilote, avec l'habitude des charges lourdes : le vol à deux encadré.","From the pilot certificate on, used to heavy loads: supervised tandem flying.","Desde el título de piloto, acostumbrado a cargas pesadas: vuelo biplaza supervisado."
+SHOP_WI_NIKO_DUO_PRACT,"Balade partagée, école biplace, montée en douceur dans les ascendances larges.","Shared cruising, tandem school, gentle climbs in broad lift.","Paseo compartido, escuela biplaza, subida suave en térmicas amplias."
+SHOP_WI_NIKO_DUO_PLUS,"La plus douce et la plus porteuse de la gamme : décollage facile, chute mini très basse à son PTV.","The softest and most buoyant of the range: easy launch, very low sink at its weight range.","La más suave y portante de la gama: despegue fácil, hundimiento mínimo muy bajo a su PTV."
+SHOP_WI_NIKO_DUO_LIMIT,"Lourde à porter et très lente : elle traîne en vent faible et ne passe pas les traversées rapides.","Heavy to carry and very slow: it lags in light wind and cannot make fast crossings.","Pesada de cargar y muy lenta: se queda atrás con viento flojo y no pasa travesías rápidas."
+SHOP_WING_PIEJ_ALIZE,Piej Alizé 4,Piej Alizé 4,Piej Alizé 4
+SHOP_WING_PIEJ_ALIZE_DESC,"EN-B légère de randonnée : 3,5 kg, se gonfle au moindre souffle, fine sans être nerveuse.","Light EN-B for hike & fly: 3.5 kg, inflates in the slightest breath, fine without being nervous.","EN-B ligera de travesía: 3,5 kg, se hincha con la más leve brisa, fina sin ser nerviosa."
+SHOP_WI_PIEJ_ALIZE_LEVEL,"Après le brevet de pilote, pour qui porte sa voile en montagne tout l'été.","After the pilot certificate, for those who carry their wing in the mountains all summer.","Tras el título de piloto, para quien carga su vela en la montaña todo el verano."
+SHOP_WI_PIEJ_ALIZE_PRACT,"Hike & Fly, randonnée aérienne, thermique doux, poses précises en terrain court.","Hike & fly, aerial trekking, gentle thermals, precise landings in short terrain.","Hike & fly, travesía aérea, térmica suave, aterrizajes precisos en terreno corto."
+SHOP_WI_PIEJ_ALIZE_PLUS,"Très légère et fine pour une EN-B : elle remonte presque comme une EN-C et se pose partout.","Very light and fine for an EN-B: it climbs almost like an EN-C and lands anywhere.","Muy ligera y fina para una EN-B: asciende casi como una EN-C y aterriza en cualquier parte."
+SHOP_WI_PIEJ_ALIZE_LIMIT,"Tissu léger : il faut la soigner ; par vent fort elle bouge plus qu'une voile lourde.","Light fabric: it needs care; in strong wind it moves more than a heavy wing.","Tejido ligero: hay que cuidarla; con viento fuerte se mueve más que una vela pesada."
+SHOP_WING_PIEJ_BOREE,Piej Borée 2,Piej Borée 2,Piej Borée 2
+SHOP_WING_PIEJ_BOREE_DESC,"EN-D bi-lignes de compétition : allongement 7,4, la plus fine et la plus rapide de la gamme, très exigeante.","EN-D two-liner for competition: aspect ratio 7.4, the finest and fastest of the range, very demanding.","EN-D bilíneas de competición: alargamiento 7,4, la más fina y rápida de la gama, muy exigente."
+SHOP_WI_PIEJ_BOREE_LEVEL,"Pilote confirmé de cross ou de compétition : la Borée ne pardonne pas l'approximation.","Established cross-country or competition pilot: the Borée does not forgive approximation.","Piloto experimentado de travesía o competición: la Borée no perdona la aproximación."
+SHOP_WI_PIEJ_BOREE_PRACT,"Cross chrono, compétitions, transitions à grande vitesse, petites ascendances travaillées à l'accélérateur.","Timed cross-country, competitions, high-speed transitions, narrow lift worked on the bar.","Travesía contrarreloj, competiciones, transiciones a gran velocidad, térmicas estrechas con acelerador."
+SHOP_WI_PIEJ_BOREE_PLUS,"Finesse et accéléré records du jeu : elle va plus loin avec moins d'altitude que tout le catalogue.","Record glide and top speed in the game: it goes farther with less altitude than the whole catalogue.","Finura y velocidad punta récords del juego: llega más lejos con menos altura que todo el catálogo."
+SHOP_WI_PIEJ_BOREE_LIMIT,"Fermetures franches et virages nerveux : réactions rapides et pilotage actif obligatoires.","Sharp collapses and nervous turns: quick reactions and active piloting are mandatory.","Caídas bruscas y giros nerviosos: reacciones rápidas y pilotaje activo obligatorios."
+SHOP_WING_NANARD_SPRINT,Nanard Sprint 11,Nanard Sprint 11,Nanard Sprint 11
+SHOP_WING_NANARD_SPRINT_DESC,"Parakite de vitesse : 11 m² très chargés, la plus rapide de la gamme, décollage de pente fort uniquement.","Speed parakite: a heavily loaded 11 m², the fastest of the range, strong slope launch only.","Parakite de velocidad: 11 m² muy cargados, la más rápida de la gama, despegue solo en ladera fuerte."
+SHOP_WI_NANARD_SPRINT_LEVEL,"Pilote de pente expérimenté, à l'aise sur mini-voile : le Sprint va très vite, très bas.","Experienced slope pilot, comfortable on a mini wing: the Sprint flies very fast, very low.","Piloto de ladera experimentado, a gusto en mini vela: el Sprint vuela muy rápido, muy bajo."
+SHOP_WI_NANARD_SPRINT_PRACT,"Soaring de pente forte, vols ventés, slaloms entre les reliefs, atterrissages précis en pente.","Strong-slope soaring, windy flights, slaloms between ridges, precise slope landings.","Soaring en ladera fuerte, vuelos con viento, sláloms entre relieves, aterrizajes precisos en pendiente."
+SHOP_WI_NANARD_SPRINT_PLUS,"Trim record de la gamme : elle traverse le vent et reste pilotable quand les grandes voiles restent au sol.","Range-record trim speed: it crosses the wind and stays flyable when big wings stay on the ground.","Velocidad de crucero récord de la gama: atraviesa el viento y sigue pilotable cuando las velas grandes se quedan en el suelo."
+SHOP_WI_NANARD_SPRINT_LIMIT,"Chute forte et finesse courte : aucun cross possible, et hors pente elle ne décolle pas.","High sink and short glide: no cross-country possible, and without a slope it will not launch.","Hundimiento alto y finura corta: imposible la travesía, y sin ladera no despega."
+SHOP_WING_CHMICK_EPURE,Ch'Mick Épure 2,Ch'Mick Épure 2,Ch'Mick Épure 2
+SHOP_WING_CHMICK_EPURE_DESC,"EN-C Hike & Fly : 2,8 kg, la plus légère de la gamme ; monte à pied partout, précise en thermique.","EN-C hike & fly: 2.8 kg, the lightest of the range; carries up anywhere on foot, precise in thermals.","EN-C hike & fly: 2,8 kg, la más ligera de la gama; sube a pie a cualquier sitio, precisa en térmica."
+SHOP_WI_CHMICK_EPURE_LEVEL,"Après le brevet de pilote et quelques cross : pour lier randonnée exigeante et vol fin.","After the pilot certificate and a few cross flights: to link demanding hiking and fine flying.","Tras el título de piloto y algunas travesías: para unir senderismo exigente y vuelo fino."
+SHOP_WI_CHMICK_EPURE_PRACT,"Hike & Fly sportif, décollages alpins, thermiques étroits, cross léger d'été.","Sporty hike & fly, alpine launches, narrow thermals, light summer cross-country.","Hike & fly deportivo, despegues alpinos, térmicas estrechas, travesía ligera de verano."
+SHOP_WI_CHMICK_EPURE_PLUS,"2,8 kg et la finesse d'une EN-C : elle monte en sac 30 litres et reste précise dans les ascendances étroites.","2.8 kg with EN-C fineness: it climbs in a 30-litre pack and stays precise in narrow lift.","2,8 kg con finura de EN-C: sube en saco de 30 litros y sigue siendo precisa en térmicas estrechas."
+SHOP_WI_CHMICK_EPURE_LIMIT,"EN-C légère : freins courts, fermetures à mériter, et rien à pardonner à l'atterrissage par vent travers.","Light EN-C: short brakes, collapses to be earned, and no forgiveness landing in crosswind.","EN-C ligera: frenos cortos, caídas que hay que ganarse y nada de perdón al aterrizar con viento cruzado."
+SHOP_WING_NANARD_VOLTA,Nanard Volta 13,Nanard Volta 13,Nanard Volta 13
+SHOP_WING_NANARD_VOLTA_DESC,"Parakite de précision : 13 m² souples et très maniables, le virage le plus court des parakites, pose au mètre.","Precision parakite: a nimble, forgiving 13 m², the shortest turns of the parakites, metre-perfect landings.","Parakite de precisión: 13 m² ágiles y dóciles, el giro más corto de los parakites, aterrizaje al metro."
+SHOP_WI_NANARD_VOLTA_LEVEL,"Pilote de pente à l'aise en mini-voile : le Volta tourne court, il faut le suivre.","Slope pilot at ease on a mini wing: the Volta turns short, you have to keep up with it.","Piloto de ladera a gusto en mini vela: el Volta gira corto, hay que seguirlo."
+SHOP_WI_NANARD_VOLTA_PRACT,"Slalom entre les reliefs, précision d'atterrissage, soaring en vent modéré, jeux de pente.","Slaloms between ridges, landing precision, soaring in moderate wind, slope games.","Slálom entre relieves, precisión de aterrizaje, soaring con viento moderado, juegos de ladera."
+SHOP_WI_NANARD_VOLTA_PLUS,"Le virage le plus court des parakites et une course de frein franche : il se place exactement où on le veut.","The shortest turns of the parakites and crisp brake travel: it goes exactly where you want it.","El giro más corto de los parakites y un recorrido de freno firme: va exactamente donde quieres."
+SHOP_WI_NANARD_VOLTA_LIMIT,"Moins rapide que le Sprint et toujours sans cross : chute forte, vol court, pente obligatoire.","Slower than the Sprint and still no cross-country: high sink, short flights, slope required.","Más lento que el Sprint y sin travesía igualmente: hundimiento alto, vuelo corto, ladera obligatoria."
+SHOP_WING_CHMICK_JAVELOT,Ch'Mick Javelot 2,Ch'Mick Javelot 2,Ch'Mick Javelot 2
+SHOP_WING_CHMICK_JAVELOT_DESC,"EN-D bi-lignes de compétition : allongement 7,5, la première voile à relief aéroélastique — la plus fine de la gamme.","EN-D two-liner for competition: aspect ratio 7.5, the first wing with aeroelastic relief — the finest of the range.","EN-D bilíneas de competición: alargamiento 7,5, la primera vela con alivio aeroelástico — la más fina de la gama."
+SHOP_WI_CHMICK_JAVELOT_LEVEL,"Pilote de compétition : le Javelot demande la main la plus sûre du jeu.","Competition pilot: the Javelot demands the surest hand in the game.","Piloto de competición: el Javelot exige la mano más segura del juego."
+SHOP_WI_CHMICK_JAVELOT_PRACT,"Compétition, cross chrono, grandes transitions à l'accélérateur, ascendances irrégulières.","Competitions, timed cross-country, long speedbar transitions, ragged lift.","Competiciones, travesía contrarreloj, grandes transiciones con acelerador, térmicas irregulares."
+SHOP_WI_CHMICK_JAVELOT_PLUS,"Le tissu se tord et rend l'excès d'incidence : il encaisse l'accélérateur et les ascendances irrégulières mieux qu'aucune autre.","The fabric twists and sheds excess incidence: it takes the speedbar and ragged lift better than any other.","El tejido se retuerce y cede el exceso de incidencia: aguanta el acelerador y las térmicas irregulares mejor que ninguna."
+SHOP_WI_CHMICK_JAVELOT_LIMIT,"La voile la plus exigeante de la gamme : fermetures franches, réactions immédiates, aucun pardon.","The most demanding wing of the range: sharp collapses, instant reactions, no forgiveness.","La vela más exigente de la gama: caídas bruscas, reacciones inmediatas, ningún perdón."
