@@ -29,6 +29,35 @@ Résolution visée : **1600 × 900** (comme les existantes). Interface visible o
 
 Une fois prises : les glisser dans `screenshots/`, puis les ajouter à la page itch (ordre conseillé dans `docs/fr/fiche-itch.md` — section « Visuels à uploader »). Si la vue 2 est réussie, relancer `python3 tools/branding/generate_branding.py` en la pointant comme source (variable `SRC` du script) pour rafraîchir pochette et aperçu social avec une voile mieux cadrée.
 
+## Voiles et pilotes : planches du catalogue (déjà générées)
+
+Le rendu des 20 modèles, des coloris et des tailles est documenté par des **planches calculées d'après les mesures du banc** (`tools/branding/wing_gallery.py`, portage du visualiseur `docs/fr/visualiseur-voiles.html`) — couleurs, caissons, tailles PTV et polaires sont ceux du jeu, le dessin est un schéma :
+
+```bash
+# après fusion de la branche voiles (le fichier de données vient du banc VisualiseurVoilesDump)
+python3 tools/branding/wing_gallery.py
+```
+
+Sortie : `docs/fr/voiles-planches/voiles-galerie.png` (les 20 voiles) + une planche par modèle (`voile-niko-bio.png`, `voile-piej-cross.png`, …) avec vue de dessus au coloris d'origine, vue de profil avec pilote, polaire mesurée (taille M), tailles S/M/L avec PTV (la recommandation boutique) et coloris.
+
+## Voiles et pilotes : vraies captures du rendu 3D (routines Unity existantes)
+
+Les planches ci-dessus ne remplacent pas les captures du rendu réel. Routines déjà dans le dépôt (à lancer sur la branche voiles pour couvrir les 20 modèles) :
+
+```bash
+# boutique : vue des gammes + fiche de chaque modèle (coloris, tailles, prix)
+tools/unity_batch.sh -executeMethod ChMickair.EditorTools.V25WingCaptures.Run -captureDir <dossier absolu>
+# pilote : vues du corps/rig (debout, en vol, équipements)
+tools/unity_batch.sh -executeMethod ChMickair.EditorTools.BodyCaptures.Run
+tools/unity_batch.sh -executeMethod ChMickair.EditorTools.V11PilotCaptures.Run
+# voile : tissu souple en gros plan (gonflage, fermetures, freins)
+tools/unity_batch.sh -executeMethod ChMickair.EditorTools.SoftCanopyCaptures.Run
+# parapente complet en vol (plusieurs angles)
+tools/unity_batch.sh -executeMethod ChMickair.EditorTools.ParagliderCaptures.Run
+```
+
+À faire au branchage des voiles : étendre `V25WingCaptures` pour couvrir les 20 modèles × leurs 3 coloris (la liste `FlightWings` du script n'en prend que 5), puis choisir dans ces prises les visuels « voile » de la page itch à la place des schémas.
+
 ## Ce qui est déjà généré (rien à faire)
 
 | Fichier | Usage | Taille |
@@ -38,3 +67,4 @@ Une fois prises : les glisser dans `screenshots/`, puis les ajouter à la page i
 | `branding/logo-full_640.png` | bandeau de tête des README | 200 px de haut |
 | `branding/logo_512.png`, `logo_128.png` | icônes (page itch, favicon) | 512 / 128 |
 | `branding/logo.svg` | master vectoriel du mark | — |
+| `docs/fr/voiles-planches/` | planches des 20 voiles (galerie + 1 par modèle, générées par `tools/branding/wing_gallery.py`) | — |
