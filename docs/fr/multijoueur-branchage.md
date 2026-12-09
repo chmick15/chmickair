@@ -35,13 +35,13 @@ cd sim-tests && PATH=$HOME/.dotnet:$PATH DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 3. **Salles privées par code** : pas de liste publique. Le créateur reçoit un code à 6 caractères ; les autres le saisissent.
 4. **Budget 0 €** : plan **Fusion Free100** (100 CCU, usage commercial autorisé, une application par compte).
 
-Recommandations restées ouvertes (à trancher au branchage, cf. § 9).
+Recommandations restées ouvertes (à trancher au branchage, cf. § 9) : **toutes tranchées depuis** — voir § 9 et la spécification complète des disciplines dans `docs/fr/regles-disciplines-en-ligne.md` (règles, scoring, écrans, i18n, config, tests : le branchage n'a plus qu'à vérifier et brancher).
 
 ---
 
 ## 3. Les modes du lobby (état réel du catalogue)
 
-`Sim/Competition/CompetitionCatalog.cs` — 7 événements, 4 types. Le lobby les propose tels quels, plus un mode « vol libre ensemble » :
+`Sim/Competition/CompetitionCatalog.cs` — 7 événements, 4 types. Le lobby les propose tels quels, **regroupés par discipline** (speedfly, gain d'altitude, slalom, soaring, précision — règles et épreuves nouvelles : `docs/fr/regles-disciplines-en-ligne.md`), plus un mode « vol libre ensemble » :
 
 | Mode de lobby | EventId | Type | Décollage | Remarques |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ Recommandations restées ouvertes (à trancher au branchage, cf. § 9).
 | Soaring : durée | `soaring_duree` | Endurance | `deco_soaring` | le plus longtemps en l'air |
 | Vol libre ensemble | *(nouveau)* | — | au choix de l'hôte | pas de classement : on vole ensemble, on se voit |
 
-**Speedfly : décision actée — ajout au catalogue (§ 9).** Le site existe (`deco_speedfly`, cuisiné en v26, utilisé par la leçon « speedfly » de `Lessons.cs`). Spécification complète des épreuves en § 9.1 — à faire dans la même étape que le lobby (lignes `CompetitionCatalog` + textes i18n `CP_SPEEDFLY_*`).
+**Speedfly : décision actée — ajout au catalogue (§ 9).** Le site existe (`deco_speedfly`, cuisiné en v26, utilisé par la leçon « speedfly » de `Lessons.cs`). Discipline à part entière (mini-voiles, 3 épreuves) : règles, scoring et textes dans `docs/fr/regles-disciplines-en-ligne.md` § 1.1 — à faire dans la même étape que le lobby (lignes `CompetitionCatalog` + textes i18n).
 
 **IA de remplissage** : le lobby laisse le choix du niveau (`AiLevel`, déjà dans `CompetitionController.Start(d, level)`) et du nombre ; les IA prennent les `Entrants` restants, exactement comme en solo.
 
@@ -163,7 +163,7 @@ Intégration dans `CompetitionRun`/`CompetitionController` : `Entrant` gagne un 
 ### Étape 6 — Interface, textes, i18n (2–3 jours)
 1. Écran « Multijoueur » depuis le menu : Créer (choix du mode, du niveau d'IA, du nombre d'IA) → affiche le code ; Rejoindre (saisie du code).
 2. Étiquette de pseudo au-dessus des voiles distantes (le rendu des concurrents IA existe déjà — même chemin, couleur du joueur).
-3. Clés i18n à créer dans `game/i18n/strings.csv` (FR/EN/ES) : `NET_MENU_NAME`, `NET_CREATE`, `NET_JOIN`, `NET_CODE`, `NET_CODE_INVALID`, `NET_WAITING_HOST`, `NET_START_COUNTDOWN`, `NET_PLAYER_LEFT`, `NET_RECONNECT`, `NET_REWARDS_FROZEN`, `NET_MODE_FREEFLIGHT`, `CP_SPEEDFLY_NAME`, `CP_SPEEDFLY_BRIEF` (événement speedfly acté, § 9.1).
+3. Clés i18n à créer dans `game/i18n/strings.csv` (FR/EN/ES) : la **liste complète des ~50 clés, avec les textes FR/EN/ES déjà rédigés**, est dans `docs/fr/regles-disciplines-en-ligne.md` § 3 (lobby, salle d'attente, chargement, HUD par discipline, tableaux, disciplines et épreuves speedfly).
 4. Pseudo : saisi à chaque session (pas de compte), stocké dans les réglages locales (`GameSettings`).
 
 ### Étape 7 — Plateformes et limites (1–2 jours)
@@ -226,21 +226,7 @@ Les étapes 3 et 4 portent les vrais risques (toucher au contrôleur de vol) ; t
 
 ## 9. Décisions actées (retour client)
 
-1. **Événement speedfly : oui, ajouté au catalogue** — spécification en § 9.1.
+1. **Cinq disciplines en ligne : speedfly, gain d'altitude, slalom, soaring, précision d'atterrissage** — disciplines **indépendantes**, chacune avec ses règles, son scoring et son HUD, définies **complètement** (règles de manche, formules de score, fautes, durées et bornes, plafonds, comportement IA, points de classement général) dans `docs/fr/regles-disciplines-en-ligne.md` : le branchage n'a plus **aucune** décision de conception à prendre, seulement vérifier et brancher (y compris écran de chargement, salle d'attente, compte à rebours, HUD par discipline, tableaux de fin de manche et classement final, textes i18n FR/EN/ES rédigés, extension `NetSessionConfig`, nouveau kind `Altitude` et tests d'acceptation — doc § 2 à § 5).
 2. **Pseudo : saisi à chaque session** (non mémorisé) — à l'entrée d'une salle, champ texte ; stocké dans le roster de `NetSessionConfig`, jamais écrit sur disque.
-3. **Nombre max de joueurs par salle : 6** — roster limité à 6 (humains + IA de remplissage confondus). Vérifier au branchage : limite appliquée à la création de salle et au join (refus au-delà, message `NET_CODE_INVALID` ou clé dédiée).
+3. **Nombre max de joueurs par salle : 6** — roster limité à 6 (humains + IA de remplissage confondus). Vérifier au branchage : limite appliquée à la création de salle et au join (refus au-delà, message `NET_ROOM_FULL`).
 4. **Transport des paquets : RPC Fusion** — les RPC suffisent à 15 Hz pour 5 octets ; pas de `IInputElement`.
-
-### 9.1 Épreuves speedfly (catalogue de compétitions)
-
-Le speedfly devient une discipline du catalogue à part entière, sur le site `deco_speedfly`. Trois familles d'épreuves, plusieurs manches et une durée choisissable à la création de la salle :
-
-| Épreuve | Principe | Implémentation proposée |
-|---|---|---|
-| **Gain d'altitude** | celui qui prend le plus de hauteur en un temps donné (3 min, 5 min, durée paramétrable 1–10 min) | nouveau kind `Altitude` : score = max(Pilot.Position.y) − altitude au départ ; chrono de manche existant de `CompetitionRun` |
-| **Slalom soaring** | portes à franchir en vol de pente, dans le vent du relief | kind `Race` existant sur un circuit de portes posées autour de `deco_speedfly` (dorsale/dune) |
-| **Précision d'atterrissage** | toucher le plus près de la cible | kind `Precision` existant, cible posée sur l'atterro du site |
-
-Règles de manches : une session peut enchaîner **plusieurs manches** (même épreuve répétée ou épreuves combinées) ; le classement final cumule les points de manche (même scoring que les compétitions solo). La durée (pour le gain d'altitude) et le nombre de manches sont des champs de la config de salle (`NetSessionConfig`) : extensions JSON déterministes, rétrocompatibles avec le socle déjà testé.
-
-Textes i18n : `CP_SPEEDFLY_NAME`, `CP_SPEEDFLY_BRIEF` (déjà listés à l'étape 6) + libellés des trois épreuves et du choix de durée/manches (à nommer au branchage, préfixe `CP_SPEEDFLY_`).
