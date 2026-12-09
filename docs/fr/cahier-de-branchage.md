@@ -111,7 +111,8 @@ de météo se branche avant le multijoueur si possible (il touche le HUD).
 - Promotion : date de publication itch.io et fréquence des devlogs ; liste de nettoyage GitHub à valider avant suppression (chantier 4a).
 - UI/UX : position définitive de la zone « événements de vol » (haut centre sous le HUD, ou coin) — proposer un mockup au client pendant le chantier 2.
 - Météo : rien — l'ordre P1→P2→P3→P7→P4→P5/P6 est acté.
-- Défis : récompense du défi du jour (pièces ? cosmétique ?) et défi hebdomadaire éventuel (`lecons-ecole-ameliorations.md` § 2 quinquies).
+- Défis : ✅ récompense actée — pièces + cosmétique (badge « Défi du jour », streak 3/7/30 jours). Reste ❓ (facultatif, non bloquant) : un défi hebdomadaire en plus.
+- Leçons : prévisualisation des objectifs actée — tous les objectifs visibles avant la leçon, cochés au fur et à mesure, mesure en direct sur les objectifs chiffrés (« 18/30 m ») (`lecons-ecole-ameliorations.md` § 2 sexies).
 
 ## 6. Preuves
 
@@ -137,6 +138,7 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-09 | Vibe | Analyse leçons et recommandations (`lecons-ecole-ameliorations.md`) : 18 leçons vérifiées dans le code, moniteur à conseils fixes (5 causes d'échec), aucune recommandation de voile à l'école ; propositions L1–L6 chiffrées (~3,25 j) rattachées au chantier 1b. |
 | 2026-12-09 | Vibe | Passe 2 leçons : recommandation complète des 18 leçons (niveaux/licences/déblocages, voile conseillée par leçon), vérification UI/UX (faisable sans nouvel écran), missions MS1–MS4, faisabilité défi du jour. |
 | 2026-12-09 | Vibe | Passe 3 leçons : actions de validation du joueur partout — tableau des 18 leçons leçon par leçon (étapes réelles extraites de `Lessons.cs`), nouveau chantier **MS5** (étapes guidées de mission, jalons non fatals), déroulé d'actions du défi du jour ; règle commune « aucune validation passive silencieuse ». |
+| 2026-12-09 | Client | Décisions actées : prévisualisation des objectifs de leçon (tous visibles avant de commencer, cochés au fur et à mesure, mesure en direct type « 18/30 m ») ; récompense du défi du jour = pièces + cosmétique (badge, streak 3/7/30 j). |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
 `cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*
