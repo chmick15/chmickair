@@ -107,7 +107,7 @@ Le tableau donne, pour la taille M : la classe, le niveau conseillé, la pratiqu
 | Niko École 2 | Niko | EN-A | Élève, loisir | Cursus de l’école | 3 – 24 | 65 – 95 | 4,8 | 25 | ●●●●● |
 | Niko Tranquila 2 | Niko | EN-A | Élève, loisir | Balade, vent faible | 3 – 26 | 65 – 100 | 5 | 27 | ●●●●● |
 | Niko Zenith 2 | Niko | EN-B | Débutant breveté | Progression, thermique | 5 – 30 | 70 – 100 | 4,4 | 24,5 | ●●●●○ |
-| Niko Duo 40 | Niko | EN-B | Débutant breveté | Biplace, vol à deux | 3 – 22 | 120 – 220 | 5,5 | 39,5 | ●●●●● |
+| Niko Duo 40 | Niko | EN-B | Débutant breveté | Biplace, vol à deux | 3 – 22 | 120 – 220 | 5,3 | 39,5 | ●●●●● |
 | Piej Cross 5 | Piej | EN-C | Confirmé (brevet de pilote) | Cross, distance, thermique | 8 – 36 | 75 – 100 | 4,6 | 23 | ●●○○○ |
 | Piej Ruta 3 | Piej | EN-C | Confirmé (brevet de pilote) | Cross tranquille, montagne | 7 – 34 | 75 – 100 | 4,5 | 23,5 | ●●●○○ |
 | Piej Vieja 4 | Piej | EN-D | Confirmé (brevet de pilote) | Compétition, cross rapide | 10 – 40 | 70 – 100 | 4,4 | 22,5 | ●○○○○ |

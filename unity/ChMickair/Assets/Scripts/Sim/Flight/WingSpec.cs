@@ -380,7 +380,7 @@ namespace ChMickair.Sim
         {
             Brand = "Niko", Model = "Duo 40", Size = "M", Certification = "EN-B", Cells = 62,
             FlatArea = 39.5f, ProjectedArea = 32.8f, FlatSpan = 13.6f, ProjectedSpan = 10.9f,
-            RootChord = 3.30f, LineLength = 7.6f, TotalLineLength = 300f, CanopyMass = 5.5f, PtvMin = 120f, PtvMax = 220f,
+            RootChord = 3.30f, LineLength = 7.6f, TotalLineLength = 300f, CanopyMass = 5.3f, PtvMin = 120f, PtvMax = 220f,
             TrailingEdgeCurve = 0.26f,
             ClSlope = 3.5f, AlphaZero = -0.11f, AlphaStall = 0.34f, StallWidth = 0.05f, SeparationLag = 3.5f,
             Cd0 = 0.020f, OswaldE = 1.2f, Cm0 = -0.01f, HangPoint = 0.30f,

@@ -124,9 +124,9 @@ namespace ChMickair.Sim
                 ["niko_zenith"] = (WingPattern.Chevron, 3, new Vector3(0.98f, 0.98f, 0.96f)),
                 ["niko_duo"] = (WingPattern.Bands, 4, new Vector3(0.98f, 0.92f, 0.80f)),
                 ["piej_alize"] = (WingPattern.Diagonal, 2, new Vector3(0.10f, 0.10f, 0.12f)),
-                ["piej_boree"] = (WingPattern.Fade, 1, new Vector3(0.98f, 0.98f, 0.96f)),
-                ["nanard_sprint"] = (WingPattern.Chevron, 2, new Vector3(0.10f, 0.10f, 0.40f)),
-                ["chmick_epure"] = (WingPattern.Bands, 2, new Vector3(0.10f, 0.10f, 0.40f)),
+                ["piej_boree"] = (WingPattern.Fade, 2, new Vector3(0.98f, 0.98f, 0.96f)),
+                ["nanard_sprint"] = (WingPattern.Chevron, 4, new Vector3(0.10f, 0.10f, 0.40f)),
+                ["chmick_epure"] = (WingPattern.Bands, 5, new Vector3(0.10f, 0.10f, 0.40f)),
             };
 
         /// <summary>Les douze modèles, par marque (trois ou quatre par gamme). Une taille M de référence (fiche) ; S et L à −8 % et +8 % de surface.</summary>
