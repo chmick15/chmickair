@@ -116,6 +116,42 @@ Règles de recommandation à brancher (reprend L1) : le champ recommande une **g
 se calcule du PTV (§ 5 de `cahier-branchage-voiles.md`) ; si la voile n'est pas possédée →
 renvoi boutique (l'école ne l'impose jamais : le joueur vole toujours avec sa voile équipée).
 
+## 2 sexies. Actions du joueur — leçon par leçon (extrait du code, vérifié)
+
+**Règle commune à respecter pour tout branchage (leçons, missions, défis)** : chaque élément est
+une suite d'actions **explicites** du joueur — consigne affichée (clé i18n, touches réelles via
+`{k:x}`), condition vérifiée sur la simulation, retour visible (coche, son, repère) à chaque
+validation. **Aucune validation passive silencieuse.** Les 18 leçons respectent déjà cette règle
+(`LessonStep.Done` vérifié sur la sim, cases `Manual` cochées par le joueur Entrée/A, repères
+`Aim` suivis par le guidage) : le tableau ci-dessous est l'état réel, à conserver tel quel en cas
+de doute. Les missions ne l'ont pas encore (voir MS5, § 2 quater) ; le défi du jour le réutilisera
+(§ 2 quinquies).
+
+| # | Leçon | Actions du joueur (étapes réelles, dans l'ordre) | Réussite quand… |
+|---|---|---|---|
+| 0 | Pré-vol | Étaler la voile ; cocher la check-list une à une (Entrée/A) : sellette, casque, suspentes, secours en place, poignée de secours (9 cases, v21) ; vérifier les freins libres (mesuré 1 s, freins < 5 %) ; lire le bulletin ; rester face au vent 2 s (± 30°) | les 9 cases sont cochées |
+| 1 | Gonflage | Gonfler la voile (course de frein progressive) ; la tenir stable au-dessus de la tête 4 s ; la « tuer » freins à fond 1 s (voile affaissée ≥ 50 %) | voile tuée proprement au sol |
+| 2 | Décollage | Gonfler et lancer ; rester stable en vol 10 s ; freiner à mi-course (40 %) pendant 2 s sans décrocher | freinage tenu 2 s |
+| 3 | Virages | Lancer ; virage gauche 90° ; virage droite 90° | les 2 virages sont enchaînés |
+| 4 | Sellette | Lancer ; virage gauche 40° assis en sellette ; virage droite 40° | les 2 virages en sellette |
+| 5 | Oreilles | Lancer ; faire les oreilles 3 s (traction > 80 %) ; mettre l'accélérateur 3 s (> 70 %) | oreilles + accélérés tenus |
+| 6 | Thermique | Lancer (Alpages) ; trouver l'ascendance (vario > +0,5 m/s pendant 3 s) ; gagner 30 m dans la colonne | +30 m en thermique |
+| 7 | Premier vol | Lancer (pente-école) ; voler 20 s vers le posé (repère, rester à < 400 m du posé, sans fermeture ni décrochage) ; se poser dans le cercle de 30 m | posé dans le cercle → licence `decollage` |
+| 8 | Approche | (départ en vol au-dessus de l'atterro) planer jusqu'à < 15 m du sol ; se poser debout dans la zone | posé debout |
+| 9 | Brevet pilote | Lancer de la Crête du Soaring ; gagner 150 m en thermique (repère) ; se poser dans le cercle de 25 m | posé < 25 m → licence `cross` |
+| 10 | SIV asym | Lancer (Alpages) ; voler stable 10 s ; laisser le moniteur provoquer la fermeture asymétrique ; la rouvrir et reprendre un vol normal | fermeture récupérée |
+| 11 | SIV frontale | Lancer ; stable 10 s ; fermeture frontale provoquée par le moniteur ; récupérer | frontale récupérée → licence `siv` |
+| 12 | Pente | Lancer de la Crête ; suivre la ligne de pente sur 300 m sous 60 m du relief, sans décrocher | 300 m de vol de pente |
+| 13 | Soaring | Lancer de la Crête ; trouver la portance dynamique (vario > +0,3 pendant 3 s) ; gagner 20 m en dominant | +20 m en dynamic |
+| 14 | Acrobatie | (départ en vol au-dessus du lac, 120 m) wing-over gauche 180° ; wing-over droite 180° ; 360 engagé | 3 figures enchaînées (échec sous 40 m) |
+| 15 | Speedfly | Lancer (déco Cumulus) ; franchir la balise Saint-Aile (cylindre 250 m) ; franchir l'atterro Saint-Aile | parcours 2 balises |
+| 16 | Longue distance | Lancer (déco Cumulus, journée thermique) ; s'éloigner de 5 km du décollage (repère) | 5 km franchis |
+| 17 | Triangle | Lancer ; franchir 3 balises dans l'ordre (400 m) : Saint-Aile, atterro Saint-Aile, atterro Soaring | triangle bouclé |
+
+Chaque étape = clé `LS_*` affichée + condition vérifiée ; l'échec garde ses causes `LS_FAIL_*`
+(crash, arbre, posé prématuré, trop loin, trop bas). Le branchage ne doit **pas réduire** ce
+détail : toute nouvelle leçon (L5 « choisir sa voile ») suit le même format, au moins 3 actions.
+
 ## 2 ter. Vérification UI/UX (faisabilité — faite)
 
 - **École** : `HikeFlySchool` a déjà 4 vues (`Menu`, `Lessons`, `Diplomas`, `Result`) — ajouter la
@@ -146,6 +182,26 @@ Actualisations à brancher (avec les leçons) :
 - **MS4 — Gain d'altitude = nouveau kind `Altitude`** : les 2 missions Lift passent sur le kind
   prévu par les disciplines en ligne (même score = gain maximal sur durée) — ~0,5 j, à faire
   **avec le chantier 3** (le kind est défini dans `regles-disciplines-en-ligne.md` § 1).
+- **MS5 — Étapes guidées de mission (NOUVEAU — actions du joueur)** : aujourd'hui une mission
+  n'affiche qu'un objectif brut (`MS_OBJ_*`) et une barre de progression — le joueur n'a
+  **aucune action intermédiaire** à faire pour valider, contrairement aux leçons (§ 2 sexies).
+  Ajouter `MissionDef.Steps` (jalons facultatifs, calqués sur `LessonStep` mais **jamais fatals** :
+  une mission reste réussissable même si un jalon est ignoré) : consigne affichée (`MS_STEP_*`),
+  condition vérifiée sur la sim, repère optionnel, progression dans `MissionHud` (jalon courant +
+  barre existante). ~0,5 j + ~20 clés i18n FR/EN/ES. Actions attendues par mission :
+
+| Mission | Actions du joueur (jalons proposés, dans l'ordre) | Validation officielle (inchangée) |
+|---|---|---|
+| dist_alpages_3 | décoller proprement (sans fermeture) ; prendre ≥ 100 m au-dessus du déco avant de filer ; passer la moitié (1,5 km, repère) | 3 km du déco (+5 pièces) |
+| precision_saint_aile | rejoindre le posé avec ≥ 150 m d'altitude ; survoler la cible (approche en 8) ; finale face au vent | posé dans la cible, score 0–100 (+8) |
+| precision_port | idem, repère Port | posé dans la cible (+8) |
+| dist_cumulus_6 | décoller ; exploiter une ascendance en route (vario > +0,5, 3 s) ; passer la moitié (3 km) | 6 km du déco (+12) |
+| gates_cumulus | ouvrir la carte et repérer l'ordre ; franchir la balise Saint-Aile (400 m) ; franchir l'atterro Saint-Aile | 2 balises, chrono au décollage (+15) |
+| gates_alpages | repérer l'itinéraire ; balise Saint-Aile ; balise atterro Saint-Aile (post-frontal) | 2 balises (+15) |
+| lift_cumulus_200 | trouver l'ascendance (vario > +0,5, 3 s) ; se caler dans le cœur (360 serrés) | +200 m de gain (+12) |
+| lift_brise_150 | trouver la bulle ; se caler dans le cœur | +150 m de gain (+10) |
+| dist_venturi_8 | décoller ; traverser le Venturi avec ≥ 80 m de marge au sol ; passer la moitié (4 km) | 8 km du déco (+20) |
+| gates_brise | repérer l'itinéraire ; balise atterro Port ; balise port_thermique | 2 balises (+25) |
 
 ## 2 quinquies. Défis — faisabilité (vérifiée)
 
@@ -157,6 +213,12 @@ Il n'existe **aucun système de défis** aujourd'hui. Faisabilité d'un « Défi
   en multijoueur, récompense gelée comme le reste (chantier 3).
 - **Faisable sans serveur** : tout est calculé localement, vérifiable par tests (même graine =
   même défi) — ~1–1,5 j (catalogue de gabarits + sélection par date + UI panneau + tests).
+- **Actions du joueur (règle commune § 2 sexies)** : le défi réutilise les étapes guidées MS5 du
+  kind du jour. Déroulé : ouvrir le panneau Défi (consigne du jour, gabarit, récompense) →
+  bouton « Voler le défi » → réaliser les actions intermédiaires (jalon courant affiché au HUD,
+  comme en mission) → écran de fin « Défi validé ✓ » avec récompense (une seule fois par jour,
+  badge `DailyDone`) ; un nouvel essai reste possible sans récompense. Le panneau affiche la date
+  (« Défi du JJ/MM ») pour rendre visible le caractère quotidien.
 - **❓ décision client** : récompense du défi (pièces simples ? objet cosmétique ?) et
   éventuellement un défi hebdomadaire en plus.
 
@@ -170,8 +232,9 @@ global hors école (l'offre du moniteur + les briefs suffisent), sous-titres syn
 **L3** (juste après M1/M2 du chantier 1, ils changent la physique enseignée) → **L2** → **L1** →
 **L4** → **L5** (après M3, écran d'achat) → **L6** (après le chantier multijoueur, qui pose les
 circuits des disciplines). En parallèle des leçons : **MS1–MS3** (missions, même mécanique que
-L1–L3), **MS4** avec le chantier 3, et le **défi du jour** (§ 2 quinquies) après MS1–MS3 —
-décision ❓ de récompense à trancher avant. Effort total leçons ≈ 3,25 j, missions ≈ 1,25 j,
+L1–L3), **MS5** (étapes guidées — actions du joueur par mission, après MS1) , **MS4** avec le
+chantier 3, et le **défi du jour** (§ 2 quinquies, réutilise MS5) après MS1–MS3 —
+décision ❓ de récompense à trancher avant. Effort total leçons ≈ 3,25 j, missions ≈ 1,75 j,
 défis ≈ 1–1,5 j.
 
 ## 5. Vérifications (faites à l'écriture de ce document)
@@ -189,5 +252,12 @@ défis ≈ 1–1,5 j.
   vérifiés — aucun nouvel écran nécessaire, faisabilité confirmée sous la charte du chantier 2.
 - Base de régression existante : V21 (4 tests), V22 (14), V25SchoolText (5) — aucune modification
   du code de leçons faite à ce stade.
+- Actions de validation des leçons extraites du code réel : switch `Build` de `Lessons.cs`
+  (étapes `LessonStep` par leçon : check-list 9 cases du pré-vol, holds 3–4 s, pas de virage,
+  cylindres de balises 250/400 m, repères `Aim`) ; causes d'échec `LS_FAIL_*` vérifiées dans
+  `LessonTask.Update`.
+- Missions : objectif unique sans étapes confirmé — `GatesTask`/`DistanceTask`/`GainTask`/
+  `PrecisionTask` (`Tasks.cs`) n'exposent qu'un `ObjectiveKey` (`MS_OBJ_*`) et un `Progress`
+  ; d'où la proposition MS5 (jalons non fatals).
 - Le comportement des voiles cité (plafond de frein, oreilles parakites) est documenté dans
   `cahier-branchage-voiles.md` § 3 (mesures au banc du 2026-12-09).
