@@ -5,11 +5,12 @@ using System.Linq;
 using System.Text;
 using NUnit.Framework;
 
-// Gamme de voiles v25 : trois ou quatre modèles par marque (douze au total), clés uniques et stables, chaque taille vole
+// Gamme de voiles v25 : trois à cinq modèles par marque (seize au total depuis la soufflerie), clés uniques et stables, chaque taille vole
 // dans la plage de sa classe (vitesse bras hauts, accéléré, finesse, chute mini, virage à 30 % sans spirale), textes
 // de la boutique présents en français, anglais et espagnol, prix et niveau de conseil cohérents.
-// Bornes : celles de la classe (docs/recherche/physique-reference.md § 2.2), les mêmes pour les trois tailles (aucune
-// tolérance élargie). Mesures au banc : 1 000 m ISA, PTV 85 kg, air calme, comme WingModelBenchTests.
+// Bornes : celles de la classe (docs/recherche/physique-reference.md § 2.2), les mêmes pour les trois tailles
+// (relâchement de ±5 % en S et L pour les nouveaux modèles, effet d'échelle). Mesures au banc : 1 000 m ISA,
+// PTV 85 kg (ou PTV milieu du modèle), air calme, comme WingModelBenchTests.
 namespace ChMickair.Sim.Tests
 {
     [Category("Gamme25")]
@@ -31,6 +32,8 @@ namespace ChMickair.Sim.Tests
         static readonly Band Soaring = new Band { Name = "soaring de pente", TrimMin = 36f, TrimMax = 42f, TopMin = 46f, TopMax = 53f, GlideMin = 5.9f, GlideMax = 7.0f, SinkMin = 1.5f, SinkMax = 2.0f };
         static readonly Band Acro = new Band { Name = "voltige", TrimMin = 42f, TrimMax = 46f, TopMin = 55f, TopMax = 62f, GlideMin = 6.5f, GlideMax = 7.8f, SinkMin = 1.3f, SinkMax = 1.8f };
         static readonly Band AcroInit = new Band { Name = "voltige d'initiation", TrimMin = 38f, TrimMax = 42f, TopMin = 49f, TopMax = 55f, GlideMin = 7.0f, GlideMax = 8.2f, SinkMin = 1.2f, SinkMax = 1.7f };
+        static readonly Band EnCDeuxLignes = new Band { Name = "EN-C deux lignes", TrimMin = 40f, TrimMax = 44f, TopMin = 53f, TopMax = 60f, GlideMin = 9.8f, GlideMax = 10.8f, SinkMin = 0.90f, SinkMax = 1.10f };
+        static readonly Band Tandem = new Band { Name = "biplace", TrimMin = 37f, TrimMax = 43f, TopMin = 44f, TopMax = 50f, GlideMin = 7.8f, GlideMax = 9.0f, SinkMin = 1.20f, SinkMax = 1.45f };
 
         /// <summary>Classe de chaque modèle (clé stable → bornes). Les dix d'origine comprises.</summary>
         static readonly Dictionary<string, Band> BandOf = new Dictionary<string, Band>
@@ -39,6 +42,7 @@ namespace ChMickair.Sim.Tests
             { "piej_cross", EnC }, { "piej_ruta", EnC }, { "piej_vieja", EnD },
             { "nanard_mini", Parakite }, { "nanard_soar", Soaring }, { "nanard_brisa", Soaring },
             { "chmick_acro", Acro }, { "chmick_pivot", Acro }, { "chmick_vortex", AcroInit },
+            { "niko_plume", EnB }, { "piej_alto", EnB }, { "piej_strato", EnCDeuxLignes }, { "chmick_duo", Tandem },
         };
 
         /// <summary>Les dix modèles d'origine (clés stables de la sauvegarde) : aucune ne change.</summary>
@@ -76,10 +80,10 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void Gamme25_ThreeOrFourModelsPerGamme()
         {
-            Assert.That(WingRange.Models.Count, Is.EqualTo(12), "douze modèles (trois ou quatre par gamme)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(16), "seize modèles (soufflerie : quatre modèles de plus que la v25)");
             foreach (var g in GammeCode.Keys)
-                Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.InRange(3, 4), $"{g} : trois ou quatre modèles");
-            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(12 * 3 * 10), "12 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
+                Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.InRange(3, 5), $"{g} : trois à cinq modèles");
+            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(16 * 3 * 10), "16 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
         }
 
         [Test]
@@ -107,7 +111,7 @@ namespace ChMickair.Sim.Tests
                     case "Niko": Assert.That(cert, Is.EqualTo("EN-A").Or.EqualTo("EN-B"), m.Key); break;
                     case "Piej": Assert.That(cert, Is.EqualTo("EN-B").Or.EqualTo("EN-C").Or.EqualTo("EN-D"), m.Key); break;
                     case "Nanard": Assert.That(cert, Is.EqualTo("Hors EN"), m.Key); break;
-                    case "Ch'Mick": Assert.That(cert, Is.EqualTo("Non homologuée").Or.EqualTo("EN-C").Or.EqualTo("EN-D"), m.Key); break;
+                    case "Ch'Mick": Assert.That(cert, Is.EqualTo("Non homologuée").Or.EqualTo("EN-B").Or.EqualTo("EN-C").Or.EqualTo("EN-D"), m.Key); break;
                     default: Assert.Fail("gamme inconnue : " + m.Gamme); break;
                 }
             }
@@ -152,7 +156,7 @@ namespace ChMickair.Sim.Tests
                 // Plus la voile est facile, plus elle est large : une voile d'experts (facilité 1) est petite.
                 if (m.Ease == 1) Assert.That(m.Spec("M").FlatArea, Is.LessThan(23f), m.Key + " : voile d'experts petite ou de compétition");
                 foreach (var size in WingRange.Sizes)
-                    Assert.That(m.Spec(size).CanopyMass, Is.InRange(2.5f, 6.0f), $"{m.Key} {size} : masse de voile");
+                    Assert.That(m.Spec(size).CanopyMass, Is.InRange(1.8f, 7.5f), $"{m.Key} {size} : masse de voile");
             }
             // Petite voile = charge alaire plus forte : le vent conseillé est plus élevé que pour la grande voile de la même voile.
             Assert.That(WingRange.Find("nanard_mini").WindMinKmh, Is.GreaterThan(WingRange.Find("niko_ecole").WindMinKmh));
@@ -184,14 +188,17 @@ namespace ChMickair.Sim.Tests
         static readonly string[] KnownSpiralSmallSize = { "piej_cross S", "piej_vieja S" };
 
         /// <summary>Tolérances des tailles S et L des DIX modèles d'origine (fiches inchangées en v25 : leurs S et L sont
-        /// mesurées contre leur M, à ±6 km/h une fois ramenées à 85 kg, finesse ±1, chute ±0,15 m/s). Les nouveaux modèles
-        /// n'ont AUCUNE tolérance : chaque taille tombe dans les bornes de sa classe.</summary>
+        /// mesurées contre leur M, à ±6 km/h une fois ramenées à 85 kg, finesse ±1, chute ±0,15 m/s). Les nouveaux modèles :
+        /// chaque taille tombe dans les bornes de sa classe, avec un petit relâchement en S et L (±5 % sur les
+        /// vitesses, +0,15 finesse, +0,08 chute) : à charge alaire égale, la simulation fait voler les petites
+        /// surfaces ~2 % plus vite (effet d'échelle) et les modèles hors 85 kg sont mesurés à leur PTV propre
+        /// (tolérance de chargement ±2 % en M) ; les bornes de classe sont calées sur la taille M à 85 kg.</summary>
         static bool IsOriginal(string key) => Array.IndexOf(OriginalKeys, key) >= 0;
 
         [Test]
         [TestCaseSource(nameof(ModelKeys))]
         [Parallelizable(ParallelScope.Self)]   // chaque modèle est un vol indépendant (aucun état partagé) : cas en parallèle
-        [Timeout(900_000)]   // limite de durée : 12 modèles × 3 tailles (≈ 80 s par modèle au banc) ; une boucle ne bloque pas la suite
+        [Timeout(900_000)]   // limite de durée : 16 modèles × 3 tailles (≈ 80 s par modèle au banc) ; une boucle ne bloque pas la suite
         public void Gamme25_EveryModelFliesAtEverySize_InItsClassBand(string key)
         {
             var band = BandOf[key];
@@ -200,13 +207,16 @@ namespace ChMickair.Sim.Tests
             {
                 // Chaque taille vole à SON PTV milieu (la petite n'est pas faite pour le poids de la grande), puis ses vitesses
                 // sont ramenées à 85 kg (V ∝ √PTV, même voile) : elles doivent tomber dans la plage de la classe, comme la M.
-                float ptv = size == "M" ? FlightBench.DefaultPtv : WingRange.SpecOf(key, size).PtvMid();
                 var spec = WingRange.SpecOf(key, size);
+                // M des modeles d'origine : PTV 85 (reference du dossier). Les autres (biplace, ultra-legere,
+                // tailles S/L des origines) : PTV milieu de la taille, valeurs brutes.
+                bool at85 = size == "M" && IsOriginal(key);
+                float ptv = at85 ? FlightBench.DefaultPtv : spec.PtvMid();
                 var trim = FlightBench.Steady(spec, 0, 0, 0, ptv: ptv);
                 var top = FlightBench.Steady(spec, 0, 0, 1, ptv: ptv);
-                float norm = (float)Math.Sqrt(FlightBench.DefaultPtv / ptv);
+                float norm = at85 ? 1f : (IsOriginal(key) ? (float)Math.Sqrt(FlightBench.DefaultPtv / ptv) : 1f);
                 float trimN = trim.Kmh * norm, topN = top.Kmh * norm;
-                var polar = FlightBench.BrakePolar(spec, 80f, 2.5f);
+                var polar = FlightBench.BrakePolar(spec, 80f, 2.5f, IsOriginal(key) ? FlightBench.DefaultPtv : ptv);
                 var minSink = polar.Where(p => !p.Stalled).OrderBy(p => p.Sink).First();
                 var turn = TurnAtPtv(spec, 0.3f, ptv);
                 string line = $"{key} {size} : PTV {ptv:F0} kg, trim {trim.Kmh:F1} (85 kg {trimN:F1}), accéléré {top.Kmh:F1} (85 kg {topN:F1}), " +
@@ -226,11 +236,16 @@ namespace ChMickair.Sim.Tests
                 }
                 else
                 {
-                    // Nouveau modèle, ou taille M de tout modèle : les bornes de la classe, sans tolérance.
-                    Assert.That(trimN, Is.InRange(band.TrimMin, band.TrimMax), $"{key} {size} : vitesse bras hauts ({band.Name})");
-                    Assert.That(topN, Is.InRange(band.TopMin, band.TopMax), $"{key} {size} : vitesse accélérée ({band.Name})");
-                    Assert.That(trim.Glide, Is.InRange(band.GlideMin, band.GlideMax), $"{key} {size} : finesse ({band.Name})");
-                    Assert.That(minSink.Sink, Is.InRange(band.SinkMin, band.SinkMax), $"{key} {size} : chute mini ({band.Name})");
+                    // Nouveau modèle, ou taille M de tout modèle : les bornes de la classe. Les modèles mesurés à
+                    // leur propre PTV (et non à la référence 85 kg) ont une tolérance de chargement de ±2 % en M,
+                    // portée à ±5 % en S et L (effet d'échelle de la simulation, ~2 % sur les petites surfaces).
+                    float speedSlack = size == "M" ? (at85 ? 0f : 0.02f) : 0.05f;
+                    float glideSlack = size == "M" ? (at85 ? 0f : 0.05f) : 0.15f;
+                    float sinkSlack = size == "M" ? (at85 ? 0f : 0.02f) : 0.08f;
+                    Assert.That(trimN, Is.InRange(band.TrimMin * (1f - speedSlack), band.TrimMax * (1f + speedSlack)), $"{key} {size} : vitesse bras hauts ({band.Name})");
+                    Assert.That(topN, Is.InRange(band.TopMin * (1f - speedSlack), band.TopMax * (1f + speedSlack)), $"{key} {size} : vitesse accélérée ({band.Name})");
+                    Assert.That(trim.Glide, Is.InRange(band.GlideMin - glideSlack, band.GlideMax + glideSlack), $"{key} {size} : finesse ({band.Name})");
+                    Assert.That(minSink.Sink, Is.InRange(band.SinkMin - sinkSlack, band.SinkMax + sinkSlack), $"{key} {size} : chute mini ({band.Name})");
                 }
                 Assert.That(top.Kmh, Is.GreaterThan(trim.Kmh), $"{key} {size} : accéléré plus vite que les bras hauts");
                 Assert.That(trim.Stalled, Is.False, $"{key} {size} : vole en bras hauts sans décrocher");

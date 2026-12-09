@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-// Gamme de voiles (boutique) : 4 marques fictives (Niko, Piej, Nanard, Ch'Mick), 6 modèles par marque (v25 : 24 au
-// total, dont 10 d'origine), 3 tailles (S, M, L).
+// Gamme de voiles (boutique) : 4 marques fictives (Niko, Piej, Nanard, Ch'Mick), seize modèles au total
+// (dont 10 d'origine v25 ; soufflerie : Plume 2, Alto 2, Strato 2, Duo 39), 3 tailles (S, M, L).
 // Coloris : 3 propres à chaque modèle, chacun avec son motif, plus 6 communs à tous (le premier, « origine », est le
 // dessin d'origine ; les 6 communs sont les 6 coloris de l'ancienne Bios, pour que la migration garde la couleur).
 // Un exemplaire = un modèle × une taille × un coloris : c'est l'article acheté (ShopCatalog).
 // La physique de chaque taille vient de la fiche du modèle (WingSpec), mise à l'échelle (WingSpec.Resized).
 // Clés stables (sauvegarde) : modèles niko_bio, niko_ecole, niko_tranquila, piej_cross, piej_ruta, piej_vieja,
-// nanard_mini, nanard_soar, chmick_acro, chmick_pivot ; coloris communs origine, vert_sapin, jaune_soleil,
+// nanard_mini, nanard_soar, chmick_acro, chmick_pivot, niko_plume, piej_alto, piej_strato, chmick_duo ; coloris communs origine, vert_sapin, jaune_soleil,
 // bleu_glacier, violet_alpin, gris_anthracite.
 namespace ChMickair.Sim
 {
@@ -120,6 +120,10 @@ namespace ChMickair.Sim
                 ["chmick_pivot"] = (WingPattern.Checker, 6, new Vector3(0.98f, 0.98f, 0.96f)),
                 ["nanard_brisa"] = (WingPattern.Checker, 2, new Vector3(0.98f, 0.85f, 0.20f)),
                 ["chmick_vortex"] = (WingPattern.Diagonal, 1, new Vector3(0.98f, 0.98f, 0.96f)),
+                ["niko_plume"] = (WingPattern.Diagonal, 2, new Vector3(0.98f, 0.98f, 0.94f)),
+                ["piej_alto"] = (WingPattern.Chevron, 5, new Vector3(0.08f, 0.10f, 0.14f)),
+                ["piej_strato"] = (WingPattern.Bands, 6, new Vector3(0.04f, 0.06f, 0.10f)),
+                ["chmick_duo"] = (WingPattern.Bands, 4, new Vector3(0.98f, 0.98f, 0.96f)),
             };
 
         /// <summary>Les douze modèles, par marque (trois ou quatre par gamme). Une taille M de référence (fiche) ; S et L à −8 % et +8 % de surface.</summary>
@@ -173,6 +177,22 @@ namespace ChMickair.Sim
                 Col("pop", 1.00f, 0.40f, 0.75f, 0.12f, 0.12f, 0.14f, WingPattern.Chevron, 4),
                 Col("menthol", 0.60f, 0.98f, 0.86f, 0.10f, 0.30f, 0.26f, WingPattern.Bands, 5),
                 Col("tangerine", 1.00f, 0.56f, 0.12f, 0.20f, 0.20f, 0.24f, WingPattern.Diagonal, 4)),
+            Model("niko_plume", "Niko", 1, 3, 55, 5f, 28f, Scaled(WingSpec.Plume),
+                Col("nuage", 0.94f, 0.95f, 0.97f, 0.55f, 0.70f, 0.90f, WingPattern.Fade, 1),
+                Col("cristal", 0.85f, 0.92f, 0.96f, 0.10f, 0.40f, 0.60f, WingPattern.Diagonal, 3),
+                Col("chenille", 0.95f, 0.80f, 0.30f, 0.95f, 0.95f, 0.90f, WingPattern.Bands, 5)),
+            Model("piej_alto", "Piej", 2, 3, 60, 6f, 32f, Scaled(WingSpec.Alto),
+                Col("azur", 0.10f, 0.40f, 0.85f, 0.98f, 0.98f, 0.98f, WingPattern.Chevron, 5),
+                Col("grenat", 0.45f, 0.08f, 0.16f, 0.98f, 0.80f, 0.35f, WingPattern.Diagonal, 4),
+                Col("jade", 0.06f, 0.50f, 0.38f, 0.95f, 0.98f, 0.85f, WingPattern.Bands, 6)),
+            Model("piej_strato", "Piej", 3, 1, 95, 8f, 38f, Scaled(WingSpec.Strato),
+                Col("stratos", 0.06f, 0.10f, 0.22f, 0.90f, 0.95f, 1.00f, WingPattern.Fade, 1),
+                Col("fusion", 0.85f, 0.25f, 0.05f, 0.10f, 0.08f, 0.12f, WingPattern.Chevron, 7),
+                Col("ion", 0.10f, 0.75f, 0.90f, 0.05f, 0.15f, 0.30f, WingPattern.Checker, 7)),
+            Model("chmick_duo", "Ch'Mick", 2, 4, 90, 4f, 26f, Scaled(WingSpec.Duo),
+                Col("duo", 0.35f, 0.55f, 0.95f, 0.98f, 0.98f, 0.96f, WingPattern.Bands, 4),
+                Col("tandem", 0.95f, 0.55f, 0.10f, 0.15f, 0.20f, 0.35f, WingPattern.Diagonal, 4),
+                Col("bivouac", 0.25f, 0.35f, 0.25f, 0.95f, 0.85f, 0.50f, WingPattern.Checker, 5)),
         });
 
         static List<WingModel> WithOriginLooks(List<WingModel> list)

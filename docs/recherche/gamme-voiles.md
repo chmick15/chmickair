@@ -48,6 +48,22 @@ Marques fictives, modèles inventés, caractéristiques réalistes d'après les 
 Tailles : S et L à −8 % et +8 % de surface (longueurs à √, masse et PTV proportionnels à la surface), même profil et même
 allongement. La Bios garde ses trois tailles réelles (S = la voile de départ, inchangée).
 
+### 2 bis. Voiles ajoutées à la soufflerie (4 modèles de plus que la v25)
+
+Quatre styles absents de la gamme, calés au banc (`sim-tests/WingCatalogWindTunnelTests.cs`, chaque modèle à son PTV
+médian, taille M, 1 000 m ISA). Ordres de grandeur des mêmes sources que ci-dessus.
+
+| Gamme | Modèle | Clé | Classe | Surface / allongement (M) | Masse voile | PTV (M) | Fiche banc (trim / accéléré / finesse / chute mini) | Base |
+|---|---|---|---|---|---|---|---|---|
+| Niko | Plume 2 | `niko_plume` | EN-B | 24,0 m² / 5,5 | 2,1 kg | 60-82 | 38 / 50 km/h / 8,8 / 1,05 m/s | [E] : voiles « light » hike & fly 2,0-2,3 kg, suspentes fines, tissu souple |
+| Piej | Alto 2 | `piej_alto` | EN-B | 24,5 m² / 5,98 | 4,4 kg | 70-95 | 39,5 / 52 km/h / 9,6 / 1,05 m/s | [E] : EN-B sportive entre la Bio et la Cross |
+| Piej | Strato 2 | `piej_strato` | EN-C (deux lignes) | 22,0 m² / 7,45 | 4,9 kg | 70-100 | 42 / 58 km/h / 10,5 / 1,0 m/s | [E] : EN-C 2 lignes, suspentage épuré, calage avant |
+| Ch'Mick | Duo 39 | `chmick_duo` | EN-B (biplace) | 39,0 m² / 4,67 | 5,4 kg | 120-220 | 40,5 / 48 km/h / 8,4 / 1,3 m/s | [E] : tandems 38-40 m², 6,5-7 kg (version légère du jeu : 5,4 kg), très amortis |
+
+Physique distincte par style : la Plume a un relief aéroélastique (tissu souple) et une inertie faible ; l'Alto des freins
+fermes ; la Strato un point de suspension avancé, la plus basse traînée de profil après la Vieja et une réouverture lente ;
+le Duo un décrochage tardif, un fort amortissement et des fermetures qui se rouvrent seules.
+
 **Coloris.** Chaque modèle a trois coloris propres, chacun avec son motif (procédural, sur la voile) : chevrons en V,
 bandes de corde, damier en bout d'aile, dégradé vers les bouts, diagonales. Six coloris sont communs à tous les modèles :
 le dessin d'origine (rouge central) et cinq coloris unis (vert sapin, jaune soleil, bleu glacier, violet alpin, gris
