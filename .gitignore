@@ -6,6 +6,8 @@ unity/ChMickair/[Ll]ogs/
 unity/ChMickair/[Uu]ser[Ss]ettings/
 unity/ChMickair/[Bb]uilds/
 unity/ChMickair/Captures/
+# AppId Photon : jamais commité (voir docs/fr/multijoueur-branchage.md, étape 1)
+unity/ChMickair/Assets/PhotonAppId.txt
 *.csproj.user
 # dotnet
 **/bin/
