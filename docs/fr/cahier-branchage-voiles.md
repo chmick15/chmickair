@@ -2,6 +2,8 @@
 
 > **Document vivant** : il s'actualise à chaque étape. Claude Code travaille en autonomie à partir
 > de ce document ; le client y consigne ce qui a été fait, ses retours de jeu et ses preuves.
+> Il est rattaché au cahier général `docs/fr/cahier-de-branchage.md` (vue d'ensemble, ordre des
+> chantiers, journal central) — ce document reste la consigne détaillée du chantier voiles.
 > Légende des statuts : ✅ fait · 🔜 à faire · ❓ décision client à prendre.
 
 ---
