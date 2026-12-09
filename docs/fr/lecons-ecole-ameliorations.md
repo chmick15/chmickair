@@ -83,6 +83,83 @@ réutilise ce circuit.
 Fichiers : `Lessons.cs` (Points/Radius), `strings.csv`.
 Tests : les POI référencés existent dans la région ; V21/V22 verts.
 
+## 2 bis. Recommandation complète des 18 leçons (voile, niveau, déblocages)
+
+Niveaux actuels : **3 licences** délivrées par les leçons — `decollage` (premier vol, index 7),
+`cross` (brevet pilote, index 9), `siv` (SIV frontale, index 11) — chacune avec un bonus de
+pièces (`LicenceBonus`). Ces licences conditionnent les **missions** (`MissionDef.Licence`) et
+les **compétitions** (`CompetitionDef.Licence`). Les autres leçons donnent des pièces
+(`RewardCoins` 2–5). Taille de voile : toujours « selon ton PTV » (plages dans `voiles-data.js`).
+
+| # | Leçon | Niveau débloqué | Voile recommandée | Ce que ça débloque ensuite |
+|---|---|---|---|---|
+| 0 | Pré-vol | 2 pièces | Niko École 2 | (apprentissage) |
+| 1 | Gonflage | 2 pièces | Niko École 2 | (apprentissage) |
+| 2 | Décollage | 2 pièces | Niko École 2 | (apprentissage) |
+| 3 | Virages | 2 pièces | Niko École 2 | (apprentissage — brief L3 : frein par impulsions) |
+| 4 | Sellette | 2 pièces | Niko École 2 | (apprentissage) |
+| 5 | Oreilles | 2 pièces | Niko École 2 | (apprentissage — brief L3 : oreilles déconseillées sur parakites) |
+| 6 | Thermique | 3 pièces | Piej Cross 5 | (apprentissage — aide P7 si branchée) |
+| 7 | Premier vol | **licence `decollage`** + 3 + 10 pièces | Niko Bio (tolérante) | **missions 1–3** (dist_alpages_3, précisions Saint-Aile et Port) + compétitions licence `decollage` |
+| 8 | Approche | 3 pièces | Niko Bio | (apprentissage du posé visé) |
+| 9 | Brevet pilote | **licence `cross`** + 30 pièces (+ posé < 25 m) | Piej Cross 5 | **missions 4–8** (dist_cumulus_6, balises ×2, gains ×2) + compétitions licence `cross` |
+| 10 | SIV asym | 3 pièces | Niko Bio (stable pour incidents) | préparation SIV |
+| 11 | SIV frontale | **licence `siv`** + 3 + 30 pièces | Niko Bio | **missions 9–10** (dist_venturi_8, balises brise) + compétitions licence `siv` |
+| 12 | Pente | 3 pièces | Ch'Mick Épure 2 (hike) | (apprentissage du vol de pente) |
+| 13 | Soaring | 3 pièces | Piej Cross 5 / Épure 2 | (apprentissage du dynamic) |
+| 14 | Acrobatie | 4 pièces | Ch'Mick Acro (dédiée) | (figures au-dessus du lac, 40 m mini) |
+| 15 | Speedfly | 4 pièces | Nanard Sprint 11 ou Volta 13 | prépare la discipline speedfly en ligne (L6, chantier 3) |
+| 16 | Longue distance | 5 pièces | Piej Borée 2 (EN-D) | (cross 5 km) |
+| 17 | Triangle | 5 pièces | Ch'Mick Javelot 2 (finesse 10,4) | (cross en triangle) |
+
+Règles de recommandation à brancher (reprend L1) : le champ recommande une **gamme** ; la taille
+se calcule du PTV (§ 5 de `cahier-branchage-voiles.md`) ; si la voile n'est pas possédée →
+renvoi boutique (l'école ne l'impose jamais : le joueur vole toujours avec sa voile équipée).
+
+## 2 ter. Vérification UI/UX (faisabilité — faite)
+
+- **École** : `HikeFlySchool` a déjà 4 vues (`Menu`, `Lessons`, `Diplomas`, `Result`) — ajouter la
+  « voile conseillée » dans le dialogue du moniteur et dans la liste des leçons, et le niveau
+  (badge licence) dans `Diplomas`, ne demande **aucun nouvel écran** : faisable sans risque.
+  Contraintes : charte du chantier 2 (jamais deux textes au même endroit, troncature interdite),
+  i18n FR/EN/ES, format `%d`/`%.1f`.
+- **Missions** : `MissionsMenu`/`MissionHud` affichent déjà liste, brief, meilleur score et
+  essais (`_done`, `_best`, `_tries`) — ajouter la voile recommandée et le niveau requis (badge
+  licence) est faisable ; verrouillage actuel par licence déjà géré.
+- **Défis (nouveau)** : un panneau de plus dans le menu missions suffit ; aucune dépendance
+  réseau (défi déterministe par date) — faisable, voir § 2 quinquies.
+
+## 2 quater. Missions — état et actualisations
+
+État vérifié : **10 missions** (`MissionCatalog.cs:42–51`, jalon 6) — 3 Distance, 2 Précision,
+3 Balises (score = temps), 2 Gain d'altitude ; gated par licence (`decollage` ×3, `cross` ×5,
+`siv` ×2) ; récompenses 5–25 pièces ; meilleur score et essais sauvegardés.
+
+Actualisations à brancher (avec les leçons) :
+
+- **MS1 — Voile recommandée par mission** : même mécanique que L1 (`WingKey` sur `MissionDef`,
+  badge dans le menu) — ~0,25 j.
+- **MS2 — Briefs mis à jour après M1/M2** : les missions SIV et les posés de précision
+  enseignent le frein par impulsions et la récupération E5 — ~0,25 j.
+- **MS3 — Cohérence récompenses** : aligner les pièces des missions sur la nouvelle économie
+  (leçon L5 ajoutée, bonus de licence inchangés) — revue simple, ~0,25 j.
+- **MS4 — Gain d'altitude = nouveau kind `Altitude`** : les 2 missions Lift passent sur le kind
+  prévu par les disciplines en ligne (même score = gain maximal sur durée) — ~0,5 j, à faire
+  **avec le chantier 3** (le kind est défini dans `regles-disciplines-en-ligne.md` § 1).
+
+## 2 quinquies. Défis — faisabilité (vérifiée)
+
+Il n'existe **aucun système de défis** aujourd'hui. Faisabilité d'un « Défi du jour » léger :
+
+- **Principe** : 1 défi par jour, déterministe (graine = date UTC), réutilise `MissionKind`
+  (Distance/Précision/Balises/Gain) et les préréglages météo existants ; récompense en pièces
+  une seule fois par jour (`_daily` dans `MissionProgress`, migration de sauvegarde simple) ;
+  en multijoueur, récompense gelée comme le reste (chantier 3).
+- **Faisable sans serveur** : tout est calculé localement, vérifiable par tests (même graine =
+  même défi) — ~1–1,5 j (catalogue de gabarits + sélection par date + UI panneau + tests).
+- **❓ décision client** : récompense du défi (pièces simples ? objet cosmétique ?) et
+  éventuellement un défi hebdomadaire en plus.
+
 ## 3. Non recommandé
 
 Refonte du cursus des 18 leçons (il est cohérent et testé), voix du moniteur, tutoriel contextuel
@@ -92,12 +169,24 @@ global hors école (l'offre du moniteur + les briefs suffisent), sous-titres syn
 
 **L3** (juste après M1/M2 du chantier 1, ils changent la physique enseignée) → **L2** → **L1** →
 **L4** → **L5** (après M3, écran d'achat) → **L6** (après le chantier multijoueur, qui pose les
-circuits des disciplines). Effort total ≈ 3,25 j.
+circuits des disciplines). En parallèle des leçons : **MS1–MS3** (missions, même mécanique que
+L1–L3), **MS4** avec le chantier 3, et le **défi du jour** (§ 2 quinquies) après MS1–MS3 —
+décision ❓ de récompense à trancher avant. Effort total leçons ≈ 3,25 j, missions ≈ 1,25 j,
+défis ≈ 1–1,5 j.
 
 ## 5. Vérifications (faites à l'écriture de ce document)
 
 - Leçons, offres, conseils et blocages vérifiés dans `Lessons.cs` (585 lignes) et `School.cs`
   (182 lignes) ; clés `LS_*`/`SCH_*` comptées dans `strings.csv` (95 `LS_*`).
+- Niveaux et déblocages vérifiés : licences `decollage`/`cross`/`siv` (`Lessons.cs:187,191,194`),
+  gating des missions (`MissionDef.Licence`) et des compétitions (`CompetitionDef.Licence`).
+- Missions : 10 définitions lues (`MissionCatalog.cs:42–51`), kinds et récompenses relevés ;
+  sauvegarde meilleur score/essais vérifiée (`MissionProgress`).
+- Défis : absence de système existant confirmée (aucune classe `Challenge`/`Defi` dans le code) ;
+  faisabilité du défi déterministe par date validée sur le papier (réutilisation `MissionKind`,
+  préréglages et progression).
+- UI/UX : vues de l'école (`HikeFlySchool`), menu et HUD missions (`MissionsMenu`, `MissionHud`)
+  vérifiés — aucun nouvel écran nécessaire, faisabilité confirmée sous la charte du chantier 2.
 - Base de régression existante : V21 (4 tests), V22 (14), V25SchoolText (5) — aucune modification
   du code de leçons faite à ce stade.
 - Le comportement des voiles cité (plafond de frein, oreilles parakites) est documenté dans
