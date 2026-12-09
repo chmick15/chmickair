@@ -64,7 +64,7 @@ Recommandations restées ouvertes (à trancher au branchage, cf. § 9) : **toute
 
 ### Étape 0 — Compte Photon et secret (15 min, hors code)
 1. Créer un compte sur photonengine.com, créer une application **Fusion** (région Europe).
-2. Récupérer l'AppId. **Ne pas le committer** : le mettre dans `unity/ChMickair/Assets/PhotonAppId.txt` déclaré dans `.gitignore`, ou en variable d'environnement de la machine de build. Fusion le lit via son menu (Fusion → Real Time Settings).
+2. Récupérer l'AppId. **Ne pas le committer** : le mettre dans `unity/ChMickair/Assets/PhotonAppId.txt` déclaré dans `.gitignore` (déjà en place : l'entrée gitignore est commitée, le fichier lui-même est local à chaque machine — une ligne, l'AppId seul), ou en variable d'environnement de la machine de build. Fusion le lit via son menu (Fusion → Real Time Settings). L'AppId a été transmis par le client au branchage ; sur une autre machine, recréer le fichier (une ligne).
 3. Rédiger l'ADR-XXX dans `docs/fr/decisions-techniques.md` : « Multijoueur via Photon Fusion 2 (service tiers gratuit, plan Free100) » — dépendance acceptée, plafond 100 CCU, mode Shared.
 
 ### Étape 1 — Installer Fusion 2 (1 h)
