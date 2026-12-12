@@ -1,0 +1,273 @@
+# Cahier de branchage général — ChMickair
+
+> ## 📋 Message d'introduction pour Claude (à copier-coller tel quel)
+>
+> Tu travailles sur le dépôt `chmick15/chmickair` (simulateur Hike & Fly, Unity 6000.5.8f1).
+> Lis en entier `docs/fr/cahier-de-branchage.md` (ce document) avant toute action : il liste tout
+> ce qui a été préparé en amont, l'ordre de travail, et les règles du dépôt. Le design est tranché
+> et documenté — ton travail est de **vérifier et brancher**, pas de redessiner.
+>
+> 1. Travaille les chantiers dans l'ordre du § 3, un chantier à la fois, une branche par chantier.
+> 2. Pour chaque chantier, le document spécialisé référencé est ta consigne détaillée
+>    (fichiers, valeurs, critères d'acceptation, tests). La **carte du dépôt** (§ 2 bis) renvoie
+>    vers chaque dossier, fichier de code, suite de tests et outil de chaque partie — commence
+>    par là pour savoir où ouvrir. Ne modifie rien que ces documents ne demandent pas.
+> 3. À chaque élément terminé : passe son statut à ✅ ici et dans le document spécialisé, ajoute
+>    une ligne datée au journal (§ 7), mets à jour `docs/CHANGELOG.md`, et passe les tests (§ 8).
+> 4. Ne décide jamais seul une question marquée ❓ : liste-la au client et attends sa réponse.
+> 5. Si un comportement en jeu contredit un document, fais une mesure au banc pour vérifier,
+>    puis corrige le document OU le code — et explique dans le journal lequel des deux avait tort.
+> 6. Règles permanentes (§ 8) : tester → documenter → monter ; budget 0 € ; assets
+>    procéduraux/CC0 ; secrets jamais commités ; commits sans GPG.
+> 7. **Règle de jouabilité (chantier 8, non négociable)** : aucun élément jouable (leçon,
+>    mission, défi, compétition) n'est livré sans avoir vérifié **C1–C4** de
+>    `verifications-jouabilite.md` — toujours une action à faire et à apprendre ; réalisable
+>    de bout en bout (décollage, vol, atterrissage si nécessaire) ; conditions qui permettent
+>    le vol ; zéro bug. Navigation fluide et logique, chaque chose compréhensible en un
+>    regard, menus impeccables. Tout élément qui bloque (ex. décollage impossible sur le
+>    « Défi Vol Rasant suivi ») est un **bug prioritaire** à corriger immédiatement.
+>
+> **Avant tout travail, fais l'action 0 toi-même** : sur GitHub, fusionne les PR dans l'ordre
+> **#7 → #9 → #10 → #11** — une par une, en vérifiant que le CI est vert entre chaque (chaque PR
+> contient les précédentes, toutes `MERGEABLE` au 2026-12-09). La PR **#6 (musiques
+> d'ambiance)** est déjà intégrée dans #11 : elle se marquera « merged » automatiquement quand
+> #11 fusionnera — ne la fusionne pas séparément. La PR **#8 (ancienne gamme de 16 voiles)** est
+> **obsolète** (remplacée par #7, gamme de 20) : ferme-la sans la fusionner. Le reste de ce
+> document suppose que `main` contient tout. Si une PR n'est pas fusionnable ou qu'un test
+> échoue, arrête-toi et signale-le au client au lieu de forcer. Rends compte après la fusion,
+> puis avant d'attaquer le chantier 3 (multijoueur : il touche le code de vol).
+
+---
+
+> **Document vivant** : point d'entrée unique de tout le branchage. Chaque chantier détaille ses
+> spécifications dans un document spécialisé ; ce document général donne la vue d'ensemble, l'ordre
+> de travail et le journal central. Légende : ✅ fait · 🔜 à faire · ❓ décision client à prendre.
+
+## 1. Le projet en deux minutes
+
+Simulateur Hike & Fly open source (GPL-3.0) : monde alpin généré par code, simulation physique
+propre à 120 Hz (parapente à caissons, pendulaire, incidence, fermetures, décrochage), 20 voiles
+mesurées au banc, météo/thermiques analytiques, boutique, carrières et compétitions. Objectif des
+prochaines étapes : brancher ce qui a été **préparé, mesuré et spécifié** en amont dans quatre
+branches (PR #7, #9, #10, #11), dans le respect de la méthode du dépôt.
+
+## 2. Chantiers préparés (état à la création de ce document)
+
+| # | Chantier | Branche / PR | Document spécialisé (la consigne détaillée) | État préparation |
+|---|---|---|---|---|
+| A | **Voiles** : 20 modèles mesurés en soufflerie, boutique, visualiseur, comportement réaliste + écran d'achat | PR #7 (branché) + cahier | `docs/fr/cahier-branchage-voiles.md` (M1–M6, E1–E8) | ✅ spécifié — branchage 🔜 |
+| B | **Multijoueur** : socle réseau testé, kit de branchage, 5 disciplines en ligne | PR #9 (socle testé 29/29) | `docs/fr/multijoueur-branchage.md` (8 étapes) + `docs/fr/regles-disciplines-en-ligne.md` (écrans, i18n, config, 7 tests) | ✅ spécifié — branchage 🔜 |
+| C | **Promotion** : branding, planches, fiches itch FR/EN, plans de captures | PR #10 (docs + assets) | `docs/fr/promotion-plan.md` + `docs/fr/captures-a-prendre.md` | ✅ préparé — publication 🔜 |
+| D | **Météo/thermiques** : analyse et 7 propositions chiffrées P1–P7 | PR #11 (analyse) | `docs/fr/meteo-thermiques-ameliorations.md` (P1–P7, ordre conseillé) | ✅ spécifié — branchage 🔜 |
+| E | **Voiles par discipline** : 4 fiches proposées, conseil boutique, déblocage par palmarès | (dans PR #7) | `docs/fr/voiles-par-discipline.md` (plan en 6 étapes) | ✅ spécifié — branchage 🔜 |
+| F | **UI/UX** : passe complète sur l'affichage des messages (aucun texte brut, tronqué ou superposé) | (nouveau — spec dans le § 3, chantier 2) | preuve : `docs/fr/preuves/2026-12-09-ui-message-pliage-brut-centre.jpg` | 🔜 spec + branchage |
+| G | **Leçons, missions et défis** : recommandation complète des 18 leçons (niveau débloqué, voile conseillée, déblocages), **actions de validation du joueur partout** (leçon par leçon § 2 sexies, étapes guidées de mission MS5, déroulé du défi), conseils d'échec enrichis, moniteur contextuel | (dans PR #7, analyse nouvelle) | `docs/fr/lecons-ecole-ameliorations.md` (L1–L6 + § 2 bis à 2 sexies, ~5 j) | ✅ spécifié — branchage 🔜 |
+| H | **Musiques** : 4 thèmes procéduraux « Ciel Bémol » / « Vallée » (branchés, PR #6) + **« Volt »** (speedfly/compétitions, ✅ usages et mix actés) + **« Veridis Futura »** (longue forme 5 min, multijoueur) + **« Dale Tiempo al Tiempo »** (progressive house cinématique 2 min 43, usage ❓) à transcrire | PR #6 (absorbée dans #11) | `docs/fr/musique-ambiances.md` (maquettes Strudel, propositions par pièce) | ✅ 4 pistes branchées — « Volt », « Veridis », « Dale » 🔜 (❓ § 5) |
+| I | **Retours de vol 10/12** : secours à refondre, états du pilote (couché/lac), leçons à hauteur suffisante, mobile du pilote (photos, journal de vol), pilote renommé **JIMENA JULEZ** (tenue style Kim Possible, pas d'âge), bugs (carte, volume, double piste audio) | (nouveau — retours client) | `docs/fr/retours-de-vol-2026-12-10.md` (7 sections, 4 preuves) | 🔜 spec — branchage 🔜 |
+| J | **Vérification jouabilité complète** : chaque leçon/mission/défi/compétition doit avoir une action à faire et à apprendre, être réalisable de bout en bout (décollage, vol, atterrissage si nécessaire), conditions de vol garanties, zéro bug, navigation fluide et logique, menus impeccables. Bug prioritaire V1 : décollage impossible sur « Défi Vol Rasant suivi » (relief) | (nouveau — retours client) | `docs/fr/verifications-jouabilite.md` (règle C1–C4, V1, méthode) | 🔜 spec — branchage 🔜 |
+
+Tout est déjà fusionné entre branches dans l'ordre : chaque PR contient les précédentes (A ⊂ B ⊂ C ⊂ D).
+**Hors chaîne** : la PR #6 (musique) est fusionnée dans #11 (elle se clôturera seule) ; la PR
+**#8 est obsolète** — son ancienne gamme de 16 voiles (Plume, Alto, Strato, Duo) a été remplacée
+par les 20 modèles de #7 : à fermer sans fusionner.
+
+## 2 bis. Carte du dépôt — où tout se trouve (renvois par chantier)
+
+Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque chantier est la consigne
+; cette carte dit **où ouvrir** : documents, code, tests, outils, assets.
+
+**Commun à tous les chantiers** :
+
+- Méthode et contexte : `CLAUDE.md` (règles du dépôt), `docs/CHANGELOG.md` (journal obligatoire),
+  `docs/cahier-des-charges.md`, `docs/fr/decisions-techniques.md`, `docs/fr/glossaire.md`.
+- Code sim (pur C#, testable hors Unity) : `unity/ChMickair/Assets/Scripts/Sim/` — sous-dossiers
+  `Flight/`, `Missions/`, `Competition/`, `Weather/`, `World/`, `Net/`, `Items/`, `Hud/`,
+  `Radio/`, `Audio/`, `Core/`.
+- Tests : `sim-tests/` (suite principale, net10.0/NUnit) + suites annexes `sim-tests-flight/`,
+  `sim-tests-world/`, `sim-tests-missions/`, `sim-tests-weather/` (commandes et 9 échecs
+  préexistants : § 8).
+- Outils : `tools/` (`unity_batch.sh` build sans éditeur, `run_tests.sh`, `branding/`,
+  `package_release.sh`, `serve_web.py`…).
+- Preuves de jeu du client : `docs/fr/preuves/` (nommage dans le README du dossier).
+- Outils : `tools/` (`unity_batch.sh` build sans éditeur, `run_tests.sh`, `branding/`,
+  `package_release.sh`, `serve_web.py`…).
+- Preuves de jeu du client : `docs/fr/preuves/` (nommage dans le README du dossier).
+- Musique (déjà branchée, PR #6) : `Sim/Audio/AmbienceMusic.cs` +
+  `Game/Audio/InGameMusic.cs` (fondu croisé, `SetTrack`), doc `docs/fr/musique-ambiances.md`,
+  tests `sim-tests/AmbienceMusicTests.cs` ; restant : appels par état de jeu (chantier 6, § 3).
+- Retours de vol 10/12 (chantier 7) : `docs/fr/retours-de-vol-2026-12-10.md` + 4 preuves
+  `docs/fr/preuves/2026-12-10-*.jpg` ; code visé : `RescueChute` (secours),
+  `Paraglider.State`/`PilotState` (états du pilote), `InGameMusic`/`TitleMusic` (bug double
+  piste), rendu de la carte (rafraîchissement).
+- Vérification jouabilité complète (chantier 8) : `docs/fr/verifications-jouabilite.md` ;
+  éléments à contrôler : `Lessons.Build` (18 leçons), `MissionCatalog.cs` (10 missions),
+  défi du jour (à créer), `CompetitionCatalog.cs` ; points de départ/relief : données de
+  terrain et sites (`Sim/World/`), préréglages météo (`Sim/Weather/`) ; preuves dans
+  `docs/fr/preuves/`.
+
+| Chantier | Documents (spec) | Code | Tests | Outils / assets |
+|---|---|---|---|---|
+| **1. Voiles** | `cahier-branchage-voiles.md` (M1–M6, E1–E8, tableau stallCm, journal) ; compléments : `voiles-par-discipline.md`, `guide-des-voiles.md` | `Sim/Flight/WingSpec.cs` (20 voiles, `BrakeHandTravelCm`, `BigEarsSpan`), `Sim/Flight/Paraglider.cs` (physique, décrochage, oreilles), `Sim/Flight/FlightControls.cs` (`KeyBrakeMax`), `Sim/Items/ShopCatalog.cs` (boutique, écran d'achat M3) | `WingModelBenchTests.cs`, `WingRangeTests.cs`, `WingCatalogTests.cs` (banc M5) | visualiseur : `docs/fr/visualiseur-voiles.html` + `voiles-data.js` ; planches : `docs/fr/voiles-planches/` (21 PNG) |
+| **1b. Leçons, missions, défis** | `lecons-ecole-ameliorations.md` (L1–L6, § 2 bis à 2 sexies, MS1–MS5, défi) ; contexte : `jalon-06-missions-ecole.md` | `Sim/Missions/Lessons.cs` (18 leçons + étapes `Build`), `Sim/Missions/School.cs` (moniteur), `Sim/Missions/MissionCatalog.cs`, `Tasks.cs`, `MissionProgress.cs`, `Sim/Hud/HikeFlySchool.cs` (4 vues), `MissionsMenu`/`MissionHud` | `V21Tests.cs`, `V22Tests.cs`, `V25SchoolTextTests.cs` ; `LessonReachTests.cs`, `LessonScenarioTests.cs` (sim-tests-missions) | clés i18n `LS_*`/`MS_*`/`SCH_*` dans `strings.csv` |
+| **2. UI/UX** | spec dans le § 3 de ce document (chantier 2) ; preuve : `docs/fr/preuves/2026-12-09-ui-message-pliage-brut-centre.jpg` | `Sim/Hud/PlayHud.cs` (`_progressTxt` ≈ l. 1118, `PROGRESS_FOLD`), autres écrans de `Sim/Hud/` | `V25HudLayoutTests.cs`, `LocalizationTests.cs` | `strings.csv` (keys,fr,en,es ; `%s`/`%d`/`%.1f`/`%%`) |
+| **3. Multijoueur** | `multijoueur-branchage.md` (kit 8 étapes, § 9 décisions) + `regles-disciplines-en-ligne.md` (5 disciplines, ~50 clés i18n, 7 tests) ; analyse : `multijoueur-photon.md` | socle testé `Sim/Net/` (`NetInput`, `NetSnapshot`, `NetReconciler`, `NetClock`, `NetSessionConfig`) ; transport `Game/Net/` et `IPilotSource` à poser (étapes 3–4 du kit) | `NetSessionTests.cs` (29) | secret : `unity/ChMickair/Assets/PhotonAppId.txt` (gitignore, chmod 600, jamais commité) |
+| **4. Promotion** | `promotion-plan.md`, `captures-a-prendre.md` ; textes : `fiche-itch.md` (FR), `docs/en/itch-page.md` (EN) | 3 README (`README.md`, `README.fr.md`, `README.es.md`) | — (captures et builds) | branding : `branding/` + `tools/branding/generate_branding.py`, `wing_gallery.py` ; build : `tools/unity_batch.sh` ; publication : itch (butler) + release GitHub |
+| **5. Météo/thermiques** | `meteo-thermiques-ameliorations.md` (P1–P7, P7 = 4 modes de visualisation) | `Sim/Weather/` (`ThermalField`, préréglages, bulletin), `Sim/World/ThermalViz.cs` (à créer, P7) | `sim-tests-weather/` (17/17) | — |
+
+## 3. Ordre de travail
+
+| Chantier | Contenu | Statut |
+|---|---|---|
+| **0. Fusionner les PR** | Sur GitHub, dans l'ordre **#7 → #9 → #10 → #11**, une par une en vérifiant le vert entre chaque (toutes `MERGEABLE`, chaque PR contient les précédentes). Le reste de ce document suppose que `main` contient tout. | 🔜 |
+| **1. Voiles — comportement et achat** | Suivre `cahier-branchage-voiles.md` : M1 (plafond de frein par voile) → M2 (oreilles parakites) → M3 (écran d'achat taille/PTV) → M4 (guide pilote) → M5 (tests de régression banc) → M6 (vérif multijoueur). Puis `voiles-par-discipline.md` (4 fiches, conseil boutique, déblocage, secours au poids). | 🔜 |
+| **1b. Leçons, missions et défis** | Suivre `lecons-ecole-ameliorations.md` dans l'ordre : **L1–L6** (recommandation complète au § 2 bis : niveau débloqué par leçon avec licences `decollage`/`cross`/`siv` et pièces, voile conseillée par leçon, déblocages missions/compétitions ; L3 briefs après M1/M2, L5 après M3, L6 après le chantier 3). **Règle absolue (§ 2 sexies)** : chaque leçon, mission et défi doit donner au joueur des actions explicites à faire pour valider — les 18 leçons l'ont déjà (étapes vérifiées, ne pas réduire) ; ajouter **MS5** (étapes guidées de mission, jalons non fatals + repères). **En parallèle, missions MS1–MS3** (§ 2 quater : voile recommandée par mission, briefs, cohérence récompenses) ; **MS4** (leçon Lift → discipline Gain, kind `Altitude`) avec le chantier 3. **Défi du jour** (§ 2 quinquies) après MS1–MS3, il réutilise MS5 — récompense ✅ actée : pièces + cosmétique (badge, streak 3/7/30 j ; seul le défi hebdomadaire reste ❓ facultatif). **Prévisualisation des objectifs** (§ 2 sexies) : tous les objectifs visibles avant la leçon, cochés au fil de l'eau, mesure en direct — à brancher avec L1. Vérification UI/UX faite (§ 2 ter) : tout est faisable dans les 4 vues existantes de l'école, aucun nouvel écran. | 🔜 |
+| **2. UI/UX — passe messages** | **Constat (preuve `2026-12-09-ui-message-pliage-brut-centre.jpg`)** : le message de progression du pliage (`PROGRESS_FOLD`, affiché par `PlayHud.cs` — texte central `_progressTxt`, ≈ ligne 1118) se superpose à l'aide centrale « Maintenir Espace : plus vite » et s'affiche tronqué : « Pliage de la Espace mainte » — illisible. **Règle absolue : aucun message ne peut apparaître brut, tronqué ou superposé à un autre texte.** Passe à faire : (a) inventaire de tous les textes éphémères (progressions centrales, événements de vol `Raise(EVENT_*)`, aides contextuelles, messages boutique/dialogues) ; (b) charte : une seule zone par rôle (progression au centre seule, aides clavier en bas, événements de vol dans une zone dédiée avec durée et file d'attente), jamais deux textes au même endroit, troncature interdite (texte plus court ou taille auto), i18n FR/EN/ES ; (c) hiérarchie de priorité : sécurité (fermeture, décrochage, secours) remplace l'aide contextuelle, jamais l'inverse ; (d) tests : clés présentes en 3 langues, pas de chevauchement des zones. | 🔜 |
+| **3. Multijoueur** | Suivre `multijoueur-branchage.md` étape par étape (~2,5 semaines) et `regles-disciplines-en-ligne.md` pour les 5 disciplines (écrans, i18n, `NetSessionConfig`, 7 tests d'acceptation). Décisions actées : speedfly discipline à part entière, pseudo saisi à chaque session, **6 joueurs max**, RPC Fusion, récompenses gelées, `NET_ROOM_FULL`. ⚠️ AppId Photon dans `unity/ChMickair/Assets/PhotonAppId.txt` (gitignore) — le lire au runtime, jamais l'écrire en dur ni le commiter. | 🔜 |
+| **4. Promotion — refondre, nettoyer, republier** | (a) **Nettoyer GitHub** : inventorier et retirer ce qui ne sert plus (captures obsolètes, fichiers redondants, branches fusionnées à supprimer côté distant, doublons) — proposer la liste au client avant suppression ; (b) **Refaire la documentation itch.io** : réécrire la page avec l'état actuel (20 voiles, disciplines, météo) à partir de `fiche-itch.md`/`itch-page.md` ; (c) **Recompiler** : build Unity sans `error CS` (`tools/unity_batch.sh --nographics`) puis build distribuable ; (d) **Actualiser l'ensemble** : vraies captures 3D selon `captures-a-prendre.md`, branding régénéré depuis une capture fraîche (`tools/branding/generate_branding.py`), README, aperçu social, description, topics ; (e) **Republier** : itch.io (butler, `tools/butler/`) et release GitHub. | 🔜 |
+| **5. Météo/thermiques** | Suivre `meteo-thermiques-ameliorations.md` dans l'ordre conseillé : **P1** (thermiques actifs sur carte) → **P2** (oiseaux) → **P3** (sonde d'air) → **P7** (visualisation des colonnes, 4 modes dans les options, `Game/World/ThermalViz.cs`) → **P4** (brume/ciel voilé) → **P5/P6**. Lecture pure de `ThermalField`, modèle de vol inchangé, réglage de visualisation local (non transmis en multijoueur). | 🔜 |
+| **6. Musique — « Volt », « Veridis Futura », « Dale Tiempo al Tiempo » et appels par état de jeu** | (a) **Transcrire « Volt »** (mélodic techno 124 BPM, ✅ usages : speedfly + manches de compétition ; ✅ mix 0,40 en manche) en 5ᵉ piste de `Sim/Audio/AmbienceMusic.cs` (~1–1,5 j, P1 du § « Volt »). (b) **Transcrire « Veridis Futura »** (longue forme 160 mesures pour le multijoueur) en 6ᵉ piste (~1,5–2 j : chœur robotique, basse french touch saturée, arrangement par blocs, rendu par blocs de 32 mesures — ⚠️ perf, P3 du § « Veridis »). (c) **Transcrire « Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures, deux drops) en 7ᵉ piste (~1,5–2 j : enveloppes attack/release, pan stéréo animé, shaker ; rendu par blocs — P1–P3 du § « Dale ») — ❓ usage (candidat manches multi/compétitions). (d) **Appeler `SetTrack(...)`** : menu → « ciel-bemol », vol tranquille → « vallee », cross/vitesse → « vallee-montee », speedfly + manches → « volt », lobby multijoueur → « veridis » (manche multi : « volt » recommandé, « dale » candidat, ❓). Tests tempo/déterminisme/raccord/niveaux pour chaque piste. | 🔜 |
+| **7. Retours de vol 10/12** | Suivre `retours-de-vol-2026-12-10.md` : **3a–3e** (refonte secours : rangement, lancement, apparition, voile principale qui se dégonfle à l'ouverture) → **4** (machine à états du pilote : plus de décollage couché, voile qui s'étire ; amerrissage au lac ❓) → **1** (pilote renommé JIMENA JULEZ, tenue style Kim Possible, jamais d'âge) → **5** (leçons : altitude minimale par étape) → **6** (mobile du pilote : photos, journal de vol, options ❓). **Quick wins G1–G3 et B1 (carte qui s'actualise, volume musique, double piste au changement de langue, carte qui chevauche les instructions)** à faire avec le chantier 2. Les preuves sont dans `docs/fr/preuves/` (4 JPG du 2026-12-10). | 🔜 |
+| **8. Vérification jouabilité complète** | Suivre `verifications-jouabilite.md` : pour **chaque leçon, mission, défi et compétition**, vérifier la règle **C1–C4** (toujours une action à faire et à apprendre ; réalisable de bout en bout — décollage, vol, atterrissage si nécessaire ; conditions qui permettent le vol ; zéro bug) + **V1 prioritaire** (« Défi Vol Rasant suivi » : décollage impossible à cause du relief — **V1 n'est qu'un EXEMPLE, il y en a sûrement d'autres : chaque élément est vérifié et ajusté en jeu, aucun n'est présumé bon**) + **meilleure distinction entre les 4 familles** (leçon = enseigne, mission = applique, défi du jour = épreuve quotidienne courte, compétition = épreuve contre IA — chacune identifiable en un regard) + passe **navigation** (parcours menu → école → missions → défis → compétitions → boutique sans friction, chaque chose compréhensible en un regard, états verrouillés expliqués) + **menu impeccable** (charte du chantier 2 étendue à tous les écrans). Tableau de contrôle par élément, corrections testées et documentées, re-passe finale, preuves, rendu client. À faire **après les chantiers 1–7** — sauf V1, à corriger dès possible. | 🔜 |
+
+Dépendances à respecter : le chantier 1b (leçons) vient **après** M1–M2 du chantier 1 (ils changent
+la physique que les briefs enseignent) et L5 attend M3 (écran d'achat) ; le chantier 2 (UI/UX)
+**avant** le 3 (multijoueur) — les écrans en ligne s'ajoutent à une charte de messages déjà
+propre ; le chantier 3 (multijoueur) vient **après** le 1 (voiles) car il s'appuie sur
+`IPilotSource` posé pendant M1/M6 ; le chantier 5 (météo) peut avancer en parallèle du 4 ; le P7
+de météo se branche avant le multijoueur si possible (il touche le HUD) ; le chantier 8
+(vérification jouabilité complète) vient **en dernier**, après les chantiers 1–7 — sauf les
+bugs de réalisabilité (V1 « Défi Vol Rasant suivi » n'est qu'un exemple, il y en a sûrement
+d'autres), à corriger dès leur découverte.
+
+### 3.1 Organisation du travail — économie de tokens (obligatoire)
+
+- **Orchestration — Opus 5.5 est le chef d'orchestre, les sous-agents Haiku 5.5 exécutent.**
+  Toi (Opus 5.5) tu pilots l'ensemble : tu lis les documents, tu décides, tu répartis, tu
+  **vérifies tout** et tu réponds au client. Les tâches décomposables et auto-vérifiables
+  (recherches, éditions ciblées, suites de tests, inventaires de clés i18n, parcourirs
+  d'éléments de la passe C1–C4) sont **convoquées en sous-agents Haiku 5.5** avec une consigne
+  précise et un critère de réussite mesurable ; tu contrôles leur résultat (diff, sortie de
+  tests, tableau) avant de l'accepter — rien ne passe sans ta vérification. Règles de
+  qualité : **aucune invention** (toute valeur vient d'un document, d'une mesure de code ou
+  du banc — sinon tu la signales ❓), **aucune régression** (les suites passent aux mêmes
+  niveaux qu'avant : 9 échecs préexistants maximum), **aucun travail brouillon** (tout ce
+  qui est poussé est vérifié, testé, documenté). L'organisation doit rester efficace : un
+  sous-agent par tâche isolée, pas de convoquation superflue, et le chef d'orchestre
+  re-vérifie lui-même les points sensibles (physique de vol, sérialisation, secrets).
+- **Lire une fois** : chaque document spécialisé et chaque fichier de travail se lisent **une
+  seule fois** au début du chantier ; ensuite on travaille à partir du diff et des références
+  `fichier:ligne`, pas en re-les affichant.
+- **Éditions ciblées** : remplacements précis (search/replace) — jamais la réécriture complète
+  d'un fichier existant, jamais de re-formatage de fichiers non touchés par le chantier.
+- **Recherche ciblée** : grep sur un symbole ou une clé i18n plutôt que re-lecture d'un gros
+  fichier ; dans les messages, citer `fichier:ligne` au lieu de coller de longs extraits.
+- **Tests proportionnés** : docs seul → pas de suite de tests ; code sim → seulement la suite
+  touchée ; **une** suite complète par chantier, juste avant la PR. Toujours comparer aux 9
+  échecs préexistants (§ 8) au lieu de re-vérifier à la main.
+- **Commits utiles** : un commit par unité cohérente (jamais de « vidage »), message qui dit le
+  quoi et le pourquoi en une ligne.
+- **Journal sobre** : une ligne datée par jalon dans § 7 — pas de résumé du code ni de collage
+  de sorties de tests (mettre le compte réussis/échecs, c'est tout).
+
+## 4. Ce qui est déjà fait (ne pas refaire)
+
+- ✅ 20 voiles mesurées en soufflerie et branchées (banc, boutique 600 combinaisons, visualiseur,
+  `voiles-data.js`, guide 20 lignes) ; calages dynamiques (Sprint/Épure virage 30 %, Borée S
+  accélérateur, Javelot aéroélastique) — PR #7.
+- ✅ Socle multijoueur pur testé 29/29 (`Sim/Net/` : NetInput 5 o, NetSnapshot 66 o, recalage,
+  horloge, config JSON) — PR #9.
+- ✅ Règles des 5 disciplines en ligne écrites en amont (écrans, ~50 clés i18n FR/EN/ES,
+  extensions config, 7 tests d'acceptation) — PR #9.
+- ✅ Branding généré par code (logo, pochette itch, aperçu social), planches des 20 voiles
+  (21 PNG), fiches itch FR/EN, 3 README à jour (20 voiles) — PR #10.
+- ✅ Analyse météo/thermiques vérifiée dans le code (Weather 17/17), propositions P1–P7 chiffrées
+  — PR #11.
+- ✅ Parachute de secours fonctionnel (`RescueChute`, 16 tests).
+- ✅ Diagnostic banc du comportement des parakites (plafond clavier, oreilles) — voir
+  `cahier-branchage-voiles.md` § 3.
+- ✅ Musiques d'ambiance procédurales « Ciel Bémol » et « Vallée » (4 pistes, versions Montée,
+  croisement 2 s, aucun fichier audio) — PR #6, intégrée à #11 ; tests `AmbienceMusicTests`.
+  Reste à cadrer : les appels `SetTrack` selon l'état de jeu (❓ § 5).
+
+## 5. Questions ❓ en attente du client
+
+- Voiles : valeur exacte du plafond parakite (0,9 × décrochage vs courbe par famille) ;
+  autoriser l'achat hors PTV avec avertissement fort ou le bloquer (`cahier-branchage-voiles.md`).
+- Multijoueur : rien — les 4 décisions ouvertes du kit ont été tranchées (§ 9 du kit).
+- Promotion : date de publication itch.io et fréquence des devlogs ; liste de nettoyage GitHub à valider avant suppression (chantier 4a).
+- UI/UX : position définitive de la zone « événements de vol » (haut centre sous le HUD, ou coin) — proposer un mockup au client pendant le chantier 2.
+- Météo : rien — l'ordre P1→P2→P3→P7→P4→P5/P6 est acté.
+- Défis : ✅ récompense actée — pièces + cosmétique (badge « Défi du jour », streak 3/7/30 jours). Reste ❓ (facultatif, non bloquant) : un défi hebdomadaire en plus.
+- Musique : quels appels `SetTrack` par état de jeu (menu → « ciel-bemol », vol tranquille →
+  « vallee », cross/vitesse → « vallee-montee » proposé dans `musique-ambiances.md`) — à cadrer
+  avec le client (`musique-ambiances.md` § « Suite à venir »).
+- Musique « Volt » : ✅ nom, usages (speedfly/compétitions) et mix 0,40 en manche actés le
+  2026-12-09. Reste ❓ : version « Volt — Calme » sans batterie (P2).
+- Musique « Veridis Futura » : usage multijoueur acté (lobby/salle d'attente = « veridis »).
+  Reste ❓ : la piste des **manches multijoueur** — trois candidates : « volt » (recommandé,
+  même piste que les manches de compétition en ligne), « veridis » (drop de la longue forme)
+  ou la nouvelle « Dale Tiempo al Tiempo » (progressive house à deux drops, forme qui épouse
+  une manche) (`musique-ambiances.md` § « Veridis » P2 et § « Dale » P2).
+- Musique « Dale Tiempo al Tiempo » : septième pièce validée par le client le 2026-12-10,
+  maquette archivée ; ❓ usage (manches multi/compétitions ?) — transcription ~1,5–2 j avec
+  trois briques nouvelles (enveloppes attack/release, pan stéréo animé, shaker).
+- Retours de vol 10/12 : amerrissage au lac (nage jouable ou récupération rapide) ; liste finale
+  des applications du mobile du pilote (photos et journal de vol actés ; carte/météo/radio en
+  option) — `retours-de-vol-2026-12-10.md` § 4 et § 6.
+- Leçons : prévisualisation des objectifs actée — tous les objectifs visibles avant la leçon, cochés au fur et à mesure, mesure en direct sur les objectifs chiffrés (« 18/30 m ») (`lecons-ecole-ameliorations.md` § 2 sexies).
+
+## 6. Preuves
+
+Le client dépose ses preuves de jeu dans `docs/fr/preuves/` (nommage dans le README du dossier)
+et les référence dans le journal (§ 7). Les mesures de banc restent reproductibles par les tests
+(§ 8) ; une preuve de jeu vaut validation d'expérience pilote. PNG > 2 Mo : compresser en JPG
+(≤ 1600 px de large) avant dépôt.
+
+**Preuves déjà déposées** :
+
+- `2026-12-09-ui-message-pliage-brut-centre.jpg` — message de progression du pliage superposé à
+  l'aide centrale et tronqué (« Pliage de la Espace mainte ») → chantier 2 (UI/UX).
+
+## 7. Journal central (s'actualise — une ligne par événement, ne rien supprimer)
+
+| Date | Qui | Événement / décision |
+|---|---|---|
+| 2026-12-09 | Vibe | Création du cahier général : orchestration des chantiers, renvois vers les documents spécialisés, ordre de travail et dépendances. |
+| 2026-12-09 | Vibe | Fusion des 4 PR entre branches (voiles → multijoueur → promotion → météo) ; toutes `MERGEABLE` sur GitHub. |
+| 2026-12-09 | Client | Retour de vol : décrochage au frein et aux oreilles sur les Nanard → diagnostic banc et cahier des voiles (`cahier-branchage-voiles.md`). |
+| 2026-12-09 | Client | Décisions multijoueur actées : speedfly discipline à part, pseudo à chaque session, 6 joueurs max, RPC Fusion. |
+| 2026-12-09 | Client | Nouveaux chantiers demandés : passe UI/UX (les messages ne doivent jamais apparaître bruts/tronqués/superposés — preuve déposée), refonte documentation itch.io, nettoyage GitHub, recompilation et republication complète. Travail organisé pour économiser les tokens (§ 3.1). |
+| 2026-12-09 | Vibe | Analyse leçons et recommandations (`lecons-ecole-ameliorations.md`) : 18 leçons vérifiées dans le code, moniteur à conseils fixes (5 causes d'échec), aucune recommandation de voile à l'école ; propositions L1–L6 chiffrées (~3,25 j) rattachées au chantier 1b. |
+| 2026-12-09 | Vibe | Passe 2 leçons : recommandation complète des 18 leçons (niveaux/licences/déblocages, voile conseillée par leçon), vérification UI/UX (faisable sans nouvel écran), missions MS1–MS4, faisabilité défi du jour. |
+| 2026-12-09 | Vibe | Passe 3 leçons : actions de validation du joueur partout — tableau des 18 leçons leçon par leçon (étapes réelles extraites de `Lessons.cs`), nouveau chantier **MS5** (étapes guidées de mission, jalons non fatals), déroulé d'actions du défi du jour ; règle commune « aucune validation passive silencieuse ». |
+| 2026-12-09 | Client | Décisions actées : prévisualisation des objectifs de leçon (tous visibles avant de commencer, cochés au fur et à mesure, mesure en direct type « 18/30 m ») ; récompense du défi du jour = pièces + cosmétique (badge, streak 3/7/30 j). |
+| 2026-12-09 | Vibe | Cahier général enrichi : carte du dépôt (§ 2 bis) avec renvois par chantier vers chaque dossier, document, fichier de code, suite de tests et outil ; message d'introduction mis à jour ; récompense du défi actée dans le chantier 1b. |
+| 2026-12-09 | Vibe | Message d'introduction : instruction explicite pour Claude de fusionner lui-même les PR #7 → #9 → #10 → #11 (CI vert entre chaque, sans forcer) avant tout travail. |
+| 2026-12-09 | Vibe | Analyse des 6 PR ouvertes : #6 (musique, indépendante) fusionnée dans #11 (CHANGELOG/CREDITS réconciliés) ; #8 (ancienne gamme 16 voiles) obsolète — remplacée par #7 (20 modèles), à fermer sans fusionner ; #9/#10 intégralement couvertes par #11. Ordre de fusion inchangé, chantier 6 (appels `SetTrack` par état de jeu) ajouté. |
+| 2026-12-09 | Client | Nouvelle pièce musicale validée (mélodic techno 124 BPM, La mineur) : maquette Strudel archivée dans `musique-ambiances.md` sous « Volt » (nom proposé), analyse (12 couches, même progression que « Vallée ») et propositions d'intégration P1–P5 (transcription C# 5ᵉ piste, version Calme, usages speedfly/compétitions, mix, perf) — chantier 6 enrichi. |
+| 2026-12-09 | Client | Décisions musique actées : « Volt » (nom conservé) en speedfly/compétitions, volume 0,40 en manche ; nouvelle pièce « Veridis Futura » (124 BPM, 160 mesures, longue forme intro→build→break→drop→sortie) pour le mode multijoueur — maquette archivée, propositions d'intégration (transcription ~1,5–2 j, rendu par blocs pour la perf, lobby vs manche ❓). |
+| 2026-12-10 | Client | Retours de vol (4 preuves déposées) : secours à refondre (rangement, lancement, apparition, voile principale qui reste pendante), pilote qui reste couché/décolle couché/voile étirée, suspentes au-dessus de la zone bleue, carte qui chevauche les instructions de leçon, leçons à hauteur suffisante, mobile du pilote (photos, journal de vol), map qui ne s'actualise pas, volume musique inchangeable, double piste audio au changement de langue ; passe UI/UX sur tous les menus. |
+| 2026-12-10 | Client | Identité du pilote actée : **JIMENA JULEZ** (remplace « Nell Vergara »), tenue style Kim Possible, aucune mention d'âge. Chantier 7 créé (`retours-de-vol-2026-12-10.md`). |
+| 2026-12-10 | Client | Exigence de jouabilité actée : **chaque leçon, mission, défi et compétition doit avoir quelque chose à faire et à apprendre, être réalisable de bout en bout** (décollage, vol, atterrissage si nécessaire ; conditions qui permettent le vol), **zéro bug**, navigation fluide et logique, chaque chose compréhensible en un regard, menus impeccables. Bug prioritaire V1 signalé : « Défi Vol Rasant suivi » — décollage impossible à cause du relief. Chantier 8 créé (`verifications-jouabilite.md`). |
+| 2026-12-10 | Client | Septième pièce musicale validée : **« Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures ≈ 2 min 43 s, deux drops, 12 couches dont pan stéréo animé, enveloppes attack/release, shaker) — maquette Strudel archivée dans `musique-ambiances.md` § « Dale », propositions P1–P4 (transcription 7ᵉ piste ~1,5–2 j, rendu par blocs ⚠️, mix 0,40 en manche) ; usage ❓ (candidat manches multi/compétitions). Coquilles corrigées dans `musique-ambiances.md` (titre sans « Veridis Futura », intro « boucles de 16 mesures » qui n'incluait pas les longues formes). |
+
+*(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
+`cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*
+
+## 8. Règles permanentes (méthodo du dépôt, `CLAUDE.md`)
+
+- **Tester → documenter → monter** ; toute correction ou ajout passe par `docs/CHANGELOG.md` ;
+  budget 0 €, assets procéduraux/CC0 uniquement.
+- Tests : `cd sim-tests && PATH=$HOME/.dotnet:$PATH DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+  dotnet test --nologo -v q` (~13–21 min). **9 échecs préexistants sur `main`** à ignorer :
+  `RegionDataIsValid`, `VillageBottomsAreLevel`, `RegionLoadsQuickly`, `TrailsStayWalkable`,
+  `LandingsAreFlat`, `RegionLoads`, `FineGridIsFourTimesDenserOverTheSameMap`, `I1_FullStall`,
+  `NanardMiniGainsOnTheRidge`. Suites annexes : `sim-tests-weather` (17/17),
+  `sim-tests-flight`, `sim-tests-world`, `sim-tests-missions`.
+- Commits : `git -c commit.gpgsign=false commit --no-gpg-sign`.
+- Secrets : l'AppId Photon vit dans `unity/ChMickair/Assets/PhotonAppId.txt` (gitignore,
+  chmod 600) — jamais commité, jamais écrit en dur ; le lire au runtime.
+- i18n : `strings.csv` colonnes `keys,fr,en,es`, placeholders `%s`/`%d`/`%.1f`/`%%` (style Godot,
+  cf. `Loc.cs`) ; jamais de `%` nu ; tester les 3 langues.
+- Livrables par chantier : branche dédiée (`vibe/<chantier>-<suffixe>`), commits propres, PR de
+  retour vers `main` ; ne jamais pousser directement sur `main`.
