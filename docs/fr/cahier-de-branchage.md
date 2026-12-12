@@ -56,6 +56,7 @@ branches (PR #7, #9, #10, #11), dans le respect de la méthode du dépôt.
 | F | **UI/UX** : passe complète sur l'affichage des messages (aucun texte brut, tronqué ou superposé) | (nouveau — spec dans le § 3, chantier 2) | preuve : `docs/fr/preuves/2026-12-09-ui-message-pliage-brut-centre.jpg` | 🔜 spec + branchage |
 | G | **Leçons, missions et défis** : recommandation complète des 18 leçons (niveau débloqué, voile conseillée, déblocages), **actions de validation du joueur partout** (leçon par leçon § 2 sexies, étapes guidées de mission MS5, déroulé du défi), conseils d'échec enrichis, moniteur contextuel | (dans PR #7, analyse nouvelle) | `docs/fr/lecons-ecole-ameliorations.md` (L1–L6 + § 2 bis à 2 sexies, ~5 j) | ✅ spécifié — branchage 🔜 |
 | H | **Musiques** : 4 thèmes procéduraux « Ciel Bémol » / « Vallée » (branchés, PR #6) + **« Volt »** (speedfly/compétitions, ✅ usages et mix actés) + **« Veridis Futura »** (longue forme 5 min, multijoueur) à transcrire | PR #6 (absorbée dans #11) | `docs/fr/musique-ambiances.md` (maquettes Strudel, propositions P1–P5 par pièce) | ✅ 4 pistes branchées — « Volt » et « Veridis » 🔜 (❓ § 5) |
+| I | **Retours de vol 10/12** : secours à refondre, états du pilote (couché/lac), leçons à hauteur suffisante, mobile du pilote (photos, journal de vol), pilote renommé **JIMENA JULEZ** (tenue style Kim Possible, pas d'âge), bugs (carte, volume, double piste audio) | (nouveau — retours client) | `docs/fr/retours-de-vol-2026-12-10.md` (7 sections, 4 preuves) | 🔜 spec — branchage 🔜 |
 
 Tout est déjà fusionné entre branches dans l'ordre : chaque PR contient les précédentes (A ⊂ B ⊂ C ⊂ D).
 **Hors chaîne** : la PR #6 (musique) est fusionnée dans #11 (elle se clôturera seule) ; la PR
@@ -80,9 +81,16 @@ Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque cha
 - Outils : `tools/` (`unity_batch.sh` build sans éditeur, `run_tests.sh`, `branding/`,
   `package_release.sh`, `serve_web.py`…).
 - Preuves de jeu du client : `docs/fr/preuves/` (nommage dans le README du dossier).
+- Outils : `tools/` (`unity_batch.sh` build sans éditeur, `run_tests.sh`, `branding/`,
+  `package_release.sh`, `serve_web.py`…).
+- Preuves de jeu du client : `docs/fr/preuves/` (nommage dans le README du dossier).
 - Musique (déjà branchée, PR #6) : `Sim/Audio/AmbienceMusic.cs` +
   `Game/Audio/InGameMusic.cs` (fondu croisé, `SetTrack`), doc `docs/fr/musique-ambiances.md`,
   tests `sim-tests/AmbienceMusicTests.cs` ; restant : appels par état de jeu (chantier 6, § 3).
+- Retours de vol 10/12 (chantier 7) : `docs/fr/retours-de-vol-2026-12-10.md` + 4 preuves
+  `docs/fr/preuves/2026-12-10-*.jpg` ; code visé : `RescueChute` (secours),
+  `Paraglider.State`/`PilotState` (états du pilote), `InGameMusic`/`TitleMusic` (bug double
+  piste), rendu de la carte (rafraîchissement).
 
 | Chantier | Documents (spec) | Code | Tests | Outils / assets |
 |---|---|---|---|---|
@@ -105,6 +113,7 @@ Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque cha
 | **4. Promotion — refondre, nettoyer, republier** | (a) **Nettoyer GitHub** : inventorier et retirer ce qui ne sert plus (captures obsolètes, fichiers redondants, branches fusionnées à supprimer côté distant, doublons) — proposer la liste au client avant suppression ; (b) **Refaire la documentation itch.io** : réécrire la page avec l'état actuel (20 voiles, disciplines, météo) à partir de `fiche-itch.md`/`itch-page.md` ; (c) **Recompiler** : build Unity sans `error CS` (`tools/unity_batch.sh --nographics`) puis build distribuable ; (d) **Actualiser l'ensemble** : vraies captures 3D selon `captures-a-prendre.md`, branding régénéré depuis une capture fraîche (`tools/branding/generate_branding.py`), README, aperçu social, description, topics ; (e) **Republier** : itch.io (butler, `tools/butler/`) et release GitHub. | 🔜 |
 | **5. Météo/thermiques** | Suivre `meteo-thermiques-ameliorations.md` dans l'ordre conseillé : **P1** (thermiques actifs sur carte) → **P2** (oiseaux) → **P3** (sonde d'air) → **P7** (visualisation des colonnes, 4 modes dans les options, `Game/World/ThermalViz.cs`) → **P4** (brume/ciel voilé) → **P5/P6**. Lecture pure de `ThermalField`, modèle de vol inchangé, réglage de visualisation local (non transmis en multijoueur). | 🔜 |
 | **6. Musique — « Volt », « Veridis Futura » et appels par état de jeu** | (a) **Transcrire « Volt »** (mélodic techno 124 BPM, ✅ usages : speedfly + manches de compétition ; ✅ mix 0,40 en manche) en 5ᵉ piste de `Sim/Audio/AmbienceMusic.cs` (~1–1,5 j, P1 du § « Volt »). (b) **Transcrire « Veridis Futura »** (longue forme 160 mesures pour le multijoueur) en 6ᵉ piste (~1,5–2 j : chœur robotique, basse french touch saturée, arrangement par blocs, rendu par blocs de 32 mesures — ⚠️ perf, P3 du § « Veridis »). (c) **Appeler `SetTrack(...)`** : menu → « ciel-bemol », vol tranquille → « vallee », cross/vitesse → « vallee-montee », speedfly + manches → « volt », lobby multijoueur → « veridis » (manche multi : « volt » recommandé, ❓). Tests tempo/déterminisme/raccord/niveaux pour chaque piste. | 🔜 |
+| **7. Retours de vol 10/12** | Suivre `retours-de-vol-2026-12-10.md` : **3a–3e** (refonte secours : rangement, lancement, apparition, voile principale qui se dégonfle à l'ouverture) → **4** (machine à états du pilote : plus de décollage couché, voile qui s'étire ; amerrissage au lac ❓) → **1** (pilote renommé JIMENA JULEZ, tenue style Kim Possible, jamais d'âge) → **5** (leçons : altitude minimale par étape) → **6** (mobile du pilote : photos, journal de vol, options ❓). **Quick wins G1–G3 et B1 (carte qui s'actualise, volume musique, double piste au changement de langue, carte qui chevauche les instructions)** à faire avec le chantier 2. Les preuves sont dans `docs/fr/preuves/` (4 JPG du 2026-12-10). | 🔜 |
 
 Dépendances à respecter : le chantier 1b (leçons) vient **après** M1–M2 du chantier 1 (ils changent
 la physique que les briefs enseignent) et L5 attend M3 (écran d'achat) ; le chantier 2 (UI/UX)
@@ -167,6 +176,9 @@ de météo se branche avant le multijoueur si possible (il touche le HUD).
 - Musique « Veridis Futura » : usage multijoueur acté. Reste ❓ : manche en ligne avec « veridis »
   (drop) ou « volt » — recommandé lobby = « veridis », manche = « volt » (`musique-ambiances.md`
   § « Veridis » P2).
+- Retours de vol 10/12 : amerrissage au lac (nage jouable ou récupération rapide) ; liste finale
+  des applications du mobile du pilote (photos et journal de vol actés ; carte/météo/radio en
+  option) — `retours-de-vol-2026-12-10.md` § 4 et § 6.
 - Leçons : prévisualisation des objectifs actée — tous les objectifs visibles avant la leçon, cochés au fur et à mesure, mesure en direct sur les objectifs chiffrés (« 18/30 m ») (`lecons-ecole-ameliorations.md` § 2 sexies).
 
 ## 6. Preuves
@@ -199,6 +211,8 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-09 | Vibe | Analyse des 6 PR ouvertes : #6 (musique, indépendante) fusionnée dans #11 (CHANGELOG/CREDITS réconciliés) ; #8 (ancienne gamme 16 voiles) obsolète — remplacée par #7 (20 modèles), à fermer sans fusionner ; #9/#10 intégralement couvertes par #11. Ordre de fusion inchangé, chantier 6 (appels `SetTrack` par état de jeu) ajouté. |
 | 2026-12-09 | Client | Nouvelle pièce musicale validée (mélodic techno 124 BPM, La mineur) : maquette Strudel archivée dans `musique-ambiances.md` sous « Volt » (nom proposé), analyse (12 couches, même progression que « Vallée ») et propositions d'intégration P1–P5 (transcription C# 5ᵉ piste, version Calme, usages speedfly/compétitions, mix, perf) — chantier 6 enrichi. |
 | 2026-12-09 | Client | Décisions musique actées : « Volt » (nom conservé) en speedfly/compétitions, volume 0,40 en manche ; nouvelle pièce « Veridis Futura » (124 BPM, 160 mesures, longue forme intro→build→break→drop→sortie) pour le mode multijoueur — maquette archivée, propositions d'intégration (transcription ~1,5–2 j, rendu par blocs pour la perf, lobby vs manche ❓). |
+| 2026-12-10 | Client | Retours de vol (4 preuves déposées) : secours à refondre (rangement, lancement, apparition, voile principale qui reste pendante), pilote qui reste couché/décolle couché/voile étirée, suspentes au-dessus de la zone bleue, carte qui chevauche les instructions de leçon, leçons à hauteur suffisante, mobile du pilote (photos, journal de vol), map qui ne s'actualise pas, volume musique inchangeable, double piste audio au changement de langue ; passe UI/UX sur tous les menus. |
+| 2026-12-10 | Client | Identité du pilote actée : **JIMENA JULEZ** (remplace « Nell Vergara »), tenue style Kim Possible, aucune mention d'âge. Chantier 7 créé (`retours-de-vol-2026-12-10.md`). |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
 `cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*
