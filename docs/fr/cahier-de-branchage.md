@@ -127,7 +127,7 @@ Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque cha
 | **5. Météo/thermiques** | Suivre `meteo-thermiques-ameliorations.md` dans l'ordre conseillé : **P1** (thermiques actifs sur carte) → **P2** (oiseaux) → **P3** (sonde d'air) → **P7** (visualisation des colonnes, 4 modes dans les options, `Game/World/ThermalViz.cs`) → **P4** (brume/ciel voilé) → **P5/P6**. Lecture pure de `ThermalField`, modèle de vol inchangé, réglage de visualisation local (non transmis en multijoueur). | 🔜 |
 | **6. Musique — « Volt », « Veridis Futura », « Dale Tiempo al Tiempo » et appels par état de jeu** | (a) **Transcrire « Volt »** (mélodic techno 124 BPM, ✅ usages : speedfly + manches de compétition ; ✅ mix 0,40 en manche) en 5ᵉ piste de `Sim/Audio/AmbienceMusic.cs` (~1–1,5 j, P1 du § « Volt »). (b) **Transcrire « Veridis Futura »** (longue forme 160 mesures pour le multijoueur) en 6ᵉ piste (~1,5–2 j : chœur robotique, basse french touch saturée, arrangement par blocs, rendu par blocs de 32 mesures — ⚠️ perf, P3 du § « Veridis »). (c) **Transcrire « Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures, deux drops) en 7ᵉ piste (~1,5–2 j : enveloppes attack/release, pan stéréo animé, shaker ; rendu par blocs — P1–P3 du § « Dale ») — ❓ usage (candidat manches multi/compétitions). (d) **Appeler `SetTrack(...)`** : menu → « ciel-bemol », vol tranquille → « vallee », cross/vitesse → « vallee-montee », speedfly + manches → « volt », lobby multijoueur → « veridis » (manche multi : « volt » recommandé, « dale » candidat, ❓). Tests tempo/déterminisme/raccord/niveaux pour chaque piste. | 🔜 |
 | **7. Retours de vol 10/12** | Suivre `retours-de-vol-2026-12-10.md` : **3a–3e** (refonte secours : rangement, lancement, apparition, voile principale qui se dégonfle à l'ouverture) → **4** (machine à états du pilote : plus de décollage couché, voile qui s'étire ; amerrissage au lac ❓) → **1** (pilote renommé JIMENA JULEZ, tenue style Kim Possible, jamais d'âge) → **5** (leçons : altitude minimale par étape) → **6** (mobile du pilote : photos, journal de vol, options ❓). **Quick wins G1–G3 et B1 (carte qui s'actualise, volume musique, double piste au changement de langue, carte qui chevauche les instructions)** à faire avec le chantier 2. Les preuves sont dans `docs/fr/preuves/` (4 JPG du 2026-12-10). | 🔜 |
-| **8. Vérification jouabilité complète** | Suivre `verifications-jouabilite.md` : pour **chaque leçon, mission, défi et compétition**, vérifier la règle **C1–C4** (toujours une action à faire et à apprendre ; réalisable de bout en bout — décollage, vol, atterrissage si nécessaire ; conditions qui permettent le vol ; zéro bug) + **V1 prioritaire** (« Défi Vol Rasant suivi » : décollage impossible à cause du relief — reproduire, corriger, étendre à tous les départs de défis/missions rasant-bas) + passe **navigation** (parcours menu → école → missions → défis → compétitions → boutique sans friction, chaque chose compréhensible en un regard, états verrouillés expliqués) + **menu impeccable** (charte du chantier 2 étendue à tous les écrans). Tableau de contrôle par élément, corrections testées et documentées, re-passe finale, preuves, rendu client. À faire **après les chantiers 1–7** — sauf V1, à corriger dès possible. | 🔜 |
+| **8. Vérification jouabilité complète** | Suivre `verifications-jouabilite.md` : pour **chaque leçon, mission, défi et compétition**, vérifier la règle **C1–C4** (toujours une action à faire et à apprendre ; réalisable de bout en bout — décollage, vol, atterrissage si nécessaire ; conditions qui permettent le vol ; zéro bug) + **V1 prioritaire** (« Défi Vol Rasant suivi » : décollage impossible à cause du relief — **V1 n'est qu'un EXEMPLE, il y en a sûrement d'autres : chaque élément est vérifié et ajusté en jeu, aucun n'est présumé bon**) + **meilleure distinction entre les 4 familles** (leçon = enseigne, mission = applique, défi du jour = épreuve quotidienne courte, compétition = épreuve contre IA — chacune identifiable en un regard) + passe **navigation** (parcours menu → école → missions → défis → compétitions → boutique sans friction, chaque chose compréhensible en un regard, états verrouillés expliqués) + **menu impeccable** (charte du chantier 2 étendue à tous les écrans). Tableau de contrôle par élément, corrections testées et documentées, re-passe finale, preuves, rendu client. À faire **après les chantiers 1–7** — sauf V1, à corriger dès possible. | 🔜 |
 
 Dépendances à respecter : le chantier 1b (leçons) vient **après** M1–M2 du chantier 1 (ils changent
 la physique que les briefs enseignent) et L5 attend M3 (écran d'achat) ; le chantier 2 (UI/UX)
@@ -135,11 +135,25 @@ la physique que les briefs enseignent) et L5 attend M3 (écran d'achat) ; le cha
 propre ; le chantier 3 (multijoueur) vient **après** le 1 (voiles) car il s'appuie sur
 `IPilotSource` posé pendant M1/M6 ; le chantier 5 (météo) peut avancer en parallèle du 4 ; le P7
 de météo se branche avant le multijoueur si possible (il touche le HUD) ; le chantier 8
-(vérification jouabilité complète) vient **en dernier**, après les chantiers 1–7 — sauf le bug
-V1 (décollage impossible sur le « Défi Vol Rasant suivi »), à corriger dès sa découverte.
+(vérification jouabilité complète) vient **en dernier**, après les chantiers 1–7 — sauf les
+bugs de réalisabilité (V1 « Défi Vol Rasant suivi » n'est qu'un exemple, il y en a sûrement
+d'autres), à corriger dès leur découverte.
 
 ### 3.1 Organisation du travail — économie de tokens (obligatoire)
 
+- **Orchestration — Opus 5.5 est le chef d'orchestre, les sous-agents Haiku 5.5 exécutent.**
+  Toi (Opus 5.5) tu pilots l'ensemble : tu lis les documents, tu décides, tu répartis, tu
+  **vérifies tout** et tu réponds au client. Les tâches décomposables et auto-vérifiables
+  (recherches, éditions ciblées, suites de tests, inventaires de clés i18n, parcourirs
+  d'éléments de la passe C1–C4) sont **convoquées en sous-agents Haiku 5.5** avec une consigne
+  précise et un critère de réussite mesurable ; tu contrôles leur résultat (diff, sortie de
+  tests, tableau) avant de l'accepter — rien ne passe sans ta vérification. Règles de
+  qualité : **aucune invention** (toute valeur vient d'un document, d'une mesure de code ou
+  du banc — sinon tu la signales ❓), **aucune régression** (les suites passent aux mêmes
+  niveaux qu'avant : 9 échecs préexistants maximum), **aucun travail brouillon** (tout ce
+  qui est poussé est vérifié, testé, documenté). L'organisation doit rester efficace : un
+  sous-agent par tâche isolée, pas de convoquation superflue, et le chef d'orchestre
+  re-vérifie lui-même les points sensibles (physique de vol, sérialisation, secrets).
 - **Lire une fois** : chaque document spécialisé et chaque fichier de travail se lisent **une
   seule fois** au début du chantier ; ensuite on travaille à partir du diff et des références
   `fichier:ligne`, pas en re-les affichant.

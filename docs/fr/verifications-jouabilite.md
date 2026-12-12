@@ -27,13 +27,27 @@ Pour **chacune** des 18 leçons (`Lessons.Build`), des 10 missions (`MissionCata
 Un seul élément qui rate une condition = ticket de correction. **Le résultat attendu : 100 %
 des éléments jouables de bout en bout, sans blocage, avec un apprentissage clair.**
 
-## 2. Bug connu à corriger en premier (V1 — prioritaire)
+## 2. Bugs de réalisabilité — V1 n'est qu'un EXEMPLE (prioritaire)
 
 - **V1 — « Défi Vol Rasant suivi » : décollage impossible à cause du relief.** Constaté par
   le client en jeu. À reproduire, diagnostiquer (pente du décollage, obstacle, vent, point
   d'apparition, zone d'envol trop courte ou en montée) et corriger — puis appliquer la même
   vérification à **tous** les points de départ des défis et missions qui exigent un vol rasant
   ou bas. Preuve à déposer dans `docs/fr/preuves/`.
+- **V1 n'est qu'un exemple.** Le client l'indique explicitement : « il y en a sûrement
+  d'autres qui posent problème ». La passe C1–C4 ci-dessus existe justement pour les trouver
+  TOUS : chaque leçon, mission, défi et compétition est parcourue en entier, ajustée si
+  besoin, et re-validée. Un élément bloqué, trop dur, trop facile, mal calibré ou dont les
+  conditions n'autorisent pas le décollage/l'atterrissage = ticket de correction, sans
+  exception. Aucun élément n'est présumé bon tant qu'il n'a pas été vérifié en jeu.
+- **Meilleure distinction entre les 4 familles** : chaque famille doit être clairement
+  distincte dans son rôle et sa présentation — la **leçon** enseigne (consigne guidée,
+  moniteur, altitude minimale) ; la **mission** applique un objectif concret (balise,
+  distance, précision) ; le **défi du jour** est une épreuve courte, renouvelée chaque jour
+  (même code que MS5, récompense pièces + cosmétique) ; la **compétition** oppose le joueur
+  aux IA avec départ commun et chrono. Un joueur doit savoir en un regard à quelle famille
+  il a affaire et ce qu'on attend de lui — si deux familles se ressemblent trop, clarifier
+  leur présentation (icône, libellé, écran, récompense).
 
 ## 3. Navigation fluide, logique et lisible (la « carte mentale » du joueur)
 
