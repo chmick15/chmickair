@@ -1,10 +1,11 @@
-# Musiques d'ambiance — « Ciel Bémol », « Vallée » et « Volt » (v27)
+# Musiques d'ambiance — « Ciel Bémol », « Vallée », « Volt », « Veridis Futura » et « Dale Tiempo al Tiempo » (v27)
 
 Les quatre ambiances du jeu ont été composées avec le client dans [Strudel](https://strudel.cc/workshop/getting-started/)
 (live-coding, TidalCycles pour le navigateur), puis transcrites en synthèse procédurale C#
 (`Assets/Scripts/Sim/Audio/AmbienceMusic.cs`) : **aucun fichier audio, aucune dépendance**.
-Une cinquième pièce, « Volt » (rythmique, voir § dédié), et une sixième, « Veridis Futura »
-(longue forme pour le multijoueur), validées par le client le 2026-12-09, attendent leur
+Une cinquième pièce, « Volt » (rythmique, voir § dédié), une sixième, « Veridis Futura »
+(longue forme pour le multijoueur), validées par le client le 2026-12-09, et une septième,
+« Dale Tiempo al Tiempo » (progressive house cinématique, 2026-12-10), attendent leur
 transcription.
 
 Règles de composition validées :
@@ -15,7 +16,9 @@ Règles de composition validées :
 - deux mondes tonaux : **Si bémol mineur** (calme/menu) et **La mineur** (vol — les accords Am–F–C–G du thème du titre) ;
 - chaque thème existe en **deux versions** : calme et « Montée » (même matière, pulsation douce en plus, nappe plus basse).
 
-Les boucles font 16 mesures ; tous les événements sont écrits modulo la longueur de la boucle : la fin se raccorde au
+Les quatre ambiances sont des boucles de 16 mesures ; « Veridis Futura » (160 mesures) et
+« Dale Tiempo al Tiempo » (84 mesures) sont des longues formes — voir leurs §. Tous les
+événements sont écrits modulo la longueur de la boucle : la fin se raccorde au
 début sans clic. Les maquettes Strudel ci-dessous servent de référence d'écoute et d'archive de composition.
 
 ## « Ciel Bémol » — 69 BPM, Si bémol mineur (menu, vol tranquille)
@@ -445,6 +448,437 @@ $: arrange(
 - **P4 — Mix** : même politique que Volt — discret par défaut, 0,40 pendant les manches
   chronométrées (✅ acté).
 
+## « Dale Tiempo al Tiempo » — 124 BPM, 84 mesures (progressive house cinématique) — usage ❓
+
+Septième pièce, validée par le client le 2026-12-10. Toujours en La mineur, sur
+**Am7 – Fmaj7 – Cmaj7 – G6**, mais en **progressive house cinématique** à deux drops :
+84 mesures ≈ **2 min 43 s** déroulées en 9 sections — intro 4 → build 12 → premier drop 16 →
+breakdown 8 → fragments mélodiques 8 → pré-drop 4 → second drop 16 → outro 8 → atmosphère
+finale 8. Douze couches dont **trois briques nouvelles** face aux autres pièces :
+
+- **pan stéréo animé** (`.pan(sine.slow(n).range(.3,.7))`) sur la mid bass, le cliquetis et les shakers ;
+- **enveloppes lentes attack/release** sur les accords (2 à 6 mesures) au lieu de nappes tenues ;
+- **shaker** (`s("sh")`, bruit filtré) et **arpège « cristal »** en sine pure.
+
+Le thème principal (triangle, motif « a4 c5 e5 g5 … ») est posé dès l'intro, revenu en
+fragments au breakdown, varié au second drop — même logique d'identité mélodique que les
+autres pièces.
+
+```javascript
+setcpm(124/4)
+
+// ==========================================
+// DALE TIEMPO AL TIEMPO — V7
+// Progressive House / Cinematic Electronic
+// 124 BPM — A minor — 84 cycles
+//
+// 0-4   Intro
+// 4-16  Build-up
+// 16-32 First drop
+// 32-40 Breakdown
+// 40-48 Melodic fragments
+// 48-52 Pre-drop
+// 52-68 Second drop
+// 68-76 Outro
+// 76-84 Final atmosphere
+// ==========================================
+
+
+// ==========================================
+// 1. HARMONIE — SOCLE DU MORCEAU
+// ==========================================
+
+$: arrange(
+  [4, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("triangle").lpf(700).attack(2).release(4).gain(.10)],
+
+  [12, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("supersaw").lpf(1200).attack(2).release(4).gain(.14)],
+
+  [16, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("supersaw").lpf(1800).attack(1).release(3).gain(.19)],
+
+  [8, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("triangle").lpf(750).attack(3).release(5).gain(.09)],
+
+  [8, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("triangle").lpf(1100).attack(2).release(4).gain(.12)],
+
+  [4, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("supersaw").lpf(1700).attack(1).release(3).gain(.15)],
+
+  [16, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("supersaw").lpf(2400).attack(1).release(3).gain(.23)],
+
+  [8, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("triangle").lpf(1100).attack(3).release(5).gain(.11)],
+
+  [8, chord("<Am7 Fmaj7 Cmaj7 G6>").voicing()
+    .s("triangle").lpf(650).attack(4).release(6).gain(.08)]
+)
+
+
+// ==========================================
+// 2. THEME PRINCIPAL — IDENTITE MELODIQUE
+// ==========================================
+
+$: arrange(
+
+  // Intro : thème dès le départ
+  [4, note("a4 c5 e5 g5 e5 d5 c5 e5")
+    .slow(2)
+    .s("triangle").lpf(2600)
+    .delay(.25).room(.3).gain(.17)],
+
+  // Build : thème original complet
+  [12, note("a4 c5 e5 g5 e5 d5 c5 e5 g5 e5 d5 c5 b4 d5 g5 e5")
+    .slow(4)
+    .s("triangle").lpf(2800)
+    .delay(.25).room(.3).gain(.19)],
+
+  // Premier drop : thème affirmé
+  [16, note("a4 c5 e5 g5 e5 d5 c5 e5 g5 e5 d5 c5 b4 d5 g5 e5")
+    .slow(4)
+    .s("triangle").lpf(3400)
+    .delay(.22).room(.3).gain(.24)],
+
+  // Breakdown : retrait du thème
+  [8, silence],
+
+  // Fragments : on reconnaît le thème
+  [8, note("a4 ~ c5 ~ e5 ~ g5 ~ e5 ~ d5 ~ c5 ~ e5 ~")
+    .slow(4)
+    .s("triangle").lpf(2500)
+    .delay(.35).room(.45).gain(.15)],
+
+  // Préparation du retour
+  [4, note("b4 d5 e5 g5")
+    .slow(2)
+    .s("triangle").lpf(3000)
+    .delay(.3).room(.4).gain(.19)],
+
+  // Second drop : retour + variation émotionnelle
+  [16, note("a4 c5 e5 g5 a5 g5 e5 d5 c5 e5 g5 e5 d5 c5 b4 a4")
+    .slow(4)
+    .s("triangle").lpf(3800)
+    .delay(.25).room(.35).gain(.27)],
+
+  // Outro : retour au motif original
+  [8, note("a4 c5 e5 g5 e5 d5 c5 e5")
+    .slow(2)
+    .s("triangle").lpf(2400)
+    .delay(.4).room(.5).gain(.14)],
+
+  [8, note("a4 ~ e5 ~ c5 ~ a4 ~")
+    .slow(2)
+    .s("triangle").lpf(1800)
+    .delay(.5).room(.6).gain(.09)]
+)
+
+
+// ==========================================
+// 3. MELODIE DE REPONSE — RESPIRATION
+// ==========================================
+
+$: arrange(
+  [4, silence],
+  [12, silence],
+
+  [16, note("~ ~ e5 ~ g5 ~ e5 ~ d5 ~ c5 ~ b4 ~ d5 ~")
+    .slow(4)
+    .s("sine").lpf(3500).room(.4).gain(.065)],
+
+  [8, note("e5 ~ ~ ~ g5 ~ ~ ~ e5 ~ ~ ~ d5 ~ ~ ~")
+    .slow(4)
+    .s("sine").lpf(3000).room(.5).gain(.055)],
+
+  [8, note("~ ~ e5 ~ g5 ~ a5 ~ g5 ~ e5 ~ d5 ~ c5 ~")
+    .slow(4)
+    .s("sine").lpf(3600).room(.5).gain(.075)],
+
+  [4, note("e5 ~ g5 ~")
+    .slow(2)
+    .s("sine").lpf(4000).room(.4).gain(.08)],
+
+  [16, note("e5 ~ g5 ~ a5 ~ g5 ~ e5 ~ d5 ~ c5 ~ b4 ~")
+    .slow(4)
+    .s("sine").lpf(4200).delay(.3).room(.4).gain(.105)],
+
+  [8, note("e5 ~ g5 ~ e5 ~ d5 ~")
+    .slow(2)
+    .s("sine").lpf(3000).room(.5).gain(.065)],
+
+  [8, silence]
+)
+
+
+// ==========================================
+// 4. COUCHE AIGUE — OUVERTURE EMOTIONNELLE
+// ==========================================
+
+$: arrange(
+  [4, silence],
+  [12, silence],
+  [16, silence],
+  [8, silence],
+  [8, silence],
+  [4, silence],
+
+  [16, note("a5 ~ c6 ~ e6 ~ g6 ~ e6 ~ d6 ~ c6 ~ b5 ~")
+    .slow(4)
+    .s("sine").lpf(5200)
+    .delay(.3).room(.5).gain(.07)],
+
+  [8, note("a5 ~ e6 ~ c6 ~ a5 ~")
+    .slow(2)
+    .s("sine").lpf(4500)
+    .delay(.4).room(.6).gain(.055)],
+
+  [8, silence]
+)
+
+
+// ==========================================
+// 5. SUB BASS — CENTRE
+// ==========================================
+
+$: arrange(
+  [4, silence],
+
+  [12, note("a1 ~ ~ ~ f1 ~ ~ ~ c2 ~ ~ ~ g1 ~ ~ ~")
+    .s("sine").lpf(120).gain(.22)],
+
+  [16, note("a1 ~ a1 ~ f1 ~ f1 ~ c2 ~ c2 ~ g1 ~ g1 ~")
+    .s("sine").lpf(120).gain(.31)],
+
+  [8, note("a1 ~ ~ ~ f1 ~ ~ ~ c2 ~ ~ ~ g1 ~ ~ ~")
+    .s("sine").lpf(120).gain(.18)],
+
+  [8, note("a1 ~ ~ ~ f1 ~ ~ ~ c2 ~ ~ ~ g1 ~ ~ ~")
+    .s("sine").lpf(120).gain(.22)],
+
+  [4, note("a1 ~ f1 ~")
+    .s("sine").lpf(120).gain(.24)],
+
+  [16, note("a1 ~ a1 ~ f1 ~ f1 ~ c2 ~ c2 ~ g1 ~ g1 ~")
+    .s("sine").lpf(120).gain(.34)],
+
+  [8, note("a1 ~ ~ ~ f1 ~ ~ ~ c2 ~ ~ ~ g1 ~ ~ ~")
+    .s("sine").lpf(120).gain(.18)],
+
+  [8, note("a1 ~ ~ ~ f1 ~ ~ ~ c2 ~ ~ ~ g1 ~ ~ ~")
+    .s("sine").lpf(120).gain(.12)]
+)
+
+
+// ==========================================
+// 6. MID BASS — REBOND + STEREO
+// ==========================================
+
+$: arrange(
+  [4, silence],
+
+  [12, note("a2 ~ a2 ~ f2 ~ f2 ~ c3 ~ c3 ~ g2 ~ g2 ~")
+    .s("triangle").lpf(350).gain(.075)
+    .pan(sine.slow(8).range(.35,.65))],
+
+  [16, note("a2 ~ a2 a2 f2 ~ f2 ~ c3 ~ c3 c3 g2 ~ g2 ~")
+    .s("triangle").lpf(450).gain(.12)
+    .pan(sine.slow(6).range(.3,.7))],
+
+  [8, silence],
+
+  [8, note("a2 ~ a2 ~ f2 ~ f2 ~ c3 ~ c3 ~ g2 ~ g2 ~")
+    .s("triangle").lpf(320).gain(.065)
+    .pan(sine.slow(8).range(.4,.6))],
+
+  [4, note("a2 ~ f2 ~ c3 ~ g2 ~")
+    .s("triangle").lpf(400).gain(.08)
+    .pan(sine.slow(4).range(.35,.65))],
+
+  [16, note("a2 ~ a2 a2 f2 ~ f2 f2 c3 ~ c3 c3 g2 ~ g2 g2")
+    .s("triangle").lpf(520).gain(.15)
+    .pan(sine.slow(4).range(.3,.7))],
+
+  [8, note("a2 ~ a2 ~ f2 ~ f2 ~ c3 ~ c3 ~ g2 ~ g2 ~")
+    .s("triangle").lpf(350).gain(.075)
+    .pan(sine.slow(8).range(.35,.65))],
+
+  [8, silence]
+)
+
+
+// ==========================================
+// 7. KICK — PROGRESSION DYNAMIQUE
+// ==========================================
+
+$: arrange(
+  [4, s("bd ~ ~ ~").gain(.35)],
+
+  [12, s("bd ~ ~ ~ bd ~ ~ ~").gain(.48)],
+
+  [16, s("bd ~ ~ ~ bd ~ ~ ~").gain(.75)],
+
+  [8, silence],
+
+  [8, s("bd ~ ~ ~").gain(.35)],
+
+  [4, s("bd ~ ~ ~").gain(.48)],
+
+  [16, s("bd ~ ~ ~ bd ~ ~ ~").gain(.86)],
+
+  [8, s("bd ~ ~ ~").gain(.35)],
+
+  [8, silence]
+)
+
+
+// ==========================================
+// 8. CLAP
+// ==========================================
+
+$: arrange(
+  [4, silence],
+  [12, s("~ cp ~ cp").gain(.14)],
+  [16, s("~ cp ~ cp").gain(.26)],
+  [8, silence],
+  [8, s("~ cp ~ cp").gain(.10)],
+  [4, s("~ cp ~ cp").gain(.16)],
+  [16, s("~ cp ~ cp").gain(.31)],
+  [8, s("~ cp ~ cp").gain(.12)],
+  [8, silence]
+)
+
+
+// ==========================================
+// 9. HI HATS
+// ==========================================
+
+$: arrange(
+  [4, s("~ hh ~ hh").gain(.045)],
+  [12, s("hh*4").gain(.075)],
+  [16, s("hh*8").gain(.12)],
+  [8, s("hh*4").gain(.045)],
+  [8, s("hh*4").gain(.065)],
+  [4, s("hh*8").gain(.08)],
+  [16, s("hh*8").gain(.15)],
+  [8, s("hh*4").gain(.06)],
+  [8, silence]
+)
+
+
+// ==========================================
+// 10. CRYSTAL ARPEGGIO
+// ==========================================
+
+$: arrange(
+  [4, note("a5 ~ e5 ~")
+    .s("sine").delay(.3).room(.5).gain(.045)],
+
+  [12, note("a5 e5 c6 e5")
+    .slow(2).s("sine").delay(.3).room(.5).gain(.06)],
+
+  [16, note("a5 e5 c6 e5 g5 d5 b5 d5")
+    .slow(2).s("sine").delay(.3).room(.5).gain(.085)],
+
+  [8, note("a5 ~ e5 ~ c6 ~ e5 ~")
+    .s("sine").delay(.4).room(.6).gain(.045)],
+
+  [8, note("a5 ~ e5 ~ c6 ~ e5 ~")
+    .s("sine").delay(.4).room(.6).gain(.06)],
+
+  [4, note("e5 g5 a5 c6")
+    .s("sine").delay(.3).room(.5).gain(.075)],
+
+  [16, note("a5 e5 c6 e5 g5 d5 b5 d5")
+    .slow(2).s("sine").delay(.25).room(.5).gain(.10)],
+
+  [8, note("a5 ~ e5 ~ c6 ~ e5 ~")
+    .s("sine").delay(.4).room(.6).gain(.055)],
+
+  [8, note("a5 ~ e5 ~")
+    .s("sine").delay(.5).room(.6).gain(.035)]
+)
+
+
+// ==========================================
+// 11. CLIQUETIS — TEXTURE SENSORIELLE
+// ==========================================
+
+$: arrange(
+  [4, silence],
+  [12, silence],
+  [16, silence],
+
+  [8, s("~ rim ~ ~ rim ~ rim ~")
+    .gain(.12).pan(sine.slow(3))],
+
+  [8, s("~ rim ~ rim ~ ~ rim ~")
+    .gain(.14).pan(sine.slow(2))],
+
+  [4, s("~ rim ~ rim ~ ~ rim ~")
+    .gain(.12).pan(sine.slow(2))],
+
+  [16, s("~ rim ~ [rim rim] ~ rim ~ rim")
+    .gain(.17).pan(sine.slow(3))],
+
+  [8, s("~ rim ~ ~ rim ~ ~ ~")
+    .gain(.075).pan(sine.slow(4))],
+
+  [8, silence]
+)
+
+
+// ==========================================
+// 12. TAPOTEMENTS — SHAKERS
+// ==========================================
+
+$: arrange(
+  [4, silence],
+  [12, silence],
+  [16, silence],
+
+  [8, s("~ sh ~ ~ sh ~ ~ sh")
+    .gain(.065).pan(sine.slow(4))],
+
+  [8, s("~ sh ~ sh ~ ~ sh ~")
+    .gain(.085).pan(sine.slow(3))],
+
+  [4, s("~ sh ~ sh ~ sh ~ sh")
+    .gain(.10).pan(sine.slow(3))],
+
+  [16, s("sh*8")
+    .gain(".25 .5 .2 .4 .3 .6 .2 .4")
+    .pan(sine.slow(5))],
+
+  [8, s("~ sh ~ sh ~ ~ sh ~")
+    .gain(.075).pan(sine.slow(4))],
+
+  [8, silence]
+)
+```
+
+### Propositions d'intégration (non branchées)
+
+- **P1 — Transcription C# (7ᵉ piste `"dale"` dans `AmbienceMusic.cs`)** — ~1,5–2 j : briques de
+  « Volt » (kick, clap, hats, nappe supersaw, arpège, lead, épiano) plus **trois nouvelles** :
+  **enveloppes attack/release lentes** (extension de `AddPad` — montée/descente du gain sur
+  plusieurs mesures), **pan stéréo animé** (nouvelle brique — LFO lent sur la balance, la
+  machinerie actuelle rend en mono), **shaker** (bruit court passe-haut, variante des
+  charleuses). Le `rim` existe déjà (`AddTick`, versions Vallée) ; l'arrangement long se code
+  comme « Veridis » (tableau de sections `[longueur, contenu]`, boucle globale de 84 mesures,
+  segments silencieux non rendus).
+- **P2 — Usages ❓** : la forme progressive (build → drop → breakdown → drop) épouse le
+  déroulé d'une manche : **candidat naturel pour les manches multijoueur ou les manches de
+  compétition longues** — alternative à « volt » / « veridis » pour la manche en ligne (le
+  lobby resterait sur « veridis »). À trancher avec le client.
+- **P3 — Perf (⚠️ même politique que « Veridis »)** : 84 mesures ≈ 163 s ≈ 7,8 M d'échantillons
+  par couche (≈ 31 Mo en float) — **pas de rendu intégral** (≈ 375 Mo pour 12 couches) :
+  rendu **par blocs** (16 mesures ≈ 6 Mo mono, rendu en tâche de fond du bloc suivant,
+  libération du bloc passé) ; sections silencieuses non rendues.
+- **P4 — Mix** : même politique que Volt/Veridis — discret par défaut, 0,40 pendant les
+  manches chronométrées.
+
 ## Transcription C#
 
 | Strudel | C# (`AmbienceMusic.cs`) |
@@ -457,6 +891,9 @@ $: arrange(
 | `s("~ [rim rim]")` | `AddTick` (versions Vallée) |
 | `s("crackle")` / `s("noise")` lent | `AddBreath` (souffle, versions Ciel Bémol) |
 | `.gain(...)` relatifs | amplitudes relatives puis normalisation au pic 0,45 |
+| `.pan(sine.slow(n))` (« Dale », « Veridis » non) | **brique nouvelle** — LFO lent sur la balance stéréo (la machinerie actuelle rend en mono) |
+| `.attack(x).release(y)` sur accords (« Dale ») | **brique nouvelle** — enveloppe lente de gain sur plusieurs mesures (extension de `AddPad`) |
+| `s("sh")` shaker (« Dale ») | **brique nouvelle** — bruit court passe-haut (variante des charleuses) |
 | boucle infinie | 16 mesures, événements écrits modulo la boucle (`Put`) |
 
 Lecture : `InGameMusic` (fondu croisé de 2 s entre deux `AudioSource`) ; `SetTrack("vallee")` par défaut.
