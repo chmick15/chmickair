@@ -19,6 +19,13 @@
 >    puis corrige le document OU le code — et explique dans le journal lequel des deux avait tort.
 > 6. Règles permanentes (§ 8) : tester → documenter → monter ; budget 0 € ; assets
 >    procéduraux/CC0 ; secrets jamais commités ; commits sans GPG.
+> 7. **Règle de jouabilité (chantier 8, non négociable)** : aucun élément jouable (leçon,
+>    mission, défi, compétition) n'est livré sans avoir vérifié **C1–C4** de
+>    `verifications-jouabilite.md` — toujours une action à faire et à apprendre ; réalisable
+>    de bout en bout (décollage, vol, atterrissage si nécessaire) ; conditions qui permettent
+>    le vol ; zéro bug. Navigation fluide et logique, chaque chose compréhensible en un
+>    regard, menus impeccables. Tout élément qui bloque (ex. décollage impossible sur le
+>    « Défi Vol Rasant suivi ») est un **bug prioritaire** à corriger immédiatement.
 >
 > **Avant tout travail, fais l'action 0 toi-même** : sur GitHub, fusionne les PR dans l'ordre
 > **#7 → #9 → #10 → #11** — une par une, en vérifiant que le CI est vert entre chaque (chaque PR
@@ -57,6 +64,7 @@ branches (PR #7, #9, #10, #11), dans le respect de la méthode du dépôt.
 | G | **Leçons, missions et défis** : recommandation complète des 18 leçons (niveau débloqué, voile conseillée, déblocages), **actions de validation du joueur partout** (leçon par leçon § 2 sexies, étapes guidées de mission MS5, déroulé du défi), conseils d'échec enrichis, moniteur contextuel | (dans PR #7, analyse nouvelle) | `docs/fr/lecons-ecole-ameliorations.md` (L1–L6 + § 2 bis à 2 sexies, ~5 j) | ✅ spécifié — branchage 🔜 |
 | H | **Musiques** : 4 thèmes procéduraux « Ciel Bémol » / « Vallée » (branchés, PR #6) + **« Volt »** (speedfly/compétitions, ✅ usages et mix actés) + **« Veridis Futura »** (longue forme 5 min, multijoueur) + **« Dale Tiempo al Tiempo »** (progressive house cinématique 2 min 43, usage ❓) à transcrire | PR #6 (absorbée dans #11) | `docs/fr/musique-ambiances.md` (maquettes Strudel, propositions par pièce) | ✅ 4 pistes branchées — « Volt », « Veridis », « Dale » 🔜 (❓ § 5) |
 | I | **Retours de vol 10/12** : secours à refondre, états du pilote (couché/lac), leçons à hauteur suffisante, mobile du pilote (photos, journal de vol), pilote renommé **JIMENA JULEZ** (tenue style Kim Possible, pas d'âge), bugs (carte, volume, double piste audio) | (nouveau — retours client) | `docs/fr/retours-de-vol-2026-12-10.md` (7 sections, 4 preuves) | 🔜 spec — branchage 🔜 |
+| J | **Vérification jouabilité complète** : chaque leçon/mission/défi/compétition doit avoir une action à faire et à apprendre, être réalisable de bout en bout (décollage, vol, atterrissage si nécessaire), conditions de vol garanties, zéro bug, navigation fluide et logique, menus impeccables. Bug prioritaire V1 : décollage impossible sur « Défi Vol Rasant suivi » (relief) | (nouveau — retours client) | `docs/fr/verifications-jouabilite.md` (règle C1–C4, V1, méthode) | 🔜 spec — branchage 🔜 |
 
 Tout est déjà fusionné entre branches dans l'ordre : chaque PR contient les précédentes (A ⊂ B ⊂ C ⊂ D).
 **Hors chaîne** : la PR #6 (musique) est fusionnée dans #11 (elle se clôturera seule) ; la PR
@@ -91,6 +99,11 @@ Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque cha
   `docs/fr/preuves/2026-12-10-*.jpg` ; code visé : `RescueChute` (secours),
   `Paraglider.State`/`PilotState` (états du pilote), `InGameMusic`/`TitleMusic` (bug double
   piste), rendu de la carte (rafraîchissement).
+- Vérification jouabilité complète (chantier 8) : `docs/fr/verifications-jouabilite.md` ;
+  éléments à contrôler : `Lessons.Build` (18 leçons), `MissionCatalog.cs` (10 missions),
+  défi du jour (à créer), `CompetitionCatalog.cs` ; points de départ/relief : données de
+  terrain et sites (`Sim/World/`), préréglages météo (`Sim/Weather/`) ; preuves dans
+  `docs/fr/preuves/`.
 
 | Chantier | Documents (spec) | Code | Tests | Outils / assets |
 |---|---|---|---|---|
@@ -114,13 +127,16 @@ Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque cha
 | **5. Météo/thermiques** | Suivre `meteo-thermiques-ameliorations.md` dans l'ordre conseillé : **P1** (thermiques actifs sur carte) → **P2** (oiseaux) → **P3** (sonde d'air) → **P7** (visualisation des colonnes, 4 modes dans les options, `Game/World/ThermalViz.cs`) → **P4** (brume/ciel voilé) → **P5/P6**. Lecture pure de `ThermalField`, modèle de vol inchangé, réglage de visualisation local (non transmis en multijoueur). | 🔜 |
 | **6. Musique — « Volt », « Veridis Futura », « Dale Tiempo al Tiempo » et appels par état de jeu** | (a) **Transcrire « Volt »** (mélodic techno 124 BPM, ✅ usages : speedfly + manches de compétition ; ✅ mix 0,40 en manche) en 5ᵉ piste de `Sim/Audio/AmbienceMusic.cs` (~1–1,5 j, P1 du § « Volt »). (b) **Transcrire « Veridis Futura »** (longue forme 160 mesures pour le multijoueur) en 6ᵉ piste (~1,5–2 j : chœur robotique, basse french touch saturée, arrangement par blocs, rendu par blocs de 32 mesures — ⚠️ perf, P3 du § « Veridis »). (c) **Transcrire « Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures, deux drops) en 7ᵉ piste (~1,5–2 j : enveloppes attack/release, pan stéréo animé, shaker ; rendu par blocs — P1–P3 du § « Dale ») — ❓ usage (candidat manches multi/compétitions). (d) **Appeler `SetTrack(...)`** : menu → « ciel-bemol », vol tranquille → « vallee », cross/vitesse → « vallee-montee », speedfly + manches → « volt », lobby multijoueur → « veridis » (manche multi : « volt » recommandé, « dale » candidat, ❓). Tests tempo/déterminisme/raccord/niveaux pour chaque piste. | 🔜 |
 | **7. Retours de vol 10/12** | Suivre `retours-de-vol-2026-12-10.md` : **3a–3e** (refonte secours : rangement, lancement, apparition, voile principale qui se dégonfle à l'ouverture) → **4** (machine à états du pilote : plus de décollage couché, voile qui s'étire ; amerrissage au lac ❓) → **1** (pilote renommé JIMENA JULEZ, tenue style Kim Possible, jamais d'âge) → **5** (leçons : altitude minimale par étape) → **6** (mobile du pilote : photos, journal de vol, options ❓). **Quick wins G1–G3 et B1 (carte qui s'actualise, volume musique, double piste au changement de langue, carte qui chevauche les instructions)** à faire avec le chantier 2. Les preuves sont dans `docs/fr/preuves/` (4 JPG du 2026-12-10). | 🔜 |
+| **8. Vérification jouabilité complète** | Suivre `verifications-jouabilite.md` : pour **chaque leçon, mission, défi et compétition**, vérifier la règle **C1–C4** (toujours une action à faire et à apprendre ; réalisable de bout en bout — décollage, vol, atterrissage si nécessaire ; conditions qui permettent le vol ; zéro bug) + **V1 prioritaire** (« Défi Vol Rasant suivi » : décollage impossible à cause du relief — reproduire, corriger, étendre à tous les départs de défis/missions rasant-bas) + passe **navigation** (parcours menu → école → missions → défis → compétitions → boutique sans friction, chaque chose compréhensible en un regard, états verrouillés expliqués) + **menu impeccable** (charte du chantier 2 étendue à tous les écrans). Tableau de contrôle par élément, corrections testées et documentées, re-passe finale, preuves, rendu client. À faire **après les chantiers 1–7** — sauf V1, à corriger dès possible. | 🔜 |
 
 Dépendances à respecter : le chantier 1b (leçons) vient **après** M1–M2 du chantier 1 (ils changent
 la physique que les briefs enseignent) et L5 attend M3 (écran d'achat) ; le chantier 2 (UI/UX)
 **avant** le 3 (multijoueur) — les écrans en ligne s'ajoutent à une charte de messages déjà
 propre ; le chantier 3 (multijoueur) vient **après** le 1 (voiles) car il s'appuie sur
 `IPilotSource` posé pendant M1/M6 ; le chantier 5 (météo) peut avancer en parallèle du 4 ; le P7
-de météo se branche avant le multijoueur si possible (il touche le HUD).
+de météo se branche avant le multijoueur si possible (il touche le HUD) ; le chantier 8
+(vérification jouabilité complète) vient **en dernier**, après les chantiers 1–7 — sauf le bug
+V1 (décollage impossible sur le « Défi Vol Rasant suivi »), à corriger dès sa découverte.
 
 ### 3.1 Organisation du travail — économie de tokens (obligatoire)
 
@@ -218,6 +234,7 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-09 | Client | Décisions musique actées : « Volt » (nom conservé) en speedfly/compétitions, volume 0,40 en manche ; nouvelle pièce « Veridis Futura » (124 BPM, 160 mesures, longue forme intro→build→break→drop→sortie) pour le mode multijoueur — maquette archivée, propositions d'intégration (transcription ~1,5–2 j, rendu par blocs pour la perf, lobby vs manche ❓). |
 | 2026-12-10 | Client | Retours de vol (4 preuves déposées) : secours à refondre (rangement, lancement, apparition, voile principale qui reste pendante), pilote qui reste couché/décolle couché/voile étirée, suspentes au-dessus de la zone bleue, carte qui chevauche les instructions de leçon, leçons à hauteur suffisante, mobile du pilote (photos, journal de vol), map qui ne s'actualise pas, volume musique inchangeable, double piste audio au changement de langue ; passe UI/UX sur tous les menus. |
 | 2026-12-10 | Client | Identité du pilote actée : **JIMENA JULEZ** (remplace « Nell Vergara »), tenue style Kim Possible, aucune mention d'âge. Chantier 7 créé (`retours-de-vol-2026-12-10.md`). |
+| 2026-12-10 | Client | Exigence de jouabilité actée : **chaque leçon, mission, défi et compétition doit avoir quelque chose à faire et à apprendre, être réalisable de bout en bout** (décollage, vol, atterrissage si nécessaire ; conditions qui permettent le vol), **zéro bug**, navigation fluide et logique, chaque chose compréhensible en un regard, menus impeccables. Bug prioritaire V1 signalé : « Défi Vol Rasant suivi » — décollage impossible à cause du relief. Chantier 8 créé (`verifications-jouabilite.md`). |
 | 2026-12-10 | Client | Septième pièce musicale validée : **« Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures ≈ 2 min 43 s, deux drops, 12 couches dont pan stéréo animé, enveloppes attack/release, shaker) — maquette Strudel archivée dans `musique-ambiances.md` § « Dale », propositions P1–P4 (transcription 7ᵉ piste ~1,5–2 j, rendu par blocs ⚠️, mix 0,40 en manche) ; usage ❓ (candidat manches multi/compétitions). Coquilles corrigées dans `musique-ambiances.md` (titre sans « Veridis Futura », intro « boucles de 16 mesures » qui n'incluait pas les longues formes). |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
