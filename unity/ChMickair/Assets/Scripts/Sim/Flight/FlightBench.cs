@@ -21,6 +21,7 @@ namespace ChMickair.Sim
             public float BrakeCm;
             public bool Stalled;
             public Paraglider.State State;
+            public float MaxCollapsedFraction;   // fermeture la plus forte vue pendant la mesure (0 : aucune)
             public override string ToString()
                 => $"{BrakeCm,4:F0} cm : {Kmh:F1} km/h, chute {Sink:F2} m/s, finesse {Glide:F2}, α {Alpha:F1}°, roulis {Bank:F1}°, G {G:F2}{(Stalled ? " DÉCROCHÉ" : "")}";
         }
@@ -69,6 +70,7 @@ namespace ChMickair.Sim
             double sumV = 0, sumSink = 0, sumGs = 0, sumAlpha = 0, sumBank = 0, sumG = 0;
             int n = (int)(seconds / dt);
             bool stalled = false;
+            float maxCollapsed = 0f;
             for (int i = 0; i < n; i++)
             {
                 pg.Step(dt);
@@ -79,6 +81,7 @@ namespace ChMickair.Sim
                 sumBank += pg.BankDeg;
                 sumG += pg.GLoad;
                 stalled = stalled || pg.Stalled;
+                maxCollapsed = MathF.Max(maxCollapsed, pg.CollapsedFraction);
             }
             float sink = (float)(sumSink / n);
             return new SteadyResult
@@ -91,6 +94,7 @@ namespace ChMickair.Sim
                 G = (float)(sumG / n),
                 BrakeCm = 0.5f * (pg.BrakeLeftCm + pg.BrakeRightCm),
                 Stalled = stalled,
+                MaxCollapsedFraction = maxCollapsed,
                 State = pg.CurrentState,
             };
         }

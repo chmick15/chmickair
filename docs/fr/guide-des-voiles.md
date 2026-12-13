@@ -1,4 +1,4 @@
-# Guide des voiles — les quatre gammes et les seize modèles
+# Guide des voiles — les quatre gammes et les vingt-quatre modèles
 
 > **Comment lire ce guide.** Chaque notion est découpée en trois blocs :
 > - 🧠 **Explication** : ce que mesure la fiche d'une voile et pourquoi cela compte.
@@ -97,7 +97,7 @@ Dans la boutique, l'onglet Voiles affiche d'abord les quatre gammes, avec le nom
 
 Dans la gamme Nanard, compare la **Brisa 16 (M)** et la **Mini (M)** : la Brisa a une surface plus grande, une finesse plus élevée et une chute plus faible ; la Mini va plus vite et descend plus vite. Vérifie que la fiche de chacune le dit bien.
 
-## 4. Les seize modèles
+## 4. Les vingt-quatre modèles
 
 Le tableau donne, pour la taille M : la classe, le niveau conseillé, la pratique, la plage de vent, le PTV, la masse de la voile, la surface et la facilité (de 1, très exigeante, à 5, très facile). Les points forts et les limites de chaque modèle sont sur sa fiche dans le jeu.
 
@@ -119,6 +119,14 @@ Le tableau donne, pour la taille M : la classe, le niveau conseillé, la pratiqu
 | Ch'Mick Acro | Ch'Mick | Non homologuée | Expert (formation SIV) | Voltige | 12 – 40 | 65 – 95 | 4,2 | 17 | ●○○○○ |
 | Ch'Mick Pivot | Ch'Mick | Non homologuée | Expert (formation SIV) | Voltige compacte | 16 – 46 | 65 – 90 | 3,8 | 16 | ●○○○○ |
 | Ch'Mick Cometa 1 | Ch'Mick | Non homologuée | Expert (formation SIV) | Vitesse, pente en vent fort | 14 – 36 | 60 – 85 | 3,2 | 12,7 | ●○○○○ |
+| Niko Zenith 2 | Niko | EN-B | Débutant breveté | Progression, thermique | 5 – 30 | 70 – 100 | 4,4 | 24,5 | ●●●●○ |
+| Niko Duo 40 | Niko | EN-B | Débutant breveté | Biplace, vol à deux | 3 – 22 | 120 – 220 | 5,3 | 39,5 | ●●●●● |
+| Piej Alizé 4 | Piej | EN-B | Débutant breveté | Légèreté, randonnée fly | 6 – 30 | 65 – 95 | 3,5 | 23,5 | ●●●●○ |
+| Piej Borée 2 | Piej | EN-D | Expert (formation SIV) | Compétition, cross rapide | 10 – 40 | 70 – 100 | 4,3 | 22 | ●○○○○ |
+| Nanard Sprint 11 | Nanard | Hors norme EN | Expert (formation SIV) | Vitesse, vitesse-voile léger | 18 – 46 | 65 – 95 | 2,9 | 11 | ●○○○○ |
+| Nanard Volta 13 | Nanard | Hors norme EN | Expert (formation SIV) | Slalom, précision d'atterrissage | 10 – 36 | 65 – 100 | 3,1 | 13 | ●●●○○ |
+| Ch'Mick Épure 2 | Ch'Mick | EN-C | Confirmé (brevet de pilote) | Hike & fly, montagne | 6 – 30 | 65 – 95 | 2,8 | 21,5 | ●●●○○ |
+| Ch'Mick Javelot 2 | Ch'Mick | EN-D | Expert (formation SIV) | Compétition, cross rapide | 10 – 40 | 70 – 100 | 4,0 | 21 | ●○○○○ |
 
 ### 🧠 Explication
 
@@ -137,9 +145,11 @@ Un pilote pèse 90 kg, équipement compris, et vole sur une colline par 12 km/h 
 1. **Premiers pas** : Niko Bio (voile de départ), puis Niko École 2 (EN-A) pour le cursus.
 2. **Brevet initial acquis** : Niko Tranquila 2 pour le vent faible ; Niko Prado 2 ou Niko Bio (EN-B) pour le loisir ; Piej Randa 2 (EN-B) pour la randonnée et le Hike & Fly.
 3. **Brevet de pilote acquis** : Piej Cross 5 ou Ruta 3 (EN-C) pour le cross.
-4. **Cross et compétition** : Piej Vieja 4 (EN-D).
-5. **Vent faible, puis vent établi et pente** : Nanard Zéphyr 22 par brise légère ; Brisa 16 et Soar par vent établi ; puis Mini pour les pilotes qui gonflent et freinent sans y penser.
-6. **Voltige et vitesse** : Ch'Mick Vortex 3 pour apprendre, puis Acro 17 et Pivot 16 pour les figures, avec la formation sécurité (SIV) ; Cometa 1 pour la vitesse, par vent fort.
+4. **Cross et compétition** : Piej Cross 5 ou Ruta 3 pour apprendre, Piej Vieja 4 (EN-D), Piej Borée 2 ou Ch'Mick Javelot 2 (EN-D bi-lignes) pour le chrono.
+5. **Hike & Fly** : Piej Randa 2 ou Alizé 4 (EN-B légères) pour commencer à porter, Ch'Mick Épure 2 (EN-C, 2,8 kg) quand le vol fin suit la marche.
+6. **Vent faible, puis vent établi et pente** : Nanard Zéphyr 22 par brise légère ; Brisa 16 et Soar par vent établi ; puis Mini, Sprint 11 pour la vitesse et Volta 13 pour le slalom et la précision — pour les pilotes qui gonflent et freinent sans y penser.
+7. **Voltige et vitesse** : Ch'Mick Vortex 3 pour apprendre, puis Acro 17 et Pivot 16 pour les figures, avec la formation sécurité (SIV) ; Cometa 1 pour le speedfly, par vent fort.
+8. **Vol à deux** : Niko Duo 40, avec l'habitude des charges lourdes et un encadrement.
 
 Une voile d'un niveau supérieur ne remplace pas la pratique : la finesse, la vitesse et la chute des voiles expertes se paient en vigilance.
 
@@ -196,6 +206,39 @@ Les accessoires ont aussi un niveau : vario de base (fourni), vario de poignet, 
 ### ✏️ Exercice
 
 Équipe-toi avec la sellette standard, puis avec le cocon cross, et vole à la même vitesse de trim. Note la finesse affichée dans la fiche de la sellette (« finesse +0,2 »). Achète ensuite la sellette compétition et compare la finesse, le poids sur ta marche et la protection. Dis laquelle choisirais-tu pour une randonnée de cinq heures, et laquelle pour un cross de 60 km.
+
+## 8. Le visualiseur : essayer les voiles hors du jeu
+
+Le document **`docs/fr/visualiseur-voiles.html`** s’ouvre dans un navigateur (double-clic, sans installation).
+Il montre chaque voile en trois vues (dessus, face, profil) et simule son vol avec les polaires **mesurées au banc**
+(vitesse, chute, finesse, frein de décrochage, accéléré, virage à 30 %) — les mêmes chiffres que la soufflerie et la boutique.
+
+Commandes (touches maintenues) — **exactement celles du jeu en vol**, avec les mêmes rampes (frein 0,6 s, retour 0,4 s,
+accélérateur monté en 1,4 s) : <kbd>↑</kbd> (ou <kbd>Z</kbd>) accélérateur · <kbd>↓</kbd> (ou <kbd>S</kbd>) freins des deux mains ·
+<kbd>←</kbd>/<kbd>→</kbd> (ou <kbd>Q</kbd>/<kbd>D</kbd>) frein gauche/droit · <kbd>Maj</kbd> freins à fond ·
+<kbd>A</kbd>/<kbd>E</kbd> sellette (touches physiques <kbd>Q</kbd>/<kbd>E</kbd> du jeu) · <kbd>R</kbd> remonter · <kbd>P</kbd> pause.
+Le bouton « Comparer les voiles » affiche le tableau de la soufflerie (taille et PTV au choix).
+
+Le plafond de frein du jeu s’applique tel quel : une touche seule s’arrête à **60 %** (virage stabilisé, impossible de décrocher),
+seule <kbd>Maj</kbd> donne les 100 % qui permettent le décrochage — la même règle que le § 15.12 du cahier des charges.
+
+À essayer : décrochage symétrique (deux freins à fond), décrochage en rotation (un seul frein), spirale (grande inclinaison sans frein),
+fermeture frontale (accélérateur + freins sur une voile nerveuse), virage au poids du corps.
+
+### 🧠 Explication
+
+Le document lit `docs/fr/voiles-data.js`, généré par le banc du jeu (`sim-tests/VisualiseurVoilesDump.cs`) : rien n’y est inventé
+pour le vol longitudinal (vitesse et chute viennent des points de polaire mesurés). Le latéral (roulis, spirale, poids du corps) est
+une reconstruction simplifiée calée sur le virage mesuré à 30 % : fidèle aux ordres de grandeur, pas un substitut au simulateur.
+
+### 🛠️ Pratique
+
+Pour régénérer les données après une modification de fiches : `dotnet test --filter "FullyQualifiedName~VisualiseurVoilesDump"` (dans `sim-tests/`).
+
+### ✏️ Exercice
+
+Ouvre le visualiseur sur la **Piej Borée 2** et la **Niko École 2** : même frein à 50 %, compare la vitesse et la chute sur la polaire,
+puis décroche-les (deux freins à fond). La Borée vole plus vite et décroche plus tôt ; l’École amortit et pardonne.
 
 ## Références
 
