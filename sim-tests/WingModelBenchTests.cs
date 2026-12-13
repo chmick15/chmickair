@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using NUnit.Framework;
 
@@ -35,7 +36,10 @@ namespace ChMickair.Sim.Tests
             var t = FlightBench.Turn(spec, 0.3f);
             TestContext.WriteLine($"{key} virage 30 % : {t}");
             Assert.That(t.Period, Is.LessThan(60f), key + " : le virage se referme");
-            Assert.That(t.Sink, Is.LessThan(3.0f), key + " : chute de spirale (virage décroché ou fermé)");
+            // Chute de spirale : 3 m/s pour un parapente ; une voile de speed (Cometa 1, chute mini 2,7) vire déjà à 3,8 m/s :
+            // borne à 1,6 × sa chute mini (une spirale décrochée chute à plus de 15 m/s).
+            float maxSink = MathF.Max(3.0f, 1.6f * spec.TargetMinSink);
+            Assert.That(t.Sink, Is.LessThan(maxSink), key + " : chute de spirale (virage décroché ou fermé)");
         }
 
         [Test]

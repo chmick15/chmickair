@@ -30,7 +30,7 @@ namespace ChMickair.Sim.Tests
             q.Post("Trouvé : carnet", 3f, MessageKind.Toast, 1);
             q.Post("Crash", 2f, MessageKind.Crash);
             Assert.That(q.Current.Text, Is.EqualTo("Crash"));
-            q.Tick(2.1f);   // le crash est passé : le toast reprend avec son étiquette
+            q.Tick(6.1f);   // le crash (alerte, 6 s au moins en v27) est passé : le toast reprend avec son étiquette
             Assert.That(q.Current.Text, Is.EqualTo("Trouvé : carnet"));
             Assert.That(q.Current.Tag, Is.EqualTo(1));
         }

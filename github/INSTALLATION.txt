@@ -1,0 +1,49 @@
+CH'MICKAIR — HIKE & FLY : INSTALLATION
+=====================================
+
+Le jeu est gratuit et n'est pas signé avec un certificat Apple ou Microsoft payant.
+Au premier lancement, ton ordinateur affiche donc un avertissement. C'est normal :
+il suffit de l'autoriser une seule fois.
+
+
+MAC (macOS en français)
+-----------------------
+1. Décompresse le fichier .zip téléchargé (double-clic) : tu obtiens « ChMickair ».
+2. Double-clique sur « ChMickair ». Le message suivant apparaît :
+   « Impossible d'ouvrir "ChMickair", car Apple ne peut pas vérifier qu'il ne contient
+   pas de logiciels malveillants. »  → Clique sur « OK » (ou « Terminé »).
+3. Ouvre le menu Pomme  (en haut à gauche) → « Réglages Système… »
+   (sur les anciens macOS : « Préférences Système… »).
+4. Dans la colonne de gauche, clique sur « Confidentialité et sécurité ».
+5. Descends tout en bas de la page, jusqu'à la rubrique « Sécurité ».
+   Tu y vois : « L'ouverture de "ChMickair" a été bloquée… »
+   → Clique sur « Ouvrir quand même ».
+6. Confirme avec ton mot de passe ou Touch ID, puis clique sur « Ouvrir ».
+Ensuite le jeu s'ouvre normalement, sans message.
+
+Variante rapide (Terminal) : ouvre « Terminal » (Applications → Utilitaires) et tape
+(en adaptant le chemin si le jeu n'est pas dans Téléchargements) :
+   xattr -dr com.apple.quarantine ~/Downloads/ChMickair.app
+puis ouvre le jeu normalement.
+
+Anciens macOS (avant macOS 15) : clic droit (ou Ctrl + clic) sur « ChMickair »
+→ « Ouvrir » → « Ouvrir ».
+
+
+WINDOWS
+-------
+1. Décompresse le fichier .zip (clic droit → « Extraire tout… »).
+2. Lance « ChMickair.exe ».
+3. Si l'écran bleu « Windows a protégé votre ordinateur » (SmartScreen) apparaît :
+   clique sur « Informations complémentaires », puis sur « Exécuter quand même ».
+
+
+ESPAÑOL (resumen)
+-----------------
+Mac: abre el juego una vez, luego  → « Ajustes del Sistema » → « Privacidad y seguridad »
+→ abajo, « Abrir igualmente ». Windows: « Más información » → « Ejecutar de todas formas ».
+
+ENGLISH (summary)
+-----------------
+Mac: open the game once, then  → « System Settings » → « Privacy & Security »
+→ at the bottom, « Open Anyway ». Windows: « More info » → « Run anyway ».

@@ -56,7 +56,21 @@ namespace ChMickair.Game.UI
         /// <summary>Enregistre un champ de saisie créé par l'interface (voir PilotCreation.MakeNameField).</summary>
         public static void RegisterField(TMP_InputField field)
         {
-            if (field != null) InputFields.Add(field);
+            if (field == null) return;
+            InputFields.Add(field);
+            VirtualKeyboard.Ensure();   // v33-2 : le clavier à l'écran existe dès qu'un champ de saisie existe
+        }
+
+        /// <summary>Champ de saisie qui a le focus (actif et enregistré), ou null. Lu par le clavier à l'écran.</summary>
+        public static TMP_InputField FocusedField()
+        {
+            for (int i = InputFields.Count - 1; i >= 0; i--)
+            {
+                var f = InputFields[i];
+                if (f == null) { InputFields.RemoveAt(i); continue; }
+                if (f.isActiveAndEnabled && f.isFocused) return f;
+            }
+            return null;
         }
 
         /// <summary>v25.3 : vrai pendant la saisie d'un texte. Les touches du jeu ne réagissent alors pas (seule Échap
@@ -165,7 +179,9 @@ namespace ChMickair.Game.UI
 
         public static Sprite RingOf(float thickness)
         {
-            if (!Rings.TryGetValue(thickness, out var sp))
+            // v32 : un sprite mis en cache peut être détruit par Unity (déchargement des ressources à un changement de scène) ;
+            // il faut alors le refaire, sinon l'anneau s'affiche avec un sprite invalide (disque plein et gris).
+            if (!Rings.TryGetValue(thickness, out var sp) || sp == null || sp.texture == null)
             {
                 sp = MakeRing(128, thickness);
                 Rings[thickness] = sp;
@@ -177,13 +193,70 @@ namespace ChMickair.Game.UI
         // Placement (ancres égales : position absolue)
         // ------------------------------------------------------------------
 
+        /// <summary>Rectangle de référence (centre du canevas à l'origine) : repère de la grille de 8 px (lot V33).</summary>
+        static Rect RefRect => new Rect(-UiGrid.RefWidth / 2f, -UiGrid.RefHeight / 2f, UiGrid.RefWidth, UiGrid.RefHeight);
+
+        /// <summary>Rectangle absolu d'un élément, en px de référence, à partir de la chaîne de parents (le canevas vaut la référence).</summary>
+        static Rect AbsoluteRect(RectTransform rt)
+        {
+            var p = rt.parent as RectTransform;
+            Rect P = p == null ? RefRect : AbsoluteRect(p);
+            float x0, x1, y0, y1;
+            if (rt.anchorMin.x != rt.anchorMax.x) { x0 = P.x + rt.anchorMin.x * P.width + rt.offsetMin.x; x1 = P.x + rt.anchorMax.x * P.width + rt.offsetMax.x; }
+            else { x0 = P.x + rt.anchorMin.x * P.width + rt.anchoredPosition.x - rt.pivot.x * rt.sizeDelta.x; x1 = x0 + rt.sizeDelta.x; }
+            if (rt.anchorMin.y != rt.anchorMax.y) { y0 = P.y + rt.anchorMin.y * P.height + rt.offsetMin.y; y1 = P.y + rt.anchorMax.y * P.height + rt.offsetMax.y; }
+            else { y0 = P.y + rt.anchorMin.y * P.height + rt.anchoredPosition.y - rt.pivot.y * rt.sizeDelta.y; y1 = y0 + rt.sizeDelta.y; }
+            return Rect.MinMaxRect(x0, y0, x1, y1);
+        }
+
+        /// <summary>Pose un élément sur la grille de 8 px (lot V33) : ses bords absolus (gauche, droite, bas, haut) sont
+        /// arrondis au pas de 8 dans le repère de référence, quelle que soit la position du parent. Un filet de 4 px au
+        /// plus garde son épaisseur.</summary>
         public static void Place(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
             rt.anchorMin = anchor;
             rt.anchorMax = anchor;
             rt.pivot = pivot;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
+            var parent = rt.parent as RectTransform;
+            Rect P = parent == null ? RefRect : AbsoluteRect(parent);
+            float bx = P.x + anchor.x * P.width, by = P.y + anchor.y * P.height;   // point d'ancrage absolu
+            UiGrid.SnapSpan(bx + pos.x - pivot.x * size.x, size.x, out float left, out float w);
+            UiGrid.SnapSpan(by + pos.y - pivot.y * size.y, size.y, out float bottom, out float h);
+            rt.anchoredPosition = new Vector2(left - bx + pivot.x * w, bottom - by + pivot.y * h);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        /// <summary>Déplace un élément à ancres fixes en le reposant sur la grille de 8 px (lot V33). Un élément étiré
+        /// (ancres distinctes) garde sa position telle quelle.</summary>
+        public static void Move(RectTransform rt, Vector2 pos)
+        {
+            if (rt == null) return;
+            if (rt.anchorMin != rt.anchorMax) { rt.anchoredPosition = pos; return; }
+            Place(rt, rt.anchorMin, rt.pivot, pos, rt.sizeDelta);
+        }
+
+        /// <summary>Change la taille d'un élément à ancres fixes, arrondie à la grille (lot V33) ; voir Move.</summary>
+        public static void Resize(RectTransform rt, Vector2 size)
+        {
+            if (rt == null) return;
+            if (rt.anchorMin != rt.anchorMax) { rt.sizeDelta = size; return; }
+            Place(rt, rt.anchorMin, rt.pivot, rt.anchoredPosition, size);
+        }
+
+        /// <summary>Repose sur la grille, parents d'abord, tous les éléments à ancres fixes d'un arbre (lot V33). À appeler
+        /// quand un écran est construit ou ouvert : un enfant posé avant son parent (ou un parent redimensionné après) sort
+        /// de la grille, et cette passe le ramène. Les éléments tournés ou mis à l'échelle (décor) sont laissés tels quels.</summary>
+        public static void SnapTree(Transform root)
+        {
+            if (root == null) return;
+            for (int i = 0; i < root.childCount; i++)
+            {
+                var rt = root.GetChild(i) as RectTransform;
+                if (rt == null) continue;
+                if (rt.localRotation != Quaternion.identity || rt.localScale != Vector3.one) continue;
+                if (rt.anchorMin == rt.anchorMax) Place(rt, rt.anchorMin, rt.pivot, rt.anchoredPosition, rt.sizeDelta);
+                SnapTree(rt);
+            }
         }
 
         public static void Stretch(RectTransform rt)
@@ -267,7 +340,7 @@ namespace ChMickair.Game.UI
         // au moment de la création comme en direct (ApplyTextScale). Corps et consignes : jamais sous 16 px canevas.
         // ------------------------------------------------------------------
 
-        sealed class SizedText { public TMP_Text T; public float Base; public TextWrappingModes Wrap; public float Floor = 1f; public float ShrinkMin; }
+        sealed class SizedText { public TMP_Text T; public float Base; public TextWrappingModes Wrap; public float Floor = 1f; public float ShrinkMin; public bool Line; }
         static readonly List<SizedText> Sized = new List<SizedText>();
 
         /// <summary>Taille de police d'une taille de base, avec le minimum et le facteur du réglage.</summary>
@@ -288,6 +361,15 @@ namespace ChMickair.Game.UI
         {
             var t = e.T;
             float full = Fs(e.Base);
+            if (e.Line)
+            {
+                // V33-RETRY-POSE : texte d'une ligne mesuré par sa mise en page (pastille d'invite) : jamais de retour à la ligne
+                // ni d'ajustement automatique (à 125-150 %, le retour à la ligne dans un cadre à largeur préférée l'effaçait).
+                t.enableAutoSizing = false;
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+                t.fontSize = full;
+                return;
+            }
             if (e.ShrinkMin > 0f)
             {
                 // v24 : sous-ligne de bouton, réduite pour tenir dans son cadre à tous les réglages (même à 100 %), à la ligne si besoin.
@@ -354,6 +436,18 @@ namespace ChMickair.Game.UI
             Fit(Sized[Sized.Count - 1]);
         }
 
+        /// <summary>V33-RETRY-POSE : texte d'une ligne dont le cadre suit la taille préférée (pastilles d'invite) : il suit le
+        /// réglage « Taille du texte » sans jamais passer à la ligne ni se réduire.</summary>
+        public static void OneLine(TMP_Text t, float size)
+        {
+            if (t == null) return;
+            foreach (var e in Sized)
+                if (e.T == t) { e.Base = size; e.Line = true; Fit(e); return; }
+            Track(t, size);
+            Sized[Sized.Count - 1].Line = true;
+            Fit(Sized[Sized.Count - 1]);
+        }
+
         /// <summary>Texte à taille fixe (v22) : sort de l'ajustement automatique, sa taille est celle du réglage au moment de
         /// l'appel. Deux textes d'une même ligne gardent ainsi la même taille (libellé et valeur de la fiche).</summary>
         public static void Fixed(TMP_Text t, float size)
@@ -399,6 +493,13 @@ namespace ChMickair.Game.UI
             var t = Label(parent, name, text, size, color, align, anchor, pivot, pos, sz, shadow);
             Backings.Add(new Backing { Text = t, Bg = bg, PadX = 10f, PadY = 4f });
             return t;
+        }
+
+        /// <summary>Fond d'un texte créé par Backed (v27) : pour lui donner un cadre (Outline) ou une teinte. Null si aucun.</summary>
+        public static Image BackingOf(TMP_Text t)
+        {
+            foreach (var b in Backings) if (b.Text == t) return b.Bg;
+            return null;
         }
 
         /// <summary>Recale les fonds sur leur texte (position, taille selon le texte). `all` : recalcule les tailles.</summary>
@@ -505,6 +606,9 @@ namespace ChMickair.Game.UI
             return btn;
         }
 
+        /// <summary>Marque un texte qui garde sa couleur quand son bouton a le focus (pastille d'état sur fond sombre).</summary>
+        public sealed class KeepColor : MonoBehaviour { }
+
         /// <summary>Le focus (clavier, manette ou sélection) rend le fond doré et les textes du bouton sombres (v23).
         /// Réversible : chaque couleur d'origine est gardée et rendue au départ du focus.</summary>
         public sealed class FocusLabel : MonoBehaviour, ISelectHandler, IDeselectHandler
@@ -528,7 +632,8 @@ namespace ChMickair.Game.UI
                 if (sel != null && sel.targetGraphic != null) sel.targetGraphic.color = on ? FocusFill : sel.colors.normalColor;
                 if (on)
                 {
-                    _texts = GetComponentsInChildren<TMP_Text>(true);
+                    // V33-LISIBILITE : une pastille d'état (fond sombre propre) garde sa couleur au focus (KeepColor).
+                    _texts = Array.FindAll(GetComponentsInChildren<TMP_Text>(true), t => t.GetComponent<KeepColor>() == null);
                     _saved = new Color[_texts.Length];
                     for (int i = 0; i < _texts.Length; i++)
                     {
@@ -575,6 +680,8 @@ namespace ChMickair.Game.UI
             public Button Button;
             public Image Box, Mark;     // Box : piste de l'interrupteur ; Mark : bouton qui glisse
             public TextMeshProUGUI Text;
+            /// <summary>V33-LISIBILITE : « Oui » / « Non » écrit à gauche de l'interrupteur (la couleur n'est jamais seule).</summary>
+            public TextMeshProUGUI State;
             public bool On;
         }
 
@@ -592,7 +699,9 @@ namespace ChMickair.Game.UI
             Tint(btn, CardFill, new Color(1f, 1f, 1f, 0.13f), new Color(1f, 1f, 1f, 0.2f));
             FocusFrame.Add(bg, btn);
             c.Button = btn;
-            c.Text = Label(row, "Libelle", label, size, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(width - 92f, height - 8f));
+            c.Text = Label(row, "Libelle", label, size, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(width - 148f, height - 8f));
+            c.State = Label(row, "Etat", "", size, Soft, TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                            new Vector2(-68f, 0f), new Vector2(56f, height - 8f));
             // v25.3 : le focus dore la ligne ; son libellé passe au texte sombre (même règle que les boutons).
             row.gameObject.AddComponent<FocusLabel>();
             c.Box = Box(row, "Interrupteur", SwitchOff, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(44f, 24f));
@@ -612,6 +721,7 @@ namespace ChMickair.Game.UI
             if (c == null || c.Box == null) return;
             c.Box.color = c.On ? SwitchOn : SwitchOff;
             if (c.Mark != null) c.Mark.rectTransform.anchoredPosition = new Vector2(c.On ? 23f : 3f, 0f);
+            if (c.State != null) SetText(c.State, Loc.Get(c.On ? "V33L_ON" : "V33L_OFF"));
         }
 
         /// <summary>Curseur horizontal 0..1 : la piste reçoit les clics et les glissements ; les flèches gauche et

@@ -229,17 +229,13 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void ApproachLessonEndsWithAStandingLanding()
         {
-            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(new Vector3(0f, 0f, 3f)));
+            // V33-VALIDATION : le posé compte dans les 30 m de la cible (origine) : vent de 7 m/s (préréglage « soaring » de la leçon :
+            // 8 à 9 m/s), pilote qui tient au-dessus du posé et descend sur place.
+            var wind = new Vector3(0f, 0f, 7f);
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(wind));
             pg.StartInFlight(new Vector3(0f, 60f, 0f), 0f);
-            var task = Play("approche", pg, (p, t) =>
-            {
-                Neutral(p);
-                if (t.Index == 1)
-                {
-                    float b = SimMath.Clamp((3f - p.HeightAboveGround()) / 2.6f, 0f, 1f);
-                    p.CmdBrakeLeft = p.CmdBrakeRight = b;
-                }
-            }, 200f, out float s);
+            var task = Play("approche", pg, (p, t) => HoverPilot.Over(p, Vector2.Zero, wind, 1f, 10.5f, 15f),
+                            200f, out float s, landing: Vector2.Zero);
             Assert.AreEqual(TaskStatus.Succeeded, task.Status, "approche et posé réussis");
         }
 
@@ -253,6 +249,7 @@ namespace ChMickair.Sim.Tests
                 if (t.Index == 0) { DriveLaunch(p); return; }
                 Neutral(p);
                 if (t.Index == 2 && p.CollapsedFraction > 0.05f) p.CmdBrakeRight = 0.3f;
+                if (t.Index == 3) p.CmdBrakeRight = 0.3f;   // V33-VALIDATION : contre-braquage 2 s
             }, 200f, out float s);
             Assert.AreEqual(TaskStatus.Succeeded, task.Status, "SIV asymétrique réussi");
         }
@@ -262,7 +259,12 @@ namespace ChMickair.Sim.Tests
         {
             var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
             pg.PrepareLaunch(Vector3.Zero, 0f);
-            var task = Play("siv_frontale", pg, (p, t) => { if (t.Index == 0) DriveLaunch(p); else Neutral(p); }, 200f, out float s);
+            var task = Play("siv_frontale", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index == 3) p.CmdBrakeLeft = p.CmdBrakeRight = 0.3f;   // V33-VALIDATION : abattée amortie
+            }, 200f, out float s);
             Assert.AreEqual(TaskStatus.Succeeded, task.Status, "SIV frontale réussi");
         }
 
@@ -293,7 +295,12 @@ namespace ChMickair.Sim.Tests
         {
             var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f), updraft: 2.5f) { UpdraftRadiusM = 5000f });
             pg.PrepareLaunch(Vector3.Zero, 0f);
-            var task = Play("soaring", pg, (p, t) => { if (t.Index == 0) DriveLaunch(p); else Neutral(p); }, 240f, out float s, verbose: false);
+            var task = Play("soaring", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index == 2 && p.HeightAboveGround() > 40f) p.CmdBrakeLeft = 0.4f;   // V33-VALIDATION : demi-tour, une fois haut
+            }, 240f, out float s, verbose: false);
             Assert.AreEqual(TaskStatus.Succeeded, task.Status, "soaring : " + task.FailKey);
         }
 
@@ -347,7 +354,8 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void LongDistanceLessonNeedsFiveKilometresFromTheTakeOff()   // v26 : 5 km à vol d'oiseau du décollage
         {
-            var air = new ScenarioAir(Vector3.Zero, updraft: 0.5f) { UpdraftRadiusM = 20000f };
+            // V33-VALIDATION : 50 m gagnés en thermique d'abord : ascendance de 1,5 m/s (au-dessus de la chute de la voile).
+            var air = new ScenarioAir(Vector3.Zero, updraft: 1.5f) { UpdraftRadiusM = 20000f };
             var pg = MakeGlider(FlightBench.FlatWorld(), air);
             pg.StartInFlight(new Vector3(0f, 900f, 0f), 0f);
             var task = Play("longue", pg, (p, t) => { Neutral(p); }, 900f, out _, verbose: false);
@@ -389,6 +397,316 @@ namespace ChMickair.Sim.Tests
             pg.SpreadNow(Vector3.Zero, 0f);
             var task = Play("gonflage", pg, (p, t) => { if (t.Index == 0) DriveLaunch(p); else Neutral(p); }, 12f, out float s, verbose: false);
             Assert.GreaterOrEqual(task.Index, 1, "la voile gonfle tout de suite : l'étape « gonfler » est franchie");
+        }
+
+        [Test]
+        public void DescentLessonSinksWithBigEarsSpiralsAndExitsCleanly()   // v28 : oreilles (plus de 2 m/s), 360 engagé, sortie propre
+        {
+            float h = LessonCatalog.All().Find(d => d.Id == "descente").StartAglM;
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, h, 0f), 0f);
+            var task = Play("descente", pg, (p, t) =>
+            {
+                Neutral(p);
+                if (t.Index == 0) p.BigEars = true;
+                else if (t.Index == 2) p.CmdBrakeRight = 0.4f;
+            }, 240f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "descente : " + task.FailKey);
+        }
+
+        [Test]
+        public void DescentLessonFailsWhenTheSpiralGoesBelowFortyMetres()   // v28 : sécurité, la spirale sous 40 m échoue
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 60f, 0f), 0f);
+            var task = Play("descente", pg, (p, t) =>
+            {
+                Neutral(p);
+                if (t.Index == 0) p.BigEars = true;
+                else if (t.Index == 2) p.CmdBrakeRight = 0.4f;
+            }, 120f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Failed, task.Status);
+            Assert.AreEqual("LS_FAIL_LOW", task.FailKey);
+        }
+
+        [Test]
+        public void CentringLessonGainsTwentyFiveMetresInTheCoreAfterATightTurn()   // v28 : un tour serré dans l'ascendance, puis 25 m
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f), updraft: 2.5f));
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            var task = Play("centrage", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index == 2) p.CmdBrakeRight = 0.35f;
+            }, 300f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "centrage : " + task.FailKey);
+        }
+
+        [Test]
+        public void WindsockPassLessonPassesWithinSixtyMetresBelowFortyMetres()   // v28 : oreilles depuis la Crête, passage de la manche à 60 m, sous 40 m
+        {
+            // Géométrie de la Crête à la manche du Soaring : 315 m, 106 m de dénivelé (relief réel, SchoolTests).
+            var windsock = new Vector2(0f, -315f);
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 106f, 0f), 0f);
+            var task = Play("manche", pg, (p, t) =>
+            {
+                Neutral(p);
+                Steer(p, t.Aim);
+                if (t.Index == 1)
+                {
+                    // Oreilles tant qu'on est au-dessus de 0,3 × la distance (finesse ≈ 3), pour arriver sous 40 m.
+                    float agl = p.HeightAboveGround();
+                    float dist = Vector2.Distance(TaskRules.PilotXZ(p), windsock);
+                    p.BigEars = agl > 0.3f * dist + 2f && agl > 40f;
+                }
+            }, 200f, out float s, verbose: false, points: new List<Vector2> { windsock });
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "passage de la manche : " + task.FailKey);
+        }
+
+        [Test]
+        public void WindHoldLessonHoversNearTheTakeOffInAStrongWind()   // v28 : vent de nord de 6 m/s, sur place 30 s à moins de 150 m
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(new Vector3(0f, 0f, 6f)));
+            pg.StartInFlight(new Vector3(0f, 100f, 0f), 0f);
+            var task = Play("vent", pg, (p, t) =>
+            {
+                Neutral(p);
+                p.CmdBrakeLeft = p.CmdBrakeRight = 0.3f;
+            }, 120f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "sur place : " + task.FailKey);
+        }
+
+        [Test]
+        public void MorningSinkLessonCrossesTheSinkAndReachesOneAndAHalfKilometres()   // v28 : accélérateur 3 s, puis 1,5 km sans passer sous 30 m
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(Vector3.Zero, updraft: 1.5f) { UpdraftRadiusM = 20000f });   // les thermiques du matin font monter
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            var task = Play("plouf", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index == 1) p.CmdSpeedbar = 1f;
+            }, 400f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "plouf : " + task.FailKey);
+        }
+
+        // ---- v30 : parcours de pilotage (basique, normal, avancé), index 23 à 34 ----
+
+        /// <summary>Pilote d'approche (v30) : guidage vers le posé et arrondi.</summary>
+        static void ApproachPilot(Paraglider p, LessonTask t, bool uTurn)
+        {
+            Neutral(p);
+            if (uTurn && t.Index == 0) { p.CmdBrakeLeft = 0.5f; return; }   // demi-tour serré (rayon court)
+            Steer(p, t.Aim);
+            if (p.HeightAboveGround() < 3f)
+                p.CmdBrakeLeft = p.CmdBrakeRight = SimMath.Clamp((3f - p.HeightAboveGround()) / 2.6f, 0f, 1f);
+        }
+
+        /// <summary>Guidage proportionnel vers un point (v30) : frein du côté de l'écart de cap, dosé (au plus 40 %).</summary>
+        static void SteerTo(Paraglider p, Vector2 target)
+        {
+            var pos = TaskRules.PilotXZ(p);
+            float dx = target.X - pos.X, dz = target.Y - pos.Y;
+            float want = MathF.Atan2(dx, -dz) * 180f / MathF.PI;
+            float err = TaskRules.WrapDeg(want - p.HeadingDeg);
+            if (MathF.Abs(err) > 6f)
+            {
+                float b = SimMath.Clamp(MathF.Abs(err) / 60f, 0f, 0.4f);
+                if (err < 0f) p.CmdBrakeLeft = b; else p.CmdBrakeRight = b;
+            }
+        }
+
+        /// <summary>Approche en U (v30) : le pilote s'éloigne en vol droit, fait un demi-tour serré (frein 80 %) une fois
+        /// `awayM` loin du posé, puis guide vers le posé et arrondit. Le demi-tour est fait par le pilote, pas par la leçon.</summary>
+        static void UTurnApproach(Paraglider p, Vector2 target, float awayM, ref bool turning, ref bool turned)
+        {
+            Neutral(p);
+            if (!turning && TaskRules.PilotXZ(p).Length() > awayM) turning = true;
+            if (turning && !turned && MathF.Abs(TaskRules.WrapDeg(p.HeadingDeg)) < 40f) turned = true;
+            if (turning && !turned) { p.CmdBrakeLeft = 0.8f; return; }
+            if (turned) SteerTo(p, target);
+            if (p.HeightAboveGround() < 3f)
+                p.CmdBrakeLeft = p.CmdBrakeRight = SimMath.Clamp((3f - p.HeightAboveGround()) / 2.6f, 0f, 1f);
+        }
+
+        [Test]
+        public void V30BasicStraightLessonIsPassedWithHandsUp()   // v30 : vol droit, freins et accélérateur relâchés, 8 s
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            var task = Play("pil_droit", pg, (p, t) => { if (t.Index == 0) DriveLaunch(p); else Neutral(p); }, 120f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "ligne droite : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30BasicTurnsAreMadeGentlyToTheTargetHeading()   // v30 : 90° à gauche, puis 180° à droite, frein 60 % au plus
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            var task = Play("pil_virages", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index == 1) p.CmdBrakeLeft = 0.4f;
+                if (t.Index == 2) p.CmdBrakeRight = 0.4f;
+            }, 240f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "virages doux : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30BasicBrakeLessonIsPassedWithBothBrakesInTheBand()   // v30 : deux freins entre 30 et 60 % pendant 4 s, puis relâchés
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            var task = Play("pil_freins", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index == 1) p.CmdBrakeLeft = p.CmdBrakeRight = 0.45f;
+            }, 180f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "contrôle de vitesse : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30BasicUTurnApproachLandsInTheZone()   // v30 : demi-tour en U puis posé debout dans la zone de 40 m (air calme)
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 70f, 0f), MathF.PI);   // face à l'opposé du posé : il faut s'éloigner avant le demi-tour
+            bool turning = false, turned = false;
+            var task = Play("pil_approche_u", pg, (p, t) => UTurnApproach(p, Vector2.Zero, 70f, ref turning, ref turned), 240f, out float s,
+                            verbose: false, landing: Vector2.Zero);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "approche en U : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30NormalFigureOfEightPassesTheMarkerGoesOutAndComesBack()   // v30 : passer le repère, s'écarter de 150 m, revenir (80 m)
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 120f, 0f), 0f);
+            var pts = new List<Vector2> { new Vector2(0f, -100f) };
+            var task = Play("pil_huit", pg, (p, t) => { Neutral(p); if (t.Index != 1) Steer(p, t.Aim); }, 240f, out float s, verbose: false, points: pts);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "huit : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30NormalSurgeIsDampedWithGentleBrakes()   // v30 : accélérateur à fond 2 s, relâché, tangage stable
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 150f, 0f), 0f);
+            var task = Play("pil_tangage", pg, (p, t) =>
+            {
+                Neutral(p);
+                if (t.Index == 0) p.CmdSpeedbar = 1f;
+            }, 240f, out float s, verbose: true);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "tangage : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30NormalSpeedbarLessonKeepsItsHeading()   // v30 : accélérateur à 50 % au moins 6 s, cap tenu à 12° près
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            var task = Play("pil_accel", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index == 1) p.CmdSpeedbar = 0.8f;
+            }, 240f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "accélérateur et cap : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30NormalSApproachLandsWithinFortyMetres()   // v30 : deux virages de 60° puis posé debout à moins de 40 m (air calme)
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 90f, 0f), 0f);
+            var task = Play("pil_approche_s", pg, (p, t) =>
+            {
+                if (t.Index == 0) { Neutral(p); p.CmdBrakeLeft = 0.25f; return; }
+                if (t.Index == 1) { Neutral(p); p.CmdBrakeRight = 0.25f; return; }
+                ApproachPilot(p, t, false);
+            }, 240f, out float s, verbose: false, landing: Vector2.Zero);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "approche en S : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30AdvancedEngagedTurnsHaveNoDivingSpiral()   // v30 : deux 270° à 45 % de frein, sans spirale qui pique
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 150f, 0f), 0f);
+            var task = Play("av_engage", pg, (p, t) =>
+            {
+                Neutral(p);
+                if (t.Index == 0) p.CmdBrakeLeft = 0.45f;
+                else if (t.Index == 1) p.CmdBrakeRight = 0.45f;
+            }, 240f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "virages engagés : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30AdvancedWingOverIsFlownWithTwoWeightShiftSwings()   // v30 : quatre demi-balancements à la sellette, sans frein
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 150f, 0f), 0f);
+            var task = Play("av_wingover", pg, (p, t) =>
+            {
+                Neutral(p);
+                p.WeightShift = (t.Index % 2 == 0) ? -1f : 1f;
+            }, 240f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "wing-over : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30AdvancedAsymmetricCollapseKeepsTheHeading()   // v30 : fermeture à gauche, contre-braque, cap tenu après réouverture
+        {
+            var pg = MakeGlider(Slope(20f), new ScenarioAir(new Vector3(0f, 0f, 1f)));
+            pg.PrepareLaunch(Vector3.Zero, 0f);
+            float cap = 0f;
+            bool capSet = false;
+            var task = Play("av_fermeture", pg, (p, t) =>
+            {
+                if (t.Index == 0) { DriveLaunch(p); return; }
+                Neutral(p);
+                if (t.Index >= 2 && !capSet) { cap = p.HeadingDeg; capSet = true; }   // cap au moment de la fermeture
+                if (t.Index == 2 && p.CollapsedFraction > 0.05f) p.CmdBrakeRight = 0.3f;
+                if (t.Index == 3) p.CmdBrakeRight = 0.3f;   // V33-VALIDATION : contre-braquage 2 s
+                if (t.Index == 4)
+                {
+                    // Après la réouverture : on ramène le cap à la main, doucement (frein dosé, au plus 15 %).
+                    float err = TaskRules.WrapDeg(p.HeadingDeg - cap);
+                    float b = SimMath.Clamp((MathF.Abs(err) - 5f) / 40f, 0f, 0.15f);
+                    if (err > 0f) p.CmdBrakeLeft = b; else p.CmdBrakeRight = b;
+                }
+            }, 240f, out float s, verbose: false);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "fermeture et cap : " + task.FailKey);
+        }
+
+        [Test]
+        public void V30AdvancedShortApproachLandsInTheZoneFromFortyFiveMetres()   // v30 : de 45 m, vent de 2 m/s, sous 20 m, posé à moins de 25 m
+        {
+            // Vent fort (6 m/s, préréglage « post_frontal ») : la dérive emporte le pilote de 100 à 300 m, hors de la zone de 25 m ;
+            // la leçon reste à valider en jeu. Ici, vent modéré pour vérifier la géométrie de l'approche courte.
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(new Vector3(0f, 0f, 2f)));
+            pg.StartInFlight(new Vector3(0f, 45f, 0f), MathF.PI);
+            bool turning = false, turned = false;
+            var task = Play("av_courte", pg, (p, t) => UTurnApproach(p, Vector2.Zero, 60f, ref turning, ref turned), 240f, out float s,
+                            verbose: false, landing: Vector2.Zero);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "approche courte : " + task.FailKey);
+        }
+
+        [TestCase(6f)]
+        [TestCase(9f)]
+        public void V32AdvancedShortApproachIsFlownInStrongWind(float windMs)   // v32 : approche courte à 6 et 9 m/s (pilote qui tient sur place)
+        {
+            // Arrivée en vol face au vent, comme la leçon (MissionController). À 6 m/s, le pilote vole près de la vitesse mini
+            // et dérive de ~20 m vers l'amont, dans le rayon de 25 m ; à 9 m/s, il tient sur place.
+            var wind = new Vector3(0f, 0f, windMs);
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(wind));
+            pg.StartInFlight(new Vector3(0f, 45f, 0f), 0f);
+            var task = Play("av_courte", pg, (p, t) => HoverPilot.Over(p, Vector2.Zero, wind), 240f, out float s, verbose: false, landing: Vector2.Zero);
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, $"approche courte à {windMs} m/s : " + task.FailKey);
         }
 
         [Test]

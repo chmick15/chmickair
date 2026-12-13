@@ -118,7 +118,7 @@ namespace ChMickair.Sim.Tests
             npcs.Apply("comp_reg:distance_libre", inv, new HashSet<string>());
             var after = npcs.Options(Npcs.Organiser, inv).Select(o => o.Action).Count(a => a.StartsWith("comp_reg:", StringComparison.Ordinal));
             Assert.AreEqual(regs - 1, after, "une compétition inscrite n'est plus proposée");
-            Assert.AreEqual("COMP_HELLO", npcs.Greeting(Npcs.Organiser, inv));
+            Assert.AreEqual("V33P_ORG_HELLO", npcs.Greeting(Npcs.Organiser, inv));
         }
     }
 }

@@ -280,8 +280,65 @@ Un expert améliore son 3e rang (24 pièces : 12 × 2) en 1er (60 pièces : 30 �
 
 Limites v18 : les records v17 comptent pour le niveau débutant ; un vol de compétition posé compte aussi comme vol (voir le jalon missions) ; la dispersion mesurée des experts reste autour de 4 m.
 
+## Mise à jour v29 : fin de manche, chargement, GPS, progression des IA
+
+### 🧠 Explication
+- **Fin de manche du joueur : un seul écran.** Posé ou accident pendant une course : `CompetitionHud` affiche « Fin de ta manche », la raison (`CompetitionController.OutReasonLine`), le classement provisoire, et trois choix : regarder la fin en accéléré (F), recommencer (une nouvelle tentative, avec l'écran de chargement), quitter vers la vallée. Tant que le joueur est hors course (`CompetitionController.PlayerOut`), le guidage vers la balise, la remise en vol (`PlayHud`), les messages « Voile étalée » et le menu « Au sol » ne s'affichent plus : pas de superposition. Le message « Tu n'es plus en course » ne passe plus par le bandeau du guidage.
+- **Finesse au GPS.** `Waypoint.CurrentGlide` et `Waypoint.RequiredGlideShown` affichent « — » sous 3 m/s de vitesse sol, sous 10 m de dénivelé à perdre, et au-delà de 30. Au sol, « 2631,7 / — : atteignable » ne peut plus apparaître.
+- **Écran de chargement d'une épreuve.** Plein écran : nom de l'épreuve, ligne du site, conseil propre au format (course, précision, distance, durée), puis les étapes réelles du préchargement (une voile de réserve par IA, puis balises et cible). La barre suit ce travail, étape après étape (`ValleyBootstrap.LoadEpreuve`, `LoadingVeil`). Les défis (missions) passent par le même écran ; les leçons gardent leur lancement direct. Le départ suit toujours la fin du préchargement.
+- **Progression des IA, vérifiée.** Mesure sur « Vitesse de la Brise » (six graines, niveaux confirmé et expert ; 0 s en enroulement, moins d'un tour cumulé par IA) : chaque IA vole droit vers la première balise, passée vers 10 min (5,2 km, vent de face : environ 8,5 m/s sur le sol), la seconde vers 11 min. Aucune boucle. La capture à 8:43 montrait donc des IA en route, pas bloquées. Les « Alpages » passent leurs balises vers 4 et 6,5 min.
+
+### 🛠️ Pratique
+Tests : `sim-tests/V29GpsTests` (finesse affichée : « — » au sol, en ascendance, sous 10 m, au-delà de 30). Compilation Unity : aucune erreur CS.
+
+### ✏️ Exercice
+Une balise est à 300 m, le parapente a 9 m à perdre : quelle finesse affiche le GPS ? (« — », moins de 10 m.) Et avec 30 m à perdre ? (10 : 300 / 30.)
+
+
+## Mise à jour v30 : plus de défis, plus de compétitions, six nouveaux personnages
+
+### 🧠 Explication (ajout : hike & fly)
+- **Un vrai hike & fly.** Le défi « Monter à la crête du Soaring à pied » part à pied de Saint-Aile, monte au décollage de la crête du Soaring, décolle et se pose à l'atterrissage du Soaring. Le chronomètre court dès le départ à pied et compte la marche *et* le vol ; le score est ce temps total (plus bas = mieux). Décoller avant d'être arrivé au décollage désigné est un échec (`MS_FAIL_NOT_AT_LAUNCH`). Donné par Chusín (Saint-Aile).
+- **Marche réelle.** Le trajet suit les sentiers existants (`TrailNetwork.RouteToPoi`) : environ 56 minutes pour 140 m de montée. Le marcheur est lu à chaque pas (`HikeFlyTask.UpdateOnFoot`) ; l'arrivée est franchie dans un rayon de 40 m (`WalkPace.WalkRadiusM`).
+- **Course hike & fly « Montée de la crête du Soaring ».** Départ commun à pied à Saint-Aile ; la première balise est le décollage de la crête (à pied), puis l'atterrissage du Soaring en vol. Le temps compte la marche et le vol.
+- **Choix : les IA ne marchent pas à l'écran.** Leur temps de montée est estimé (`WalkPace.EstimateS` : règle de Naismith sur le relief, ligne droite majorée de 30 % pour le sentier), multiplié par une allure selon le niveau (débutant 1,10, confirmé 1,00, expert 0,92, ±6 % selon la graine : `CompetitionCatalog.PaceFactor`). Elles volent ensuite depuis le décollage, et leur temps d'arrivée ajoute leur marche (`CompetitionRun.WalkS`). Les IA ne se gênant pas entre elles, le résultat est le même qu'une marche simulée pas à pas.
+- **Limite de marche.** Une marche de plus d'une heure et demie (`WalkPace.MaxWalkS`) rend le défi ou la manche infaisable. Le Speedfly depuis l'atterrissage des Prés dépasse cette limite (109 min sur sentier) : il n'est pas retenu.
+
+### 🛠️ Pratique (hike & fly)
+Tests : `sim-tests-missions/V30HikeFlyTests.cs` (chronomètre de marche, faisabilité, allure des IA, première balise en vol par la moitié des IA, arrivée = marche + vol, joueur qui doit marcher au décollage) ; `sim-tests-world/V30HikeTrailTests.cs` (itinéraire sur les sentiers réels, marche sous 1 h 30).
+
+### 🧠 Explication
+- **Trois compétitions de plus**, sur trois sites qui n'en avaient pas :
+  - *Tour des Prés* (course courte en thermique, Speedfly) : départ commun en l'air, balise à la pente-école des Prés puis à son atterrissage ; cinq IA, dont les noms sont ceux des nouveaux personnages.
+  - *Précision de l'Acro, en série* (Acro du Lac) : trois manches sur l'atterrissage de l'Acro, total des manches pour le classement.
+  - *Tour des crêtes* (Venturi, licence siv, pièces × 2) : départ commun au Venturi, balise sur la crête du Soaring puis à son atterrissage (environ 7 km).
+- **Le catalogue des défis passe de dix à seize missions** (six nouvelles) :
+  - *Quatre kilomètres de la Brise* (distance libre depuis un site) ;
+  - *Dix minutes en l'air* (durée de vol, nouveau type `MissionKind.Duration`, à partir des Alpages) ;
+  - *Aller-retour du Cumulus* (balises : atterrissage de Saint-Aile puis crête du Soaring) ;
+  - *Posé à l'Acro* et *Posé de précision du Cross* (précision, deux distances) ;
+  - *180 m au Venturi* (gain en ascendance).
+- **Six nouveaux personnages** (`Npcs.Places`, abris de `WorldLayout`, figures de `NpcLooks`, enseignes de `VillageBuilder`) :
+  - Chusín (Saint-Aile) : défi hike & fly vers la crête du Soaring (voir ci-dessous) ;
+  - Elias (Alpages) : défi « dix minutes en l'air » ;
+  - Adan (Cumulus) : défi « aller-retour » ;
+  - Julia (Venturi) : raconte l'histoire de la vallée, deux récits ;
+  - Flavie (Port-Thermique) : conseils de site (lac, vents du col) ;
+  - Lima (atterrissage du Lac) : échange une carte postale contre une barre, un quartz contre une gourde.
+- **Mécanique des défis de PNJ.** `Npcs.Challenges` relie un personnage à une mission du catalogue et à sa récompense. Le chemin est celui de Chus : accepter (drapeau `<perso>_quest`), réussir la mission, revenir la montrer. Une seule récompense par défi.
+- **Faisabilité vérifiée** (Bios S, finesse 9,2) : finesse requise de 4,1 pour la distance de la Brise, 5,4 pour l'aller-retour, 5,7 et 6,8 pour les deux posés, 7,4 pour le Tour des crêtes. Le Tour des Prés demande 9,9 : il tient grâce aux thermiques du préréglage (`cross_day`, 13 h). La durée de vol tient avec les thermiques (`valley_breeze`).
+
+### 🛠️ Pratique
+- Tests : `sim-tests-missions/V30MissionTests.cs` (POI, faisabilité, textes, tâche de durée, ascendance mesurée au Venturi) et `V30CompetitionTests.cs` (balises sous le départ, première balise passée par la moitié des IA sur six graines × confirmé et expert, posés en précision série, faisabilité). Tests PNJ : `sim-tests-world/V30NpcTests.cs` (placement, sentiers, abris, défis, récits, échanges, textes).
+- Les noms des cinq IA d'une compétition viennent de `CompetitionDef.NamesOverride` ; sans valeur, c'est le circuit habituel (`PilotNames`).
+- Les pièces des défis : Chusín 10, Elias 8, Adan 12 ; Lima ne prend rien (échange d'objets de collection).
+
+### ✏️ Exercice
+Une balise de la Tour des Prés est au sol à 722 m, et le départ est à 944 m. Faut-il descendre jusque-là pour la passer ? Non : elle compte en horizontal, à toute hauteur. Elle est 222 m sous le départ, donc atteignable sans effort de finesse.
+
 ## Limites connues
 
+- **Course longue (corrigée en v29, suite).** La première balise était le Pic du Cumulus, au sol à 3 091 m, alors que le départ est à 2 350 m : les cinq IA se posaient avant elle. Le tracé est maintenant : atterrissage du Soaring, atterrissage de l'école, puis Saint-Aile (environ 12 km). Mesure (six graines, confirmé et expert) : 60 IA sur 60 passent la balise 1 ; les cinq experts arrivent en 15 à 16 min. `MissionFeasibility` : finesse requise 8,8 pour une voile de 9,2, faisable sans ascendance. Une recherche d'ascendance dans `AiPilot` (balayage à 300, 900 et 1 800 m) a été essayée puis retirée : elle faisait errer les IA sur « Vitesse de la Brise » et les faisait se poser.
 - **Précision : les IA restent en polaire.** En physique complète près de la cible (à 250 m), le posé échoue avec la plupart des voiles du plateau (chute verticale, « EVENT_FALL_VERTICAL ») : l'approche descend plus vite que la polaire ne le prévoit. Aucune loi d'arrondi essayée ne règle les cinq voiles à la fois (section f). Conséquence : les IA en polaire (précision et course lointaine) sont montrées par une voile et un pilote cinématiques (`KinematicWing` : inclinaison tan φ = V·ω/g, arrondi visuel, pilote qui se redresse, voile qui retombe), calés sur leur trajectoire ; leur posé reste calculé en polaire.
 - **Recherche d'ascendance locale seulement.** L'IA sonde l'air à 25 m de part et d'autre pour recentrer son enroulement, mais ne cherche pas une thermique hors de sa portée : ni crête, ni soleil, ni carte des thermiques. Une IA qui manque les thermiques finit au sol.
 - **Pas de départ au décollage.** Le départ est en l'air, au-dessus du décollage (600 m pour la course, 120 m pour la précision), pour éviter les départs à pied de cinq concurrents.

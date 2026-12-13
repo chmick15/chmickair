@@ -183,7 +183,6 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        [Ignore("Affalement mesuré 5,6 s (plat) : la voile posée est encore à ~6,6 m au-dessus du pilote et tombe à ~2 m/s (traînée d'une surface plate de 25 m², § 15.15). Critère du retour client : ≤ 4 s.")]
         public void LandingWithoutRelaunchLiesDownInTwoToFourSeconds()   // posé, voile qui retombe 2-4 s, rangement après
         {
             var r = Land(FlightBench.FlatWorld(), 3f, true);
@@ -197,7 +196,6 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        [Ignore("Affalement mesuré 5,6 s (vent de face 3 m/s), même chute que sans vent ; critère 2-4 s non atteint (§ 15.15).")]
         public void LandingInWindLiesDownInTwoToFourSeconds()   // vent de face : la voile retombe devant ou derrière, 2-4 s
         {
             var r = Land(FlightBench.FlatWorld(), 3f, true, maxBrake: 1f);
@@ -307,7 +305,7 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void RightingNeedsTheBrakeHeldAndUndoesIfReleased()   // sans frein : la voile reste à l'envers ; relâchée trop tôt : pose d'origine
+        public void RightingNeedsTheBrakeHeldAndUndoesIfReleased()   // sans frein : la voile reste à l'envers ; relâchée assez longtemps : pose d'origine (v27 : progression gardée un temps)
         {
             var pg = LandedFlat().Pg;
             pg.Canopy.Orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI) * pg.Canopy.Orientation;
@@ -317,8 +315,26 @@ namespace ChMickair.Sim.Tests
             HoldBrake(pg, 1.0f);
             Assert.That(pg.RightingProgress, Is.GreaterThan(0f), "remise commencée");
             HoldBrake(pg, 0.1f, 0f);
-            Assert.AreEqual(0f, pg.RightingProgress, "frein relâché : remise annulée");
-            Assert.AreEqual(flipped, pg.Canopy.AxisY.Y, 1e-2f, "frein relâché : voile remise dans sa pose d'origine");
+            Assert.That(pg.RightingProgress, Is.GreaterThan(0f), "v27 : frein relâché, la progression reste quelques secondes");
+            for (int i = 0; i < (int)((Paraglider.RightingDecayS + 0.5f) / Dt); i++) { pg.CmdBrakeLeft = pg.CmdBrakeRight = 0f; pg.Step(Dt); }
+            Assert.AreEqual(0f, pg.RightingProgress, "frein relâché assez longtemps : remise annulée");
+            Assert.AreEqual(flipped, pg.Canopy.AxisY.Y, 1e-2f, "remise annulée : voile remise dans sa pose d'origine");
+        }
+
+        [Test]
+        public void RightingProgressFadesSlowlyAndResumesFromWhereItWas()   // v27 : relâché, la progression redescend en RightingDecayS ; le frein repris la fait remonter depuis là
+        {
+            var pg = LandedFlat().Pg;
+            pg.Canopy.Orientation = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI) * pg.Canopy.Orientation;
+            HoldBrake(pg, 1.0f);
+            float p0 = pg.RightingProgress;
+            HoldBrake(pg, 1.0f, 0f);
+            float p1 = pg.RightingProgress;
+            TestContext.WriteLine($"progression : {p0:F3} tenu, {p1:F3} après 1 s relâché");
+            Assert.That(p1, Is.GreaterThan(0f), "v27 : toujours en cours 1 s après relâché");
+            Assert.That(p1, Is.EqualTo(p0 - 1f / Paraglider.RightingDecayS).Within(0.02f), "décroissance linéaire sur RightingDecayS");
+            HoldBrake(pg, 0.1f);
+            Assert.That(pg.RightingProgress, Is.GreaterThan(p1), "frein repris : la remise continue depuis sa progression, pas depuis 0");
         }
 
         [Test]
@@ -365,7 +381,7 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        [Ignore("Pente 45° sans course : affaissement mesuré 6,0 s (critère ≤ 4 s du retour client non atteint ; § 15.15, § 15.18).")]
+        [Ignore("Pente 45° sans course : affaissement mesuré 6,0 s = délai de sécurité : la voile couchée glisse encore à ~0,6 m/s le long de la pente, suspentes détendues (frottement du tissu non modélisé ; v28, § 15.22).")]
         public void SteepSlopeCanopyLiesDownWithinFourSeconds()
         {
             var hf = Slope(MathF.Tan(45f * MathF.PI / 180f));

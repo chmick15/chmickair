@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 // LODGroup :
 //   LOD0 (près)   : tronc + toutes les cartes ;
 //   LOD1 (moyen)  : tronc + une carte sur deux ;
-//   LOD2 (loin)   : deux plans croisés portant une SILHOUETTE rendue du LOD0 (alpha).
+//   LOD2 (loin)   : deux plans croisés portant une SILHOUETTE du LOD0 (alpha, projetée sur le CPU).
 // Référence : 10 m de haut. VegetationBuilder règle l'échelle de chaque instance
 // (heightScale = H / 10 m, widthScale = rayon de couronne / rayon de référence).
 namespace ChMickair.EditorTools.Vegetation
@@ -50,6 +50,35 @@ namespace ChMickair.EditorTools.Vegetation
             AddVertex(d, n, new Vector2(u0, v1));
             Tri(i, i + 2, i + 1);
             Tri(i, i + 3, i + 2);
+        }
+
+        /// <summary>Silhouette orthographique vue de face (+z) : couvre dans `img` les pixels des triangles, colorés `color`.
+        /// Cadre : hauteur 2 × `half` centrée sur `centreY`, largeur proportionnelle au rapport de l'image (origine en bas).</summary>
+        public void RasterizeFront(Img img, float half, float centreY, Color color)
+        {
+            float hw = half * img.W / img.H;
+            float y0 = centreY - half;
+            Vector2 ToPx(Vector3 p) => new Vector2((p.x + hw) / (2f * hw) * img.W, (p.y - y0) / (2f * half) * img.H);
+            for (int t = 0; t + 2 < _t.Count; t += 3)
+            {
+                Vector2 a = ToPx(_v[_t[t]]), b = ToPx(_v[_t[t + 1]]), c = ToPx(_v[_t[t + 2]]);
+                float area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+                if (Mathf.Abs(area) < 1e-9f) continue;
+                int x0 = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x))), 0, img.W - 1);
+                int x1 = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(a.x, Mathf.Max(b.x, c.x))), 0, img.W - 1);
+                int y0p = Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(a.y, Mathf.Min(b.y, c.y))), 0, img.H - 1);
+                int y1p = Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(a.y, Mathf.Max(b.y, c.y))), 0, img.H - 1);
+                for (int y = y0p; y <= y1p; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        Vector2 q = new Vector2(x + 0.5f, y + 0.5f);
+                        float w0 = ((b.x - q.x) * (c.y - q.y) - (c.x - q.x) * (b.y - q.y)) / area;
+                        float w1 = ((c.x - q.x) * (a.y - q.y) - (a.x - q.x) * (c.y - q.y)) / area;
+                        float w2 = 1f - w0 - w1;
+                        if (w0 < 0f || w1 < 0f || w2 < 0f) continue;
+                        img.P[y * img.W + x] = new Color(color.r, color.g, color.b, 1f);
+                    }
+            }
         }
 
         public Mesh ToMesh(string name)
@@ -233,9 +262,9 @@ namespace ChMickair.EditorTools.Vegetation
             var rFol1 = AddRenderer(root, "Feuillage_LOD1", fol1Mesh, foliageMat);
             rFol1.shadowCastingMode = ShadowCastingMode.Off;   // ombres des arbres lointains : coût inutile
 
-            // LOD2 : silhouette rendue du LOD0 (sans le LOD1, pas encore de billboard).
+            // LOD2 : silhouette projetée du LOD0 (sans le LOD1).
             rFol1.gameObject.SetActive(false);
-            var sil = Silhouette(H);
+            var sil = Silhouette(fol0, trunkMd, H, MeanOpaque(atlas));
             sil.Dilate(8);
             var silTex = sil.Save($"{Dir}/Tex/{id}_silhouette.png", true, 512);
             var silMat = VegAssets.Cutout($"{Dir}/Mat/{id}_silhouette.mat", silTex, Tint(sp, v), 0.4f);
@@ -381,37 +410,27 @@ namespace ChMickair.EditorTools.Vegetation
 
         static float SilhouetteHalf(float H) => H * 0.5f + 0.4f;
 
-        /// <summary>Rend l'arbre (tronc + LOD0 actifs dans la scène jetable) vu de face, fond transparent.</summary>
-        static Img Silhouette(float H)
+        /// <summary>Silhouette du LOD0 vue de face (projection orthographique, fond transparent), calculée sur le CPU :
+        /// le rendu par caméra donnait un aplat gris, et chaque arbre lointain devenait un rectangle pâle.
+        /// Cadre identique à la carte de billboard : hauteur 2 × SilhouetteHalf(H), centrée sur H/2.</summary>
+        static Img Silhouette(MeshData foliage, MeshData trunk, float H, Color leaf)
         {
             const int W = 384, Hp = 512;
-            var camGo = new GameObject("CameraSilhouette");
-            var cam = camGo.AddComponent<Camera>();
-            cam.orthographic = true;
-            cam.orthographicSize = SilhouetteHalf(H);
-            cam.aspect = W / (float)Hp;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0f, 0f, 0f, 0f);
-            cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 200f;
-            camGo.transform.SetPositionAndRotation(new Vector3(0f, H * 0.5f, -40f), Quaternion.identity);
-            var rt = new RenderTexture(W, Hp, 24, RenderTextureFormat.ARGB32);
-            cam.targetTexture = rt;
-            cam.Render();
-            RenderTexture.active = rt;
-            var tex = new Texture2D(W, Hp, TextureFormat.RGBA32, false);
-            tex.ReadPixels(new Rect(0, 0, W, Hp), 0, 0);
-            tex.Apply();
-            RenderTexture.active = null;
-            cam.targetTexture = null;
-            var pix = tex.GetPixels();
+            float half = SilhouetteHalf(H);
             var img = new Img(W, Hp, Color.clear);
-            for (int i = 0; i < pix.Length; i++) img.P[i] = pix[i];
-            Object.DestroyImmediate(tex);
-            rt.Release();
-            Object.DestroyImmediate(rt);
-            Object.DestroyImmediate(camGo);
+            trunk.RasterizeFront(img, half, H * 0.5f, new Color(0.22f, 0.17f, 0.12f));
+            foliage.RasterizeFront(img, half, H * 0.5f, leaf);
             return img;
+        }
+
+        /// <summary>Couleur moyenne des pixels opaques d'un atlas (teinte de la silhouette lointaine).</summary>
+        static Color MeanOpaque(Img img)
+        {
+            var m = Color.black;
+            float n = 0f;
+            foreach (var p in img.P)
+                if (p.a > 0.5f) { m += new Color(p.r, p.g, p.b, 1f); n++; }
+            return n > 0f ? m / n : Color.gray;
         }
 
         static MeshRenderer AddRenderer(GameObject root, string name, Mesh mesh, Material mat)

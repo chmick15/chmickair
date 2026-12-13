@@ -97,6 +97,10 @@ namespace ChMickair.Sim
             // Crête du Soaring (v17) : arrêt de la navette à la pente-école, au bord du sentier d'accès direct.
             AddStop("deco_soaring", region.Poi("deco_soaring").Name, OnTrail(region.PoiPosition("deco_soaring")));
             foreach (var h in hamlets.List) AddStop(h.Id, h.Name, OnTrail(h.Pos));
+            // v33 (révisé) : parkings des défis sommet, au bout de la route ou de la piste (après les hameaux : les indices existants
+            // ne changent pas). Le point est exact (pas de recalage sur le sentier : le minibus s'arrête sur la dalle).
+            foreach (var c in SummitChallenges.All())
+                AddStop(c.Start, c.StartName, new Vector3(c.StartX, region.Hf.HeightAt(c.StartX, c.StartZ), c.StartZ));
         }
 
         void AddStop(string id, string name, Vector3 pos)

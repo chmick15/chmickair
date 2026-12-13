@@ -27,6 +27,14 @@ namespace ChMickair.Sim.Tests
         static readonly Band EnC = new Band { Name = "EN-C", TrimMin = 38f, TrimMax = 43f, TopMin = 50f, TopMax = 56f, GlideMin = 8.8f, GlideMax = 10f, SinkMin = 0.95f, SinkMax = 1.15f };
         static readonly Band EnD = new Band { Name = "EN-D", TrimMin = 40f, TrimMax = 44f, TopMin = 53f, TopMax = 59f, GlideMin = 9.6f, GlideMax = 10.8f, SinkMin = 0.90f, SinkMax = 1.10f };
         static readonly Band Parakite = new Band { Name = "parakite", TrimMin = 43f, TrimMax = 50f, TopMin = 52f, TopMax = 60f, GlideMin = 4.5f, GlideMax = 5.9f, SinkMin = 1.8f, SinkMax = 2.8f };
+        // v28 : EN-B légère (Randa 2, petite voile chargée : plus vive et plus haute en chute qu'une Bios), parakite de vent faible
+        // (Zéphyr 22), voile de vitesse non homologuée (Cometa 1).
+        static readonly Band EnBLegere = new Band { Name = "EN-B légère", TrimMin = 36f, TrimMax = 43f, TopMin = 47f, TopMax = 55f, GlideMin = 7.6f, GlideMax = 9.0f, SinkMin = 1.15f, SinkMax = 1.5f };
+        static readonly Band EnBLoisir = new Band { Name = "EN-B de loisir", TrimMin = 35.5f, TrimMax = 41f, TopMin = 44f, TopMax = 52f, GlideMin = 8.2f, GlideMax = 9.5f, SinkMin = 0.95f, SinkMax = 1.22f };
+        static readonly Band ParakiteVentFaible = new Band { Name = "parakite de vent faible", TrimMin = 32f, TrimMax = 38f, TopMin = 40f, TopMax = 47f, GlideMin = 5.6f, GlideMax = 7.0f, SinkMin = 1.3f, SinkMax = 2.1f };
+        // V33-SPEEDWING : la Cometa 1 devient une vraie voile de speedfly (finesse 4-5, trim 50-58, accéléré 68-80, chute mini
+        // 2,4-3,2 m/s) ; avant : petit parapente rapide (finesse 6-7,2, chute 1,8-2,3).
+        static readonly Band Vitesse = new Band { Name = "vitesse (speedfly)", TrimMin = 50f, TrimMax = 58f, TopMin = 68f, TopMax = 80f, GlideMin = 4.0f, GlideMax = 5.0f, SinkMin = 2.4f, SinkMax = 3.2f };
         static readonly Band PenteParakite = new Band { Name = "parakite de pente", TrimMin = 40f, TrimMax = 46f, TopMin = 50f, TopMax = 57f, GlideMin = 5.3f, GlideMax = 6.2f, SinkMin = 1.8f, SinkMax = 2.3f };
         static readonly Band Soaring = new Band { Name = "soaring de pente", TrimMin = 36f, TrimMax = 42f, TopMin = 46f, TopMax = 53f, GlideMin = 5.9f, GlideMax = 7.0f, SinkMin = 1.5f, SinkMax = 2.0f };
         static readonly Band Acro = new Band { Name = "voltige", TrimMin = 42f, TrimMax = 46f, TopMin = 55f, TopMax = 62f, GlideMin = 6.5f, GlideMax = 7.8f, SinkMin = 1.3f, SinkMax = 1.8f };
@@ -39,6 +47,7 @@ namespace ChMickair.Sim.Tests
             { "piej_cross", EnC }, { "piej_ruta", EnC }, { "piej_vieja", EnD },
             { "nanard_mini", Parakite }, { "nanard_soar", Soaring }, { "nanard_brisa", Soaring },
             { "chmick_acro", Acro }, { "chmick_pivot", Acro }, { "chmick_vortex", AcroInit },
+            { "niko_prado", EnBLoisir }, { "piej_randa", EnBLegere }, { "nanard_zephyr", ParakiteVentFaible }, { "chmick_cometa", Vitesse },
         };
 
         /// <summary>Les dix modèles d'origine (clés stables de la sauvegarde) : aucune ne change.</summary>
@@ -76,10 +85,10 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void Gamme25_ThreeOrFourModelsPerGamme()
         {
-            Assert.That(WingRange.Models.Count, Is.EqualTo(12), "douze modèles (trois ou quatre par gamme)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(16), "seize modèles (quatre par gamme depuis la v28)");
             foreach (var g in GammeCode.Keys)
                 Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.InRange(3, 4), $"{g} : trois ou quatre modèles");
-            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(12 * 3 * 10), "12 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
+            Assert.That(ShopCatalog.WingTotal, Is.EqualTo(16 * 3 * 10), "16 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
         }
 
         [Test]
@@ -237,7 +246,8 @@ namespace ChMickair.Sim.Tests
                 // Virage à 30 % : tenu, sans spirale ni décrochage.
                 Assert.That(turn.Period, Is.LessThan(60f), $"{key} {size} : le virage à 30 % se referme");
                 if (KnownSpiralSmallSize.Contains(key + " " + size)) TestContext.WriteLine($"{key} {size} : point ouvert, spirale à 30 % (voir KnownSpiralSmallSize)");
-                else Assert.That(turn.Sink, Is.LessThan(3.0f), $"{key} {size} : pas de spirale à 30 % de frein");
+                // Voile de speed : elle vire déjà à 3,4-3,8 m/s ; spirale = plus de 1,6 × sa chute mini (spirale décrochée : > 15 m/s).
+                else Assert.That(turn.Sink, Is.LessThan(band == Vitesse ? 1.6f * band.SinkMax : 3.0f), $"{key} {size} : pas de spirale à 30 % de frein");
             }
             TestContext.WriteLine(sb.ToString());
         }

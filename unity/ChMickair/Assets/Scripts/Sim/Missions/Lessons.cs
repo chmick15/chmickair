@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-// École (jalon 6, v17) : cursus de 12 leçons, dans l'ordre, inspiré du brevet initial et du brevet de pilote FFVL (noms
+// École (jalon 6, v17) : cursus de 35 leçons (12 en v17, 18 depuis v26, 23 depuis v28, 35 depuis v30 : parcours de pilotage
+// en trois niveaux, basique, normal, avancé, index 23 à 34), dans l'ordre, inspiré du brevet initial et du brevet de pilote FFVL (noms
 // fictifs), puis progression après le brevet (v26) : vol de pente, soaring, acrobatie de base, speedfly, vol longue distance,
-// cross (triangle de balises). Au sol, sur la pente-école douce (12–18°, relief réel : bas de la Crête du Soaring,
+// cross (triangle de balises). Au sol, sur la pente-école (≈ 20°, 37 %, sur 50 m de course, relief réel : bas est de la Crête du Soaring,
 // `SoftSiteId`), vent de nord (préréglage « soaring ») : pré-vol et lecture du vent, gonflage dos voile (temporisé, puis
 // « tuer » la voile aux freins à fond ; le retournement sous la voile n'est pas modélisé), décollage et freinage, virages,
 // sellette, oreilles. En vol : thermique ; premier grand vol (décollage → atterrissage du Soaring, posé < 30 m) ; approche ;
-// brevet de pilote (examen depuis la Crête du Soaring : gain de 150 m en thermique, posé < 25 m à l'atterrissage du Soaring,
+// brevet de pilote (examen depuis la Crête du Soaring : gain de 80 m dans l'ascendance de crête, posé < 25 m à l'atterrissage du Soaring,
 // v26 : au lieu de Saint-Aile, à 4 km, hors de portée du départ) ; fermetures (SIV).
 // Chaque leçon est une suite d'étapes ; chaque étape a une consigne (clé de texte, touches réelles via {k:x}) et une
 // condition de réussite vérifiée sur la simulation. Une étape peut être fatale (`Fatal`, raison LS_FAIL_*). Une leçon
@@ -131,6 +132,8 @@ namespace ChMickair.Sim
         /// <summary>Hauteur de départ (m au-dessus du terrain) des leçons qui commencent en vol (Start = Air).</summary>
         public float StartAglM = 60f;
         public string Preset = "";
+        /// <summary>Heure de départ du préréglage (h, 0 = celle du préréglage). 14 h pour les leçons en thermique (v27 :
+        /// à 11 h, le préréglage « cross_day » n'a une ascendance > 1,15 m/s que sur 3 instants sur 13 près d'Alpages).</summary>
         public float Hour;
         public string Licence = "";
         /// <summary>Leçons à réussir (en plus de la précédente).</summary>
@@ -143,17 +146,24 @@ namespace ChMickair.Sim
         public int RewardCoins;
         /// <summary>Pièces en plus, à l'obtention du brevet délivré par la leçon (une seule fois ; 0 si aucun).</summary>
         public int LicenceBonus;
+        /// <summary>Niveau du parcours de pilotage (v30) : `LessonCatalog.TierBasic`, `TierNormal`, `TierAdvanced`, ou « » pour
+        /// le cursus d'origine. Sert à regrouper l'écran de l'école ; l'ordre de déblocage reste celui des index.</summary>
+        public string Tier = "";
     }
 
-    /// <summary>Les dix-huit leçons de l'école, dans l'ordre (chaque leçon exige la précédente réussie).</summary>
-    public static class LessonCatalog
+    /// <summary>Les vingt-trois leçons de l'école, dans l'ordre (chaque leçon exige la précédente réussie ; v28 : cinq leçons
+    /// de pilotage après le triangle, index 18 à 22).</summary>
+    public static partial class LessonCatalog
     {
-        /// <summary>Pente-école (site hors POI) : bas de la Crête du Soaring, pente de 13–15° descendant vers le nord,
-        /// à ~100 m de l'atterrissage du Soaring (relief réel, vérifié par SchoolTests.SoftSiteIsAGentleNorthSlope).</summary>
+        /// <summary>Pente-école (site hors POI) : bas est de la face nord de la Crête du Soaring, à ~170 m de l'école. Le pilote
+        /// part 12 m en arrière du point (remise en place des décollages) et court au cap 15° sur une pente régulière de 33 à
+        /// 41 % (≈ 20°) pendant 50 m, puis un replat. V33-DECOLLAGE : l'ancien point (4800, −104, cap 0) était au pied de la
+        /// dune (relief fin) : 20 m de pente puis un creux et le fond de vallée qui remonte ; aucun envol sans vent (course
+        /// de 160 m, 1 m de hauteur). Vérifié par SchoolTests.SoftSiteIsARegularSlopeIntoTheWind et V33DecollageTests.</summary>
         public const string SoftSiteId = "pente_ecole";
         /// <summary>Première leçon du cursus (proposée par le moniteur à la première rencontre).</summary>
         public const string FirstId = "prevol";
-        public const float SoftX = 4800f, SoftZ = -104f, SoftHeadingDeg = 0f;
+        public const float SoftX = 5078f, SoftZ = -57f, SoftHeadingDeg = 15f;
         /// <summary>Décollage adapté le plus proche de l'école pour les leçons en vol (thermique, fermetures) : Alpages.</summary>
         public const string InFlight = "deco_alpages";
         /// <summary>Crête du Soaring (décollage) : départ de l'examen du brevet (v26) et des leçons de pente et de soaring.</summary>
@@ -164,18 +174,28 @@ namespace ChMickair.Sim
         public const string ExamLanding = "atterro_saint_aile";
         /// <summary>Préréglage des leçons au sol : vent de nord de la pente-école, sans thermique.</summary>
         public const string GroundPreset = "soaring";
-        /// <summary>Préréglage des leçons en vol avec thermiques (thermique, examen).</summary>
+        /// <summary>Préréglage des leçons en vol avec thermiques (thermique, longue, triangle ; v27 : plus l'examen).</summary>
         public const string ThermalPreset = "cross_day";
         /// <summary>Posé du premier grand vol (< 30 m) et de l'examen (< 25 m).</summary>
         public const float FirstLandingM = 30f, ExamLandingM = 25f;
+        /// <summary>Passage de la manche (v28) : rayon de la balise (60 m) et hauteur maximale au passage (40 m).</summary>
+        public const float MancheRadiusM = 60f, MancheMaxAglM = 40f;
+        /// <summary>Huit (v30) : distance du repère (m) à laquelle on s'écarte avant de revenir dans son cylindre.</summary>
+        public const float HuitOutM = 150f;
+        /// <summary>Gain d'altitude de l'examen (m), dans l'ascendance de la Crête du Soaring (v27 : préréglage « soaring »).</summary>
+        public const float BrevetGainM = 80f;
         /// <summary>Altitude minimale des figures de l'acrobatie (m au-dessus du sol) : en dessous, la leçon échoue.</summary>
         public const float AcroMinAglM = 40f;
         /// <summary>Hauteur de départ de l'acrobatie, au-dessus du lac (m).</summary>
         public const float AcroStartAglM = 120f;
+        /// <summary>Niveaux du parcours de pilotage (v30), dans l'ordre d'affichage et de déblocage.</summary>
+        public const string TierBasic = "basique", TierNormal = "normal", TierAdvanced = "avance";
+        /// <summary>Taux de chute (m/s) au-delà duquel une spirale engagée est une spirale qui pique : la leçon échoue (v30).</summary>
+        public const float SpiralSinkMs = 5f;
 
         public static List<LessonDef> All()
         {
-            return new List<LessonDef>
+            var list = new List<LessonDef>
             {
                 new LessonDef { Id = "prevol", Index = 0, Start = LessonStart.Ground, Site = SoftSiteId, Preset = GroundPreset, NameKey = "LS_PREVOL_NAME", BriefKey = "LS_PREVOL_BRIEF", RewardCoins = 2 },
                 new LessonDef { Id = "gonflage", Index = 1, Start = LessonStart.Ground, Site = SoftSiteId, Preset = GroundPreset, NameKey = "LS_GONFLAGE_NAME", BriefKey = "LS_GONFLAGE_BRIEF", RewardCoins = 2 },
@@ -183,23 +203,55 @@ namespace ChMickair.Sim
                 new LessonDef { Id = "virages", Index = 3, Start = LessonStart.Ground, Site = SoftSiteId, Preset = GroundPreset, NameKey = "LS_VIRAGES_NAME", BriefKey = "LS_VIRAGES_BRIEF", RewardCoins = 2 },
                 new LessonDef { Id = "sellette", Index = 4, Start = LessonStart.Ground, Site = SoftSiteId, Preset = GroundPreset, NameKey = "LS_SELLETTE_NAME", BriefKey = "LS_SELLETTE_BRIEF", RewardCoins = 2 },
                 new LessonDef { Id = "oreilles", Index = 5, Start = LessonStart.Ground, Site = SoftSiteId, Preset = GroundPreset, NameKey = "LS_OREILLES_NAME", BriefKey = "LS_OREILLES_BRIEF", RewardCoins = 2 },
-                new LessonDef { Id = "thermique", Index = 6, Start = LessonStart.Ground, Site = InFlight, Preset = ThermalPreset, NameKey = "LS_THERMIQUE_NAME", BriefKey = "LS_THERMIQUE_BRIEF", RewardCoins = 3 },
+                new LessonDef { Id = "thermique", Index = 6, Start = LessonStart.Ground, Site = InFlight, Preset = ThermalPreset, Hour = 14f, NameKey = "LS_THERMIQUE_NAME", BriefKey = "LS_THERMIQUE_BRIEF", RewardCoins = 3 },
                 new LessonDef { Id = "premier_vol", Index = 7, Start = LessonStart.Ground, Site = SoftSiteId, Landing = Landing, Preset = GroundPreset, NameKey = "LS_PREMIER_VOL_NAME", BriefKey = "LS_PREMIER_VOL_BRIEF", Licence = "decollage", LandingIsSuccess = true, RewardCoins = 3, LicenceBonus = 10 },
-                new LessonDef { Id = "approche", Index = 8, Start = LessonStart.Air, Site = Landing, Landing = Landing, Preset = GroundPreset, NameKey = "LS_APPROCHE_NAME", BriefKey = "LS_APPROCHE_BRIEF", LandingIsSuccess = true, RewardCoins = 3 },
-                // v26 : l'examen part de la Crête du Soaring (315 m du posé de l'école, 150 m à gagner en thermique) ; avant,
-                // il partait des Alpages pour un posé à 4 km, hors de portée d'une leçon.
-                new LessonDef { Id = "brevet_pilote", Index = 9, Start = LessonStart.Ground, Site = Ridge, Landing = Landing, LandingRadiusM = ExamLandingM, Preset = ThermalPreset, NameKey = "LS_BREVET_NAME", BriefKey = "LS_BREVET_BRIEF", Licence = "cross", LandingIsSuccess = true,
+                new LessonDef { Id = "approche", Index = 8, Start = LessonStart.Air, Site = Landing, Landing = Landing, Preset = GroundPreset, NameKey = "LS_APPROCHE_NAME", BriefKey = "V33V_APPROCHE_BRIEF", LandingIsSuccess = true, RewardCoins = 3 },
+                // v26 : l'examen part de la Crête du Soaring (315 m du posé de l'école, 80 m à gagner dans l'ascendance de crête) ;
+                // avant, il partait des Alpages pour un posé à 4 km, hors de portée d'une leçon. v27 : préréglage « soaring »
+                // (ascendance de crête : > 1,15 m/s à 1,5 km sur 13 instants sur 13 ; « cross_day » n'en a aucune à 1,5 km).
+                new LessonDef { Id = "brevet_pilote", Index = 9, Start = LessonStart.Ground, Site = Ridge, Landing = Landing, LandingRadiusM = ExamLandingM, Preset = GroundPreset, NameKey = "LS_BREVET_NAME", BriefKey = "LS_BREVET_BRIEF", Licence = "cross", LandingIsSuccess = true,
                     Requires = new[] { "virages", "sellette", "thermique", "approche" }, MinFlights = 3, RewardCoins = 3, LicenceBonus = 20 },
                 new LessonDef { Id = "siv_asym", Index = 10, Start = LessonStart.Ground, Site = InFlight, Preset = "blue_morning", NameKey = "LS_SIV_ASYM_NAME", BriefKey = "LS_SIV_ASYM_BRIEF", NeedsIncidents = true, RewardCoins = 3 },
-                new LessonDef { Id = "siv_frontale", Index = 11, Start = LessonStart.Ground, Site = InFlight, Preset = "blue_morning", NameKey = "LS_SIV_FRONT_NAME", BriefKey = "LS_SIV_FRONT_BRIEF", Licence = "siv", NeedsIncidents = true, RewardCoins = 3, LicenceBonus = 30 },
+                new LessonDef { Id = "siv_frontale", Index = 11, Start = LessonStart.Ground, Site = InFlight, Preset = "blue_morning", NameKey = "LS_SIV_FRONT_NAME", BriefKey = "V33V_SIV_FRONT_BRIEF", Licence = "siv", NeedsIncidents = true, RewardCoins = 3, LicenceBonus = 30 },
                 // v26 : progression après le brevet. Pas de brevet nouveau : seulement des pièces.
                 new LessonDef { Id = "pente", Index = 12, Start = LessonStart.Ground, Site = Ridge, Preset = GroundPreset, NameKey = "LS_PENTE_NAME", BriefKey = "LS_PENTE_BRIEF", RewardCoins = 3 },
-                new LessonDef { Id = "soaring", Index = 13, Start = LessonStart.Ground, Site = Ridge, Preset = GroundPreset, NameKey = "LS_SOARING_NAME", BriefKey = "LS_SOARING_BRIEF", RewardCoins = 3 },
+                new LessonDef { Id = "soaring", Index = 13, Start = LessonStart.Ground, Site = Ridge, Preset = GroundPreset, NameKey = "LS_SOARING_NAME", BriefKey = "V33V_SOARING_BRIEF", RewardCoins = 3 },
                 new LessonDef { Id = "acro", Index = 14, Start = LessonStart.Air, Site = "atterro_port", StartAglM = AcroStartAglM, Preset = "blue_morning", NameKey = "LS_ACRO_NAME", BriefKey = "LS_ACRO_BRIEF", RewardCoins = 4 },
                 new LessonDef { Id = "speedfly", Index = 15, Start = LessonStart.Ground, Site = "deco_cumulus", Preset = "blue_morning", Points = new[] { "saint_aile", "atterro_saint_aile" }, PointRadiusM = 250f, NameKey = "LS_SPEEDFLY_NAME", BriefKey = "LS_SPEEDFLY_BRIEF", RewardCoins = 4 },
-                new LessonDef { Id = "longue", Index = 16, Start = LessonStart.Ground, Site = "deco_cumulus", Preset = ThermalPreset, TargetM = 5000f, NameKey = "LS_LONGUE_NAME", BriefKey = "LS_LONGUE_BRIEF", RewardCoins = 5 },
-                new LessonDef { Id = "triangle", Index = 17, Start = LessonStart.Ground, Site = "deco_cumulus", Preset = ThermalPreset, Points = new[] { "saint_aile", "atterro_saint_aile", "atterro_soaring" }, PointRadiusM = 400f, NameKey = "LS_TRIANGLE_NAME", BriefKey = "LS_TRIANGLE_BRIEF", RewardCoins = 5 },
+                new LessonDef { Id = "longue", Index = 16, Start = LessonStart.Ground, Site = "deco_cumulus", Preset = ThermalPreset, Hour = 14f, TargetM = 5000f, NameKey = "LS_LONGUE_NAME", BriefKey = "V33V_LONGUE_BRIEF", RewardCoins = 5 },
+                new LessonDef { Id = "triangle", Index = 17, Start = LessonStart.Ground, Site = "deco_cumulus", Preset = ThermalPreset, Hour = 14f, Points = new[] { "saint_aile", "atterro_saint_aile", "atterro_soaring" }, PointRadiusM = 400f, NameKey = "LS_TRIANGLE_NAME", BriefKey = "LS_TRIANGLE_BRIEF", RewardCoins = 5 },
+                // ---- v28 : cinq leçons de pilotage après le triangle (index 18 à 22) ----
+                // Descente rapide : départ en vol 180 m au-dessus du posé du Soaring, air calme (préréglage « calm »).
+                new LessonDef { Id = "descente", Index = 18, Start = LessonStart.Air, Site = Landing, StartAglM = 180f, Preset = "calm", NameKey = "LS_DESCENTE_NAME", BriefKey = "LS_DESCENTE_BRIEF", RewardCoins = 4 },
+                // Centrage du thermique : même décollage et même heure que le thermique (14 h, préréglage « cross_day »).
+                new LessonDef { Id = "centrage", Index = 19, Start = LessonStart.Ground, Site = InFlight, Preset = ThermalPreset, Hour = 14f, NameKey = "LS_CENTRAGE_NAME", BriefKey = "LS_CENTRAGE_BRIEF", RewardCoins = 4 },
+                // Passage de la manche : depuis la Crête, passer à 60 m de la manche à air du Soaring, sous 40 m (approche maîtrisée).
+                new LessonDef { Id = "manche", Index = 20, Start = LessonStart.Ground, Site = Ridge, Points = new[] { Landing }, PointRadiusM = MancheRadiusM, Preset = GroundPreset, NameKey = "LS_MANCHE_NAME", BriefKey = "LS_MANCHE_BRIEF", RewardCoins = 5 },
+                // Vent fort : tenir sur place près de la Crête (préréglage « post_frontal » : vent de nord-ouest, turbulent).
+                new LessonDef { Id = "vent", Index = 21, Start = LessonStart.Ground, Site = Ridge, Preset = "post_frontal", NameKey = "LS_VENT_NAME", BriefKey = "LS_VENT_BRIEF", RewardCoins = 4 },
+                // Plouf du matin : air calme et descendant (préréglage « blue_morning »), 1,5 km depuis les Alpages (la pente-école
+                // n'a pas assez de hauteur pour 1,5 km : finesse requise 19, contre 8 pour la voile).
+                new LessonDef { Id = "plouf", Index = 22, Start = LessonStart.Ground, Site = InFlight, Preset = "blue_morning", TargetM = 1500f, NameKey = "LS_PLOUF_NAME", BriefKey = "LS_PLOUF_BRIEF", RewardCoins = 4 },
+                // ---- v30 : parcours de pilotage en trois niveaux (index 23 à 34). Chaque niveau s'ouvre quand le précédent est réussi
+                // (chaîne d'index). Pas de brevet : seulement des pièces. Aucune étape de gain d'altitude (pas de « _GAIN » ni « _FIND »).
+                // Basique : vol droit, virages doux, freins, approche en U.
+                new LessonDef { Id = "pil_droit", Index = 23, Tier = TierBasic, Start = LessonStart.Ground, Site = SoftSiteId, Preset = GroundPreset, NameKey = "LS_PB_DROIT_NAME", BriefKey = "LS_PB_DROIT_BRIEF", RewardCoins = 3 },
+                new LessonDef { Id = "pil_virages", Index = 24, Tier = TierBasic, Start = LessonStart.Ground, Site = SoftSiteId, Preset = GroundPreset, NameKey = "LS_PB_VIRAGES_NAME", BriefKey = "LS_PB_VIRAGES_BRIEF", RewardCoins = 3 },
+                new LessonDef { Id = "pil_freins", Index = 25, Tier = TierBasic, Start = LessonStart.Ground, Site = SoftSiteId, Preset = GroundPreset, NameKey = "LS_PB_FREINS_NAME", BriefKey = "LS_PB_FREINS_BRIEF", RewardCoins = 3 },
+                new LessonDef { Id = "pil_approche_u", Index = 26, Tier = TierBasic, Start = LessonStart.Air, Site = Landing, Landing = Landing, LandingRadiusM = 40f, StartAglM = 70f, Preset = GroundPreset, NameKey = "LS_PB_APPROCHE_NAME", BriefKey = "LS_PB_APPROCHE_BRIEF", LandingIsSuccess = true, RewardCoins = 3 },
+                // Normal : huit autour de deux repères, tangage, accélérateur et cap, approche en S.
+                new LessonDef { Id = "pil_huit", Index = 27, Tier = TierNormal, Start = LessonStart.Ground, Site = Ridge, Points = new[] { Landing }, PointRadiusM = 80f, Preset = GroundPreset, NameKey = "LS_PN_HUIT_NAME", BriefKey = "LS_PN_HUIT_BRIEF", RewardCoins = 4 },
+                new LessonDef { Id = "pil_tangage", Index = 28, Tier = TierNormal, Start = LessonStart.Air, Site = Landing, StartAglM = 100f, Preset = "calm", NameKey = "LS_PN_TANGAGE_NAME", BriefKey = "LS_PN_TANGAGE_BRIEF", RewardCoins = 4 },
+                new LessonDef { Id = "pil_accel", Index = 29, Tier = TierNormal, Start = LessonStart.Ground, Site = Ridge, Preset = GroundPreset, NameKey = "LS_PN_ACCEL_NAME", BriefKey = "LS_PN_ACCEL_BRIEF", RewardCoins = 4 },
+                new LessonDef { Id = "pil_approche_s", Index = 30, Tier = TierNormal, Start = LessonStart.Air, Site = Landing, Landing = Landing, LandingRadiusM = 40f, StartAglM = 90f, Preset = GroundPreset, NameKey = "LS_PN_APPROCHE_NAME", BriefKey = "LS_PN_APPROCHE_BRIEF", LandingIsSuccess = true, RewardCoins = 4 },
+                // Avancé : virages engagés sans spirale, wing-over léger, fermeture asymétrique (cap tenu), approche courte par vent fort.
+                new LessonDef { Id = "av_engage", Index = 31, Tier = TierAdvanced, Start = LessonStart.Air, Site = "atterro_port", StartAglM = 150f, Preset = "blue_morning", NameKey = "LS_PA_ENGAGE_NAME", BriefKey = "LS_PA_ENGAGE_BRIEF", RewardCoins = 5 },
+                new LessonDef { Id = "av_wingover", Index = 32, Tier = TierAdvanced, Start = LessonStart.Air, Site = "atterro_port", StartAglM = 150f, Preset = "blue_morning", NameKey = "LS_PA_WINGOVER_NAME", BriefKey = "LS_PA_WINGOVER_BRIEF", RewardCoins = 5 },
+                new LessonDef { Id = "av_fermeture", Index = 33, Tier = TierAdvanced, Start = LessonStart.Ground, Site = Ridge, Preset = GroundPreset, NeedsIncidents = true, NameKey = "LS_PA_FERM_NAME", BriefKey = "LS_PA_FERM_BRIEF", RewardCoins = 5 },
+                new LessonDef { Id = "av_courte", Index = 34, Tier = TierAdvanced, Start = LessonStart.Air, Site = Landing, Landing = Landing, LandingRadiusM = 25f, StartAglM = 45f, Preset = "post_frontal", NameKey = "LS_PA_COURTE_NAME", BriefKey = "LS_PA_COURTE_BRIEF", LandingIsSuccess = true, RewardCoins = 5 },
             };
+            list.AddRange(TrackLessons());   // V33-LECONS : parcours ajoutés (LessonsTracks.cs), index 35 et plus
+            return list;
         }
 
         /// <summary>Leçon qui délivre un brevet (« decollage », « cross », « siv »), ou null (v22 : le brevet exigé par une
@@ -298,23 +350,26 @@ namespace ChMickair.Sim
                     break;
                 case "approche":
                     steps.Add(new LessonStep { TextKey = "LS_APPROCHE_DESCEND", Done = (pg, dt) => TaskRules.Flying(pg) && pg.HeightAboveGround() < 15f });
-                    steps.Add(new LessonStep { TextKey = "LS_APPROCHE_LAND", Done = (pg, dt) => pg.CurrentState == Paraglider.State.Landed && pg.PilotState.Standing });
+                    // V33-VALIDATION : le posé compte dans la zone de 30 m de la manche à air (avant : n'importe où, réussi sans rien faire).
+                    steps.Add(LandingStep("V33V_APPROCHE_LAND", target, d.LandingRadiusM));
                     break;
                 case "brevet_pilote":
                     steps.Add(LaunchStep());
-                    steps.Add(GainStep("LS_BREVET_GAIN", 150f, true));
+                    steps.Add(GainStep("LS_BREVET_GAIN", BrevetGainM, true));
                     steps.Add(LandingStep("LS_BREVET_LAND", target, d.LandingRadiusM));
                     break;
                 case "siv_asym":
                     steps.Add(LaunchStep());
                     steps.Add(StableStep("LS_SIV_STABLE", 10f));
                     steps.Add(CollapseStep("LS_SIV_ASYM", pg => pg.ProvokeCollapse(-1, 0.5f)));
+                    steps.Add(CounterStep("V33V_SIV_COUNTER", 1));   // V33-VALIDATION : contre-braquage exigé (la voile se rouvrait seule)
                     steps.Add(RecoverStep());
                     break;
                 case "siv_frontale":
                     steps.Add(LaunchStep());
                     steps.Add(StableStep("LS_SIV_STABLE", 10f));
                     steps.Add(CollapseStep("LS_SIV_FRONT", pg => pg.ProvokeFrontalCollapse(0.5f)));
+                    steps.Add(DampStep("V33V_SIV_DAMP"));   // V33-VALIDATION : abattée amortie aux deux freins (la voile se rouvrait seule)
                     steps.Add(RecoverStep());
                     break;
                 // ---- v26 : progression après le brevet ----
@@ -326,6 +381,7 @@ namespace ChMickair.Sim
                     steps.Add(LaunchStep());
                     var ridgeLift = new Hold(3f);
                     steps.Add(new LessonStep { TextKey = "LS_SOARING_FIND", Done = (pg, dt) => ridgeLift.Update(TaskRules.Flying(pg) && pg.Vario > 0.3f, dt) });
+                    steps.Add(HalfTurnStep("V33V_SOARING_TURN"));   // V33-VALIDATION : demi-tour face à la pente (en ligne droite, le gain se faisait seul)
                     steps.Add(GainStep("LS_SOARING_GAIN", 20f));
                     break;
                 case "acro":
@@ -340,14 +396,203 @@ namespace ChMickair.Sim
                     break;
                 case "longue":
                     steps.Add(LaunchStep());
+                    // V33-VALIDATION : un thermique d'abord (50 m gagnés) : en plané droit depuis le Cumulus, les 5 km se faisaient seuls.
+                    steps.Add(GainStep("V33V_LONGUE_GAIN", LongueGainM));
                     steps.Add(FarStep("LS_LONGUE_DIST", d.TargetM));
                     break;
                 case "triangle":
                     steps.Add(LaunchStep());
                     for (int k = 0; k < pts.Count; k++) steps.Add(GateStep("LS_TRI_GATE", pts[k], d.PointRadiusM, false, k + 1, pts.Count));
                     break;
+                // ---- v28 : cinq leçons de pilotage (index 18 à 22) ----
+                case "descente":
+                    // Départ en vol : oreilles tenues jusqu'à plus de 2 m/s de chute (3 s), puis oreilles relâchées (1 s : oreilles et
+                    // frein tirés ensemble décrochent la voile), spirale engagée (360°, sous 40 m : échec),
+                    // puis sortie propre (vol droit et stable 4 s, au-dessus de 40 m).
+                    var descEars = new Hold(3f);
+                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_EARS", Done = (pg, dt) => descEars.Update(TaskRules.Flying(pg) && pg.BigEars && pg.EarsPull > 0.8f && pg.Vario < -2f, dt) });
+                    var descRelease = new Hold(1f);
+                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_RELEASE", Done = (pg, dt) => descRelease.Update(TaskRules.Flying(pg) && !pg.BigEars && pg.EarsPull < 0.05f && !pg.Stalled, dt) });
+                    steps.Add(TurnStep("LS_DESCENTE_SPIRAL", 1, 360f, false, 0.3f, AcroLow));
+                    var descExit = new Hold(4f);
+                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_EXIT", Done = (pg, dt) => descExit.Update(TaskRules.Flying(pg) && !pg.BigEars && pg.EarsPull < 0.05f
+                        && pg.BrakeLeft < 0.1f && pg.BrakeRight < 0.1f && pg.CollapsedFraction < 0.05f && !pg.Stalled && pg.HeightAboveGround() >= AcroMinAglM, dt) });
+                    break;
+                case "centrage":
+                    // Ascendance repérée (texte du thermique), un tour complet au frein droit franc (30 % au moins), puis 25 m gagnés.
+                    steps.Add(LaunchStep());
+                    var centreLift = new Hold(3f);
+                    steps.Add(new LessonStep { TextKey = "LS_THERMIQUE_FIND", Done = (pg, dt) => centreLift.Update(TaskRules.Flying(pg) && pg.Vario > 0.5f, dt) });
+                    steps.Add(TurnStep("LS_CENTRAGE_CIRCLE", 1, 360f, false, 0.3f));
+                    steps.Add(GainStep("LS_CENTRAGE_GAIN", 25f));
+                    break;
+                case "manche":
+                    // Départ de la Crête ; passer à 60 m de la manche (balise du Soaring), sous 40 m du sol : oreilles pour arriver
+                    // bas. Un posé avant le passage fait échouer la leçon (« trop loin »).
+                    steps.Add(LaunchStep());
+                    Vector2 mancheAt = pts.Count > 0 ? pts[0] : target;
+                    steps.Add(new LessonStep
+                    {
+                        TextKey = "LS_MANCHE_PASS",
+                        Done = (pg, dt) => TaskRules.Flying(pg) && Dist(pg, mancheAt) <= MancheRadiusM && pg.HeightAboveGround() <= MancheMaxAglM,
+                        Fatal = pg => TaskRules.Ended(pg) ? "LS_FAIL_FAR" : null,
+                        Aim = new LessonAim(mancheAt, 1, 1, true),
+                    });
+                    break;
+                case "vent":
+                    // Vent fort : sur place 30 s à moins de 150 m du décollage, sans décrocher ni fermer la voile. Le point de
+                    // référence est pris au premier instant en vol de l'étape.
+                    steps.Add(LaunchStep());
+                    Vector2 windOrigin = Vector2.Zero;
+                    bool windHas = false;
+                    var windHold = new Hold(30f);
+                    steps.Add(new LessonStep
+                    {
+                        TextKey = "LS_VENT_HOLD",
+                        Done = (pg, dt) =>
+                        {
+                            if (!windHas && TaskRules.Flying(pg)) { windOrigin = TaskRules.PilotXZ(pg); windHas = true; }
+                            if (!windHas) return false;
+                            var p = TaskRules.PilotXZ(pg);
+                            return windHold.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.CollapsedFraction < 0.05f
+                                                   && TaskRules.Horizontal(p.X, p.Y, windOrigin.X, windOrigin.Y) <= 150f, dt);
+                        },
+                    });
+                    break;
+                case "plouf":
+                    // Plouf du matin : accélérateur enfoncé 3 s pour traverser l'air qui descend, puis 1,5 km à vol d'oiseau sans
+                    // passer sous 30 m du sol une fois monté au-dessus (les thermiques du matin font monter ; échec « trop bas »).
+                    steps.Add(LaunchStep());
+                    var ploufSpeed = new Hold(3f);
+                    steps.Add(new LessonStep { TextKey = "LS_PLOUF_SPEED", Done = (pg, dt) => ploufSpeed.Update(TaskRules.Flying(pg) && pg.Speedbar > 0.5f, dt) });
+                    var ploufFar = FarStep("LS_PLOUF_FAR", d.TargetM);
+                    bool ploufHigh = false;
+                    ploufFar.Fatal = pg =>
+                    {
+                        if (!TaskRules.Flying(pg)) return null;
+                        if (pg.HeightAboveGround() >= 30f) ploufHigh = true;
+                        return ploufHigh && pg.HeightAboveGround() < 30f ? "LS_FAIL_LOW" : null;
+                    };
+                    steps.Add(ploufFar);
+                    break;
+                // ---- v30 : parcours de pilotage, niveau basique (index 23 à 26) ----
+                case "pil_droit":
+                    // Vol droit à vitesse bras hauts : freins et accélérateur relâchés, cap tenu à 10° près pendant 8 s.
+                    steps.Add(LaunchStep());
+                    steps.Add(HeadingHoldStep("LS_PB_STRAIGHT", 8f, 10f, pg => pg.BrakeLeft < 0.05f && pg.BrakeRight < 0.05f && pg.Speedbar < 0.05f));
+                    break;
+                case "pil_virages":
+                    // Virages doux (frein au plus à 60 %) : 90° à gauche, puis 180° à droite, au cap visé.
+                    steps.Add(LaunchStep());
+                    steps.Add(TurnStep("LS_PB_TURN90", -1, 90f, false, 0.1f, null, 0.6f));
+                    steps.Add(TurnStep("LS_PB_TURN180", 1, 180f, false, 0.1f, null, 0.6f));
+                    break;
+                case "pil_freins":
+                    // Contrôle de vitesse : les deux freins entre 30 et 60 % pendant 4 s (sans décrocher), puis relâchés 3 s.
+                    steps.Add(LaunchStep());
+                    steps.Add(BandStep("LS_PB_BRAKE", 0.3f, 0.6f, 4f));
+                    steps.Add(ReleaseStep("LS_PB_RELEASE", 3f));
+                    break;
+                case "pil_approche_u":
+                    // Approche en U : demi-tour (180°) sans toucher le sol, puis posé debout dans la zone de 40 m.
+                    steps.Add(TurnStep("LS_PB_UTURN", -1, 180f, false, 0.15f, FarIfEnded));
+                    steps.Add(LandingStep("LS_PB_LAND", target, d.LandingRadiusM));
+                    break;
+                // ---- v30 : niveau normal (index 27 à 30) ----
+                case "pil_huit":
+                    // Huit autour du repère (le posé du Soaring) : passer son cylindre, s'écarter de 150 m, revenir dans le cylindre.
+                    // Deux repères ne tiennent pas : la Crête est plus haut que le posé, il faudrait remonter (v30, voir la doc).
+                    steps.Add(LaunchStep());
+                    if (pts.Count > 0)
+                    {
+                        Vector2 huitAt = pts[0];
+                        steps.Add(GateStep("LS_PN_HUIT_A", huitAt, d.PointRadiusM, false, 1, 2));
+                        steps.Add(new LessonStep
+                        {
+                            TextKey = "LS_PN_HUIT_OUT",
+                            Done = (pg, dt) => TaskRules.Flying(pg) && Dist(pg, huitAt) >= HuitOutM,
+                        });
+                        steps.Add(GateStep("LS_PN_HUIT_BACK", huitAt, d.PointRadiusM, false, 2, 2));
+                    }
+                    break;
+                case "pil_tangage":
+                    // Abattée amortie : accélérateur à fond 2 s, puis relâché ; le tangage doit revenir stable (± 5°) avec des freins doux.
+                    var tangagePush = new Hold(2f);
+                    var tangageDamp = new Hold(3f);
+                    float tangageRef = 0f;
+                    // Le tangage de référence (assiette de vol avant la poussée) est pris à l'entrée de la première étape.
+                    steps.Add(new LessonStep
+                    {
+                        TextKey = "LS_PN_TANG_PUSH",
+                        Enter = pg => tangageRef = pg.LinePitchDeg,
+                        Done = (pg, dt) => tangagePush.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.Speedbar >= 0.9f, dt),
+                    });
+                    steps.Add(new LessonStep
+                    {
+                        TextKey = "LS_PN_TANG_DAMP",
+                        Done = (pg, dt) => tangageDamp.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.CollapsedFraction < 0.05f && pg.Speedbar < 0.1f
+                                                            && pg.BrakeLeft <= 0.5f && pg.BrakeRight <= 0.5f
+                                                            && MathF.Abs(pg.LinePitchDeg - tangageRef) <= 6f, dt),
+                    });
+                    break;
+                case "pil_accel":
+                    // Accélérateur et cap tenu : accélérateur enfoncé (au moins 50 %) 6 s, cap tenu à 12° près, puis relâché 3 s.
+                    steps.Add(LaunchStep());
+                    steps.Add(HeadingHoldStep("LS_PN_ACCEL_HOLD", 6f, 12f, pg => pg.Speedbar >= 0.5f));
+                    steps.Add(ReleaseStep("LS_PN_ACCEL_RELEASE", 3f));
+                    break;
+                case "pil_approche_s":
+                    // Approche en S : 60° à gauche puis 60° à droite, puis posé debout dans la zone de 40 m.
+                    steps.Add(TurnStep("LS_PN_S_LEFT", -1, 60f, false, 0.15f, FarIfEnded));
+                    steps.Add(TurnStep("LS_PN_S_RIGHT", 1, 60f, false, 0.15f, FarIfEnded));
+                    steps.Add(LandingStep("LS_PN_S_LAND", target, d.LandingRadiusM));
+                    break;
+                // ---- v30 : niveau avancé (index 31 à 34) ----
+                case "av_engage":
+                    // Virages engagés (frein à 45 %, 270° chacun), sans spirale qui pique : au-delà de 5 m/s de chute, échec.
+                    steps.Add(TurnStep("LS_PA_ENGAGE_L", -1, 270f, false, 0.4f, SpiralOrLow));
+                    steps.Add(TurnStep("LS_PA_ENGAGE_R", 1, 270f, false, 0.4f, SpiralOrLow));
+                    break;
+                case "av_wingover":
+                    // Wing-over léger : deux balancements à la sellette (45° à gauche, 45° à droite), sans frein.
+                    steps.Add(TurnStep("LS_PA_SWING_L", -1, 45f, true, 0f, AcroLow));
+                    steps.Add(TurnStep("LS_PA_SWING_R", 1, 45f, true, 0f, AcroLow));
+                    steps.Add(TurnStep("LS_PA_SWING_L", -1, 45f, true, 0f, AcroLow));
+                    steps.Add(TurnStep("LS_PA_SWING_R", 1, 45f, true, 0f, AcroLow));
+                    break;
+                case "av_fermeture":
+                    // Fermeture asymétrique simulée : vol droit 6 s, fermeture à gauche (le cap à ce moment sert de référence),
+                    // réouverture, puis cap tenu à 15° près pendant 5 s.
+                    steps.Add(LaunchStep());
+                    steps.Add(StableStep("LS_PA_FERM_STABLE", 6f));
+                    float fermetureCap = 0f;
+                    var fermeture = CollapseStep("LS_PA_FERM_COLLAPSE", pg => pg.ProvokeCollapse(-1, 0.5f));
+                    var fermetureEnter = fermeture.Enter;
+                    fermeture.Enter = pg => { fermetureCap = pg.HeadingDeg; fermetureEnter(pg); };
+                    steps.Add(fermeture);
+                    steps.Add(CounterStep("V33V_SIV_COUNTER", 1));   // V33-VALIDATION : contre-braquage exigé (le cap tenait seul)
+                    var fermetureHold = new Hold(5f);
+                    steps.Add(new LessonStep
+                    {
+                        TextKey = "LS_PA_FERM_HOLD",
+                        Done = (pg, dt) => fermetureHold.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled
+                                                                 && MathF.Abs(TaskRules.WrapDeg(pg.HeadingDeg - fermetureCap)) <= 15f, dt),
+                    });
+                    break;
+                case "av_courte":
+                    // Approche courte par vent fort : sous 20 m du sol (dans le vent), puis posé debout dans la zone de 25 m.
+                    steps.Add(new LessonStep
+                    {
+                        TextKey = "LS_PA_COURTE_LOW",
+                        Done = (pg, dt) => TaskRules.Flying(pg) && pg.HeightAboveGround() < 20f,
+                        Fatal = pg => TaskRules.Ended(pg) ? "LS_FAIL_FAR" : null,
+                        Aim = new LessonAim(target, 0, 0, true),
+                    });
+                    steps.Add(LandingStep("LS_PA_COURTE_LAND", target, d.LandingRadiusM));
+                    break;
                 default:
-                    throw new ArgumentException("Leçon inconnue : " + d.Id);
+                    if (!BuildTrack(d, steps, target, pts)) throw new ArgumentException("Leçon inconnue : " + d.Id);   // V33-LECONS
+                    break;
             }
             return new LessonTask(steps, d.LandingIsSuccess);
         }
@@ -355,7 +600,7 @@ namespace ChMickair.Sim
         /// <summary>Lieu de départ d'une leçon : un POI de la région, ou la pente-école (point calé sur le relief réel).</summary>
         public static Poi SiteOf(LessonDef d, RegionData region)
         {
-            if (d.Site != SoftSiteId) return region.Poi(d.Site);
+            if (d.Site != SoftSiteId) return TrackSiteOf(d, region) ?? region.Poi(d.Site);
             return new Poi
             {
                 Id = SoftSiteId, Name = "Pente-école du Soaring", Type = "takeoff",
@@ -364,11 +609,13 @@ namespace ChMickair.Sim
         }
 
         /// <summary>Posé visé d'une leçon (POI « landing »), ou null si la leçon n'en a pas.</summary>
-        public static Poi LandingOf(LessonDef d, RegionData region) => string.IsNullOrEmpty(d.Landing) ? null : region.Poi(d.Landing);
+        public static Poi LandingOf(LessonDef d, RegionData region) => TrackLandingOf(d, region) ?? (string.IsNullOrEmpty(d.Landing) ? null : region.Poi(d.Landing));
 
         /// <summary>Balises d'une leçon (v26) : positions (x, z) des POI de `Points`, dans l'ordre (vide si aucune).</summary>
         public static List<Vector2> PointsOf(LessonDef d, RegionData region)
         {
+            var track = TrackPointsOf(d, region);   // V33-LECONS : balises calculées (couloir du speedfly)
+            if (track != null) return track;
             var list = new List<Vector2>();
             foreach (var id in d.Points)
             {
@@ -445,7 +692,8 @@ namespace ChMickair.Sim
         /// à la sellette seule (`brakes` faux : sans frein, la sellette penche dans le même sens). Le cap est cumulé, sans
         /// tenir compte des tours complets au-delà de la valeur demandée. `minBrake` : course de frein du côté (v26, figures).
         /// `fatal` : échec propre à l'étape (v26, altitude minimale des figures).</summary>
-        static LessonStep TurnStep(string key, int side, float deg, bool shift, float minBrake = 0.15f, Func<Paraglider, string> fatal = null)
+        static LessonStep TurnStep(string key, int side, float deg, bool shift, float minBrake = 0.15f, Func<Paraglider, string> fatal = null,
+                                   float maxBrake = 1f)
         {
             float prev = 0f, acc = 0f;
             bool started = false;
@@ -461,9 +709,10 @@ namespace ChMickair.Sim
                     float d = TaskRules.WrapDeg(h - prev);
                     prev = h;
                     if (!TaskRules.Flying(pg)) return false;
+                    float sideBrake = side < 0 ? pg.BrakeLeft : pg.BrakeRight;
                     bool ok = shift
                         ? (pg.BrakeLeft < 0.05f && pg.BrakeRight < 0.05f && pg.WeightShift * side > 0.5f)
-                        : (side < 0 ? pg.BrakeLeft : pg.BrakeRight) > minBrake;
+                        : sideBrake > minBrake && sideBrake <= maxBrake;
                     if (ok && d * side > 0f) acc += Math.Abs(d);
                     return acc >= deg;
                 },
@@ -569,6 +818,55 @@ namespace ChMickair.Sim
                 },
             };
         }
+
+        /// <summary>Cap tenu (v30) : `seconds` de vol sans dévier de plus de `tolDeg` du cap pris à l'entrée de l'étape, avec
+        /// la commande `controls` (freins, accélérateur) vraie. Voile ouverte et stable.</summary>
+        static LessonStep HeadingHoldStep(string key, float seconds, float tolDeg, Func<Paraglider, bool> controls)
+        {
+            var h = new Hold(seconds);
+            float cap = 0f;
+            return new LessonStep
+            {
+                TextKey = key,
+                Enter = pg => cap = pg.HeadingDeg,
+                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled && controls(pg)
+                                            && MathF.Abs(TaskRules.WrapDeg(pg.HeadingDeg - cap)) <= tolDeg, dt),
+            };
+        }
+
+        /// <summary>Freins tenus dans une bande (v30) : les deux freins entre `lo` et `hi` (0..1) pendant `seconds`, sans décrochage.</summary>
+        static LessonStep BandStep(string key, float lo, float hi, float seconds)
+        {
+            var h = new Hold(seconds);
+            return new LessonStep
+            {
+                TextKey = key,
+                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && !pg.Stalled
+                                            && pg.BrakeLeft >= lo && pg.BrakeLeft <= hi && pg.BrakeRight >= lo && pg.BrakeRight <= hi, dt),
+            };
+        }
+
+        /// <summary>Freins et accélérateur relâchés (v30) : vol sans décrochage pendant `seconds`.</summary>
+        static LessonStep ReleaseStep(string key, float seconds)
+        {
+            var h = new Hold(seconds);
+            return new LessonStep
+            {
+                TextKey = key,
+                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.BrakeLeft < 0.05f && pg.BrakeRight < 0.05f
+                                            && pg.Speedbar < 0.05f, dt),
+            };
+        }
+
+        /// <summary>Échec d'une spirale (v30) : sous 40 m (AcroLow), ou chute au-delà de `SpiralSinkMs` en vol.</summary>
+        static string SpiralOrLow(Paraglider pg)
+        {
+            if (AcroLow(pg) != null) return AcroLow(pg);
+            return TaskRules.Flying(pg) && pg.Vario < -LessonCatalog.SpiralSinkMs ? "LS_FAIL_SPIRAL" : null;
+        }
+
+        /// <summary>Échec d'une approche : posé avant la fin de l'étape (v30 : le posé est hors de la zone visée).</summary>
+        static string FarIfEnded(Paraglider pg) => TaskRules.Ended(pg) ? "LS_FAIL_FAR" : null;
 
         /// <summary>Récupération : voile rouverte, freins relâchés, vol droit pendant 5 s.</summary>
         static LessonStep RecoverStep()

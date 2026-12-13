@@ -62,4 +62,83 @@ namespace ChMickair.Sim.Hud
         public static float WindDialBottom(float bottomMin, float helpTopFromBottom, float gap)
             => Math.Max(bottomMin, helpTopFromBottom + gap);
     }
+
+    /// <summary>Modes d'interface en vol (lot 1, décision client « essentiel + détails à la demande ») : valeurs de
+    /// GameSettings.HudMode. 0 = essentiel (défaut) ; 1 = complet (tout reste affiché) ; 2 = masqué (vario, jauges, GPS et
+    /// aide cachés ; seules les alertes restent). La touche H passe dans cet ordre : essentiel, complet, masqué.</summary>
+    public static class HudModes
+    {
+        public const int Essential = 0, Complete = 1, Masked = 2;
+
+        /// <summary>Mode suivant (touche H).</summary>
+        public static int Next(int mode) => (mode + 1) % 3;
+    }
+
+    /// <summary>Seuils des instruments « à la demande » (lot 1) : un instrument apparaît quand il sert.</summary>
+    public static class FlightReveal
+    {
+        /// <summary>Frein tiré au-delà de cette fraction : les freins apparaissent.</summary>
+        public const float BrakeOn = 0.10f;
+        /// <summary>Accélérateur enfoncé au-delà de cette fraction : la barre apparaît.</summary>
+        public const float SpeedbarOn = 0.02f;
+        /// <summary>Sellette décalée au-delà de cette fraction : sa barre apparaît.</summary>
+        public const float ShiftOn = 0.10f;
+        /// <summary>Facteur de charge au-delà duquel le cadran G apparaît.</summary>
+        public const float GLoadOn = 1.5f;
+        /// <summary>Distance horizontale d'approche d'une balise (m) : la carte GPS apparaît.</summary>
+        public const float WaypointNearM = 1500f;
+        /// <summary>Hauteur sol d'approche du posé (m) : la carte GPS apparaît.</summary>
+        public const float LandingNearM = 120f;
+
+        public static bool Brakes(float left, float right) => Math.Max(left, right) > BrakeOn;
+        public static bool Bars(float speedbar, float shift) => speedbar > SpeedbarOn || Math.Abs(shift) > ShiftOn;
+        public static bool GLoad(float g) => g > GLoadOn;
+
+        /// <summary>Carte GPS : approche d'une balise posée (en vol comme à pied), ou approche du posé en vol.</summary>
+        public static bool GpsNeeded(bool targetSet, float horizM, bool flying, float heightAglM)
+            => (targetSet && horizM < WaypointNearM) || (flying && heightAglM < LandingNearM);
+    }
+
+    /// <summary>Apparition et fondu d'un instrument « à la demande » (lot 1) : visible tout de suite quand la condition
+    /// est vraie (fondu d'entrée de 0,25 s), puis encore affiché 3 s après la fin de la condition, et éteint en 0,5 s.
+    /// Pur (sans UnityEngine) : l'interface règle l'opacité de l'élément avec Alpha et l'éteint quand Shown est faux.</summary>
+    public sealed class RevealTimer
+    {
+        public const float HoldS = 3f;
+        public const float FadeInS = 0.25f;
+        public const float FadeOutS = 0.5f;
+
+        float _hold, _alpha;
+
+        /// <summary>Opacité courante (0 à 1).</summary>
+        public float Alpha => _alpha;
+        /// <summary>Vrai tant que l'élément doit être dessiné (opacité non nulle).</summary>
+        public bool Shown => _alpha > 0.001f;
+
+        /// <summary>Avance le temps. `want` : la condition d'affichage est vraie à cette image.</summary>
+        public void Update(float dt, bool want)
+        {
+            if (want)
+            {
+                _hold = HoldS;
+                _alpha = Math.Min(1f, _alpha + dt / FadeInS);
+                return;
+            }
+            float rest = dt;
+            if (_hold > 0f)
+            {
+                if (rest <= _hold) { _hold -= rest; return; }
+                rest -= _hold;
+                _hold = 0f;
+            }
+            _alpha = Math.Max(0f, _alpha - rest / FadeOutS);
+        }
+
+        /// <summary>Éteint tout de suite (mode masqué) : pas de fondu.</summary>
+        public void Hide()
+        {
+            _hold = 0f;
+            _alpha = 0f;
+        }
+    }
 }

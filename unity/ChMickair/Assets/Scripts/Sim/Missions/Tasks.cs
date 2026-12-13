@@ -159,6 +159,39 @@ namespace ChMickair.Sim
         void Fail(string key) { Status = TaskStatus.Failed; FailKey = key; }
     }
 
+    /// <summary>Durée de vol (mission, v30) : rester en vol `TargetS` secondes (temps cumulé de vol, voile gonflée). Score =
+    /// durée tenue (s, plus haut = mieux). Un posé, une chute ou un arbre avant le temps demandé est un échec.</summary>
+    public sealed class DurationTask : IFlightTask
+    {
+        readonly float _targetS;
+        float _flownS;
+
+        public DurationTask(float targetS) { _targetS = targetS; }
+
+        public TaskStatus Status { get; private set; }
+        public string FailKey { get; private set; } = "";
+        public float TargetS => _targetS;
+        /// <summary>Temps de vol cumulé (s).</summary>
+        public float FlownS => _flownS;
+        public float Score => _flownS;
+        public string ObjectiveKey => Status == TaskStatus.Running ? "MS_OBJ_DURATION" : "";
+        public float Progress => Status == TaskStatus.Succeeded ? 1f : Math.Min(1f, _flownS / _targetS);
+
+        public void Update(Paraglider pg, float dt)
+        {
+            if (Status != TaskStatus.Running) return;
+            if (TaskRules.Flying(pg))
+            {
+                _flownS += dt;
+                if (_flownS >= _targetS) { Status = TaskStatus.Succeeded; return; }
+            }
+            if (pg.CurrentState == Paraglider.State.Crashed || pg.CurrentState == Paraglider.State.InTree) Fail("MS_FAIL_CRASH");
+            else if (_flownS > 0f && TaskRules.Ended(pg)) Fail("MS_FAIL_LANDED");
+        }
+
+        void Fail(string key) { Status = TaskStatus.Failed; FailKey = key; }
+    }
+
     /// <summary>Posé de précision (mission) : la voile posée (état Landed) à `SuccessRadiusM` ou moins de la cible.
     /// Points : 100 au centre, 0 à `ZeroM` et au-delà. Un posé plus loin, ou une chute, est un échec.</summary>
     public sealed class PrecisionTask : IFlightTask

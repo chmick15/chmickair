@@ -19,7 +19,7 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void Catalog_EveryModelHasThreeSizesAndTenColours()
         {
-            Assert.That(WingRange.Models.Count, Is.EqualTo(12), "douze modèles (trois ou quatre par marque, v25)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(16), "seize modèles (quatre par marque, v28)");
             foreach (var m in WingRange.Models)
             {
                 Assert.That(WingRange.Sizes, Is.EqualTo(new[] { "S", "M", "L" }));
@@ -27,7 +27,7 @@ namespace ChMickair.Sim.Tests
                 Assert.That(m.Colours.Length, Is.EqualTo(10), $"{m.Key} : trois propres, six communs et l'arc-en-ciel secret (v26)");
                 Assert.That(m.Colours.Count(c => c.Common), Is.EqualTo(6));
             }
-            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(12 * 3 * 10));
+            Assert.That(ShopCatalog.All.Count(a => a.IsWing), Is.EqualTo(16 * 3 * 10));
         }
 
         [Test]
@@ -86,7 +86,9 @@ namespace ChMickair.Sim.Tests
                     Assert.That(s.PtvMin, Is.LessThan(s.PtvMax), id);
                     Assert.That(s.TargetTopKmh, Is.GreaterThan(s.TargetTrimKmh), id + " : accéléré > trim");
                     Assert.That(s.TargetGlide, Is.InRange(4f, 11f), id + " : finesse plausible");
-                    Assert.That(s.TargetMinSink, Is.InRange(0.9f, 2.2f), id + " : chute mini plausible");
+                    // V33-SPEEDWING : la Cometa 1 est une voile de speedfly (chute mini 2,5-3,5 m/s), les autres des parapentes.
+                    if (m.Key == "chmick_cometa") Assert.That(s.TargetMinSink, Is.InRange(2.5f, 3.5f), id + " : chute mini d'une voile de speed");
+                    else Assert.That(s.TargetMinSink, Is.InRange(0.9f, 2.2f), id + " : chute mini plausible");
                     Assert.That(s.FlatAspectRatio(), Is.InRange(4.0f, 7.0f), id + " : allongement");
                     Assert.That(s.FlatSpan * s.FlatSpan / s.FlatArea, Is.EqualTo(s.FlatAspectRatio()).Within(1e-4f));
                     Assert.That(s.ProjectedArea, Is.LessThan(s.FlatArea), id);

@@ -60,8 +60,11 @@ namespace ChMickair.Sim
             ("ammonite", "mont_venturi", 120f, 230f),
             ("wind_ribbon", "deco_alpages", 45f, 100f),
             ("photo_1950", "saint_aile", 260f, 160f),
-            ("bell", "secret_balcon", 70f, 320f),
+            // v33 : la cloche de Marcel tombe sur le sentier qui monte au Balcon caché, à 800 m de la Crête du Lac (≈ 1 h de marche
+            // Naismith, sous 1 h 30) ; le Balcon reste au même endroit, et la cloche rapportée le révèle (Npcs, « bell_done »).
+            ("bell", "deco_crete_lac", 800f, 180f),
             ("lost_glove", "deco_speedfly", 35f, 200f),   // v26 : le gant de Gaspard, au pied du couloir
+            ("lost_ring", "atterro_ecole", 700f, 0f),     // v28 : la bague d'Odile, sur le sentier des Prés (chemin_pres, x≈2000 m)
         };
 
         /// <summary>Utilitaires : id, lieu, distance, angle.</summary>

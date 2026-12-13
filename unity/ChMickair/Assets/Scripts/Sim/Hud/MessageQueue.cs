@@ -5,21 +5,70 @@ using System.Collections.Generic;
 // ici, une seule ligne à l'écran. Pure (aucun UnityEngine) : testée hors Unity (sim-tests, MessageQueueTests).
 //   - Priorité : une catégorie plus haute interrompt la courante (qui reprend ensuite, avec le temps qui lui reste) ;
 //     à égalité, premier arrivé, premier servi.
-//   - Un message en attente plus de QueueWaitS secondes est périmé (il ne s'affiche plus, trop tard pour être utile).
+//   - v27 : aucun message n'est perdu tant que la file n'est pas pleine. Un message en attente attend son tour (pas de
+//     péremption) et s'affiche pendant sa durée entière. Quand la file est pleine, on abandonne le plus ancien des
+//     messages les moins prioritaires, jamais une alerte ; s'il n'y en a pas de moins prioritaire, c'est le nouveau.
+//   - v27 : durée d'affichage = ReadingTime (au moins la durée demandée, 0,35 s par mot, 6 s pour une alerte).
 //   - Pas de doublon : un texte déjà affiché ou en attente n'est pas ajouté une seconde fois.
 //   - Clear(kind) retire les messages d'une catégorie (un « Crash » ne reste pas affiché quand on revole).
 //   - Tag (v26) : étiquette libre (icône d'un objet ramassé, par exemple), recopiée quand le message reprend.
+//   - v27 : style d'affichage (MessageStyles) : info dorée, alerte rouge-orange, objectif (début de mission ou de leçon).
 namespace ChMickair.Sim
 {
-    /// <summary>Catégorie d'un message, par priorité croissante.</summary>
-    public enum MessageKind { Welcome = 0, Toast = 1, Event = 2, Crash = 3 }
+    /// <summary>Catégorie d'un message, par priorité croissante. Objective (v27) : début de mission, leçon ou compétition.
+    /// Crash : alerte (chute, arbre, échec), jamais abandonnée quand la file déborde.</summary>
+    public enum MessageKind { Welcome = 0, Toast = 1, Event = 2, Objective = 3, Crash = 4 }
+
+    /// <summary>Style d'affichage de la ligne du haut (v27) : information dorée, alerte rouge-orange, objectif cyan.</summary>
+    public enum MessageStyle { Info, Alert, Objective }
+
+    public static class MessageStyles
+    {
+        /// <summary>Style selon la catégorie : Crash = alerte, Objective = objectif, le reste = information.</summary>
+        public static MessageStyle Of(MessageKind kind)
+        {
+            if (kind == MessageKind.Crash) return MessageStyle.Alert;
+            if (kind == MessageKind.Objective) return MessageStyle.Objective;
+            return MessageStyle.Info;
+        }
+    }
+
+    /// <summary>Durée de lecture (v27) : un message reste à l'écran au moins le temps de le lire.</summary>
+    public static class ReadingTime
+    {
+        /// <summary>Secondes par mot (lecture posée).</summary>
+        public const float SecondsPerWord = 0.35f;
+        /// <summary>Durée minimale d'une alerte (s).</summary>
+        public const float AlertMinS = 6f;
+
+        /// <summary>Nombre de mots (séquences séparées par des espaces).</summary>
+        public static int WordCount(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            int n = 0;
+            bool inWord = false;
+            foreach (char c in text)
+            {
+                bool space = char.IsWhiteSpace(c);
+                if (!space && !inWord) n++;
+                inWord = !space;
+            }
+            return n;
+        }
+
+        /// <summary>Durée (s) : le maximum de la durée demandée, de 0,35 s par mot et, pour une alerte, de 6 s.</summary>
+        public static float Seconds(string text, float baseS, bool alert)
+        {
+            float s = System.Math.Max(baseS, WordCount(text) * SecondsPerWord);
+            if (alert) s = System.Math.Max(s, AlertMinS);
+            return s;
+        }
+    }
 
     public sealed class MessageQueue
     {
         /// <summary>Nombre maximal de messages en attente (les moins prioritaires, puis les plus anciens, sont abandonnés).</summary>
         public const int MaxQueued = 6;
-        /// <summary>Durée (s) pendant laquelle un message en attente reste valable.</summary>
-        public const float QueueWaitS = 8f;
 
         public sealed class Item
         {
@@ -29,8 +78,6 @@ namespace ChMickair.Sim
             public float Total;
             /// <summary>Temps d'affichage restant (s).</summary>
             public float Left;
-            /// <summary>Temps d'attente restant (s), pour un message en file.</summary>
-            public float Wait;
             /// <summary>Étiquette libre du message (v26) : sert à l'affichage (icône), sans effet sur la file.</summary>
             public int Tag;
         }
@@ -44,36 +91,35 @@ namespace ChMickair.Sim
         /// <summary>Texte affiché (vide : rien).</summary>
         public string Text => Current != null ? Current.Text : "";
 
-        /// <summary>Ajoute un message (affiché tout de suite si la file est vide ou s'il est plus prioritaire).</summary>
+        /// <summary>Ajoute un message (affiché tout de suite si la file est vide ou s'il est plus prioritaire). La durée
+        /// demandée est allongée selon ReadingTime (v27) : un long message ou une alerte reste lisible.</summary>
         public void Post(string text, float seconds, MessageKind kind, int tag = 0)
         {
             if (string.IsNullOrEmpty(text) || seconds <= 0f) return;
             if (Current != null && Current.Text == text) return;
             foreach (var q in _queue) if (q.Text == text) return;
-            var item = new Item { Text = text, Kind = kind, Total = seconds, Left = seconds, Wait = QueueWaitS, Tag = tag };
+            seconds = ReadingTime.Seconds(text, seconds, kind == MessageKind.Crash);
+            var item = new Item { Text = text, Kind = kind, Total = seconds, Left = seconds, Tag = tag };
             if (Current == null) { Current = item; return; }
             if (kind > Current.Kind)
             {
-                // Le message courant reprend après celui-ci, avec le temps qui lui reste (s'il lui en reste).
-                if (Current.Left > 0.5f) Insert(new Item { Text = Current.Text, Kind = Current.Kind, Total = Current.Total, Left = Current.Left, Wait = QueueWaitS, Tag = Current.Tag });
+                // Le message courant reprend après celui-ci, avec le temps qui lui reste (v27 : il n'est plus abandonné).
+                if (Current.Left > 0f)
+                    Insert(new Item { Text = Current.Text, Kind = Current.Kind, Total = Current.Total, Left = Current.Left, Tag = Current.Tag });
                 Current = item;
                 return;
             }
             Insert(item);
         }
 
-        /// <summary>Fait avancer le temps (chaque image) : le message courant expire, les messages en attente vieillissent.</summary>
+        /// <summary>Fait avancer le temps (chaque image) : le message courant expire, le suivant de la file prend sa place
+        /// et s'affiche sur toute sa durée (v27 : les messages en attente ne vieillissent plus).</summary>
         public void Tick(float dt)
         {
             if (Current != null)
             {
                 Current.Left -= dt;
                 if (Current.Left <= 0f) Current = null;
-            }
-            for (int i = _queue.Count - 1; i >= 0; i--)
-            {
-                _queue[i].Wait -= dt;
-                if (_queue[i].Wait <= 0f) _queue.RemoveAt(i);
             }
             if (Current == null && _queue.Count > 0)
             {
@@ -104,15 +150,28 @@ namespace ChMickair.Sim
         // Insère après les messages de même catégorie ou plus prioritaires (FIFO par catégorie). Borne : MaxQueued.
         void Insert(Item item)
         {
+            if (_queue.Count >= MaxQueued && !MakeRoom(item)) return;   // file pleine et rien de moins important : le nouveau cède
             int at = _queue.Count;
             for (int i = 0; i < _queue.Count; i++)
                 if (_queue[i].Kind < item.Kind) { at = i; break; }
             _queue.Insert(at, item);
-            while (_queue.Count > MaxQueued)
+        }
+
+        // File pleine : retire le plus ancien des messages non-alertes de catégorie égale ou inférieure à celle du nouveau
+        // (le moins prioritaire d'abord). Une alerte n'est jamais retirée. Faux si aucun candidat.
+        bool MakeRoom(Item incoming)
+        {
+            int victim = -1;
+            for (int i = 0; i < _queue.Count; i++)
             {
-                // On abandonne le moins prioritaire, le plus ancien (le dernier de la file, rangée par priorité).
-                _queue.RemoveAt(_queue.Count - 1);
+                var q = _queue[i];
+                if (q.Kind == MessageKind.Crash || q.Kind > incoming.Kind) continue;
+                // La file est rangée par priorité puis par ancienneté : le premier de la catégorie la plus basse est le plus ancien.
+                if (victim < 0 || q.Kind < _queue[victim].Kind) victim = i;
             }
+            if (victim < 0) return false;
+            _queue.RemoveAt(victim);
+            return true;
         }
     }
 }

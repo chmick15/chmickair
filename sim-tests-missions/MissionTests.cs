@@ -152,13 +152,17 @@ namespace ChMickair.Sim.Tests
         // ------------------------------------------------------------------
 
         [Test]
-        public void EachLessonHasItsSteps()   // dix-huit leçons (v17, v26), étapes dans l'ordre pédagogique
+        public void EachLessonHasItsSteps()   // trente-cinq leçons (v17, v26, v28, v30), étapes dans l'ordre pédagogique
         {
             var expected = new Dictionary<string, int>
             {
                 { "prevol", 9 }, { "gonflage", 3 }, { "decollage", 3 }, { "virages", 3 }, { "sellette", 3 }, { "oreilles", 3 },
-                { "thermique", 3 }, { "premier_vol", 3 }, { "approche", 2 }, { "brevet_pilote", 3 }, { "siv_asym", 4 }, { "siv_frontale", 4 },
-                { "pente", 2 }, { "soaring", 3 }, { "acro", 3 }, { "speedfly", 3 }, { "longue", 2 }, { "triangle", 4 },
+                { "thermique", 3 }, { "premier_vol", 3 }, { "approche", 2 }, { "brevet_pilote", 3 }, { "siv_asym", 5 }, { "siv_frontale", 5 },
+                { "pente", 2 }, { "soaring", 4 }, { "acro", 3 }, { "speedfly", 3 }, { "longue", 3 }, { "triangle", 4 },
+                { "descente", 4 }, { "centrage", 4 }, { "manche", 2 }, { "vent", 2 }, { "plouf", 3 },
+                { "pil_droit", 2 }, { "pil_virages", 3 }, { "pil_freins", 3 }, { "pil_approche_u", 2 }, { "pil_huit", 4 },
+                { "pil_tangage", 2 }, { "pil_accel", 3 }, { "pil_approche_s", 3 }, { "av_engage", 2 }, { "av_wingover", 4 },
+                { "av_fermeture", 5 }, { "av_courte", 2 },
             };
             var all = LessonCatalog.All();
             Assert.AreEqual(expected.Count, all.Count);

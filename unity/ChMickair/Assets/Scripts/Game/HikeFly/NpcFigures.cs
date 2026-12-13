@@ -14,23 +14,34 @@ using SN = System.Numerics;
 // (tablier de boutique, chapeau, bâton et barbe de berger, polaire et bonnet de gardienne).
 // Animation d'attente (Animate) : respiration du buste, légère oscillation du poids, regard vers le joueur
 // quand il approche (la tête tourne, puis le corps se tourne vers lui), regard qui balaie les environs sinon.
+// v33 : repère « quête à faire » — un petit losange doré au-dessus de la tête, qui tourne doucement, visible à 150 m
+// au plus (Quest). Il ne s'allume que si HikeFlyGame indique une mission ou un défi à faire avec ce personnage.
 namespace ChMickair.Game.HikeFly
 {
     public sealed class NpcFigure
     {
         public readonly string Id;
-        readonly Transform _corps, _buste, _tete;
+        readonly Transform _corps, _buste, _tete, _repere;
         readonly float _phase;
         float _headYaw, _headPitch, _bodyYaw;
+        bool _markerShown;
 
         const float LookRadius = 14f, TurnRadius = 9f;
+        /// <summary>Distance (m) à laquelle le repère « quête à faire » reste visible.</summary>
+        public const float QuestMarkerRangeM = 150f;
+        /// <summary>Hauteur du repère au-dessus du sol (m), au-dessus de la tête.</summary>
+        const float QuestMarkerY = 2.35f;
 
-        NpcFigure(string id, Transform corps, Transform buste, Transform tete)
+        /// <summary>Une mission ou un défi reste à faire avec ce personnage (HikeFlyGame, par Sim Npcs.HasOpenQuest).</summary>
+        public bool Quest;
+
+        NpcFigure(string id, Transform corps, Transform buste, Transform tete, Transform repere)
         {
             Id = id;
             _corps = corps;
             _buste = buste;
             _tete = tete;
+            _repere = repere;
             _phase = (id.Length * 0.37f) % 3f;
         }
 
@@ -52,12 +63,30 @@ namespace ChMickair.Game.HikeFly
             BuildArms(buste, look);
             BuildHead(tete, look);
             if (look.Staff) BuildStaff(corps, look);
-            return new NpcFigure(anchor.Id, corps, buste, tete);
+            var repere = BuildQuestMarker(root);
+            return new NpcFigure(anchor.Id, corps, buste, tete, repere);
+        }
+
+        /// <summary>Repère « quête à faire » (v33) : un losange doré, procédural, masqué tant qu'il n'y a rien à faire.</summary>
+        static Transform BuildQuestMarker(Transform root)
+        {
+            var go = new GameObject("RepereQuete");
+            go.transform.SetParent(root, false);
+            go.transform.localPosition = new Vector3(0f, QuestMarkerY, 0f);
+            var k = new MeshKit();
+            k.Ellipsoid(new Vector3(0f, 0.12f, 0f), new Vector3(0.11f, 0.15f, 0.11f), Quaternion.identity, 6, 4);
+            k.Ellipsoid(new Vector3(0f, -0.12f, 0f), new Vector3(0.11f, 0.15f, 0.11f), Quaternion.Euler(180f, 0f, 0f), 6, 4);
+            var gold = Mat("repere_quete", new Color(1f, 0.8f, 0.22f), 0.7f);
+            go.AddComponent<MeshFilter>().sharedMesh = k.ToMesh();
+            go.AddComponent<MeshRenderer>().sharedMaterial = gold;
+            go.SetActive(false);
+            return go.transform;
         }
 
         /// <summary>Animation d'attente. `player` : position du joueur (Unity), `t` : temps (s), `dt` : pas de l'image.</summary>
         public void Animate(Vector3 player, float t, float dt)
         {
+            AnimateQuestMarker(player, t, dt);
             // Respiration : le buste s'élargit et se soulève très légèrement.
             float breath = Mathf.Sin((t + _phase) * Mathf.PI * 2f * 0.22f);
             _buste.localScale = new Vector3(1f, 1f + 0.007f * breath, 1f + 0.012f * breath);
@@ -89,6 +118,20 @@ namespace ChMickair.Game.HikeFly
             // Poids qui passe d'une jambe à l'autre (léger roulis) et corps tourné vers le joueur.
             _corps.localRotation = Quaternion.Euler(0f, _bodyYaw, 0f) * Quaternion.Euler(0f, 0f, Mathf.Sin((t + _phase) * 0.45f) * 0.6f);
             _tete.localRotation = Quaternion.Euler(_headPitch, _headYaw, 0f);
+        }
+
+        /// <summary>Repère doré : visible seulement s'il reste une quête et que le joueur est à 150 m au plus ; il tourne et ondule.</summary>
+        void AnimateQuestMarker(Vector3 player, float t, float dt)
+        {
+            bool shown = Quest && Vector3.Distance(new Vector3(player.x, 0f, player.z), new Vector3(_corps.position.x, 0f, _corps.position.z)) <= QuestMarkerRangeM;
+            if (shown != _markerShown)
+            {
+                _markerShown = shown;
+                _repere.gameObject.SetActive(shown);
+            }
+            if (!shown) return;
+            _repere.localPosition = new Vector3(0f, QuestMarkerY + 0.06f * Mathf.Sin((t + _phase) * 2.2f), 0f);
+            _repere.localRotation = Quaternion.Euler(0f, (t * 90f + _phase * 40f) % 360f, 0f);
         }
 
         // ------------------------------------------------------------ construction
@@ -299,7 +342,7 @@ namespace ChMickair.Game.HikeFly
                         Bun = true, Vest = true,
                     };
                 case "mathilde":
-                    // Mathilde, livreuse du hameau du Crêt (v26) : veste vert sapin, chignon, gilet jaune de livraison.
+                    // Matylde (ex-Mathilde, v29), livreuse du hameau du Crêt (v26) : veste vert sapin, chignon, gilet jaune de livraison.
                     return new NpcLook
                     {
                         Id = id, Skin = new Color(0.86f, 0.7f, 0.58f), Hair = new Color(0.52f, 0.3f, 0.14f),
@@ -347,6 +390,115 @@ namespace ChMickair.Game.HikeFly
                         Trousers = new Color(0.3f, 0.32f, 0.36f), Shoes = new Color(0.1f, 0.1f, 0.1f),
                         Accent = new Color(0.9f, 0.25f, 0.15f),
                         Beard = true, Vest = true,
+                    };
+                case "chus":
+                    // Chus, pilote-moniteur du Speedfly (v28) : casquette, gilet orange, polo bleu clair.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.78f, 0.58f, 0.44f), Hair = new Color(0.1f, 0.08f, 0.07f),
+                        Top = new Color(0.2f, 0.6f, 0.85f), Sleeve = new Color(0.2f, 0.6f, 0.85f),
+                        Trousers = new Color(0.2f, 0.2f, 0.22f), Shoes = new Color(0.9f, 0.9f, 0.92f),
+                        Accent = new Color(0.95f, 0.5f, 0.1f),
+                        Vest = true, Hat = true,
+                    };
+                case "nieves":
+                    // Nieves, hameau des Tuiles (v28) : chignon, tablier de cuisine rose, pantalon vert sombre.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.86f, 0.68f, 0.55f), Hair = new Color(0.3f, 0.18f, 0.1f),
+                        Top = new Color(0.85f, 0.7f, 0.8f), Sleeve = new Color(0.85f, 0.7f, 0.8f),
+                        Trousers = new Color(0.25f, 0.3f, 0.25f), Shoes = new Color(0.35f, 0.2f, 0.1f),
+                        Accent = new Color(0.9f, 0.2f, 0.4f),
+                        Bun = true, Apron = true,
+                    };
+                case "odile":
+                    // Odile, pente-école des Prés (v28) : polaire brique, bonnet, pantalon bleu-gris.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.9f, 0.75f, 0.65f), Hair = new Color(0.85f, 0.8f, 0.7f),
+                        Top = new Color(0.6f, 0.3f, 0.2f), Sleeve = new Color(0.6f, 0.3f, 0.2f),
+                        Trousers = new Color(0.3f, 0.3f, 0.4f), Shoes = new Color(0.2f, 0.2f, 0.2f),
+                        Accent = new Color(0.2f, 0.5f, 0.3f),
+                        Fleece = true, Beanie = true,
+                    };
+                case "chusin":
+                    // Chusín, Décollage de la Brise (v30) : casquette bleu pétrole, polo blanc, pantalon beige, barbe courte.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.7f, 0.5f, 0.36f), Hair = new Color(0.12f, 0.09f, 0.07f),
+                        Top = new Color(0.94f, 0.94f, 0.92f), Sleeve = new Color(0.94f, 0.94f, 0.92f),
+                        Trousers = new Color(0.7f, 0.62f, 0.45f), Shoes = new Color(0.25f, 0.2f, 0.15f),
+                        Accent = new Color(0.1f, 0.35f, 0.42f),
+                        Beard = true, Hat = true,
+                    };
+                case "elias":
+                    // Elias, moniteur des Alpages (v30) : gilet vert forêt, bonnet, pantalon gris.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.86f, 0.68f, 0.55f), Hair = new Color(0.5f, 0.36f, 0.2f),
+                        Top = new Color(0.3f, 0.45f, 0.3f), Sleeve = new Color(0.3f, 0.45f, 0.3f),
+                        Trousers = new Color(0.4f, 0.4f, 0.42f), Shoes = new Color(0.2f, 0.14f, 0.1f),
+                        Accent = new Color(0.9f, 0.6f, 0.15f),
+                        Vest = true, Beanie = true,
+                    };
+                case "adan":
+                    // Adan, défis du Cumulus (v30) : polaire grise, cheveux bouclés, tablier de service absent.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.6f, 0.42f, 0.3f), Hair = new Color(0.08f, 0.06f, 0.05f),
+                        Top = new Color(0.55f, 0.58f, 0.62f), Sleeve = new Color(0.55f, 0.58f, 0.62f),
+                        Trousers = new Color(0.2f, 0.22f, 0.26f), Shoes = new Color(0.8f, 0.8f, 0.8f),
+                        Accent = new Color(0.8f, 0.25f, 0.2f),
+                        Fleece = true, Bun = true,
+                    };
+                case "julia":
+                    // Julia, conteuse de la vallée (v30) : châle bordeaux, cheveux longs, chapeau de paille.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.92f, 0.78f, 0.68f), Hair = new Color(0.75f, 0.6f, 0.4f),
+                        Top = new Color(0.5f, 0.15f, 0.22f), Sleeve = new Color(0.5f, 0.15f, 0.22f),
+                        Trousers = new Color(0.3f, 0.26f, 0.22f), Shoes = new Color(0.3f, 0.2f, 0.12f),
+                        Accent = new Color(0.9f, 0.8f, 0.5f),
+                        Hat = true,
+                    };
+                case "flavie":
+                    // Flavie, conseillère de Port-Thermique (v30) : anorak jaune, cheveux attachés, pantalon noir.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.88f, 0.7f, 0.58f), Hair = new Color(0.4f, 0.25f, 0.14f),
+                        Top = new Color(0.95f, 0.8f, 0.15f), Sleeve = new Color(0.95f, 0.8f, 0.15f),
+                        Trousers = new Color(0.12f, 0.12f, 0.14f), Shoes = new Color(0.15f, 0.15f, 0.15f),
+                        Accent = new Color(0.2f, 0.3f, 0.5f),
+                        Bun = true, Vest = true,
+                    };
+                case "gardien":
+                    // v33 : gardien du refuge du Cumulus : barbe grise, gilet rouge, pantalon vert sombre.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.72f, 0.52f, 0.4f), Hair = new Color(0.7f, 0.7f, 0.68f),
+                        Trousers = new Color(0.22f, 0.3f, 0.22f), Shoes = new Color(0.2f, 0.16f, 0.12f),
+                        Accent = new Color(0.8f, 0.15f, 0.12f),
+                        Beard = true, Vest = true,
+                    };
+                case "lima":
+                    // Lima, troc à l'atterrissage du Lac (v30) : tablier de toile vert olive, bonnet, cheveux courts.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.8f, 0.6f, 0.46f), Hair = new Color(0.2f, 0.14f, 0.1f),
+                        Top = new Color(0.85f, 0.85f, 0.8f), Sleeve = new Color(0.85f, 0.85f, 0.8f),
+                        Trousers = new Color(0.25f, 0.3f, 0.2f), Shoes = new Color(0.35f, 0.25f, 0.15f),
+                        Accent = new Color(0.4f, 0.5f, 0.25f),
+                        Apron = true, Beanie = true,
+                    };
+                case "aubin":
+                    // v33 (V33-ENIGMES) : Aubin, ermite conteur : barbe blanche, cape vert sombre, bâton de marche.
+                    return new NpcLook
+                    {
+                        Id = id, Skin = new Color(0.8f, 0.6f, 0.46f), Hair = new Color(0.9f, 0.9f, 0.88f),
+                        Top = new Color(0.26f, 0.36f, 0.24f), Sleeve = new Color(0.22f, 0.31f, 0.2f),
+                        Trousers = new Color(0.3f, 0.24f, 0.18f), Shoes = new Color(0.2f, 0.15f, 0.1f),
+                        Accent = new Color(0.55f, 0.4f, 0.22f),
+                        Beard = true, Hat = true, Staff = true,
                     };
                 case "anna":
                     return new NpcLook

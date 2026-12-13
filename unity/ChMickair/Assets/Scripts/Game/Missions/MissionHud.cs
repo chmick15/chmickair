@@ -1,3 +1,4 @@
+using ChMickair.Game.UI.Kit;
 using ChMickair.Game.UI;
 using ChMickair.Sim;
 using TMPro;
@@ -42,28 +43,32 @@ namespace ChMickair.Game.Missions
             canvas.sortingOrder = 9;
             var scaler = _go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1600f, 900f);
+            scaler.referenceResolution = UiTheme.RefSize;
             scaler.matchWidthOrHeight = 0.5f;
             Transform r = _go.transform;
 
             // Mission et leçon : à droite à pied (sous le compteur de pièces), à gauche en vol (le vario et le GPS sont à droite).
             var top = new Vector2(1f, 1f);
-            _mission = UiKit.Panel(r, "Mission", top, top, new Vector2(-18f, FootY),new Vector2(440f, 124f), 0.85f).rectTransform;
+            _mission = UiKit.Panel(r, "Mission", top, top, new Vector2(FootX, FootY), new Vector2(440f, 124f), 0.85f).rectTransform;
             // v26 : objectif = anneau doré devant le titre (style propre : ni cadre de toast, ni bandeau de conseil).
             _title = UiKit.Label(_mission, "Titre", "", 19f, UiKit.Gold, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(42f, -12f), new Vector2(382f, 26f), true);
+            _title.overflowMode = TextOverflowModes.Ellipsis;   // lot 1 : en vol, titre et valeur tiennent sur une ligne
             UiKit.Box(_mission, "Anneau", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -16f), new Vector2(18f, 18f), UiKit.RingOf(0.2f)).raycastTarget = false;
             _objective = UiKit.Label(_mission, "Objectif", "", 15f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -40f), new Vector2(408f, 22f), true);
             _detail = UiKit.Label(_mission, "Valeur", "", 17f, new Color(0.55f, 0.9f, 1f), TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -66f), new Vector2(408f, 24f), true);
+            // V33-ECOLE-FLUX : objectif et valeur réduits jusqu'à 80 % plutôt que de déborder (espagnol : 439 px pour 408).
+            UiKit.Shrinkable(_objective, 0.8f);
+            UiKit.Shrinkable(_detail, 0.8f);
             _bar = UiKit.Box(_mission, "Barre", new Color(0f, 0f, 0f, 0.5f), UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -100f), new Vector2(408f, 8f));
             _barFill = UiKit.Box(_bar.transform, "Niveau", UiKit.Gold, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(408f, 8f));
             _barFill.rectTransform.pivot = new Vector2(0f, 0.5f);
 
             // Leçon : sous le panneau de mission.
-            _lesson = UiKit.Panel(r, "Lecon", top, top, new Vector2(-18f, FootY),new Vector2(440f, 150f), 0.85f).rectTransform;
+            _lesson = UiKit.Panel(r, "Lecon", top, top, new Vector2(FootX, FootY), new Vector2(440f, 150f), 0.85f).rectTransform;
             _glider = false;
             _header = UiKit.Label(_lesson, "Entete", "", 15f, UiKit.Muted, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(42f, -10f), new Vector2(382f, 20f), true);
             UiKit.Box(_lesson, "Anneau", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -12f), new Vector2(18f, 18f), UiKit.RingOf(0.2f)).raycastTarget = false;
-            _instruction = UiKit.Paragraph(_lesson, "Consigne", 19f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -34f), 408f);
+            _instruction = UiKit.Paragraph(_lesson, "Consigne", UiTheme.Size(TextSize.Body), UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -34f), 408f);
             _stepRow = UiKit.Obj(_lesson, "Etapes", UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -124f), new Vector2(408f, 10f));
             for (int i = 0; i < MaxSteps; i++)
                 _steps[i] = UiKit.Box(_stepRow, "Etape" + (i + 1), Todo, UiKit.TopLeft, UiKit.TopLeft, new Vector2(i * 104f, 0f), new Vector2(98f, 10f));
@@ -95,6 +100,7 @@ namespace ChMickair.Game.Missions
         {
             if (_go.activeSelf != on) _go.SetActive(on);
             _shown = on;
+            UiKit.SnapTree(_mission);
         }
 
         public void Hide()
@@ -117,22 +123,32 @@ namespace ChMickair.Game.Missions
         /// n'est pas affiché. Le bandeau d'alerte de chute se place dessous (PlayHud).</summary>
         public float ResultBottomPx => _go.activeSelf && _result.gameObject.activeSelf ? _result.anchoredPosition.y - _result.sizeDelta.y * 0.5f : float.NaN;
 
-        /// <summary>Place les panneaux : à droite à pied, à gauche en vol (les instruments du vol occupent la droite).</summary>
-        void Place(bool glider)
+        /// <summary>Place les panneaux : à droite à pied, en haut à gauche en vol (les instruments du vol occupent la droite).
+        /// Lot 1 : en vol, le panneau de mission ou de leçon est haut à gauche, sous les messages (même place que le classement).</summary>
+        void Place(bool glider, bool besideMap)
         {
-            if (glider == _glider) return;
+            if (glider == _glider && besideMap == _besideMap) return;
             _glider = glider;
+            _besideMap = besideMap;
             var top = new Vector2(1f, 1f);
             var left = new Vector2(0f, 1f);
             var a = glider ? left : top;
-            float x = glider ? 18f : -18f;
-            Place(_mission, a, new Vector2(x, glider ? -190f : FootY));
-            Place(_lesson, a, new Vector2(x, glider ? -346f : FootY));
+            // V33-RETRY-POSE : au sol en mode parapente (gonflage, course), la mini-carte est en haut à gauche (18 à 228 px) : le
+            // panneau se met à sa droite (248) ; elle recouvrait la consigne (« …coller et dépasser 5 m. »).
+            float x = glider ? (besideMap ? GliderBesideMapX : 18f) : FootX;
+            Place(_mission, a, new Vector2(x, glider ? -120f : FootY));
+            Place(_lesson, a, new Vector2(x, glider ? -120f : FootY));
         }
 
         /// <summary>v24 : à pied, les panneaux (mission ou leçon, jamais les deux) sont sous la mini-carte (210 px à -84) :
         /// ils ne la recouvrent plus (la check-list était coupée à droite).</summary>
-        const float FootY = -306f;
+        /// V33-ECOLE-FLUX : sous la mini-carte, la check-list pré-vol (9 cases) descendait sur le GPS : à pied, les panneaux
+        /// sont à gauche de la colonne mini-carte / GPS (210 px + marges), sous la ligne des messages.
+        const float FootY = -184f;
+        /// <summary>Bord gauche des panneaux en mode parapente quand la mini-carte est à gauche (18 + 210 + 20, grille de 8).</summary>
+        const float GliderBesideMapX = 248f;
+        bool _besideMap;
+        const float FootX = -248f;
 
         static void Place(RectTransform rt, Vector2 anchor, Vector2 pos)
         {
@@ -146,16 +162,17 @@ namespace ChMickair.Game.Missions
         {
             var task = ctl.Task;
             if (task == null) return;
-            Place(glider);
+            bool onGround = pg != null && (pg.CurrentState == Paraglider.State.Inflating || pg.CurrentState == Paraglider.State.Ground);
+            Place(glider, glider && onGround && GameSettings.MiniMapOn);
             bool lesson = ctl.Lesson != null;
             bool finished = task.Status != TaskStatus.Running;
             _mission.gameObject.SetActive(!lesson);
             _lesson.gameObject.SetActive(lesson);
-            UiKit.SetText(_title, ctl.Title);
-            if (!lesson) UpdateMission(ctl, glider, distToTarget);
-            else UpdateLesson(ctl, (LessonTask)task);
+            if (!lesson) UpdateMission(ctl, glider, distToTarget);   // y règle le titre (une ligne en vol)
+            else { UiKit.SetText(_title, ctl.Title); UpdateLesson(ctl, (LessonTask)task, glider); }
 
-            if (!finished) _result.gameObject.SetActive(false);
+            // V33-ECOLE-FLUX : le bandeau ne reste pas : renvoyé (Échap / B, choix), expiré ou remplacé par la fenêtre de résultat.
+            if (!finished || !ctl.BannerVisible) _result.gameObject.SetActive(false);
             else UpdateResult(ctl);
             UpdateTip(lesson);
         }
@@ -197,15 +214,32 @@ namespace ChMickair.Game.Missions
                     detail = MissionText.F("MS_HUD_GAIN", Mathf.RoundToInt(q.GainM), Mathf.RoundToInt(q.TargetM))
                            + "   ·   " + MissionText.F("MS_HUD_TARGET_ALT", Mathf.RoundToInt(ctl.LaunchAltM + q.TargetM));
                     break;
+                case DurationTask t:
+                    // v30 : temps de vol cumulé sur la durée demandée.
+                    detail = MissionText.F("MS_HUD_TIME", t.FlownS);
+                    break;
+                case HikeFlyTask hf:
+                    // v30 : chronomètre total (marche puis vol).
+                    detail = MissionText.F("MS_HUD_TIME", hf.ClockS);
+                    break;
                 case PrecisionTask p:
                     if (!float.IsNaN(distToTarget)) detail = MissionText.F("MS_HUD_PRECISION", Mathf.RoundToInt(distToTarget));
                     break;
             }
+            // Lot 1 : en vol, l'objectif tient en une ligne (titre · valeur) ; à pied, le panneau complet (objectif, valeur, barre).
+            bool single = glider;
+            _objective.gameObject.SetActive(!single);
+            _detail.gameObject.SetActive(!single);
+            _bar.gameObject.SetActive(!single);
+            // En vol, « titre · Cible à N m » tient sur une ligne : le panneau s'élargit (la distance reste entière).
+            _mission.sizeDelta = new Vector2(single ? 540f : 440f, single ? 50f : 124f);
+            _title.rectTransform.sizeDelta = new Vector2(single ? 480f : 382f, 26f);
+            UiKit.SetText(_title, single && detail != "" ? ctl.Title + "  ·  " + detail : ctl.Title);
             UiKit.SetText(_detail, detail);
             _barFill.rectTransform.sizeDelta = new Vector2(408f * Mathf.Clamp01(task.Progress), 8f);
         }
 
-        void UpdateLesson(MissionController ctl, LessonTask lt)
+        void UpdateLesson(MissionController ctl, LessonTask lt, bool glider)
         {
             int n = lt.Count;
             bool done = lt.Status == TaskStatus.Succeeded;
@@ -214,7 +248,7 @@ namespace ChMickair.Game.Missions
             // Check-list pré-vol (v19) : toutes les cases, cochées une à une ; la case en cours est marquée « > ».
             bool checklist = false;
             foreach (var st in lt.Steps) if (st.Manual) checklist = true;
-            if (checklist && !done)
+            if (checklist && !done && !glider)   // la check-list pré-vol se lit au sol ; en vol, la consigne tient en une ligne
             {
                 var sb = new System.Text.StringBuilder();
                 for (int i = 0; i < lt.Count; i++)
@@ -223,17 +257,20 @@ namespace ChMickair.Game.Missions
                     if (i < lt.Count - 1) sb.Append('\n');
                 }
                 UiKit.SetText(_instruction, sb.ToString());
-                _instruction.fontSize = 14f;
+                UiKit.SetBaseSize(_instruction, 16f);   // V33-RETRY-POSE : par le kit (suit « Taille du texte », sans le contourner)
             }
             else
             {
                 UiKit.SetText(_instruction, done ? Loc.Get("LS_PASSED") : Loc.Get(lt.ObjectiveKey));
-                _instruction.fontSize = 19f;
+                // V33-RETRY-POSE : consigne à la taille du texte du thème (Body, 18) ; avant 19 px, 28,5 à 150 % (« énorme »).
+                UiKit.SetBaseSize(_instruction, UiTheme.Size(TextSize.Body));
             }
             _instruction.color = done ? Good : UiKit.Soft;
             // v20 : le bandeau d'étapes se place SOUS le texte (hauteur calculée) et le panneau le contient ; plus de
             // bande qui coupe la check-list (huit cases) ni de hauteur fixe qui laisse un vide ou déborde.
             float textH = Mathf.Ceil(_instruction.preferredHeight);
+            // V33-ECOLE-FLUX : le cadre du texte suit sa hauteur (il gardait la hauteur d'une ligne : texte « coupé » à la mesure).
+            _instruction.rectTransform.sizeDelta = new Vector2(_instruction.rectTransform.sizeDelta.x, textH);
             float barY = -(34f + textH + 12f);
             _stepRow.anchoredPosition = new Vector2(16f, barY);
             _lesson.sizeDelta = new Vector2(440f, -barY + 10f + 14f);
@@ -257,7 +294,14 @@ namespace ChMickair.Game.Missions
             _result.gameObject.SetActive(true);
             _resultBg.color = ok ? new Color(0.05f, 0.14f, 0.1f, 0.92f) : new Color(0.16f, 0.07f, 0.06f, 0.92f);
             string title, cause, next = "";
-            if (ctl.Lesson != null)
+            if (ctl.Exercise != null)
+            {
+                // v30 : un niveau de stage a son propre titre (pas de brevet à annoncer).
+                title = ok ? Loc.Get("ST_PASSED_TITLE") : Loc.Get("LS_FAILED_TITLE");
+                if (ok) cause = Loc.Get("ST_RESULT_LINE");
+                else SplitFailure(Loc.Get(task.FailKey), out cause, out next);
+            }
+            else if (ctl.Lesson != null)
             {
                 title = ok ? Loc.Get("LS_PASSED") : Loc.Get("LS_FAILED_TITLE");
                 string lic = ctl.Lesson.Licence;
@@ -320,6 +364,8 @@ namespace ChMickair.Game.Missions
                 case GatesTask g: return MissionText.F("MS_SCORE_TIME", g.Score);
                 case PrecisionTask p: return MissionText.F("MS_SCORE_PRECISION", Mathf.RoundToInt(p.Score), Mathf.RoundToInt(p.DistanceM));
                 case GainTask q: return MissionText.F("MS_SCORE_GAIN", Mathf.RoundToInt(q.Score));
+                case DurationTask t: return MissionText.F("MS_UNIT_S", t.Score);
+                case HikeFlyTask hf: return MissionText.F("MS_UNIT_S", hf.Score);
             }
             return "";
         }

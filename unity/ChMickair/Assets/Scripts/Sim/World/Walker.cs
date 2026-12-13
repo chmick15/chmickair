@@ -12,7 +12,9 @@ using System.Numerics;
 //
 // Fatigue (optionnelle) : une réserve d'énergie 0..1 qui se vide surtout en
 // montée (≈ 1 800 m de D+ avec un sac de 8 kg), plus vite en courant ou avec
-// un sac lourd, et se recharge à l'arrêt (~8 min). Sous 30 %, on ralentit.
+// un sac lourd. Elle se recharge à l'arrêt (~8 min), en marche lente sans monter,
+// et en vol calme (v29 : règles dans EnergyRules). Sous 30 %, on ralentit, en montée
+// plus encore ; sous 15 %, on ne court plus. Le vol (Paraglider) lit la même réserve.
 //
 // Obstacles (maisons, arbres, pylônes… : voir WorldLayout / ObstacleField) :
 // le corps est représenté par deux sphères de 0,3 m de rayon (genoux à 0,75 m,
@@ -51,6 +53,8 @@ namespace ChMickair.Sim
         public const float DeckSlack = 0.05f;
         /// <summary>Vide maximal (m) sous le pas suivant : plus bas que cela, on ne marche pas (falaise, bord de corniche).</summary>
         public const float MaxDrop = 2f;
+        /// <summary>Plus petit pas effectué sur un itinéraire (m) ; le chemin plus court est cumulé d'un tick à l'autre (v27, précision float).</summary>
+        public const float MinStepM = 0.005f;
 
         /// <summary>Clé de texte du message de blocage (TOAST_…), "" si aucun.</summary>
         public static string BlockToastKey(WalkBlock b)
@@ -81,6 +85,8 @@ namespace ChMickair.Sim
         public bool FatigueEnabled = true;
         /// <summary>Sac de Hike &amp; Fly typique : voile légère + sellette.</summary>
         public float PackKg = 8f;
+        /// <summary>Vitesse de marche du sac léger hike &amp; fly (accessoire, v28) : 1 sans lui. Ne touche pas le vélo.</summary>
+        public float PackSpeedMult = 1f;
         // --- Matériel (Jalon 4) ---
         /// <summary>Crampons.</summary>
         public bool AllowSnow;
@@ -126,6 +132,14 @@ namespace ChMickair.Sim
         // Énergie et statistiques en double (comme le float 64 bits de GDScript) : on y
         // cumule des millions de petits incréments.
         public double Energy = 1.0;
+        /// <summary>Variation lissée de l'énergie (unités par seconde, v29) : sert à la tendance de la barre (baisse, remonte).</summary>
+        public double EnergyRatePerS { get; private set; }
+        /// <summary>Tendance affichée (EnergyRules.TrendOf).</summary>
+        public EnergyTrend Trend => EnergyRules.TrendOf(EnergyRatePerS);
+        /// <summary>Secondes de vol calme (commandes au neutre) : la récupération en vol ne commence qu'après un délai.</summary>
+        double _calmS;
+        /// <summary>Chemin cumulé mais pas encore parcouru (m, v27) : voir Step.</summary>
+        float _carry;
         public bool OnTrail;
         public WalkBlock Blocked = WalkBlock.None;
         /// <summary>Dernier obstacle touché pendant le pas (Id vide si aucun).</summary>
@@ -170,6 +184,7 @@ namespace ChMickair.Sim
             Position = new Vector3(pos.X, Ground(pos), pos.Y);
             Heading = faceHeading;
             Speed = 0f;
+            _carry = 0f;
             // v20 : une téléportation n'est jamais un trajet en véhicule : le véhicule s'arrête avec l'itinéraire.
             VehicleSpeed = 0f;
             _vehicleV = 0f;
@@ -200,6 +215,9 @@ namespace ChMickair.Sim
             RouteTargetId = targetId;
             _vehicleV = 0f;       // le véhicule part de l'arrêt
             _routeTravel = 0f;
+            _carry = 0f;
+            _idleS = 0.0;
+            _watchDist = DistanceM;
             _profile = BuildProfile(Route);
         }
 
@@ -220,6 +238,10 @@ namespace ChMickair.Sim
         }
 
         public bool IsFollowing => Route.Count > 0;
+
+        /// <summary>Temps de jeu (s) restant du trajet en véhicule (navette), à la vitesse affichée du temps accéléré ; 0 hors trajet (v29).</summary>
+        public float VehicleRemainingS => VehicleSpeed > 0f && _profile != null && IsFollowing
+            ? _profile.TimeRemaining(_routeTravel) / MathF.Max(VehicleTimeScale, 1e-3f) : 0f;
 
         /// <summary>Pente de la surface d'un quai (fonction DeckLevel + relief) : plate sur le quai, rampe sur la rampe.</summary>
         Vector2 DeckGradient(Vector2 xz)
@@ -317,7 +339,69 @@ namespace ChMickair.Sim
             return false;
         }
 
+        /// <summary>Recherche de cap (v27, suivi d'itinéraire seulement) : parmi les caps voisins de `dir` (15° en 15°, jusqu'à
+        /// ±180° : 24 caps), le plus proche dont le pas de longueur `len` est libre (obstacles, terrain, falaise comme pour un
+        /// pas normal) et qui fait avancer d'au moins la moitié. Le blocage de la collision d'origine est rendu tel quel : c'est l'appelant
+        /// qui l'efface si un cap passe. Faux si aucun cap ne passe.</summary>
+        bool Detour(Vector2 from, Vector2 dir, float len, out Vector2 to)
+        {
+            to = from;
+            if (len <= 1e-5f || Obstacles is NoObstacles) return false;
+            var savedBlock = Blocked;
+            var savedContact = LastContact;
+            bool found = false;
+            // Mémoire du côté (v27) : pendant DetourMemoryS après un contournement, on tente d'abord le même côté.
+            int first = _detourLeftS > 0.0 ? _detourSide : -1;
+            for (int k = 1; k <= 12 && !found; k++)
+                for (int j = 0; j < 2 && !found; j++)
+                {
+                    int side = j == 0 ? first : -first;
+                    float a = side * k * (MathF.PI / 12f);
+                    var want = new Vector2(dir.X * MathF.Cos(a) - dir.Y * MathF.Sin(a), dir.X * MathF.Sin(a) + dir.Y * MathF.Cos(a));
+                    var reached = Collide(from, from + want * len);
+                    Blocked = savedBlock;
+                    LastContact = savedContact;
+                    // Du chemin fait, et pas en arrière : un glissement sur le tronc ne compte pas comme un contournement.
+                    if (Vector2.Distance(from, reached) >= 0.5f * len && TerrainBlock(reached) == WalkBlock.None
+                        && StepBlock(from, want, reached) == WalkBlock.None)
+                    {
+                        to = reached;
+                        found = true;
+                        _detourSide = side;
+                        _detourLeftS = DetourMemoryS;
+                    }
+                }
+            return found;
+        }
+
+        /// <summary>Durée (s) pendant laquelle un contournement garde son côté (v27).</summary>
+        public const double DetourMemoryS = 1.5;
+        /// <summary>Côté du dernier contournement (±1) et temps restant pendant lequel il est gardé (s, v27).</summary>
+        int _detourSide = -1;
+        double _detourLeftS;
+
+        /// <summary>Garde-fou du suivi (v27) : durée sans progression (s) au-delà de laquelle le trajet s'arrête et dit pourquoi.</summary>
+        public const double IdleStopS = 5.0;
+        /// <summary>Distance parcourue au dernier contrôle du garde-fou, et temps sans progression (s).</summary>
+        double _watchDist, _idleS;
+
         public void Step(float dt)
+        {
+            double e0 = Energy;
+            StepBody(dt);
+            TrackEnergy(dt, e0);
+        }
+
+        /// <summary>Tendance lissée de l'énergie (EnergyRatePerS) : un saut (gourde, barre) se lit comme une remontée.</summary>
+        void TrackEnergy(float dt, double e0)
+        {
+            if (dt <= 0f) return;
+            double rate = Math.Max(-0.5, Math.Min(0.5, (Energy - e0) / dt));
+            EnergyRatePerS += (rate - EnergyRatePerS) * EnergyRules.TrendAlpha(dt);
+        }
+
+        /// <summary>Un pas de marche (le corps de Step ; l'énergie est suivie autour, voir Step).</summary>
+        void StepBody(float dt)
         {
             var here0 = SimMath.XZ(Position);
             var dir = InputDir;
@@ -328,6 +412,25 @@ namespace ChMickair.Sim
             Blocked = WalkBlock.None;
             LastContact = default;
             Pushing = false;
+            // Garde-fou du suivi (v27) : hors véhicule, sans progression depuis IdleStopS secondes, le trajet s'arrête
+            // et le blocage est signalé (« trop raide » sur une pente, « impossible de passer » sinon) : plus de figé en silence.
+            if (_detourLeftS > 0.0) _detourLeftS -= dt;
+            if (DistanceM > _watchDist) { _watchDist = DistanceM; _idleS = 0.0; }
+            else if (IsFollowing && VehicleSpeed <= 0f) _idleS += dt;
+            if (IsFollowing && VehicleSpeed <= 0f && _idleS >= IdleStopS)
+            {
+                // Raison : terrain interdit au prochain point du tracé (neige, eau, bord), sinon pente ou obstacle.
+                var ahead = RouteIndex < Route.Count ? SimMath.XZ(Route[RouteIndex]) : SimMath.XZ(Position);
+                var why = TerrainBlock(ahead);
+                if (why == WalkBlock.None)
+                    why = Region.Hf.Gradient(Position.X, Position.Z).Length() > MaxClimbGradient ? WalkBlock.Steep : WalkBlock.Obstacle;
+                Blocked = why;
+                StopRoute();
+                _idleS = 0.0;
+                _watchDist = DistanceM;
+                Speed = 0f;
+                return;
+            }
             // Sur un quai (téléphérique), on marche sur un revêtement plat et praticable : comme sur un sentier.
             bool onDeck = DeckLevel != null && float.IsFinite(DeckLevel(here0));
             // Le vélo ne monte pas sur un quai ni dans une navette : on descend (v22).
@@ -355,9 +458,29 @@ namespace ChMickair.Sim
             UsingPoles = !Riding && HasPoles && s > 0.12f;
             UsingCrampons = AllowSnow && Position.Y > SnowLine - 40f;
             float v = Riding && !Pushing ? Bicycle.RidingSpeed(s, OnTrail, InputRun) : ToblerSpeed(s) * (OnTrail ? 1f : OffTrailFactor);
-            if (InputRun && !Riding) v *= RunFactor;
-            v *= FatigueFactor() * SpeedMult * amount;
+            // Course (v29) : impossible sous RunMin d'énergie ; on marche alors.
+            if (InputRun && !Riding && EnergyRules.CanRun(Energy)) v *= RunFactor;
+            if (!Riding) v *= PackSpeedMult;
+            v *= WalkFactorAt(s) * SpeedMult * amount;
             if (IsFollowing) v *= TravelMult;
+
+            // v27 : précision. Les coordonnées sont en float : vers 3 000 à 6 000 m du centre, un pas de moins de
+            // ~0,1 mm s'arrondit à zéro (pente ≈ 1,3 : 0,003 m/s). Le marcheur restait alors figé sur un sentier raide.
+            // En suivi d'itinéraire, on cumule donc le chemin non encore fait et on n'avance qu'à partir de MinStepM
+            // (la marche libre garde son pas, comme avant).
+            if (dt > 0f && IsFollowing)
+            {
+                float stepM = v * dt + _carry;
+                if (stepM < MinStepM)
+                {
+                    _carry = stepM;
+                    Heading = MathF.Atan2(dir.X, -dir.Y);
+                    Speed = v;
+                    return;
+                }
+                _carry = 0f;
+                v = stepM / dt;
+            }
 
             var here = SimMath.XZ(Position);
             // En suivi d'itinéraire, on avance EXACTEMENT le long de la polyligne (aucun
@@ -375,6 +498,7 @@ namespace ChMickair.Sim
             }
 
             float dist = v * dt;
+            float planned = dist;   // pas voulu, avant tout contact
             if (dist > 0f && IsFollowing)
             {
                 next = MoveLegs(here, out dist);
@@ -391,7 +515,7 @@ namespace ChMickair.Sim
                     v = dist / dt;
                 }
                 // Obstacle de face sur un sentier (retour client « Impossible de passer ») : on contourne par la tangente.
-                // Hors sentier, le blocage reste (le joueur règle sa direction) : voir TryDetour.
+                // Hors sentier, ou si la tangente échoue : recherche de cap (Detour, ci-dessous).
                 if (Blocked == WalkBlock.Obstacle && OnTrail && TryDetour(here, dir, wanted, out var around))
                 {
                     next = around;
@@ -399,6 +523,19 @@ namespace ChMickair.Sim
                     v = dist / dt;
                     Blocked = WalkBlock.None;
                 }
+            }
+            // v27 : suivi d'itinéraire bloqué sans progression, sur ou hors sentier : on cherche un cap voisin libre (24 caps
+            // bornés, le plus proche de la direction voulue). Le blocage n'est signalé que si aucun cap ne passe.
+            // Coincé : obstacle bloquant, ou contact qui ne fait pas avancer vers le cap (glissement en place contre un tronc).
+            bool snag = Blocked == WalkBlock.Obstacle || (LastContact.Id != null && Vector2.Dot(next - here, dir) < 0.5f * planned);
+            // Le contournement de fortune est réservé au suivi d'itinéraire (hors sentier comme sur sentier) : en marche libre,
+            // le joueur règle sa direction, et l'obstacle de face reste signalé (WalkerDeflectTests).
+            if (snag && planned > 0f && IsFollowing && Detour(here, dir, planned, out var bypass))
+            {
+                next = bypass;
+                dist = Vector2.Distance(here, next);
+                v = dist / dt;
+                Blocked = WalkBlock.None;
             }
             // Bord d'un quai : on ne monte pas d'un bond, seulement par la rampe (pente ≤ 1, comme ailleurs).
             if (DeckLevel != null)
@@ -453,7 +590,32 @@ namespace ChMickair.Sim
                 if (dh > 0f) AscentM += dh;
                 else DescentM -= dh;
                 Drain(dist, dh);
+                // Marche lente sans monter : on récupère un peu (v29).
+                if (FatigueEnabled && !InputRun && dh <= 0f && dist / dt < EnergyRules.SlowWalkMs)
+                    Energy = Math.Min(Energy + EnergyRules.SlowWalkRate * dt, 1.0);
             }
+        }
+
+        /// <summary>Énergie du vol (v29) : appelée à chaque pas de vol, à la place de la marche. Vol actif (commandes
+        /// tenues) : l'énergie baisse selon l'activité ; vol calme (commandes au neutre depuis CalmAfterS) : elle remonte.
+        /// `running` : course au décollage (la voile se gonfle en courant). Sans fatigue : rien.</summary>
+        public void FlightEnergyStep(float dt, float activity, bool running)
+        {
+            if (!FatigueEnabled || dt <= 0f) return;
+            double e0 = Energy;
+            if (running) Energy -= EnergyRules.LaunchRunDrainRate * dt;
+            if (!running && activity < EnergyRules.CalmActivity)
+            {
+                _calmS += dt;
+                if (_calmS >= EnergyRules.CalmAfterS) Energy += EnergyRules.FlightCalmRate * dt;
+            }
+            else
+            {
+                _calmS = 0.0;
+                Energy -= EnergyRules.FlightActiveDrain * Math.Max(activity, 0f) * dt;
+            }
+            Energy = EnergyRules.Clamp01(Energy);
+            TrackEnergy(dt, e0);
         }
 
         /// <summary>Arrivée immédiate (Entrée) : on saute au bout de l'itinéraire en comptant
@@ -614,8 +776,15 @@ namespace ChMickair.Sim
 
         public float FatigueFactor()
         {
-            if (!FatigueEnabled || Energy >= 0.3f) return 1f;
-            return (float)(0.45 + 0.55 * Energy / 0.3);
+            if (!FatigueEnabled) return 1f;
+            return EnergyRules.WalkFactor(Energy, 0f);
+        }
+
+        /// <summary>Facteur de fatigue sur la vitesse, pour une pente s (v29 : en montée, la fatigue pèse davantage).</summary>
+        float WalkFactorAt(float s)
+        {
+            if (!FatigueEnabled) return 1f;
+            return EnergyRules.WalkFactor(Energy, s);
         }
 
         void Drain(double dist, double dh)
@@ -623,7 +792,8 @@ namespace ChMickair.Sim
             if (!FatigueEnabled) return;
             double pack = 1.0 + (PackKg - 8.0) / 25.0;
             // Course à pied (2,2×), ou pédalage fort à vélo (v24, même coût ; poussé à la main, comme la marche : pas de surcoût).
-            double run = !InputRun ? 1.0 : !Riding ? 2.2 : Pushing ? 1.0 : Bicycle.PedalDrainMult;
+            bool running = InputRun && EnergyRules.CanRun(Energy);
+            double run = !running ? 1.0 : !Riding ? 2.2 : Pushing ? 1.0 : Bicycle.PedalDrainMult;
             double cost = dist / 50000.0;
             if (dh > 0.0) cost += dh / 1800.0 * pack * (UsingPoles ? ClimbDrainMult : 1.0);
             else cost += -dh / 8000.0;
@@ -631,7 +801,7 @@ namespace ChMickair.Sim
             Energy = Math.Max(Energy - cost * run, 0.0);
         }
 
-        void Recover(float dt) => Energy = Math.Min(Energy + dt / 480.0, 1.0);
+        void Recover(float dt) => Energy = Math.Min(Energy + dt * EnergyRules.RestRate, 1.0);
 
         Vector2 RouteDirection()
         {

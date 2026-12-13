@@ -1,18 +1,24 @@
-# Unity
-unity/ChMickair/[Ll]ibrary/
-unity/ChMickair/[Tt]emp/
-unity/ChMickair/[Oo]bj/
-unity/ChMickair/[Ll]ogs/
-unity/ChMickair/[Uu]ser[Ss]ettings/
-unity/ChMickair/[Bb]uilds/
-unity/ChMickair/Captures/
-*.csproj.user
-# dotnet
-**/bin/
-**/obj/
-# Sorties
+# Cache d'import Godot (régénéré automatiquement)
+.godot/
+game/.godot/
+# Traductions compilées depuis i18n/strings.csv
+*.translation
+# Exports
 build/
-docs/captures/
-tools/butler/
+*.tpz
+# macOS
 .DS_Store
-*.trx
+# Python
+__pycache__/
+
+# Unity — assets tiers (récupérés par tools/fetch_assets.sh, non versionnés)
+unity/ChMickair/Assets/ThirdParty/
+unity/ChMickair/Assets/ThirdParty.meta
+unity/ChMickair/Assets/Generated/
+unity/ChMickair/Assets/Generated.meta
+unity/ChMickair/Assets/StreamingAssets/Regions/*/heights_hi.f32*
+tools/terrain_bake/bin/
+tools/terrain_bake/obj/
+tools/butler/
+export/
+unity/ChMickair/Captures/

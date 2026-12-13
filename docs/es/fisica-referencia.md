@@ -939,6 +939,57 @@ Queda por encima del objetivo < 1 m/s: un ΔCl más fuerte hace balancear al pil
 
 **Pruebas**: sim-tests-flight 330 superadas, 29 omitidas, 0 fallos; sim-tests 577 / 29 / 0; sim-tests-missions 91 / 0.
 
+### 15.24 Espiral picada, giro al 50 %, aterrizaje en la cresta: pasada V32-PHYS 2 (2026-12-06)
+
+(Los §§ 15.20 a 15.23 solo existen en francés, `docs/recherche/physique-reference.md`; este apartado resume el § 15.24.)
+
+**Resumen.** No se cambia ningún ajuste de la simulación (polar, Cometa, Rufus y fichas `WingSpec` idénticas). La causa de la entrada en pérdida en espiral queda localizada, pero no corregida: todas las correcciones probadas rompen otros criterios. El giro al 50 % recibe un objetivo argumentado (solo freno). El aterrizaje en la cresta (`sor_4`) pasa: el fallo era del piloto programado.
+
+**Espiral (freno derecho 50 % + silla a fondo, 20 s).** Hasta 8,5 s la espiral es creíble (2,9 G, 16 m/s, vela cerca del eje, piloto proyectado hacia fuera). Después el radio del piloto disminuye (su velocidad horizontal se queda en 13-15 m/s; orden real a 4 G: ≈ 19 m/s), la rotación sube por conservación del momento cinético (1,5 → 3 rad/s), la vela **pasa al otro lado del eje** y vuela de lado (derrape β 14 → 60°). La incidencia oscila de −3° a +19° (periodo ≈ 0,8 s, amplitud creciente): cierre del lado exterior y luego pérdida hacia 12,4 s, 7,2 G. No es un problema de incidencia local ni del freno interior: es un **derrape que diverge**. Sin cierres, la vela vuelca igual. No hay giro estable entre ≈ 30° de carga (12 s por vuelta) y el desboque: 50 % de freno + **20 %** de silla ya diverge.
+
+**Ensayos (uno a uno, ninguno retenido).** Paso de tiempo 1/240 y 1/480 s: pérdida igual (no es numérico). Masa aparente × 0 / × 2: todo giro al 50 % diverge / ya no hay espiral (palanca dominante). Término de Kirchhoff de traslación de la masa aparente: caos. Con momentos de Munk en guiñada y alabeo y término giroscópico: espiral **estable y sin pérdida**, pero a 6,7 G y 25 m/s, el 50 % solo entra en espiral a 7,8 G, y `sim-tests-flight` da 16 fallos: rechazado. Munk en cabeceo: pérdida en vuelo recto. `YawStabilityCn` 0,1-0,5, Cl limitado a 1,8-2,0, `FlapStallShift` 0,18-0,4, `PilotCdA`, `LineCd`, `AeroelasticRelief`, `BrakeAsymGain` 1, `CollapseAlpha` −0,12, `FlapLiftEff` 0,7, `FlapDrag` 0,5: sin efecto útil o rompen otros criterios.
+
+**Constatación principal.** `SimRigidBody.Integrate` aplica la masa aparente (34 kg normal, 10,7 kg en envergadura, 0,8 kg en cuerda) a la aceleración **en el marco mundo**. Para un cuerpo que gira es incorrecto: en giro establecido la fuerza centrípeta de la masa aparente es ω × (M_a·v) ≈ 0,8 kg × ω·V, y el código exige 34-45 kg × ω·V. Esa inercia lateral de más **estabiliza** hoy los giros; la formulación correcta (Kirchhoff) vuelve el modelo de paneles muy inestable en espiral. El ajuste actual de los giros (incluido `BrakeAsymGain` 1,8) se apoya en ese error; corregirlo exige rehacer el modelo de giro y todo el ajuste.
+
+**Giro al 50 % (solo freno).** Objetivo de `OneSideBrake50TurnsTight`: antes 360° en 7-10 s (estimación sin fuente), omitida; después **10-13 s, carga 25-35°, sin pérdida**. Medida: 12,2 s, carga 28,7°, 1,39 G máx.: pasa. Por el § 6.2 (ω = g·tan φ / V), 7 s a 10,5 m/s suponen φ ≈ 44° y 10 s a 9,5 m/s φ ≈ 31°: es un 360° apoyado **con silla** (orden real EN-A/B 6-10 s). Con la silla neutra, un 50 % de freno da unos 30° (30° ↔ 10,5-12 s a 9,5-10,8 m/s). El 360° apoyado con silla sigue abierto (rama inestable).
+
+**Aterrizaje en la cresta (`sor_4`).** `HoverPilot.Over` (pruebas) se mantenía en el sitio hasta el suelo con 50-60 % de freno y acelerador a golpes: a 8-12 m, 7,6-8 m/s de aire, caída de 4 m/s y choque. Corrección (solo pruebas): parámetro `finalAglM`; por debajo, sin orejas ni acelerador y freno de velocidad limitado al 15 %. Con final a 15 m: **posado de pie a 7 m del despegue, 146,6 s**; `[Ignore]` retirado. Con final a 12 o 18 m: choque o posado a 90 m (prueba sensible al pilotaje). Descartado: orejas sin freno (caída 6-8 m/s con balanceo de ±30°, cuando en aire en calma dan 2,6 m/s): es el alabeo poco amortiguado del criterio D4.
+
+**Queda.** Espiral, V6, V7: omitidas (causa arriba). D1 (ζ ≈ 0,12) y D4: sin tratar.
+
+### 15.25 Cometa 1 recalibrada como verdadera vela de speedfly (lote V33-SPEEDWING, 2026-12-07)
+
+**Por qué.** La Cometa 1 (v28) planeaba como un parapente pequeño (finura 6,3, caída mínima 1,9 m/s). Una vela de speedfly real: 9-14 m², finura 3-5, trim 50-60 km/h, acelerada 70-90 km/h, caída 2,5-4 m/s [E] (órdenes de magnitud de fichas públicas). En el corredor de 27°, pasaba a 100 m del suelo.
+
+**Cambios (`WingSpec.Cometa`, solo la ficha; el modelo de vuelo no cambia).**
+
+| Parámetro | Antes | Después | Motivo |
+|---|---|---|---|
+| Superficie plana / proyectada | 12,7 / 11,0 m² | 11,5 / 9,96 m² | carga alar 7,4 kg/m² (mismo alargamiento 4,98; envergadura 7,57 m, cuerda 1,87 m, líneas 4,66 m y 136 m, longitudes a √k) |
+| ClSlope | 3,3 | 3,0 | perfil grueso y poco sustentador: más velocidad y más caída |
+| Cd0 | 0,020 | 0,050 | entradas de aire anchas, tela y refuerzos pesados: baja la finura (palanca principal; la resistencia del piloto está en `Paraglider`, fuera de la ficha) |
+| Calado (Rigging) | 0,02 rad | −0,03 rad | trim picado, réflex: trim rápido |
+| Acelerador (A) | 14 cm | 18 cm | acelerada 73 km/h |
+| BrakeTeRatio | 0,45 | 0,45 | sin cambio (sin él, el 30 % de freno entra en espiral) |
+| Objetivos (trim / acelerada / caída / finura) | 49 / 68 / 2,2 / 6,3 | 54 / 73 / 2,7 / 4,4 | |
+
+**Banco (1 000 m, 85 kg, aire en calma).**
+
+| Medida | Antes | Después |
+|---|---|---|
+| Trim | 49,3 km/h, caída 2,15 m/s, finura 6,28 | 54,2 km/h, caída 3,31 m/s, finura 4,43 |
+| Acelerada | 68,3 km/h, finura 4,2 | 73,1 km/h, caída 7,1 m/s, finura 2,7-2,9 |
+| Caída mínima (frenos) | 1,93 m/s a 43 km/h | 2,69-2,72 m/s a 41-44 km/h |
+| Giro con 30 % de freno | 360° en 18,5 s, caída 2,36 m/s | 360° en 18,5 s, caída 3,81 m/s (sin espiral) |
+| Arnés 0,6 | 28,0 s, 2,36 m/s | 23,9 s, 3,81 m/s |
+| Orejas + acelerador | finura 2,6, 4,7 m/s | finura 2,0, 6,6 m/s |
+| Orejas solas | parachutaje (11,4 m/s) | finura 2,4, 5,1 m/s |
+| Tallas S / L (PTV medio, llevadas a 85 kg) | | S: trim 56,5, acelerada 77,4, finura 4,3, caída mínima 2,84; L: 52,2, 69,7, 4,5, 2,56; giro al 30 % estable |
+
+**Palancas probadas y descartadas.** Solo Cd0 (0,03-0,07): la finura baja a 4,4 pero la vela se frena (45-47 km/h). Alargamiento 4,0-4,3: la finura baja poco y el giro al 30 % entra en espiral. Líneas más gruesas: efecto pequeño. Superficie por debajo de 11,5 m² (11,0-11,4): se alcanza la caída mínima de 2,8, pero el giro al 30 % diverge en espiral (360° en 1 s): el mismo margen que la ficha anterior, que divergía a 12,0 m². Por eso la caída mínima queda en 2,7 (objetivo 2,8-3,2 no alcanzado por 0,1 m/s). La espiral con 35 % de freno, o con 0,8 de arnés, ya existía con la ficha anterior (§ 15.24, causa no corregida).
+
+**Pruebas.** `WingModelBenchTests` y `V25WingsTests`: el límite de «caída en espiral» de un giro al 30 % pasa de 3 m/s a 1,6 × la caída mínima para la vela de speed (una espiral en pérdida cae a más de 15 m/s); clase «velocidad»: trim 50-58, acelerada 68-80, finura 4-5, caída mínima 2,4-3,2. `WingCatalogTests`: caída mínima 2,5-3,5 para la Cometa. Piloto guiado del corredor: ver `docs/es/cursos-siv-speedfly-soaring.md`.
+
 ## 17. Soaring de pendiente: duna de la Cresta del Soaring (v15)
 
 - **Sitio.** Duna E–O de 1,2 km, 150 m por encima del fondo del valle, centro (4800 ; 150) en el marco de la simulación (`Sim/World/SoaringDune.cs`). Cara norte: 150 m sobre 230 m, es decir 33°. Cara sur (a sotavento): 27°. Cima plana de 60 m. Entra en el relieve grueso mediante `RegionData.FromBytes`, y después en el relieve fino mediante la cocción (`tools/bake_terrain.sh`).
@@ -950,3 +1001,35 @@ Queda por encima del objetivo < 1 m/s: un ΔCl más fuerte hace balancear al pil
 - **Resultados (3 min, solo frenos, `sim-tests/SoaringTests.cs`).** Niko Bio S: +56 m de altitud neta. Nanard Mini M: +8 m. Trimado a 600 m a sotavento: −68 m. Trimado a 2,5 km de la duna: −350 m.
 - **Desmonte.** Los árboles de la superficie de la duna más 30 m se retiran al leer la región (`SoaringDune.ClearForestCells`, celdas de bosque gruesas puestas a cero, una franja de 25 m adicional para la interpolación). Medida: 636 árboles retirados en la superficie + 30 m, 0 restantes; fuera de la zona + 50 m, los otros 4 534 757 árboles son idénticos (misma semilla, huella de posiciones). La cresta es de hierba para despegar y posarse.
 - **Límites.** El sendero de acceso (`acces_soaring`, 1,26 km) atraviesa la duna. La Mini solo gana +8 m en 3 min: su margen es escaso, y sale de la banda si no se mantiene el rumbo. La pendiente de la cara medida sobre ±25 m vale 23,7° en el despegue (la cara en sí tiene 33°).
+
+### 15.26 Despegue en la pendiente escuela (lote V33-DECOLLAGE, 2026-12-08)
+
+**Síntoma.** Dos pruebas en el juego (`V33EcoleFluxPlayTest`, `V33RetryPosePlayTest`): en la pendiente escuela, Z mantenido no despega en 60 s, incluso en salida nueva (160 m de carrera, 1-2 m de altura). En otros sitios (Cresta del Soaring) despega.
+
+**Reproducción en simulación pura** (relieve real, vela inicial Niko Bio S, peso por defecto, Z mantenido, salida 12 m detrás del punto como en el juego):
+
+| Pendiente escuela, punto antiguo (4800, −104, rumbo 0) | Resultado |
+|---|---|
+| Perfil bajo la carrera | 42 % en 5 m, 8 % a 20 m, luego una **hondonada** (677 m) y un suelo que **sube**: −15 % a 40 m, −30 % a 60 m, llano del aterrizaje (686,9 m), y el fondo del valle sube hacia el norte |
+| Calma / «blue_morning» | ningún despegue en 40 s: 25 km/h aire al pie de los 20 m de pendiente, luego 16-17 km/h cuesta arriba; 160-170 m de carrera, altura máx. 1,1 m |
+| «soaring» (3,5 m/s de cara) | despegue a 7 s en la hondonada, choque 3 s después contra el suelo que sube |
+| Misma prueba en el commit 663ab62 (worktree) | **idéntico**: no es una regresión v32/v33 |
+
+**Causa.** El punto de la pendiente escuela (v17) se eligió en el relieve grueso y se comprobó sólo en ±12,5 m (13-15°). En el relieve fino (6,25 m, cocido el 28/11, sin cambios desde entonces) ese punto está al pie de la cara norte de la duna: 20 m de pendiente, luego la hondonada entre la duna y el fondo del valle, que sube hacia el norte (el viento de la lección). Sin viento hacen falta ≈ 40 km/h aire con los brazos arriba (≈ 30-35 km/h con 25 % de freno): ninguna carrera de 20 m basta. Ni `ClearGroundPose`, ni las reglas del suelo, ni la Cometa intervienen (mismas cifras antes y después). El modelo de vuelo no se ha tocado.
+
+**Física del suelo, comprobada en pendiente sintética regular** (Bio S, 81 kg, sin viento): 14° (25 %): brazos arriba 8,4 s (41 km/h), 25 % de freno 5,1 s (30 km/h); 17°: 7,0 s y 4,8 s; 20°: 6,2 s y 4,6 s. En el suelo la carrera empuja hasta 4,6 m/s + 4 m/s × la parte del peso que lleva la vela; la pendiente sola no acelera al piloto (contacto vertical). Una vela que se queda atrás (inflado acabado en un escalón empinado) frena la carrera a ≈ 16 km/h: por eso la carrera necesita una pendiente regular.
+
+**Corrección: punto nuevo** (`LessonCatalog.SoftX/SoftZ/SoftHeadingDeg` = 5078, −57, rumbo 15°), elegido barriendo el relieve real (pendiente, peralte, regularidad, luego 162 despegues simulados por punto: 60-100 kg, calma / «blue_morning» / «soaring», brazos arriba o 25 % de freno, salida desplazada ±3-4 m). Pie este de la cara norte de la Cresta del Soaring, a ~170 m de la escuela: pendiente regular del 33 al 41 % (≈ 20°) durante 50 m, peralte 9 %, luego llano.
+
+| Punto nuevo (salida real, decorado del mundo) | Brazos arriba, 75 kg | 25 % de freno |
+|---|---|---|
+| «soaring» (lecciones en el suelo) | 2,8 s, 10 m, 44 km/h | 2,6-2,8 s (55-110 kg) |
+| Calma | 6,1 s, 32 m, 39 km/h | 5,2 s, 35 km/h; 4,5 s (55 kg); 6,2 s (110 kg) |
+| «blue_morning» | 5,1 s, 26 m | 4,0 s (55 kg); 5,1 s (110 kg) |
+| Vela escuela (Niko École 2) | calma 6,1 s | «soaring» 2,7 s |
+
+Diferencia con el objetivo «20-30 %»: cerca de la escuela no hay ninguna pendiente regular de 20-30 % lo bastante larga orientada al norte (la cara de la duna tiene ≈ 55 %, su pie es cóncavo y corto); 37 % es la pendiente más suave donde el despegue funciona para todos los pesos. Velocidad aire al pasar a «en vuelo» (1,5 m): 31-42 km/h; los pies dejan el suelo antes (≈ 30 km/h con 25 % de freno). Con los brazos arriba y sin viento, un piloto de 110 kg tarda hasta 9,5 s: el freno ligero sigue siendo el gesto que se enseña.
+
+**Otros despegues** (mismo piloto, `sim-tests/V33DecollageTests.cs`): Cresta del Soaring 2,8 s («soaring»), 4,6 s («post_frontal»), 4,8 s (calma); Alpages 2,3 s («cross_day» 14 h), 5,8 s («blue_morning»); Cumulus 4,6-5,7 s; Cresta del Lago 2,9 s. **Corredor del speedfly (Cometa 1)**: deja el suelo en 6,2 s pero choca 1 s después (joroba en la salida, escalón de 45° de 4 m y llano en el relieve fino): queda abierto, prueba `[Ignore]` con la diferencia.
+
+**Prueba del suelo revisada.** `GroundRulesTests.FullBrakeOverheadInLightWindDoesNotLiftThePilot`: la intención (vela sobre la cabeza, 10 km/h de cara, frenos a fondo 2 s → el piloto sigue en el suelo, la vela se desploma) describe un comportamiento real. La prueba original nunca subía la vela y sólo pasaba gracias al cierre del aterrizaje anterior; la versión V33-RETRY-POSE aceptaba una vela que se quedaba en el suelo. Restablecida: la vela sube (estado «Ground»), luego frenos a fondo: subida 0,04 m, vela desplomada (1,00), estado «Settling».

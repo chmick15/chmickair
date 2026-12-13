@@ -64,11 +64,15 @@ namespace ChMickair.Game.UI
         /// Réglé par PlayInputReader à chaque lecture des commandes ; changer de périphérique relance les textes.</summary>
         public static bool PadMode { get; private set; }
 
+        /// <summary>v33-2 : le dernier périphérique a changé (manette ↔ clavier). Les libellés se relisent, mais l'interface
+        /// n'est pas reconstruite à chaque changement : une saisie en cours (champ de texte, clavier à l'écran) reste intacte.</summary>
+        public static event Action DeviceChanged;
+
         public static void SetPadMode(bool on)
         {
             if (on == PadMode) return;
             PadMode = on;
-            LanguageChanged?.Invoke();
+            DeviceChanged?.Invoke();
         }
 
         /// <summary>Libellé manette de la lettre « c » (jeton {k:c}, {p:c}) ; null si la lettre n'a pas d'équivalent (repli : clavier).

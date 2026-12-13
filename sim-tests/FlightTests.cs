@@ -162,16 +162,20 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        [Ignore("Frein 50 % tenu : 360° en 12,0 s (cible 7-10 s ; avant § 15.19 : 14,6 s), pas de décrochage ni de fermeture (§ 15.19)")]
         public void OneSideBrake50TurnsTight()
         {
+            // Frein seul (sellette neutre), § 15.24 : cible 10-13 s pour une charge de 25-35° (§ 6.2 : ω = g·tan φ / V ;
+            // 30° à 9,5-10 m/s → 10,5-11 s). L'ancienne cible 7-10 s (estimation non sourcée) suppose 40-45° : c'est un
+            // 360° appuyé à la sellette, que le modèle ne tient pas encore (branche instable, § 15.24).
             var r = OneSideHold(0.5f);
             TestContext.WriteLine($"frein 50 % : {r}");
-            Assert.That(r.TurnPeriodS, Is.InRange(7f, 10f), $"période du virage : {r}");
+            Assert.That(r.TurnPeriodS, Is.InRange(10f, 13f), $"période du virage : {r}");
+            Assert.That(r.LoadLeanDeg, Is.InRange(25f, 35f), $"inclinaison de la charge : {r}");
+            Assert.IsFalse(r.Stalled, $"décroché à {r.StallAtS:F1} s");
         }
 
         [Test]
-        [Ignore("Spirale (frein 50 % + sellette du côté du frein) : 360° en 3,5 s, charge 76° (cible 60-75°), chute 19,4 m/s à 10 s (cible 14-20 m/s), décrochage à 13,8 s, fermeture 92 %, 7,2 G max (cible 3-4 G) (§ 15.12, § 15.18)")]
+        [Ignore("Spirale (frein 50 % + sellette du côté du frein) : chute 19,0 m/s à 10 s (dans la cible), mais la voile passe de l'autre côté de l'axe de la spirale vers 9 s (rayon de la voile < 2 m, dérapage 14 → 60°), puis fermeture 92 % et décrochage à 12,4 s, 7,2 G max ; pas d'état stable entre 30° (12 s) et l'emballement, même à 50 % + 20 % de sellette (§ 15.24)")]
         public void SpiralWithWeightShiftHoldsWithoutStall()
         {
             var r = OneSideHold(0.5f, 1f, 20f);

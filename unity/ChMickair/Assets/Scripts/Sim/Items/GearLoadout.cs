@@ -178,6 +178,13 @@ namespace ChMickair.Sim
         /// <summary>Radio emportée : sans elle, pas de messages radio en vol.</summary>
         public static bool HasRadio(Inventory inv) => Carries(inv, "acc_radio");
 
+        /// <summary>Boussole emportée (v28) : le cap s'affiche à pied, même sans GPS (le GPS garde ses fonctions).</summary>
+        public static bool HasCompass(Inventory inv) => Carries(inv, "acc_boussole");
+
+        /// <summary>Accélération de la marche avec le sac léger hike &amp; fly (v28) : multiplie la vitesse de marche (pas la course
+        /// de vélo). Appliquée par Inventory.ApplyToWalker.</summary>
+        public const float LightPackSpeedMult = 1.06f;
+
         /// <summary>Vario de base (v19) : toujours là, fourni dès le départ (bips et chiffre de vario, réponse courte).
         /// Le vario de poignet acheté le remplace par un meilleur (HasWristVario).</summary>
         public static bool HasVario(Inventory inv) => true;

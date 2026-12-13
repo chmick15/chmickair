@@ -22,7 +22,10 @@ namespace ChMickair.Sim
     {
         public readonly int Blocks;
         public readonly int Coins;
-        public RewardPayout(int blocks, int coins) { Blocks = blocks; Coins = coins; }
+        /// <summary>Vrai une seule fois par heure de jeu active et par activité : le plafond de pièces vient d'être atteint
+        /// (le joueur est prévenu une fois, pas à chaque bloc).</summary>
+        public readonly bool CapReached;
+        public RewardPayout(int blocks, int coins, bool capReached = false) { Blocks = blocks; Coins = coins; CapReached = capReached; }
         /// <summary>Vrai si un bloc a été complété (même sans pièce, plafond atteint).</summary>
         public bool Any => Blocks > 0;
     }
@@ -41,6 +44,11 @@ namespace ChMickair.Sim
         public static string Key(RewardActivity a) => a == RewardActivity.Walk ? "walk" : a == RewardActivity.Bike ? "bike" : "fly";
         /// <summary>Minutes d'un nombre de blocs (texte du toast : « 5 min », « 10 min »…).</summary>
         public static int Minutes(int blocks) => (int)(blocks * BlockS / 60.0);
+        /// <summary>Pas maximal compté d'un coup (s), comme SimClock.MaxFrameDelta : une image qui se fige ne rapporte pas des
+        /// minutes d'un coup (un dt de 1 800 s ne doit pas remplir un plafond).</summary>
+        public const double MaxTickS = 0.25;
+        /// <summary>Temps à compter pour un pas réel de `dt` s : borné à MaxTickS (un dt négatif ou non fini reste invalide).</summary>
+        public static double ClampTickS(double dt) => dt > MaxTickS ? MaxTickS : dt;
     }
 
     /// <summary>Compteur des récompenses de temps, adossé aux drapeaux de la progression (Dictionary JSON, valeurs double).
@@ -76,11 +84,16 @@ namespace ChMickair.Sim
             {
                 // Nouvelle heure de jeu active (l'heure précédente est pleine) : les plafonds repartent à zéro.
                 window -= TimeRewardRules.WindowS;
-                foreach (RewardActivity b in Enum.GetValues(typeof(RewardActivity))) Set("rw_" + TimeRewardRules.Key(b) + "_hour", 0.0);
+                foreach (RewardActivity b in Enum.GetValues(typeof(RewardActivity)))
+                {
+                    Set("rw_" + TimeRewardRules.Key(b) + "_hour", 0.0);
+                    Set("rw_" + TimeRewardRules.Key(b) + "_capped", 0.0);
+                }
             }
             Set("rw_window_s", window + dt);
             double acc = Get("rw_" + k + "_acc") + dt;
             int blocks = 0, coins = 0;
+            bool capReached = false;
             while (acc >= TimeRewardRules.BlockS)
             {
                 acc -= TimeRewardRules.BlockS;
@@ -92,10 +105,16 @@ namespace ChMickair.Sim
                     coins += pay;
                     Set("rw_" + k + "_hour", EarnedThisHour(a) + pay);
                     Set("rw_" + k + "_coins", CoinsEarned(a) + pay);
+                    // v27 : le plafond vient d'être atteint dans cette heure : on le signale une seule fois.
+                    if (EarnedThisHour(a) >= TimeRewardRules.CoinsPerHour(a) && Get("rw_" + k + "_capped") < 1.0)
+                    {
+                        Set("rw_" + k + "_capped", 1.0);
+                        capReached = true;
+                    }
                 }
             }
             Set("rw_" + k + "_acc", acc);
-            return new RewardPayout(blocks, coins);
+            return new RewardPayout(blocks, coins, capReached);
         }
 
         double Get(string key) => _flags.TryGetValue(key, out var v) && v is double d ? d : 0.0;

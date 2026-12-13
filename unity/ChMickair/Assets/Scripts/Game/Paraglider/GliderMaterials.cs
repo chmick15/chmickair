@@ -75,7 +75,7 @@ namespace ChMickair.Game.Glider
             var tex = VarioScreen(v10 / 10f, alt, gs);
             m.SetTexture("_BaseMap", tex);
             m.SetTexture("_EmissionMap", tex);
-            if (old != null) Object.Destroy(old);
+            if (old != null && old != tex) Object.Destroy(old);
         }
 
         public static Shader LitShader()
@@ -368,13 +368,20 @@ namespace ChMickair.Game.Glider
         // Écran du vario (afficheur « e-ink » dessiné en segments)
         // ------------------------------------------------------------------
 
+        // v28 : texture et tampon de pixels de l'écran du vario, réutilisés d'un rendu à l'autre (un nouvel écran de 256 × 160
+        // avec mipmaps et un tableau de 655 Ko à chaque changement de valeur faisait ~175 Ko d'allocations par image en vol).
+        static Texture2D _varioTex;
+        static Color[] _varioPx;
+
         public static Texture2D VarioScreen(float vario, int alt, int gs)
         {
             const int w = 256, h = 160;
-            var t = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "VarioScreen", wrapMode = TextureWrapMode.Clamp };
+            if (_varioTex == null) _varioTex = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "VarioScreen", wrapMode = TextureWrapMode.Clamp };
+            var t = _varioTex;
             var paper = new Color(0.80f, 0.82f, 0.77f);
             var ink = new Color(0.08f, 0.09f, 0.09f);
-            var px = new Color[w * h];
+            _varioPx ??= new Color[w * h];
+            var px = _varioPx;
             for (int i = 0; i < px.Length; i++) px[i] = paper;
             void Rect(int x0, int y0, int x1, int y1)
             {
@@ -425,7 +432,7 @@ namespace ChMickair.Game.Glider
             Number(150, 18, gs, 14, 2);
             Rect(220, 146, 244, 154);   // batterie
             t.SetPixels(px);
-            t.Apply(true, true);
+            t.Apply(true, false);   // lisible : la texture est réutilisée au rendu suivant
             return t;
         }
     }

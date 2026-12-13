@@ -14,6 +14,8 @@ using UnityEngine.InputSystem;
 //   Décollage (au sol, voile en cours de gonflage ou au-dessus de la tête) :
 //     Z / Haut (W) : courir ET tirer les A : la voile monte pendant la course ;
 //     S / Bas (S) : freins symétriques (temporiser, ou freiner pour faire voler la voile au décollage) ;
+//     v29 : P (manette : Select + clic du stick gauche) choisit le décollage en cobra, AVANT d'étaler la voile (à pied,
+//     voile rangée) : il n'est choisi que si le vent vient de ton dos (18 à 30 km/h). Au sol, un frein tiré d'un côté lève l'aile.
 //     Q / D (A / D) : frein gauche / droit (corriger une voile partie de côté) ;
 //     la sellette (touches physiques Q / E, codes qKey / eKey) : déplacer le poids, tourner les épaules.
 //   Pilotage en vol : Q / D (A / D) ou flèches (freins, progressifs), S ou Bas (les deux), Z ou Haut
@@ -43,6 +45,8 @@ namespace ChMickair.Game.Play
         public Vector2 MouseDelta;    // pixels
         public float Scroll;          // molette
         public bool ViewPressed, InteractPressed, PackPressed, PackHeld, MenuPressed, CollapseLeft, CollapseRight;
+        /// <summary>v27 : X (manette) pressé : plie la voile au sol. Le clavier ne plie plus avec E (sellette) : Espace / I.</summary>
+        public bool PadInteractPressed;
         public bool RecentrePressed;   // v26 : F (manette : Select + stick droit) recentre la caméra de poursuite
         /// <summary>Hike &amp; Fly : I (sac), R (vitesse du trajet), Entrée (arriver tout de suite).</summary>
         public bool InventoryPressed, TravelPressed, SkipPressed;
@@ -61,25 +65,21 @@ namespace ChMickair.Game.Play
         public bool BikePressed;
         /// <summary>Leçon (v25.5) : L (clavier) ou clic du stick gauche (manette) recommence la leçon en cours, à son point de départ.</summary>
         public bool RestartLessonPressed;
-        /// <summary>Lettres tapées pendant l'image, en minuscules (easter egg « bicicleta », v22). Une espace compte comme
-        /// un caractère qui n'est pas une lettre (« ! ») : elle coupe la suite. Vide le plus souvent.</summary>
-        public string TypedLetters;
+        /// <summary>Cobra (v29) : P (clavier) ou Select + clic du stick gauche (manette) choisit ou annule le décollage en cobra, à pied.</summary>
+        public bool CobraPressed;
+        /// <summary>Appareil photo (v32, défis photo) : O au clavier ; Select + Start à la manette (v33).</summary>
+        public bool PhotoPressed;
+        /// <summary>v33 : regard sans souris, −1..1 (x droite, y haut) : stick droit, et clavier (pavé 2 4 6 8, ou Alt + flèches).
+        /// La vitesse (px/s) est appliquée par l'adaptateur de vue, avec la sensibilité du stick (Réglages).</summary>
+        public Vector2 LookRate;
+        /// <summary>v33 : Ctrl (molette = zoom caméra) et Alt (molette = plafond de l'accélérateur, flèches = regard).</summary>
+        public bool CtrlHeld, AltHeld;
     }
 
     public static class PlayInputReader
     {
         /// <summary>Vrai si Select a servi de touche de combinaison pendant son appui (sinon, un appui seul ouvre la carte).</summary>
         static bool _selectCombo;
-
-        /// <summary>Touches de lettres (A à Z) pour la détection de la suite « bicicleta » (v22).</summary>
-        static readonly Key[] LetterKeys = BuildLetterKeys();
-
-        static Key[] BuildLetterKeys()
-        {
-            var keys = new Key[26];
-            for (int i = 0; i < 26; i++) keys[i] = (Key)System.Enum.Parse(typeof(Key), ((char)('A' + i)).ToString());
-            return keys;
-        }
 
         public static PlayInput Read()
         {
@@ -100,10 +100,16 @@ namespace ChMickair.Game.Play
             }
             else if (kb != null)
             {
-                bool left = kb.aKey.isPressed || kb.leftArrowKey.isPressed;
-                bool right = kb.dKey.isPressed || kb.rightArrowKey.isPressed;
-                bool back = kb.sKey.isPressed || kb.downArrowKey.isPressed;
-                bool fwd = kb.wKey.isPressed || kb.upArrowKey.isPressed;
+                // v33 : Alt tenu, les flèches servent au regard (Alt + flèches) et ne pilotent plus (marche, freins, accélérateur).
+                bool alt = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
+                bool arrows = !alt;
+                bool left = kb.aKey.isPressed || (arrows && kb.leftArrowKey.isPressed);
+                bool right = kb.dKey.isPressed || (arrows && kb.rightArrowKey.isPressed);
+                bool back = kb.sKey.isPressed || (arrows && kb.downArrowKey.isPressed);
+                bool fwd = kb.wKey.isPressed || (arrows && kb.upArrowKey.isPressed);
+                p.AltHeld = alt;
+                p.CtrlHeld = kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed;
+                p.LookRate = KeyLookRate(kb);   // v33 : regard au clavier (pavé 2 4 6 8, Alt + flèches)
                 if (fwd) p.Move.y += 1f;
                 if (back) p.Move.y -= 1f;
                 if (right) p.Move.x += 1f;
@@ -112,8 +118,9 @@ namespace ChMickair.Game.Play
                 p.ViewPressed = kb.vKey.wasPressedThisFrame;
                 p.RecentrePressed = kb.fKey.wasPressedThisFrame;
                 p.InteractPressed = kb.eKey.wasPressedThisFrame;
-                p.PackPressed = kb.spaceKey.wasPressedThisFrame || kb.iKey.wasPressedThisFrame;
-                p.PackHeld = kb.spaceKey.isPressed || kb.iKey.isPressed;
+                // v33 : I n'plie plus la voile : I = sac seulement (InventoryPressed). Plier = Espace.
+                p.PackPressed = kb.spaceKey.wasPressedThisFrame;
+                p.PackHeld = kb.spaceKey.isPressed;
                 p.MenuPressed = kb.escapeKey.wasPressedThisFrame;
                 p.CollapseLeft = kb.xKey.wasPressedThisFrame;
                 p.CollapseRight = kb.cKey.wasPressedThisFrame;
@@ -137,11 +144,11 @@ namespace ChMickair.Game.Play
                 p.Flight.MoveForward = fwd ? 1f : 0f;
                 p.BikePressed = kb.kKey.wasPressedThisFrame;
                 p.RestartLessonPressed = kb.lKey.wasPressedThisFrame;
-                var letters = new System.Text.StringBuilder();
-                foreach (var key in LetterKeys)
-                    if (kb[key].wasPressedThisFrame) letters.Append(char.ToLowerInvariant((char)('a' + (int)key - (int)Key.A)));
-                if (kb.spaceKey.wasPressedThisFrame) letters.Append('!');
-                p.TypedLetters = letters.ToString();
+                p.CobraPressed = kb.pKey.wasPressedThisFrame;
+                p.PhotoPressed = kb.oKey.wasPressedThisFrame;   // v32 : appareil photo (défis photo)
+                // v33 : avance rapide jusqu'à la fin = Y (manette : Select + Y) ; jusqu'à l'approche = G (Select + X). F ne fait que recentrer.
+                p.FastEndPressed = kb.yKey.wasPressedThisFrame;
+                p.FastApproachPressed = kb.gKey.wasPressedThisFrame;
             }
             if (mouse != null)
             {
@@ -158,10 +165,10 @@ namespace ChMickair.Game.Play
                 p.Move += s;
                 p.Move = Vector2.ClampMagnitude(p.Move, 1f);
                 p.Run |= pad.buttonSouth.isPressed;
-                if (!sel && pad.buttonWest.wasPressedThisFrame) p.InteractPressed = true;
+                if (!sel && pad.buttonWest.wasPressedThisFrame) { p.InteractPressed = true; p.PadInteractPressed = true; }
                 p.TravelHeld |= sel && pad.buttonSouth.isPressed;
                 if (!sel && pad.rightStickButton.wasPressedThisFrame) p.ViewPressed = true;
-                if (pad.startButton.wasPressedThisFrame) p.MenuPressed = true;
+                if (!sel && pad.startButton.wasPressedThisFrame) p.MenuPressed = true;   // v33 : Select + Start = photo, pas le menu
                 if (!sel && pad.buttonNorth.wasPressedThisFrame) p.GroundMenuPressed = true;
                 if (!sel && pad.dpad.up.wasPressedThisFrame) p.MenuUpPressed = true;
                 if (!sel && pad.dpad.down.wasPressedThisFrame) p.MenuDownPressed = true;
@@ -173,9 +180,9 @@ namespace ChMickair.Game.Play
                 if (!sel && pad.buttonEast.wasPressedThisFrame) p.MenuCancelPressed = true;
                 if (!sel && pad.leftStickButton.wasPressedThisFrame) p.RestartLessonPressed = true;   // v25.5 : recommencer la leçon (LS)
                 ReadPadCombos(pad, ref p);
-                var r = pad.rightStick.ReadValue();
-                // Stick droit : regard à vitesse constante (≈ 720 px/s), indépendant des images par seconde (v20).
-                p.MouseDelta += r * (720f * Mathf.Min(Time.deltaTime, 0.1f));
+                var r = pad.rightStick.ReadValue();   // v33 : lu plus bas, dans LookRate
+                // Stick droit : v33, en −1..1 (LookRate) ; l'adaptateur de vue applique la vitesse et la sensibilité du stick.
+                p.LookRate = Vector2.ClampMagnitude(p.LookRate + r, 1f);
                 if (r.sqrMagnitude > 0.01f) p.Look = true;
                 p.Flight.BrakeLeftAxis = pad.leftTrigger.ReadValue();
                 p.Flight.BrakeRightAxis = pad.rightTrigger.ReadValue();
@@ -185,7 +192,40 @@ namespace ChMickair.Game.Play
                 p.Flight.ShiftRight = Mathf.Max(p.Flight.ShiftRight, Mathf.Max(0f, s.x));
                 p.Flight.MoveForward = Mathf.Max(p.Flight.MoveForward, Mathf.Max(0f, s.y));
             }
+            if (p.LookRate.sqrMagnitude > 0.01f) p.Look = true;   // v33 : le clavier regarde aussi (pavé, Alt + flèches)
+            if (VirtualKeyboard.Busy) Silence(kb, ref p);   // v33-3 : et l'image où il se ferme (Start = Valider, pas le menu)
             return p;
+        }
+
+        /// <summary>v33-2 : clavier à l'écran ouvert (saisie à la manette) : la manette tape au clavier (A, B, X, Start) et ne
+        /// commande plus le jeu. Échap garde son effet (menu).</summary>
+        static void Silence(Keyboard kb, ref PlayInput p)
+        {
+            bool escape = kb != null && kb.escapeKey.wasPressedThisFrame;
+            p.Move = Vector2.zero;
+            p.LookRate = Vector2.zero;
+            p.Look = false;
+            p.Run = false;
+            p.ViewPressed = p.InteractPressed = p.PackPressed = p.PackHeld = p.CollapseLeft = p.CollapseRight = false;
+            p.PadInteractPressed = p.RecentrePressed = p.InventoryPressed = p.TravelPressed = p.TravelHeld = false;
+            p.MapPressed = p.GpsPressed = p.BulletinPressed = p.HudPressed = p.FastEndPressed = p.FastApproachPressed = false;
+            p.GroundMenuPressed = p.MenuUpPressed = p.MenuDownPressed = p.MenuAcceptPressed = false;
+            p.SkipPressed = p.SkipHeld = p.BikePressed = p.RestartLessonPressed = p.CobraPressed = p.PhotoPressed = false;
+            p.MenuPressed = escape;
+            p.MenuCancelPressed = escape;
+        }
+
+        /// <summary>v33 : regard au clavier, −1..1 (x droite, y haut) : pavé numérique 8 2 4 6, et Alt + flèches (portables sans
+        /// pavé). Partagé par le lecteur d'entrées et la vue à la première personne (qui lit les touches elle-même).</summary>
+        public static Vector2 KeyLookRate(Keyboard kb)
+        {
+            if (kb == null) return Vector2.zero;
+            bool alt = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
+            var look = LookKeys.Axis(kb.numpad8Key.isPressed || (alt && kb.upArrowKey.isPressed),
+                                     kb.numpad2Key.isPressed || (alt && kb.downArrowKey.isPressed),
+                                     kb.numpad4Key.isPressed || (alt && kb.leftArrowKey.isPressed),
+                                     kb.numpad6Key.isPressed || (alt && kb.rightArrowKey.isPressed));
+            return new Vector2(look.X, look.Y);
         }
 
         /// <summary>Combinaisons avec Select (v18) : Select seul, relâché sans autre touche, ouvre la carte ; Select + croix,
@@ -203,7 +243,9 @@ namespace ChMickair.Game.Play
                 if (pad.buttonNorth.wasPressedThisFrame) { p.FastEndPressed = true; any = true; }
                 if (pad.buttonWest.wasPressedThisFrame) { p.FastApproachPressed = true; any = true; }
                 if (pad.buttonEast.wasPressedThisFrame) { p.BikePressed = true; any = true; }   // Select + B : vélo (v22)
+                if (pad.leftStickButton.wasPressedThisFrame) { p.CobraPressed = true; any = true; }   // v29 : Select + LS : cobra
                 if (pad.rightStickButton.wasPressedThisFrame) { p.RecentrePressed = true; any = true; }   // v26 : Select + stick droit recentre
+                if (pad.startButton.wasPressedThisFrame) { p.PhotoPressed = true; any = true; }   // v33 : Select + Start = appareil photo (O)
                 if (pad.leftShoulder.wasPressedThisFrame) { p.CollapseLeft = true; any = true; }
                 if (pad.rightShoulder.wasPressedThisFrame) { p.CollapseRight = true; any = true; }
                 if (pad.buttonSouth.wasPressedThisFrame) { p.TravelPressed = true; any = true; }
@@ -213,7 +255,7 @@ namespace ChMickair.Game.Play
         }
 
         /// <summary>Vrai si la manette a fait une action cette image (bouton, croix, stick, gâchette) : dernier périphérique.</summary>
-        static bool PadTouched(Gamepad pad)
+        public static bool PadTouched(Gamepad pad)
         {
             if (pad.buttonSouth.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame
                 || pad.buttonNorth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame

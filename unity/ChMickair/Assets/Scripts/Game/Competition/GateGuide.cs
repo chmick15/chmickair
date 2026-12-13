@@ -36,6 +36,9 @@ namespace ChMickair.Game.Competition
         readonly TextMeshProUGUI _line1, _line2, _flash;
         readonly OverlayGraphic _arrow;
         float _flashLeftS;
+        /// <summary>Cadence des textes du guidage (v27) : 8 fois par seconde.</summary>
+        const float TextRefreshS = 0.125f;
+        float _textLeftS;
 
         public GateGuide(Transform canvas)
         {
@@ -88,7 +91,7 @@ namespace ChMickair.Game.Competition
                 _flash.gameObject.SetActive(true);
                 if (_flashLeftS <= 0f) _flash.gameObject.SetActive(false);
             }
-            if (!on) { _arrow.Begin(); _arrow.End(); return; }
+            if (!on) { _arrow.Begin(); _arrow.End(); _textLeftS = 0f; return; }
             _panel.gameObject.SetActive(true);
 
             float dx = aim.X - px, dz = aim.Z - pz;
@@ -103,6 +106,17 @@ namespace ChMickair.Game.Competition
             _arrow.Triangle(c + d * 14f, c - d * 8f + side * 8f, c - d * 8f - side * 8f, aim.IsFinal ? Final : Next);
             _arrow.End();
 
+            // v27 : les textes ne sont recomposés que 8 fois par seconde (la flèche reste à chaque image) ; le premier
+            // passage après l'affichage les écrit tout de suite.
+            _textLeftS -= dt;
+            if (_textLeftS > 0f) return;
+            _textLeftS = TextRefreshS;
+            WriteText(aim, horiz, dh, altM, glide, flying);
+        }
+
+        /// <summary>Textes des deux lignes : nom de la balise, distance, dénivelé, altitude requise (finesse), atteignable ou non.</summary>
+        void WriteText(Aim aim, float horiz, float dh, float altM, float glide, bool flying)
+        {
             string name = aim.IsFinal && aim.Count == 0 ? Loc.Get("CP_GATE_TARGET")
                         : aim.IsFinal ? Loc.Get("CP_GATE_FINISH")
                         : MissionText.F("CP_GATE_NEXT", aim.Index, aim.Count);

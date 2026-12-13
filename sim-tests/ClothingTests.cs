@@ -46,7 +46,7 @@ namespace ChMickair.Sim.Tests
             {
                 Assert.That(m.WeightKg, Is.InRange(0f, 6f), m.Key);
                 Assert.That(m.Price, Is.InRange(0, 100), m.Key);
-                Assert.That(m.Colours.Length, Is.InRange(1, 5), m.Key);
+                Assert.That(m.Colours.Length, Is.InRange(1, 6), m.Key);   // v29 : casque intégral à 6 coloris (vert menthe ajouté)
                 Assert.That(m.Colours.Select(c => c.Key).Distinct().Count(), Is.EqualTo(m.Colours.Length), $"{m.Key} : coloris uniques");
             }
             // Les sellettes : la légère est plus légère que la standard, l'airbag plus lourde.

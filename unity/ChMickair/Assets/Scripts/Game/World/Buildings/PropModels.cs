@@ -88,6 +88,14 @@ namespace ChMickair.Game.Buildings
             return b;
         }
 
+        /// <summary>Parking de départ (v33) : dalle de gravier, coins donnés en repère local (y compris le relief) ; sans collision.</summary>
+        public static BMesh ParkingSlab(Vector3[] c)
+        {
+            var b = new BMesh();
+            b.Quad(c[0], c[1], c[2], c[3], Vector3.up, BMat.Stone);
+            return b;
+        }
+
         /// <summary>Poteau indicateur (collision : cylindre r = 0,07 m jusqu'à 2,8 m) et deux flèches jaunes.</summary>
         public static BMesh Signpost()
         {

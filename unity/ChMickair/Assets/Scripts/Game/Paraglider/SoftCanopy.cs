@@ -22,6 +22,9 @@ namespace ChMickair.Game.Glider
         public const int PerRib = 10;       // 0 bord d'attaque · 1-4 extrados · 5-8 intrados · 9 bord de fuite
         public const float SubstepS = 1f / 60f;   // un sous-pas par image à 60 IPS : la résolution implicite reste stable
         public const int MaxSubsteps = 4;
+        /// <summary>Plafond de sous-pas par mise à jour (v28) : les voiles d'IA lointaines, mises à jour une image sur deux ou
+        /// sur quatre, n'en font qu'un (le coût d'une mise à jour est proportionnel au nombre de sous-pas).</summary>
+        public int SubstepCap = MaxSubsteps;
         public const int Iterations = 3;
         public const float MaxFrameS = 0.05f;
 
@@ -232,7 +235,7 @@ namespace ChMickair.Game.Glider
                 _eAt[e] = 1f / (we * we);   // compliance (m/N, masse unitaire)
             }
 
-            int n = Mathf.Clamp(Mathf.CeilToInt(dt / SubstepS), 1, MaxSubsteps);
+            int n = Mathf.Clamp(Mathf.CeilToInt(dt / SubstepS), 1, Mathf.Clamp(SubstepCap, 1, MaxSubsteps));
             float h = dt / n, h2 = h * h;
             for (int i = 0; i < Points; i++)
             {

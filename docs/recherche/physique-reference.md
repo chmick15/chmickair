@@ -1792,6 +1792,193 @@ Deux causes, dans cet ordre : (1) **dérapage croissant** (β 5 → 34°) : la v
 
 **Suite.** Obtenir Clr (et Clβ, Cnβ) sourcés pour un parapente ; si Clr < 0 se confirme, chercher dans le modèle à panneaux ce qui manque pour le produire (effet du pilote bas sur le roulis induit par le lacet, déformation de l'arc à forte charge). Les tests de spirale et de fermetures restent ignorés.
 
+### 15.22 Passe v28 « physique de vol » : affalement, relevé, balancement à l'arrondi (2026-11-29)
+
+Mesures au banc (`FlightBench`, `Paraglider`, 85 kg, Bios S, 1 000 m, air calme sauf mention).
+
+**Affalement (critères 2-4 s, § 15.15).** La cause n'était pas la traînée : `LayCanopy` multipliait la vitesse de la voile couchée par exp(−dt/`LayTimeS`) à chaque pas (τ 0,25 s). La vitesse de chute était donc bornée à g·τ ≈ 2,45 m/s, ce qui est le « ~2 m/s » attribué à la plaque de 25 m². Correction : seule la dérive horizontale est amortie, la chute est libre (sol et suspentes inchangés). `SettleFoldDrag` 2,5 → 2,0 (même passe).
+- posé à plat : affalement 5,6 s → 3,3 s ;
+- vent de face 3 m/s : 5,6 s → 3,85 s ; cible 2-4 s atteinte, `LandingWithoutRelaunchLiesDownInTwoToFourSeconds` et `LandingInWindLiesDownInTwoToFourSeconds` passent (Ignore retiré) ;
+- pente 45° : toujours 6,0 s (délai de sécurité `SettleMaxS`). La voile couchée glisse encore à 0,6-0,8 m/s le long de la pente, suspentes détendues ; un frottement visqueux du tissu (4 s⁻¹) ne l'arrête pas, la gravité tangentielle (6,9 m/s²) reste supérieure. Non résolu, test laissé en Ignore avec ce motif.
+
+**Relevé et remise (conséquence).** La chute plus lente faisait se relever le pilote pendant une remise demandée (le relevé automatique annulait la remise). `RequestRighting` annule maintenant un relevé en cours, et `CanStandUp` attend la fin de la remise demandée.
+
+**Vitesse sol à l'arrondi (retour QA).** Le pilote gardait sa vitesse en avant pendant que la voile ralentissait : le balancement pilote–voile n'était amorti que sur le sol. Amortisseur de même forme (225 N/(m/s), perpendiculaire aux suspentes) sous 2,5 m (`FlarePendulumDamping`). Vitesse sol au toucher, plein frein, vitesse air initiale 3 / 4 / 7,5 m/s : avant 7,9 / 3,9 / 4,3 m/s ; après 4,8 / 5,0 / 5,0 m/s (≈ vitesse air de la voile, 4,5-5,0 m/s). Cas 2 m/s demi-frein : 7,0 m/s, la voile accélère encore vers sa vitesse de trim au toucher (air 6,9 m/s) : transitoire de départ, non corrigé.
+
+**Pas de temps (N1).** Dérive de la chute 1/60 → 1/120 : 0,02 % ; 1/240 : −3,3 %. Le trim oscille de ±0,03 m/s à une période de 8 s (balancement pilote–voile, faiblement amorti, § 15.9.1) ; la fenêtre de mesure de 15 s tombe à une autre phase à 1/240. Ce n'est pas un défaut d'intégration au sens strict : N1 reste Ignore.
+
+**Non traité dans cette passe** (leviers déjà essayés, § 15.9 à 15.21) : V6 (sortie de spirale), V7 (spirale douce), D1 (ζ), D4 (roulis), D5, I4, I5, I7, I8, virage à 50 % (7-10 s, mesuré 12 s).
+
+### 15.23 Décollage en cobra (retour client v29, « je peux décoller en cobra si les conditions le permettent »)
+
+**Technique.** Le pilote fait face à la voile étalée devant lui, le vent arrive sur son bord d'attaque (il vient de son dos). Il tire un frein d'un côté : l'aile se lève de ce côté en arc ; il relâche quand l'arc est haut ; le vent recentre l'aile au-dessus de lui ; il tourne (Z) sous la voile, face au vent, tient les freins (S, frein de technique) et court. Le décollage est presque sur place. Code : `Sim/Flight/CobraLaunch.cs` (machine d'états pure) et `Sim/Flight/Paraglider.cs` (`StepCobra`, `CobraVerdictAt`, `FallAfterCobra`, `InflationPoseLocal` avec l'inclinaison de l'aile).
+
+**Interprétation à valider.** Le retour client dit « vent de face sur la pente ». Le modèle prend le vent **de dos** du pilote, qui fait face à la voile : c'est la convention déjà utilisée par le gonflage face voile (§ 15.8, « vent de face » pour le pilote qui recule). Le demi-tour amène ensuite le pilote face au vent, en posture de décollage classique. À confirmer avec le client.
+
+**Verdict au sol** (`CobraLaunch.Evaluate`, `Check`) : vent de dos (composante, m/s) entre `MinWindMs` 5,0 et `MaxWindMs` 8,3 ; écart au dos du pilote ≤ `BackDeg` 30°. Messages : `COBRA_WIND_WEAK`, `COBRA_WIND_STRONG`, `COBRA_NOT_BACK`. Le cobra se choisit à pied, voile rangée (touche P ; manette Select + clic du stick gauche), et refuse l'étalage si le vent ne convient plus.
+
+**Séquence et constantes** (toutes [E], réglées sur le jeu ; aucune source chiffrée publiée) :
+
+| Étape | Règle | Valeur |
+|---|---|---|
+| Arc | levée de l'aile (0..1) par seconde, proportionnelle au vent (0,5 à 1,4 × la valeur à 6 m/s) | `LiftRateAt6` 0,7 |
+| Arc | inclinaison maximale de l'aile levée d'un côté | `ArcRoll` 0,5 rad (≈ 29°) |
+| Arc | levée minimale avant de relâcher | `ArcMin` 0,6 |
+| Échec | frein tenu une fois l'aile au-dessus de la tête | `OvershootS` 1 s |
+| Recentrage | le vent recentre l'aile (inclinaison → 0, levée → 1) ; sous `CentredRad` 0,12 rad | `CentreMaxS` 3 s |
+| Demi-tour | permis si levée ≥ `OverheadMin` 0,95 et centrée ; pivot du pilote en 1,2 s | `TurnS` 1,2 s |
+| Sortie | vitesse du pilote au bout du demi-tour, partagée avec la voile | `CobraExitMs` 2,5 m/s |
+| Freins | après le demi-tour, frein de technique tenu (S) | 0,3 |
+
+Échecs (un seul motif, message dédié, la voile retombe devant le pilote, le cobra se réarme une fois posée) : frein relâché avant l'arc (`COBRA_FAIL_ARC`), frein tenu trop longtemps (`COBRA_FAIL_OVERSHOOT`), demi-tour avant le recentrage (`COBRA_FAIL_EARLY`), recentrage impossible (`COBRA_FAIL_CENTRE`), vent tombé (`COBRA_FAIL_WIND`).
+
+**Mesures** (`sim-tests/V29CobraTests.cs`, pilote scripté, voile Bios S, PTV 85 kg, terrain plat) :
+
+| Vent de dos | Demi-tour fini | Envol (frein S 0,3) | Envol sans frein |
+|---|---|---|---|
+| 5,0 m/s (18 km/h) | 4,2 s | 5,35 s | pas d'envol en 40 s |
+| 6,0 m/s (22 km/h) | 3,8 s | 4,63 s (0,8 s après le demi-tour) | pas d'envol |
+| 8,3 m/s (30 km/h) | 3,3 s | 3,86 s | 4,13 s |
+| 4,2 m/s (15 km/h) | 4,6 s | **pas d'envol** en 40 s (frein S 0,3, 0,6 ou plein) | pas d'envol |
+| 4,7 m/s (17 km/h) | 4,3 s | **pas d'envol** (frein S 0,3) | — |
+
+**Écart au retour client : seuil à 18 km/h, pas 15.** Le client parle de « environ 15-30 km/h ». Dans le modèle, la voile ne décolle pas après le demi-tour à 15 ou 17 km/h, quel que soit le frein tenu : la course du pilote (4,6 m/s de cible, `RunInput`) ne donne pas assez de vitesse air (vent + course) pour la portance du Bios S (≈ 9,6 m/s, § 15.8). Le seuil est donc relevé à 5 m/s. À arbitrer par le client (ou à revoir si la course au sol change).
+
+**Pourquoi la vitesse de sortie.** Sans vitesse de sortie (pilote et voile au repos après le demi-tour), la voile à 6 m/s n'a que la vitesse du vent (6 m/s) : même avec le frein S, la portance reste sous le poids (≈ 200 N contre 830 N). Une vitesse de 2,5 m/s au départ de la course (le pilote enchaîne sa course sous la voile) suffit. C'est une hypothèse de jeu [E], pas une mesure.
+
+**Géométrie.** Au demi-tour, le côté de la voile passe de devant (−1) à derrière (+1) avec le pivot du pilote, et la voile suit le cap du pilote : à l'arrivée elle est dans la posture de décollage classique (nez vers l'avant, voile au-dessus du pilote, à moins de 3 m horizontalement). Les suspentes restent à ≤ 3 % d'étirement pendant l'arc (test `Paraglider_CobraLinesStayNearTheirLength`). L'inclinaison de l'aile levée (`_cobraRoll`) est appliquée dans `InflationPoseLocal` autour de l'axe de la voile ; l'aspect à l'écran n'a pas été vérifié (pas de capture).
+
+**Limites et reste à faire.**
+- Le gonflage à 1 ddl (§ 15.8) reste la base du décollage classique ; le cobra le remplace seulement pendant l'arc, le recentrage et le demi-tour.
+- Pas de données publiées sur le cobra : toutes les valeurs sont [E].
+- Le frein S après le demi-tour est une commande du joueur, pas une aide (cohérent avec `LaunchAssist` absent du gonflage).
+- Le vent est pris au point de départ (verdict) puis en continu pendant l'arc et le recentrage (perte de vent = échec `COBRA_FAIL_WIND`).
+- Manette : Select + clic du stick gauche (libellé « Select + LS » dans l'aide).
+
+**Tests.** `sim-tests/V29CobraTests.cs` (19 tests : verdict, machine pure, échecs, réussite aux deux bornes de vent, cobra joué dans Paraglider, envol, retour après échec, suspentes). Banc complet `sim-tests-flight` : 368 réussis, 27 ignorés (349 + 19), 0 échec.
+
+### 15.24 Spirale engagée, virage à 50 %, posé sur la crête : passe V32-PHYS 2 (2026-12-06)
+
+**Résumé.** Aucun réglage de la simulation n'est changé (polaire, Cometa, Rufus et fiches `WingSpec` identiques). La cause du décrochage de spirale est localisée (ci-dessous) mais n'est pas corrigée : toutes les corrections essayées cassent d'autres critères. Le virage à 50 % reçoit une cible argumentée (frein seul). Le posé sur la crête (`sor_4`) passe : c'était le pilote scripté.
+
+#### 15.24.1 Spirale (frein droit 50 % + sellette à fond, 20 s) : ce qui se passe
+
+Trace au banc (Bios S, 85 kg, 1 000 m, air calme). R = rayon horizontal autour de l'axe de la spirale, β = dérapage au centre de la voile.
+
+| t | Charge | Chute | G | Voile : R, vitesse horizontale | Pilote : R, vitesse horizontale | β | α centre |
+|---|---|---|---|---|---|---|---|
+| 5,4 s | 46° | 6,1 m/s | 1,6 | 11,9 m, 10,2 m/s | 16,2 m, 13,8 m/s | 6° | 6,5° |
+| 7,4 s | 81° | 11,4 m/s | 2,0 | 6,1 m, 7,7 m/s | 12,2 m, 15,3 m/s | 14° | 5,3° |
+| 8,4 s | 84° | 16,3 m/s | 2,9 | 1,1 m, 2,7 m/s | 5,8 m, 13,5 m/s | 20° | 4,5° |
+| 9,0 s | 75° | 16,7 m/s | 3,8 | voile au-delà de l'axe | 5,4 m, 13,2 m/s | 33° | 6,3° |
+| 10,0 s | 75° | 19 m/s | 4,9 | — | 3,7 m | 46° | −0,6° |
+| 10,3 s | — | — | 5,4 | — | — | 61° | 19° |
+
+**Lecture.** Jusqu'à 8,5 s la spirale est crédible (2,9 G, 16 m/s, voile près de l'axe, pilote projeté à l'extérieur). Ensuite le rayon du pilote diminue (sa vitesse horizontale plafonne à 13-15 m/s ; ordre de grandeur réel à 4 G : ≈ 19 m/s), la vitesse de rotation monte par conservation du moment cinétique (1,5 → 3 rad/s), la voile **passe de l'autre côté de l'axe** et vole de côté (β 14 → 60°). L'incidence oscille alors de −3° à +19° (période ≈ 0,8 s, amplitude croissante) : fermeture du côté extérieur (incidence < −2,9°), puis décrochage (σ > 0,5 sur la moitié des caissons) vers 12,4 s, 7,2 G. Le décrochage n'est donc pas un problème d'incidence locale ni de frein intérieur : c'est la conséquence d'un **dérapage qui diverge** quand la voile, presque verticale, tourne surtout autour de sa propre corde (roulis du repère de la voile 0,3 → 3,8 rad/s, lacet stable ≈ 0,75 rad/s). Désactiver les fermetures ne change rien (la voile culbute quand même) : la fermeture est une conséquence.
+
+**Seuil.** Il n'existe pas de virage stable entre ≈ 30° de charge (12 s par tour) et l'emballement : frein 50 % + **20 %** de sellette diverge déjà (fermeture 92 % à 19 s) ; 50 % ou 60 % de frein seul plafonnent à 29° ; 40 % + 30 % de sellette restent à 29°.
+
+#### 15.24.2 Essais (un à la fois, copie de travail ; aucun retenu)
+
+| Essai | Spirale 50 % + sellette | Effet ailleurs | Verdict |
+|---|---|---|---|
+| Pas de temps 1/240, 1/480 s | décroche à 12,0 / 10,2 s | — | pas numérique |
+| Masse apparente × 0 / × 0,5 / × 2 | décroche / décroche / plus de spirale | × 0 : tout virage à 50 % diverge ; × 2 : 30 % en 18 s → 15 s | levier dominant (voir ci-dessous) |
+| Terme de Kirchhoff de translation de la masse apparente (−ω × M_a·v + M_a·(ω × v)) | chaos, décroche 4-12 s | même 30 % de frein seul diverge | rejeté seul |
+| + moments de Munk en lacet et roulis + terme gyroscopique de l'inertie apparente | **stable, pas de décrochage**, mais 6,7 G, 25 m/s (V5 dépassé) | `BrakeAsymGain` 1,8 → 1 donne 30 % en 18,7 s, mais 50 % seul part en spirale à 7,8 G ; suite `sim-tests-flight` : **16 échecs** (I1, V2, V3, V5, sorties d'incident, touch-and-go…) | rejeté : refonte du réglage complet |
+| Moment de Munk en tangage | — | décrochage en vol droit (trim 30 km/h) | rejeté (déjà dans le Cm calé) |
+| `YawStabilityCn` 0,1 / 0,25 / 0,5 | ne décroche plus avant 10-16 s, mais spirales à 30 % et 50 % sans sellette | accéléré : roulis 3,6° et chute 3,1 m/s (0,1) ; décroché (0,25) | rejeté (§ 15.20 confirmé) |
+| Cl attaché plafonné (1,8-2,0, coude 1,3-1,5) | décroche à 13-14 s | polaire inchangée, 50 % : 15-16 s | sans effet sur la cause |
+| `FlapStallShift` 0,18 / 0,24 / 0,3 / 0,4 | décroche / décroche / décroche 18,8 s / plus de spirale | 50 % : 13-19 s | sans effet utile |
+| `PilotCdA` 0,25 / 0,7 ; `LineCd` 0 ; `AeroelasticRelief` 0,5 ; `BrakeAsymGain` 1 ; `CollapseAlpha` −0,12 ; `FlapLiftEff` 0,7 ; `FlapDrag` 0,5 | décroche entre 9,8 et 13,7 s | — | sans effet |
+
+**Constat principal (masse apparente).** `SimRigidBody.Integrate` applique la masse apparente (34 kg normale, 10,7 kg en envergure, 0,8 kg selon la corde) à l'accélération **dans le repère monde**. Pour un corps qui tourne, c'est faux : en virage établi (vitesse constante dans le repère de la voile), la force centripétale de la masse apparente vaut ω × (M_a·v) ≈ 0,8 kg × ω·V (corde), alors que le code en exige 34-45 kg × ω·V. Cette inertie latérale en trop **stabilise** aujourd'hui les virages (et ralentit le 50 %) : la formulation correcte (Kirchhoff) rend le modèle à panneaux très instable en spirale (attracteur à 7-8 G). Le réglage actuel des virages (dont `BrakeAsymGain` 1,8, § 15.19) repose sur cette erreur. La corriger demande une refonte du modèle de virage (stabilité de route physique, amortissement de roulis D4, sortie de spirale V6) et un nouveau réglage complet : hors de cette passe.
+
+#### 15.24.3 Virage à 50 % de frein tenu : cible révisée (frein seul)
+
+| | Avant | Après |
+|---|---|---|
+| Cible `OneSideBrake50TurnsTight` | 360° en 7-10 s (estimation non sourcée), ignoré | **360° en 10-13 s, charge 25-35°, sans décrochage** |
+| Mesure | 12,0 s | 12,2 s, charge 28,7°, axe 18,5°, chute 1,53 m/s, 1,39 G max : passe |
+
+**Argument.** Par § 6.2 (ω = g·tan φ / V, critère V1 vérifié par le modèle), un tour en 7 s à 10,5 m/s suppose φ ≈ 44°, en 10 s à 9,5 m/s φ ≈ 31° ; la cible 7-10 s visait donc surtout un virage de 35-45° : c'est un 360° appuyé **avec sellette** (ordre de grandeur réel EN-A/B 6-10 s). Le test tient la sellette au neutre : un frein seul à 50 % donne un virage d'environ 30° de charge (§ 6.2 : 30° ↔ 10,5-12 s à 9,5-10,8 m/s), d'où 10-13 s et 25-35°. La cible du 360° appuyé avec sellette reste ouverte : dans le modèle actuel elle tombe sur la branche instable (§ 15.24.1). Cible à confirmer par une mesure en vol (non sourcée, comme l'ancienne).
+
+#### 15.24.4 Posé sur la crête (`sor_4`) : le pilote scripté volait trop lentement
+
+`HoverPilot.Over` (tests) tenait sur place jusqu'au sol avec 50-60 % de frein et l'accélérateur par à-coups : à 8-12 m du sol, 7,6-8 m/s d'air, chute de 4 m/s, crash à 15 m du décollage. Ce n'est pas la physique : au banc, la voile freinée à 50-60 % près de sa vitesse mini chute normalement dans l'air calme, mais un pilote réel garde sa vitesse en finale. Correction (tests seulement) : paramètre `finalAglM` ; sous cette hauteur, ni oreilles ni accélérateur, frein de vitesse plafonné à 15 % (vitesse air ≥ 9,5-10 m/s), la vitesse sol est acceptée. Le test `sor_4` prend une finale à 15 m : **posé debout à 7 m du décollage, 146,6 s** ; `[Ignore]` retiré. Finale à 12 m ou 18 m : crash ou posé à 90 m (le test reste sensible à la conduite du pilote).
+
+Essais écartés : oreilles sans frein et sans sellette (chute 6-8 m/s avec un balancement de roulis de ±30°, alors qu'en air calme les oreilles donnent 2,6 m/s) ; oreilles + sellette pour le cap (inclinaison 66°). C'est le roulis peu amorti du critère D4, visible ici dans le gradient et la turbulence de la crête.
+
+#### 15.24.5 Ce qui reste
+
+- Spirale (`SpiralWithWeightShiftHoldsWithoutStall`), V6, V7 : ignorés, cause ci-dessus. Piste : formulation de Kirchhoff de la masse apparente (translation, Munk en lacet et roulis, terme gyroscopique), puis stabilité de route et amortissement de roulis physiques, puis nouveau réglage des virages (30 %, 50 %, sellette) et des incidents.
+- D1 (ζ ≈ 0,12) et D4 (pics de roulis non décroissants) : non traités ; D4 se voit aussi aux oreilles dans le vent de crête.
+
+### 15.25 Cometa 1 recalée en vraie voile de speedfly (lot V33-SPEEDWING, 2026-12-07)
+
+**Pourquoi.** La Cometa 1 (v28) planait comme un petit parapente (finesse 6,3, chute mini 1,9 m/s). Une voile de speedfly réelle : 9-14 m², finesse 3-5, trim 50-60 km/h, accéléré 70-90 km/h, chute 2,5-4 m/s [E] (ordres de grandeur des fiches publiques de speedwings). Sur le couloir à 27°, elle passait à 100 m du sol.
+
+**Changements (`WingSpec.Cometa`, fiche seule ; le modèle de vol ne change pas).**
+
+| Paramètre | Avant | Après | Raison |
+|---|---|---|---|
+| Surface à plat / projetée | 12,7 / 11,0 m² | 11,5 / 9,96 m² | charge alaire 7,4 kg/m² (même allongement 4,98 ; envergure 7,57 m, corde 1,87 m, suspentes 4,66 m et 136 m, longueurs à √k) |
+| ClSlope | 3,3 | 3,0 | profil épais et peu porteur : vitesse et chute plus hautes |
+| Cd0 | 0,020 | 0,050 | entrées d'air larges, tissu et renforts lourds : la finesse baisse (le levier principal ; la traînée du pilote est dans `Paraglider`, hors fiche) |
+| Calage (Rigging) | 0,02 rad | −0,03 rad | trim piqué, réflexe : trim rapide |
+| Accélérateur (A) | 14 cm | 18 cm | accéléré 73 km/h |
+| BrakeTeRatio | 0,45 | 0,45 | inchangé (sans lui, 30 % de frein part en spirale) |
+| Cibles (trim / accéléré / chute / finesse) | 49 / 68 / 2,2 / 6,3 | 54 / 73 / 2,7 / 4,4 | |
+
+**Banc (1 000 m, 85 kg, air calme).**
+
+| Mesure | Avant | Après |
+|---|---|---|
+| Trim | 49,3 km/h, chute 2,15 m/s, finesse 6,28 | 54,2 km/h, chute 3,31 m/s, finesse 4,43 |
+| Accéléré | 68,3 km/h, finesse 4,2 | 73,1 km/h, chute 7,1 m/s, finesse 2,7-2,9 |
+| Chute mini (freins) | 1,93 m/s à 43 km/h | 2,69-2,72 m/s à 41-44 km/h |
+| Virage 30 % de frein | 360° en 18,5 s, chute 2,36 m/s | 360° en 18,5 s, chute 3,81 m/s (pas de spirale) |
+| Sellette 0,6 | 28,0 s, 2,36 m/s | 23,9 s, 3,81 m/s |
+| Oreilles + accélérateur | finesse 2,6, 4,7 m/s | finesse 2,0, 6,6 m/s |
+| Oreilles seules | parachutale (11,4 m/s) | finesse 2,4, 5,1 m/s |
+| Tailles S / L (PTV milieu, ramenées à 85 kg) | | S : trim 56,5, accéléré 77,4, finesse 4,3, chute mini 2,84 ; L : 52,2, 69,7, 4,5, 2,56 ; virage 30 % tenu |
+
+**Leviers essayés et écartés.** Cd0 seul (0,03-0,07) : la finesse descend à 4,4 mais la voile ralentit (45-47 km/h). Allongement 4,0-4,3 : la finesse baisse peu, le virage à 30 % part en spirale. Suspentes plus grosses : effet faible. Surface sous 11,5 m² (11,0-11,4) : chute mini 2,8 atteinte, mais le virage à 30 % diverge en spirale (360° en 1 s) : même marge que l'ancienne fiche, qui divergeait à 12,0 m². D'où la chute mini 2,7 (cible 2,8-3,2 non tenue à 0,1 m/s près). La spirale à 35 % de frein, ou à 0,8 de sellette, existait déjà avec l'ancienne fiche (§ 15.24, cause non corrigée).
+
+**Tests.** `WingModelBenchTests` et `V25WingsTests` : la borne de « chute de spirale » d'un virage à 30 % passe de 3 m/s à 1,6 × la chute mini pour la voile de speed (une spirale décrochée chute à plus de 15 m/s) ; classe « vitesse » : trim 50-58, accéléré 68-80, finesse 4-5, chute mini 2,4-3,2. `WingCatalogTests` : chute mini 2,5-3,5 pour la Cometa. Pilote scripté du couloir : voir `docs/fr/stages-siv-speedfly-soaring.md`.
+
+### 15.26 Décollage à la pente-école (lot V33-DECOLLAGE, 2026-12-08)
+
+**Symptôme.** Deux essais en jeu (`V33EcoleFluxPlayTest`, `V33RetryPosePlayTest`) : à la pente-école, Z tenu ne fait pas décoller en 60 s, même au départ neuf (160 m de course, 1 à 2 m de hauteur). Ailleurs (Crête du Soaring), le décollage marche.
+
+**Reproduction en simulation pure** (relief réel, voile de départ Niko Bio S, poids par défaut, Z tenu comme l'essai en jeu, départ 12 m en arrière du point comme la remise en place du jeu) :
+
+| Pente-école, ancien point (4800, −104, cap 0) | Résultat |
+|---|---|
+| Profil sous la course | 42 % sur 5 m, 8 % à 20 m, puis **creux** (677 m) et sol qui **remonte** : −15 % à 40 m, −30 % à 60 m, replat du posé (686,9 m), puis le fond de vallée remonte vers le nord |
+| Calme / « blue_morning » | aucun envol en 40 s : 25 km/h air au bas des 20 m de pente, puis 16-17 km/h en montée ; 160-170 m de course, hauteur max 1,1 m |
+| « soaring » (3,5 m/s de face) | envol à 7 s dans le creux, puis écrasé 3 s après contre le sol qui remonte |
+| Même essai au commit 663ab62 (worktree) | **identique au chiffre près** : ce n'est pas une régression v32/v33 |
+
+**Cause.** Le point de la pente-école (v17) a été choisi sur le relief grossier et vérifié sur ±12,5 m seulement (13-15°). Sur le relief fin (6,25 m, cuit le 28/11, inchangé depuis), ce point est au pied de la face nord de la dune : 20 m de pente, puis le creux entre la dune et le fond de vallée, qui monte vers le nord (le vent de leçon). Sans vent, il faut ≈ 40 km/h air bras hauts (≈ 30-35 km/h avec 25 % de frein) : aucune course de 20 m n'y suffit. Ni `ClearGroundPose`, ni les règles du sol, ni la Cometa n'y sont pour quelque chose (mêmes chiffres avant et après ces lots). Le modèle de vol n'a pas été modifié.
+
+**Physique du sol, vérifiée sur pente synthétique régulière** (Bio S, 81 kg, sans vent) : 14° (25 %) : envol bras hauts 8,4 s (41 km/h), 25 % de frein 5,1 s (30 km/h) ; 17° : 7,0 s et 4,8 s ; 20° : 6,2 s et 4,6 s. Au sol, la course pousse jusqu'à 4,6 m/s + 4 m/s × la part du poids portée par la voile ; la pente n'accélère pas le pilote par elle-même (contact vertical). Une voile restée en arrière (gonflage fini sur une marche raide) bloque la course à ≈ 16 km/h : c'est pourquoi la course doit être une pente régulière.
+
+**Correction : nouveau point** (`LessonCatalog.SoftX/SoftZ/SoftHeadingDeg` = 5078, −57, cap 15°), choisi par balayage du relief réel (pente, dévers, régularité, puis 162 décollages simulés par point : 60-100 kg, calme / « blue_morning » / « soaring », bras hauts ou 25 % de frein, départ décalé de ±3-4 m). Bas est de la face nord de la Crête du Soaring, à ~170 m de l'école : pente régulière de 33 à 41 % (≈ 20°) sur 50 m, dévers 9 %, puis replat.
+
+| Nouveau point (départ réel, décor du monde) | Bras hauts, 75 kg | 25 % de frein |
+|---|---|---|
+| « soaring » (leçons au sol) | 2,8 s, 10 m, 44 km/h | 2,6-2,8 s (55-110 kg) |
+| Calme | 6,1 s, 32 m, 39 km/h | 5,2 s, 35 km/h ; 4,5 s (55 kg) ; 6,2 s (110 kg) |
+| « blue_morning » | 5,1 s, 26 m | 4,0 s (55 kg) ; 5,1 s (110 kg) |
+| Voile école (Niko École 2) | calme 6,1 s | « soaring » 2,7 s |
+
+Écart restant à la cible « 20-30 % » : le relief près de l'école n'a aucune pente régulière de 20-30 % assez longue face au nord (la face de la dune fait ≈ 55 %, son pied est concave et court) ; 37 % est la pente la plus douce où le décollage tient pour tous les poids. Vitesse air à l'état « en vol » (1,5 m de haut) : 31-42 km/h ; les pieds quittent le sol plus tôt (≈ 30 km/h avec 25 % de frein). Bras hauts sans vent, un pilote de 110 kg met jusqu'à 9,5 s : le frein léger reste le geste à enseigner.
+
+**Autres décollages** (même pilote scripté, `sim-tests/V33DecollageTests.cs`) : Crête du Soaring 2,8 s (« soaring »), 4,6 s (« post_frontal »), 4,8 s (calme) ; Alpages 2,3 s (« cross_day » 14 h), 5,8 s (« blue_morning ») ; Cumulus 4,6-5,7 s ; Crête du Lac 2,9 s. **Couloir du speedfly (Cometa 1)** : quitte le sol en 6,2 s mais s'écrase 1 s après (bosse au départ, marche à 45° de 4 m puis replat dans le relief fin) : reste ouvert, test `[Ignore]` avec l'écart.
+
+**Test du sol revu.** `GroundRulesTests.FullBrakeOverheadInLightWindDoesNotLiftThePilot` : l'intention (voile au-dessus de la tête, 10 km/h de face, freins à fond 2 s → le pilote reste au sol, la voile s'affale) décrit un vrai comportement. Le test d'origine ne montait jamais la voile et ne passait que grâce à la fermeture du posé précédent ; la version V33-RETRY-POSE acceptait une voile restée au sol. Rétabli : la voile est montée (état « Ground »), puis freins à fond : remontée 0,04 m, voile affalée (1,00), état « Settling ».
+
 ## 16. BASE jump (jalon 5, simulation pure)
 
 > **Archivé : BASE retiré du jeu** (décision client du 14/11/2026, ADR-030 « Abandonné »). Le code `Sim/Base/`, ses tests et ses captures ne sont plus dans le dépôt ; ce chapitre ne sert plus qu'à documenter les mesures faites.
@@ -1960,3 +2147,62 @@ Le secours n'est pas une voile simulée : c'est un état isolé de la voile prin
 - **Limites.** Pas de gradient de vent près du sol, pas d'enroulement ni de tangage du secours, pas de suspentes emmêlées ; le choc d'ouverture est une loi de descente (pic de 7 m/s), pas une simulation de la toile. La voile principale n'est pas simulée pendant la descente : sa position est celle du rappel au pilote (hors image).
 - **Tests.** `sim-tests/RescueTests.cs` (loi de descente, phase d'ouverture et perte de hauteur, 30 m minimum, descente de 52 m en 10 s, posé, remballage avant relance, voile principale non simulée).
 
+
+## 19. Équipement de vol : sellettes, niveaux (v30)
+
+Trois familles d'effets, tous dans `Sim/Flight/HarnessSpec.cs` (sellette) et `Sim/Items/GearLevels.cs` (niveaux). Le code est pur ; les paramètres portés par le parapente sont `Paraglider.Harness` (sellette), `Paraglider.PilotMass` (masse) et `WingSpec` (voile, inchangée).
+
+### 19.1 Sellette : traînée, bascule, roulis, protection [E]
+
+- **Traînée.** `Harness.DragFactor` multiplie la traînée du corps et de la sellette, `PilotCdA` (0,44 m², Heatwole 2022), dans `Paraglider` (`pDrag`). La sellette agit donc sur le corps, qui pèse près d'un tiers de la traînée totale à finesse de vol ; la traînée de la voile (`Cd0`) n'est pas modifiée. Relation utilisée pour l'affichage : `finesse' = finesse / (s·f + 1 − s)`, avec `f` le facteur de traînée et `s = 0,36` (`HarnessSpec.BodyDragShare`), part de la traînée du corps dans la traînée totale.
+- **Calibrage au banc** (air calme, 1 000 m ISA, PTV 85 kg, moyenne sur 15 s, `FlightBench`, test `V30GearTests.Harness_GlideGain_MatchesTheSimulation`) :
+
+| Voile (taille M) | Sellette | Finesse de base | Finesse avec la sellette | Gain mesuré | Gain prédit |
+|---|---|---|---|---|---|
+| Niko Bio | cocon (f = 0,93) | 9,11 | 9,33 | +0,21 | +0,18 |
+| Piej Cross 5 | cocon (f = 0,93) | 9,36 | 9,61 | +0,25 | +0,19 |
+| Niko Bio | compétition (f = 0,90) | 9,11 | 9,40 | +0,29 | +0,26 |
+| Piej Cross 5 | compétition (f = 0,90) | 9,36 | 9,77 | +0,40 | +0,27 |
+
+  Le modèle donne le bon ordre de grandeur ; l'écart (0,13 au plus, compétition sur Cross) n'est pas décomposé (bruit de la moyenne sur 15 s, variation de la traînée avec la vitesse : non mesurés séparément). Tolérance du test : ±0,06.
+
+- **Bascule (sensibilité).** Le déplacement de la sellette (`WeightShiftM` = 0,20 m) est multiplié par `Harness.ShiftGain` : `Paraglider.ShiftM`. Un corps plus vif (compétition, ×1,15) fait basculer la voile plus fort pour la même commande ; le cocon (×0,95) la rend plus calme.
+- **Roulis (amortissement).** `Harness.RollDamping` (1/s) ajoute un couple −k·Iz·ω sur l'axe de corde de la voile, à côté de `WingSpec.AngularDamping`. Essai (`Harness_RollDamping_CalmsTheRollAfterAShift`) : bascule à fond pendant 3 s puis lâcher ; pic de roulis 13,7° (référence) contre 13,3° (amorti à 0,15/s) ; roulis résiduel 6 s après le lâcher 11,4° contre 9,6°, soit une retombée plus rapide de 16 % (ratio résiduel/pic 0,84 → 0,73).
+- **Protection à l'impact.** `Harness.ImpactFactor` multiplie les seuils de crash : toucher vertical `ViolentVz` = 5 m/s et glissade `ViolentHorizontal` = 12 m/s (`Paraglider.ImpactLimit`), et l'impact contre un obstacle bas ou un rocher. Les dégâts corporels ne sont pas modélisés : la protection se lit comme un pilote qui tombe moins souvent.
+
+Le vol de référence (sellette standard, départ) a tous ses facteurs à 1 (et un amortissement nul) : les calibrages des voiles (`WingModelBenchTests`, `Gamme25`) ne changent pas.
+
+### 19.2 Les cinq sellettes
+
+| Sellette (clé) | Niveau | Poids | Prix | Traînée (f) | Finesse à 9 | Bascule | Amortissement roulis | Seuil de crash | Protection |
+|---|---|---|---|---|---|---|---|---|---|
+| standard (`harness_std`, départ) | Basique | 3,5 kg | 0 | 1,00 | 0 | ×1,00 | 0 | ×1,00 | 0 % |
+| légère hike & fly (`harness_light`) | Intermédiaire | 2,4 kg | 45 | 1,00 | 0 | ×1,10 | 0 | ×0,95 | −5 % |
+| airbag confort (`harness_airbag`) | Avancé | 5,6 kg | 60 | 1,02 | −0,1 | ×0,97 | 0,10 /s | ×1,15 | +15 % |
+| cocon cross (`harness_cocoon`) | Avancé | 4,4 kg | 60 | 0,93 | +0,2 | ×0,95 | 0,15 /s | ×1,05 | +5 % |
+| compétition (`harness_race`, v30) | Expert | 1,9 kg | 100 | 0,90 | +0,3 | ×1,15 | 0 | ×0,90 | −10 % |
+
+Le poids compte dans la masse en vol (voile et PTV) et dans la marche (le sac pèse le matériel de vol, fatigue) : c'est l'effet « poids » de la fiche, déjà présent avant la v30. Le cocon garde sa traînée de la v29 (0,93). La sellette compétition est la seule ajoutée en v30 : elle complète la gamme au niveau Expert.
+
+### 19.3 Niveaux de la voile et du pilote
+
+- **Voile** : niveau demandé, selon la fiche « niveau conseillé » du modèle (`GearLevels.WingLevel`). Basique : Niko Bio, École 2, Tranquila (sans brevet). Intermédiaire : Niko Prado, Piej Randa (brevet initial). Avancé : Piej Cross, Ruta, Vieja ; Nanard Brisa, Zéphyr ; Ch'Mick Vortex (brevet de pilote). Expert : Nanard Soar, Mini ; Ch'Mick Acro, Pivot, Cometa (formation SIV). Le niveau Expert correspond exactement au niveau 3 de la gamme (`WingModel.Tier`).
+- **Pilote** : le plus haut brevet obtenu (`MissionProgress` : « décollage » = brevet initial, « cross » = brevet de pilote, « siv » = formation SIV) : Basique sans brevet, Intermédiaire, Avancé, Expert. Les leçons réussies ouvrent ces brevets.
+- **Avertissement** : une voile dont le niveau dépasse celui du pilote est signalée à la boutique (fiche de la voile, à l'achat) et au décollage (message avec le PTV). Elle n'est pas interdite.
+- **Accessoires** : vario de base (fourni, Basique) ; vario de poignet, radio, boussole, sac léger (Intermédiaire) ; GPS (Avancé) ; anémomètre, gourde, lunettes, lampe, sifflet (Basique).
+
+### 19.4 Réactions aux erreurs : pas de doublon
+
+La voile exigeante réagit déjà plus vite aux erreurs dans la physique : amortissement de roulis `WingSpec.AngularDamping` (école 2,5, Cross 0,5, Acro 0,3), décrochage plus précoce (`AlphaStall`, `StallWidth`), fermetures (`CollapseAlpha`). Aucun effet supplémentaire n'a été ajouté au niveau de la voile.
+
+### 19.5 Limites (v30)
+
+- Pas de modèle de dégâts corporels : la protection est un seuil de crash.
+- Pas de secours léger : la vitesse de descente de `RescueChute` est constante (5,2 m/s) ; un secours léger demanderait une vitesse de descente propre.
+- Pas de GPS avancé : un seul GPS (Avancé).
+- Forme 3D de la sellette compétition : la sellette standard (le rendu n'a pas de forme dédiée).
+- Les tests de chute réelle (crash au toucher) ne sont pas dans la suite : le seuil est vérifié par la formule (`ImpactLimit`) et le câblage (`Paraglider.Harness`).
+
+### 19.6 Tests
+
+`sim-tests/V30GearTests.cs` (18 tests, catégorie `V30Gear`) : référence neutre, ordre des sellettes, seuil d'impact, poids dans la masse en vol, finesse mesurée au banc contre prédite, amortissement de roulis, bascule, niveaux de la voile et du pilote, avertissements, effets en clair.

@@ -68,6 +68,34 @@ namespace ChMickair.Sim
             return currentGlide >= requiredGlide;
         }
 
+        /// <summary>Vitesse sol minimale (m/s) pour afficher une finesse : au-dessous, le parapente ne file pas (v29).</summary>
+        public const float MinGlideSpeedMs = 3f;
+        /// <summary>Taux de chute au-dessous duquel le parapente est considéré comme plat ou en ascendance (m/s, v29).</summary>
+        public const float FlatSinkMs = 0.05f;
+        /// <summary>Dénivelé minimal (m) pour afficher une finesse requise : à quelques mètres du repère, elle n'a pas de sens (v29).</summary>
+        public const float MinGlideHeightM = 10f;
+        /// <summary>Finesse au-delà de laquelle le calcul n'est plus lisible : « — » (v29).</summary>
+        public const float MaxGlideShown = 30f;
+
+        /// <summary>Finesse actuelle au GPS (v29) : vitesse sol / taux de chute. +∞ en ascendance ou à plat (planer sans fin) ;
+        /// NaN (« — ») quand la vitesse sol est sous MinGlideSpeedMs (au sol, à l'arrêt) ou que la finesse dépasse MaxGlideShown.</summary>
+        public static float CurrentGlide(float groundSpeedMs, float varioMs)
+        {
+            if (groundSpeedMs < MinGlideSpeedMs) return float.NaN;
+            if (varioMs >= -FlatSinkMs) return float.PositiveInfinity;
+            float g = groundSpeedMs / -varioMs;
+            return g > MaxGlideShown ? float.NaN : g;
+        }
+
+        /// <summary>Finesse requise affichée (v29) : distance / hauteur à perdre. NaN (« — ») sous MinGlideHeightM de dénivelé
+        /// ou au-delà de MaxGlideShown. Le cas « il faut monter » reste à RequiredGlide (infinie).</summary>
+        public static float RequiredGlideShown(float horizM, float heightToLoseM)
+        {
+            if (heightToLoseM < MinGlideHeightM) return float.NaN;
+            float g = horizM / heightToLoseM;
+            return g > MaxGlideShown ? float.NaN : g;
+        }
+
         /// <summary>Arrivée à pied : à moins de ArrivalRadiusM du repère (m, distance horizontale).</summary>
         public bool Reached(float horizM) => IsSet && horizM < ArrivalRadiusM;
     }

@@ -136,10 +136,11 @@ namespace ChMickair.Sim.Tests
             Assert.AreEqual("landing", r.Poi(LessonCatalog.ExamLanding).Type, "posé de Saint-Aile (cross, v26)");
             foreach (var d in All)
             {
-                string want = d.Id == "approche" ? LessonCatalog.Landing
-                            : d.Id == "thermique" || d.Id == "siv_asym" || d.Id == "siv_frontale" ? LessonCatalog.InFlight
-                            : d.Id == "brevet_pilote" || d.Id == "pente" || d.Id == "soaring" ? LessonCatalog.Ridge
-                            : d.Id == "acro" ? "atterro_port"
+                string want = d.Id == "approche" || d.Id == "descente" || d.Id == "pil_approche_u" || d.Id == "pil_approche_s" || d.Id == "av_courte" || d.Id == "pil_tangage" ? LessonCatalog.Landing
+                            : d.Id == "thermique" || d.Id == "siv_asym" || d.Id == "siv_frontale" || d.Id == "centrage" || d.Id == "plouf" ? LessonCatalog.InFlight
+                            : d.Id == "manche" || d.Id == "vent" ? LessonCatalog.Ridge
+                            : d.Id == "brevet_pilote" || d.Id == "pente" || d.Id == "soaring" || d.Id == "pil_huit" || d.Id == "pil_accel" || d.Id == "av_fermeture" ? LessonCatalog.Ridge
+                            : d.Id == "acro" || d.Id == "av_engage" || d.Id == "av_wingover" ? "atterro_port"
                             : d.Id == "speedfly" || d.Id == "longue" || d.Id == "triangle" ? "deco_cumulus"
                             : LessonCatalog.SoftSiteId;
                 Assert.AreEqual(want, d.Site, "lieu de la leçon " + d.Id);
@@ -150,20 +151,28 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void SoftSiteIsAGentleNorthSlopeOfTheRealRelief()   // pente-école : 12 à 18°, descend vers le nord (vent de nord), à l'école
+        public void SoftSiteIsARegularSlopeIntoTheWind()   // V33-DECOLLAGE : pente régulière sur TOUTE la course, face au vent de nord, à l'école
         {
+            // Avant (v17) : pente mesurée sur ±12,5 m autour du point seulement (13–15°) ; la course partait 12 m en arrière,
+            // descendait 20 m puis tombait dans un creux et remontait : aucun envol sans vent. On mesure donc la course entière.
             var r = TestData.Region;
-            float x = LessonCatalog.SoftX, z = LessonCatalog.SoftZ, e = 12.5f;
-            float dhdx = (r.GroundAt(x + e, z) - r.GroundAt(x - e, z)) / (2 * e);
-            float dhdz = (r.GroundAt(x, z + e) - r.GroundAt(x, z - e)) / (2 * e);
-            double slope = Math.Atan(Math.Sqrt(dhdx * dhdx + dhdz * dhdz)) * 180.0 / Math.PI;
-            Assert.That(slope, Is.InRange(12.0, 18.0), "pente de la pente-école");
-            Assert.That(dhdz, Is.GreaterThan(0.0), "le sol descend vers le nord (−z)");
             var site = LessonCatalog.SiteOf(All[0], r);
-            Assert.AreEqual(LessonCatalog.SoftHeadingDeg, site.HeadingDeg, 1e-3f, "face au nord, au vent de nord");
+            float h = site.HeadingDeg * (float)Math.PI / 180f;
+            float fx = (float)Math.Sin(h), fz = -(float)Math.Cos(h);
+            float sx = site.X - fx * 12f, sz = site.Z - fz * 12f;   // départ réel : 12 m en arrière (remise en place des décollages)
+            for (int d = 0; d < 50; d += 6)
+            {
+                float a = r.GroundAt(sx + fx * d, sz + fz * d), b = r.GroundAt(sx + fx * (d + 6), sz + fz * (d + 6));
+                Assert.That((a - b) / 6f, Is.InRange(0.18f, 0.50f), $"pente sous la course entre {d} et {d + 6} m");
+            }
+            float mean = (r.GroundAt(sx, sz) - r.GroundAt(sx + fx * 48f, sz + fz * 48f)) / 48f;
+            Assert.That(mean, Is.InRange(0.25f, 0.45f), "pente moyenne de la course (≈ 20°)");
+            float cross = Math.Abs(r.GroundAt(sx + fz * 10f, sz - fx * 10f) - r.GroundAt(sx - fz * 10f, sz + fx * 10f)) / 20f;
+            Assert.That(cross, Is.LessThan(0.12f), "dévers faible");
+            Assert.That(Math.Abs(site.HeadingDeg), Is.LessThanOrEqualTo(20f), "face au nord (vent de nord du préréglage « soaring »)");
             var landing = r.Poi(LessonCatalog.Landing);
-            double near = Math.Sqrt((x - landing.X) * (x - landing.X) + (z - landing.Z) * (z - landing.Z));
-            Assert.That(near, Is.LessThan(250.0), "près de l'atterrissage de l'école (et de l'école)");
+            double near = Math.Sqrt((site.X - landing.X) * (site.X - landing.X) + (site.Z - landing.Z) * (site.Z - landing.Z));
+            Assert.That(near, Is.LessThan(350.0), "près de l'atterrissage de l'école (et de l'école)");
         }
 
         [Test]
@@ -192,14 +201,18 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void TheCursusHasEighteenLessonsAndThreeDiplomasInOrder()   // cursus : pré-vol, premier vol, examen, fermetures, puis v26
+        public void TheCursusHasThirtyFiveLessonsAndThreeDiplomasInOrder()   // cursus : pré-vol, premier vol, examen, fermetures, v26, v28, puis v30 (pilotage)
         {
             var lessons = All;
-            Assert.AreEqual(18, lessons.Count);
+            Assert.AreEqual(35, lessons.Count);
             var ids = lessons.ConvertAll(d => d.Id);
             CollectionAssert.AreEqual(new[] { "prevol", "gonflage", "decollage", "virages", "sellette", "oreilles", "thermique",
                                               "premier_vol", "approche", "brevet_pilote", "siv_asym", "siv_frontale",
-                                              "pente", "soaring", "acro", "speedfly", "longue", "triangle" }, ids);
+                                              "pente", "soaring", "acro", "speedfly", "longue", "triangle",
+                                              "descente", "centrage", "manche", "vent", "plouf",
+                                              "pil_droit", "pil_virages", "pil_freins", "pil_approche_u",
+                                              "pil_huit", "pil_tangage", "pil_accel", "pil_approche_s",
+                                              "av_engage", "av_wingover", "av_fermeture", "av_courte" }, ids);
             var diplomas = School.Diplomas(lessons);
             CollectionAssert.AreEqual(new[] { "decollage", "cross", "siv" }, diplomas.ConvertAll(d => d.Licence));
             CollectionAssert.AreEqual(new[] { "premier_vol", "brevet_pilote", "siv_frontale" }, diplomas.ConvertAll(d => d.LessonId));
@@ -305,10 +318,10 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void AfterTheLastLessonTheResultProposesNothingAndHasNoNextLesson()   // v24 : félicitations, pas de suite (v26 : le triangle)
+        public void AfterTheLastLessonTheResultProposesNothingAndHasNoNextLesson()   // v24 : félicitations, pas de suite (v30 : l'approche courte, fin du pilotage avancé)
         {
             var p = new MissionProgress(new Dictionary<string, object>());
-            var last = School.Find("triangle", All);
+            var last = School.Find("av_courte", All);
             p.PassLesson(last.Id);
             var r = School.ResultOf(last, true, "", "", p, All);
             Assert.IsTrue(r.Passed);

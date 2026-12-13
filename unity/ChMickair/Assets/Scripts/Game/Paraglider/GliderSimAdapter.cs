@@ -219,7 +219,7 @@ namespace ChMickair.Game.Glider
                 TorsoLeanDeg = ps.TorsoLeanDeg,
                 BigEars = Mathf.Clamp01(pg.EarsPull),
                 // Pilote couché : le corps est monté debout puis posé sur le relief par la vue (sinon assis).
-                Standing = ground || ps.Standing || stowing || ps.LyingFraction > 0f,
+                Standing = ground || ps.Standing || stowing || (st == Paraglider.State.Crashed && ps.LyingFraction > 0f),
                 // Voile posée ou crashée à plat : suspentes détendues (chaînette), comme au départ.
                 // Posée ou crashée, la voile reste PHYSIQUE (pose de la simulation, tissu qui se couche sur le relief) :
                 // l'étalage « en croissant » ne sert qu'à l'étalage / au rangement. Le croissant calé sur le pilote
@@ -233,8 +233,9 @@ namespace ChMickair.Game.Glider
                 // Agenouillé pendant les manipulations (ni debout au début, ni rangé à la fin) : tourné vers la voile.
                 Kneel = stowing ? Ramp(0f, 0.12f, stow) * (1f - Ramp(0.88f, 1f, stow)) : 0f,
                 WingPacked = packed,
-                Lying = ps.Lying,
-                LyingFraction = Mathf.Clamp01(ps.LyingFraction),
+                // V33-RETRY-POSE : couché seulement pendant un crash (la vue n'incline plus le corps au départ suivant).
+                Lying = st == Paraglider.State.Crashed && ps.Lying,
+                LyingFraction = st == Paraglider.State.Crashed ? Mathf.Clamp01(ps.LyingFraction) : 0f,
                 EarsFold = pg.PanelEarsFold,
                 LookYaw = lookYaw,
                 LookPitch = lookPitch,

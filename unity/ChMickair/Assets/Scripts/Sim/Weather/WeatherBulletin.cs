@@ -15,6 +15,9 @@ namespace ChMickair.Sim
         public float AltitudeM;   // 3000, 2000, 1000 ; NaN pour la ligne « au sol »
         public int DirIndex;      // -1 = calme (clé BULLETIN_CALM), sinon 0..7 (N, NE, E…)
         public int Kmh;
+        /// <summary>Rafales (km/h) : vitesse maximale relevée par la simulation autour des décollages à cette hauteur
+        /// (v32). Jamais inférieure à Kmh.</summary>
+        public int GustKmh;
     }
 
     public sealed class BulletinReport
@@ -55,9 +58,15 @@ namespace ChMickair.Sim
             foreach (float alt in new[] { 3000f, 2000f, 1000f })
             {
                 Vector2 wv = weather.FreeWind(alt);
-                r.Winds.Add(new BulletinWind { AltitudeM = alt, DirIndex = DirIndex(wv), Kmh = RoundI(wv.Length() * 3.6f) });
+                int kmh = RoundI(wv.Length() * 3.6f);
+                r.Winds.Add(new BulletinWind { AltitudeM = alt, DirIndex = DirIndex(wv), Kmh = kmh, GustKmh = GustKmh(weather, region, alt, false, kmh) });
             }
-            r.Ground = new BulletinWind { AltitudeM = float.NaN, DirIndex = DirIndex(weather.FreeWind(600f)), Kmh = RoundI(p.WindKmhGround) };
+            int groundKmh = RoundI(p.WindKmhGround);
+            r.Ground = new BulletinWind
+            {
+                AltitudeM = float.NaN, DirIndex = DirIndex(weather.FreeWind(600f)), Kmh = groundKmh,
+                GustKmh = GustKmh(weather, region, GroundSampleM, true, groundKmh),
+            };
             if (p.ValleyBreezeMs > 0.5f) r.BreezeKmh = RoundI(p.ValleyBreezeMs * 3.6f);
             r.NoThermals = p.ThermalMs < 0.3f;
             r.ThermalMs = p.ThermalMs;
@@ -74,6 +83,43 @@ namespace ChMickair.Sim
             if (p.WindKmh3000 > 25f) r.RiskKeys.Add("BULLETIN_RISK_WIND");
             r.Takeoffs = r.NoFlightKey.Length > 0 ? new List<string>() : RecommendedTakeoffs(weather, region);
             return r;
+        }
+
+        /// <summary>Hauteur (m au-dessus du relief) du vent « au sol » du bulletin : celle de la ligne « Au sol » (10 m).</summary>
+        public const float GroundSampleM = 10f;
+        // Points d'échantillonnage autour de chaque décollage (m) : le centre et quatre points à 150 m.
+        static readonly (float dx, float dz)[] GustOffsets = { (0f, 0f), (150f, 0f), (-150f, 0f), (0f, 150f), (0f, -150f) };
+
+        /// <summary>Rafales d'une ligne du bulletin (v32) : vent moyen de la ligne, plus la plus forte excursion de turbulence
+        /// que la simulation donne autour des décollages non secrets, à l'altitude `altitudeM` (ou à 10 m du relief si
+        /// `ground`), à l'instant courant. L'excursion est la différence de vitesse horizontale entre l'air turbulent et le
+        /// même air sans turbulence (TurbulenceScale = 0) au même point : les brises et le relief ne s'ajoutent pas à la
+        /// rafale. Jamais inférieure à `meanKmh` ; sans décollage : `meanKmh`.</summary>
+        public static int GustKmh(Weather weather, RegionData region, float altitudeM, bool ground, int meanKmh)
+        {
+            float excessMs = 0f;
+            float saved = weather.TurbulenceScale;
+            foreach (var poi in region.PoisOfType("takeoff"))
+            {
+                if (poi.Secret) continue;
+                foreach (var (dx, dz) in GustOffsets)
+                {
+                    float x = poi.X + dx, z = poi.Z + dz;
+                    float y = ground ? region.Hf.HeightAt(x, z) + GroundSampleM : altitudeM;
+                    var p = new Vector3(x, y, z);
+                    Vector3 smooth;
+                    try
+                    {
+                        weather.TurbulenceScale = 0f;
+                        smooth = weather.WindAt(p);
+                    }
+                    finally { weather.TurbulenceScale = saved; }
+                    var turb = weather.WindAt(p);
+                    float e = new Vector2(turb.X, turb.Z).Length() - new Vector2(smooth.X, smooth.Z).Length();
+                    if (e > excessMs) excessMs = e;
+                }
+            }
+            return meanKmh + RoundI(excessMs * 3.6f);
         }
 
         /// <summary>Vent « au sol » d'un décollage : celui de la simulation à hauteur de pilote (LaunchSite.SiteWindHeightM),

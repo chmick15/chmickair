@@ -1,3 +1,4 @@
+using ChMickair.Game.UI.Kit;
 using System;
 using System.Collections.Generic;
 using ChMickair.Game.UI;
@@ -53,7 +54,7 @@ namespace ChMickair.Game.HikeFly
             canvas.sortingOrder = 20;
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1600f, 900f);
+            scaler.referenceResolution = UiTheme.RefSize;
             scaler.matchWidthOrHeight = 0.5f;
             go.AddComponent<GraphicRaycaster>();
             Root = (RectTransform)go.transform;
@@ -73,6 +74,7 @@ namespace ChMickair.Game.HikeFly
             var fit = img.gameObject.AddComponent<ContentSizeFitter>();
             fit.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            img.gameObject.AddComponent<ChMickair.Game.UI.Kit.GridFit>();   // lot V33 : hauteurs des enfants sur la grille
             return img.rectTransform;
         }
 
@@ -86,6 +88,7 @@ namespace ChMickair.Game.HikeFly
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = false;
+            rt.gameObject.AddComponent<ChMickair.Game.UI.Kit.GridFit>();   // lot V33 : hauteurs des cellules sur la grille
             return rt;
         }
 
@@ -121,6 +124,7 @@ namespace ChMickair.Game.HikeFly
             vlg.childForceExpandWidth = true;
             vlg.childForceExpandHeight = false;
             var fit = content.gameObject.AddComponent<ContentSizeFitter>();
+            content.gameObject.AddComponent<ChMickair.Game.UI.Kit.GridFit>();   // lot V33
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var sr = root.gameObject.AddComponent<ScrollRect>();
             sr.content = content;

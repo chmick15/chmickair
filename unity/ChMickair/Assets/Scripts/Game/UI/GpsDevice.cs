@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using ChMickair.Game;
 using ChMickair.Sim;
+using ChMickair.Sim.Hud;
 using TMPro;
 using UnityEngine;
 using SN = System.Numerics;
@@ -16,6 +17,9 @@ using SN = System.Numerics;
 // finesse requise pour l'atteindre, comparée à la finesse actuelle (« atteignable » / « trop loin »).
 // Visible avec la voile (sortie du sac : étalage, gonflage, vol, atterrissage, pliage), ou à pied quand un repère est posé
 // (la marche sans repère n'a pas de GPS). N : grand → compact → masqué (en vol) ; + / − : zoom.
+// Lot 1 (décision « essentiel + détails à la demande ») : en vol, la carte n'apparaît qu'à la demande (N, ou mode complet)
+// ou à l'approche d'une balise (1,5 km) et du posé (120 m) ; elle s'éteint en fondu 3 s après. Elle ne répète plus le vent
+// (au compas) ni l'heure (au vario) : la ligne d'état et les champs en vol ne gardent que la finesse et la vitesse sol.
 namespace ChMickair.Game.UI
 {
     public sealed class GpsDevice
@@ -41,24 +45,23 @@ namespace ChMickair.Game.UI
         RegionMapView _map;
         float _trackT, _fieldAcc;
         int _zoom = 1;
-        bool _suspended;
         bool _flying;
         bool _hasGps;                     // GPS emporté (GearLoadout.HasGps) : sans lui, pas d'écran GPS en vol
         bool _wpWasSet;
-        SizeMode _size = SizeMode.Full;   // taille en vol (N)
+        SizeMode _size = SizeMode.Hidden; // taille en vol (N) : masquée par défaut (lot 1), la carte vient à la demande
+        readonly RevealTimer _reveal = new RevealTimer();   // apparition et fondu (lot 1)
+        bool _revealNow;                  // la carte est dessinée à cette image
         readonly List<SN.Vector3> _pathBuf = new List<SN.Vector3>();
 
-        /// <summary>Taille effective : à pied, visible seulement avec un repère posé ; en vol, celle choisie avec N.</summary>
         /// <summary>Cadre du GPS (contrôle des chevauchements, PlayHud).</summary>
         public RectTransform Frame => _frame;
-
-        public SizeMode Mode => _flying ? (_hasGps ? _size : SizeMode.Hidden) : (_o.Target.IsSet ? SizeMode.Full : SizeMode.Hidden);
 
         public GpsDevice(Transform canvas, ValleyBootstrap owner, Func<Poi, bool> visible)
         {
             _o = owner;
             _visible = visible;
             _frame = UiKit.Panel(canvas, "GPS", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 18f), new Vector2(372f, FrameH), 0.92f).rectTransform;
+            _frame.gameObject.AddComponent<CanvasGroup>();   // opacité du fondu (lot 1)
             _status = UiKit.Label(_frame, "Etat", "", 14f, new Color(0.75f, 0.85f, 0.95f), TextAlignmentOptions.MidlineLeft,
                                   new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -10f), new Vector2(348f, 20f), false);
             _status.overflowMode = TextOverflowModes.Ellipsis;
@@ -110,58 +113,74 @@ namespace ChMickair.Game.UI
         {
             if (!_flying || !_hasGps) return;
             _size = (SizeMode)(((int)_size + 1) % 3);
-            ApplyVisibility();
         }
 
         /// <summary>Mode courant : à pied (false) ou en vol (true). La taille en vol est gardée.</summary>
         public void SetFlying(bool flying)
         {
-            if (_flying == flying) return;
             _flying = flying;
-            ApplyVisibility();
         }
 
         public void ZoomBy(int step) => _zoom = Mathf.Clamp(_zoom + step, 0, Zooms.Length - 1);
 
-        /// <summary>Masque le GPS pendant un menu (il revient à la fermeture).</summary>
-        public void Suspend(bool on)
-        {
-            _suspended = on;
-            ApplyVisibility();
-        }
+        /// <summary>Ancienne demande de masquage (menu, mode), gardée pour l'appelant. Sans effet depuis le lot 1 : la carte se
+        /// règle ici, d'après l'état réel du HUD (PlayHud.Modal) et le mode essentiel, complet ou masqué.</summary>
+        public void Suspend(bool on) { }
 
         void ApplyVisibility()
         {
-            bool compact = Mode == SizeMode.Compact;
-            _frame.gameObject.SetActive(!_suspended && Mode != SizeMode.Hidden);
+            bool compact = _flying && _size == SizeMode.Compact;
             _frame.localScale = Vector3.one * (compact ? 0.72f : 1f);
-            // En vol, deux cases seulement (finesse air et sol) : la rangée du bas est coupée, sauf à pied.
+            // En vol, seule la rangée du haut (finesse air, finesse sol, vitesse sol) : la rangée du bas est coupée.
             for (int i = 3; i < 6; i++)
             {
-                bool on = !compact && !(_flying && i >= 4);
+                bool on = !compact && !_flying;
                 _labels[i].gameObject.SetActive(on);
                 _values[i].gameObject.SetActive(on);
             }
+        }
+
+        /// <summary>Carte visible à cette image (lot 1) : à pied, avec un repère posé ; en vol, à la demande (N, mode complet)
+        /// ou à l'approche d'une balise ou du posé ; masquée en mode masqué. Fondu de 3 s après la fin de la demande.</summary>
+        bool WantedNow(bool flying)
+        {
+            if (!_hasGps && flying) return false;
+            if (!flying) return _o.Target.IsSet;
+            int hud = GameSettings.HudMode;
+            if (hud == HudModes.Masked) return false;
+            if (hud == HudModes.Complete) return true;
+            var pg = _o.Parapente;
+            bool approach;
+            if (_o.Target.IsSet)
+            {
+                SN.Vector3 p = pg.PilotWorldPosition();
+                approach = FlightReveal.GpsNeeded(true, ChMickair.Sim.Waypoint.Horizontal(p.X, p.Z, _o.Target.X, _o.Target.Z), true, pg.HeightAboveGround());
+            }
+            else approach = FlightReveal.GpsNeeded(false, 0f, true, pg.HeightAboveGround());
+            return _size != SizeMode.Hidden || approach;
         }
 
         public void Tick(float dt, bool flying)
         {
             // Équipement emporté (sac et menu) : relu à chaque image, car il peut changer entre deux vols.
             bool gps = GearLoadout.HasGps(PlayerInventory.Shared);
-            if (gps != _hasGps)
-            {
-                _hasGps = gps;
-                ApplyVisibility();
-            }
+            if (gps != _hasGps) _hasGps = gps;
             SetFlying(flying);
-            // Un repère posé (ou effacé) à pied fait apparaître (ou disparaître) le GPS : la visibilité est relue ici,
-            // avant le test d'activité du cadre.
-            if (_o.Target.IsSet != _wpWasSet)
-            {
-                _wpWasSet = _o.Target.IsSet;
-                ApplyVisibility();
-            }
-            if (_frame == null || !_frame.gameObject.activeInHierarchy) return;
+            if (_o.Target.IsSet != _wpWasSet) _wpWasSet = _o.Target.IsSet;
+            if (_frame == null) return;
+            // Menu, carte ou fenêtre ouverts : la carte se tait (le HUD entier se cache). Sinon : apparition ou fondu.
+            bool modal = _o.Hud != null && _o.Hud.Modal;
+            bool want = !modal && WantedNow(flying);
+            if (want) _reveal.Update(dt, true);
+            else if (flying) _reveal.Update(dt, false);
+            else _reveal.Hide();
+            if (modal) _reveal.Hide();
+            var cg = _frame.GetComponent<CanvasGroup>();
+            if (cg != null) cg.alpha = _reveal.Alpha;
+            bool shown = _reveal.Shown;
+            if (_frame.gameObject.activeSelf != shown) _frame.gameObject.SetActive(shown);
+            ApplyVisibility();
+            if (!shown) return;
             var w = _o.Walker;
             var pg = _o.Parapente;
             SN.Vector3 pos = flying ? pg.PilotWorldPosition() : w.Position;
@@ -179,8 +198,9 @@ namespace ChMickair.Game.UI
             float hr = _o.Weather.Hour();
             string zoomTxt = "1:" + ((int)(Zooms[_zoom] * 100f)).ToString(CultureInfo.InvariantCulture);
             // v24 : séparateurs simples : « échelle 1:300 » tient dans la ligne (il était coupé en « échell… »).
-            UiKit.SetText(_status, "GPS ● " + ((int)hr).ToString("00") + ":" + ((int)((hr % 1f) * 60f)).ToString("00") +
-                                   " · " + Loc.PlaceName(_o.Region.Id, _o.Region.Name) + " · " + Loc.Get("GPS_ZOOM") + " " + zoomTxt);
+            // Lot 1 : en vol, l'heure reste au vario (pas de doublon) ; la ligne donne le lieu et l'échelle.
+            string place = Loc.PlaceName(_o.Region.Id, _o.Region.Name) + " · " + Loc.Get("GPS_ZOOM") + " " + zoomTxt;
+            UiKit.SetText(_status, flying ? place : "GPS ● " + ((int)hr).ToString("00") + ":" + ((int)((hr % 1f) * 60f)).ToString("00") + " · " + place);
 
             _fieldAcc += dt;
             if (_fieldAcc >= 0.25f)   // champs : 4 fois par seconde, pour que les chiffres ne clignotent pas
@@ -199,18 +219,16 @@ namespace ChMickair.Game.UI
                       _track, _o.Region.Pois, _visible, null, true, true, true, new Vector2(320f, MapH), _o.AllMapMarkers(), wp);
         }
 
-        /// <summary>En vol (v17) : le GPS donne la finesse (air et sol, étiquetées), le vent et la vitesse sol. Le vario, l'altitude
-        /// et la hauteur sol sont au vario e-ink, le cap à la boussole : rien n'est affiché deux fois.</summary>
+        /// <summary>En vol (v17, lot 1) : le GPS donne la finesse air, la finesse sol et la vitesse sol. Le vent est au compas
+        /// (fusionné), le vario, l'altitude et la hauteur sol sont au vario e-ink, le cap à la boussole : rien n'est affiché deux fois.</summary>
         void FlyingFields(Paraglider pg, SN.Vector3 pos)
         {
-            float sink = pg.Vario < -0.05f ? -pg.Vario : 0f;
-            float glideGround = sink > 0f ? pg.GroundSpeed / Mathf.Max(sink, 0.05f) : 99f;
-            float glideAir = sink > 0f ? pg.Airspeed / Mathf.Max(sink, 0.05f) : 99f;
-            var wv = _o.Weather.WindAt(pos, (float)_o.Weather.TimeS);
-            Field(0, "GPS_GLIDE_AIR", glideAir > 30f ? "—" : UiKit.Num(UiKit.Dec(glideAir, 1), 3));
-            Field(1, "GPS_WIND", UiKit.Num(GameSettings.SpeedNumber(new Vector2(wv.X, wv.Z).magnitude), 3) + " " + GameSettings.SpeedUnit);
+            // v29 : finesse « — » quand elle n'a pas de sens (vitesse trop faible, ascendance ou plat, valeur absurde).
+            float glideGround = ChMickair.Sim.Waypoint.CurrentGlide(pg.GroundSpeed, pg.Vario);
+            float glideAir = ChMickair.Sim.Waypoint.CurrentGlide(pg.Airspeed, pg.Vario);
+            Field(0, "GPS_GLIDE_AIR", GlideText(glideAir));
+            Field(1, "GPS_GLIDE_GROUND", GlideText(glideGround));
             Field(2, "GPS_GROUND", UiKit.Num(GameSettings.SpeedNumber(pg.GroundSpeed), 3) + " " + GameSettings.SpeedUnit);
-            Field(3, "GPS_GLIDE_GROUND", glideGround > 30f ? "—" : UiKit.Num(UiKit.Dec(glideGround, 1), 3));
         }
 
         /// <summary>À pied, avec un repère : altitude, vitesse, cap, puis distance, dénivelé et temps jusqu'au repère.
@@ -269,20 +287,33 @@ namespace ChMickair.Game.UI
                 return;
             }
             // En vol : finesse requise (distance / hauteur à perdre) comparée à la finesse actuelle (vitesse sol / taux de chute).
+            // v29 : « — » quand l'une des deux n'est pas lisible (moins de 10 m à perdre, vitesse sol nulle) : pas de verdict.
             float required = ChMickair.Sim.Waypoint.RequiredGlide(horiz, -dh);
-            float current = pg.Vario < -0.05f ? pg.GroundSpeed / Mathf.Max(-pg.Vario, 0.05f) : float.PositiveInfinity;
             if (float.IsPositiveInfinity(required))
             {
                 UiKit.SetText(_wpLine2, Loc.Get("GPS_WP_CLIMB"));
                 _wpLine2.color = ClimbColor;
                 return;
             }
-            bool ok = ChMickair.Sim.Waypoint.Reachable(required, current);
-            string now = float.IsPositiveInfinity(current) ? "—" : UiKit.Dec(current, 1);
-            UiKit.SetText(_wpLine2, Loc.F("GPS_WP_GLIDE", UiKit.Dec(required, 1), now,
+            float requiredShown = ChMickair.Sim.Waypoint.RequiredGlideShown(horiz, -dh);
+            float current = ChMickair.Sim.Waypoint.CurrentGlide(pg.GroundSpeed, pg.Vario);
+            if (float.IsNaN(requiredShown) || float.IsNaN(current))
+            {
+                UiKit.SetText(_wpLine2, Loc.F("GPS_WP_GLIDE", "—", "—", "—"));
+                _wpLine2.color = HintColor;
+                return;
+            }
+            bool ok = ChMickair.Sim.Waypoint.Reachable(requiredShown, current);
+            string now = float.IsInfinity(current) ? "—" : UiKit.Dec(current, 1);
+            UiKit.SetText(_wpLine2, Loc.F("GPS_WP_GLIDE", UiKit.Dec(requiredShown, 1), now,
                                           Loc.Get(ok ? "GPS_WP_REACHABLE" : "GPS_WP_TOO_FAR")));
             _wpLine2.color = ok ? GoodColor : BadColor;
         }
+
+        /// <summary>Une finesse au GPS (v29) : un nombre à une décimale, ou « — » si elle n'est pas lisible (NaN) ou infinie
+        /// (planer sans fin en ascendance).</summary>
+        static string GlideText(float glide) =>
+            float.IsNaN(glide) || float.IsInfinity(glide) ? "—" : UiKit.Num(UiKit.Dec(glide, 1), 3);
 
         /// <summary>Altitude du repère (sol de la simulation).</summary>
         float TargetHeight() => _o.Region.Hf.HeightAt(_o.Target.X, _o.Target.Z);

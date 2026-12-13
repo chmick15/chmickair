@@ -644,7 +644,8 @@ namespace ChMickair.Game.Glider
         /// <summary>Texture du tissu (v20 : 1024 × 512, non lisible après Apply : elle ne sert qu'à l'affichage).</summary>
         public static Texture2D DesignTexture(WingDesign d, int cells)
         {
-            const int w = 1024, h = 512;
+            bool rufus = d.Pattern == MolePattern;            // v32 : livrée Rufus, texture plus fine
+            int w = rufus ? 1536 : 1024, h = w / 2;
             var t = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "WingDesign", wrapMode = TextureWrapMode.Clamp, anisoLevel = 8 };
             var px = new Color32[w * h];
             for (int py = 0; py < h; py++)
@@ -657,6 +658,14 @@ namespace ChMickair.Game.Glider
                     float u = (pxi + 0.5f) / w;
                     float eta = u * 2f - 1f;
                     float ae = Mathf.Abs(eta);
+                    if (rufus)
+                    {
+                        // v32 : voile Rufus (livrée, lettrage et rat-taupe) : dessin à part, grain de tissu commun
+                        var rc = RufusPixel(d, x, eta, lower, cells, u, w);
+                        float rg = ((pxi * 7 + py * 13) % 5) * 0.006f;
+                        px[py * w + pxi] = (Color32)new Color(rc.r + rg, rc.g + rg, rc.b + rg);
+                        continue;
+                    }
                     // dégradé corde : bord d'attaque → milieu → bord de fuite
                     var col = Color.Lerp(d.LeadingEdge, d.Middle, Smooth(0.18f, 0.48f, x + 0.12f * ae));
                     col = Color.Lerp(col, d.TrailingEdge, Smooth(0.62f, 0.92f, x + 0.25f * ae));
@@ -726,6 +735,215 @@ namespace ChMickair.Game.Glider
 
         /// <summary>Valeur de WingPattern.Rainbow (v26) : motif multicolore, sans couleur d'accent.</summary>
         public const int RainbowPattern = 6;
+
+        /// <summary>Valeur de WingPattern.Mole (v30, voile Rufus) : livrée Rufus et rat-taupe (v32), sur l'extrados ; l'intrados
+        /// reçoit la version simplifiée. Dessin à part (RufusPixel) avec une texture plus fine (1536 × 768) : le rat-taupe et
+        /// le lettrage restent lisibles du sol.</summary>
+        public const int MolePattern = 7;
+
+        // v32 — voile Rufus : dessin procédural, à notre façon (aucun élément protégé repris). Les formes sont en mètres pour
+        // garder leurs proportions sur la voile : demi-envergure 5,75 m (fiche RufusSpec : 11,5 m à plat), corde 2,6 m au centre.
+        const float RufusHalfSpan = 5.75f, RufusChord = 2.6f;
+        const float RufusAA = 0.007f;                  // adoucissement des contours (≈ un pixel de texture)
+        const float RufusMoleCm = 1.12f;               // centre du rat-taupe, en corde (m depuis le bord d'attaque)
+        const float RufusMoleScale = 1.1f;             // taille du rat-taupe (1 = dessin de base, en mètres)
+        const float RufusWordSm = -0.83f;              // début du mot « RUFUS », en envergure (m)
+        const float RufusLetterH = 0.36f, RufusLetterAdv = 0.34f, RufusLetterSkew = 0.18f, RufusLetterBase = 2.12f;   // ligne de base (corde)
+        const float RufusHalo = 0.011f;                // liseré clair autour des lettres (m)
+        const float RufusTipStart = 4.85f;             // stabilos : au-delà de cette demi-envergure (m)
+        // Stabilos : mot à plat, hauteur dans le sens de la corde (les caissons se bombent dans le sens de l'envergure et
+        // déformaient les lettres hautes). Pas 0,17 m ; lettres de 0,20 m ; mot entre |envergure| 4,89 et 5,73 m.
+        const float RufusStabH = 0.20f, RufusStabAdv = 0.17f, RufusStabBase = 1.20f, RufusStabOutX = 5.73f, RufusStabInX = -4.89f;
+        const float RufusGap = float.NaN;              // séparateur entre deux traits d'une lettre
+        static readonly Color RufusRose = new Color(0.914f, 0.639f, 0.659f);          // rose chair soutenu (#E9A3A8)
+        static readonly Color RufusMoleLight = new Color(0.965f, 0.788f, 0.761f);     // rat-taupe, dos (#F6C9C2)
+        static readonly Color RufusMoleFlank = new Color(0.90f, 0.68f, 0.66f);        // rat-taupe, flancs
+        static readonly Color RufusMoleLowerLight = new Color(1.00f, 0.60f, 0.64f);   // intrados : plus saturé, légèrement auto-éclairé
+        static readonly Color RufusMoleLowerFlank = new Color(0.94f, 0.42f, 0.48f);
+        static readonly Color RufusInk = new Color(0.10f, 0.09f, 0.09f);
+        static readonly Color RufusOlive = new Color(0.36f, 0.38f, 0.19f);
+        static readonly Color RufusBeige = new Color(0.90f, 0.82f, 0.66f);
+        static readonly Color RufusIvory = new Color(0.98f, 0.96f, 0.88f);
+        static readonly Color RufusIncisor = new Color(0.98f, 0.90f, 0.55f);          // incisives jaune ivoire
+        static readonly Color RufusOutline = new Color(0.29f, 0.15f, 0.19f);          // contour brun-prune
+        static readonly Color RufusHaloColour = new Color(1f, 0.94f, 0.95f);          // liseré rose très clair
+        static readonly float[] RufusSeams = { 0.09f, 0.73f, 0.745f, 0.75f, 0.765f, 0.77f };
+        static readonly float[] RufusFolds = { -0.22f, 0.00f, 0.22f };
+
+        // Lettres en traits (coordonnées 0 … 1, y vers le haut) : R, U, F, S. Le mot : R U F U S.
+        static readonly float[] RufusR = { 0f, 0f, 0f, 1f, 0.6f, 1f, 0.85f, 0.85f, 0.85f, 0.68f, 0.6f, 0.52f, 0f, 0.52f,
+                                           RufusGap, RufusGap, 0.45f, 0.52f, 0.92f, 0f };
+        static readonly float[] RufusU = { 0.05f, 1f, 0.05f, 0.3f, 0.2f, 0.05f, 0.5f, 0f, 0.8f, 0.05f, 0.95f, 0.3f, 0.95f, 1f };
+        static readonly float[] RufusF = { 0.92f, 1f, 0.05f, 1f, 0.05f, 0f, RufusGap, RufusGap, 0.05f, 0.5f, 0.7f, 0.5f };
+        static readonly float[] RufusS = { 0.9f, 0.85f, 0.75f, 1f, 0.25f, 1f, 0.06f, 0.84f, 0.1f, 0.62f, 0.5f, 0.5f,
+                                           0.9f, 0.38f, 0.94f, 0.16f, 0.75f, 0f, 0.25f, 0f, 0.06f, 0.15f };
+        static readonly float[][] RufusGlyphs = { RufusR, RufusU, RufusF, RufusS };
+        static readonly int[] RufusWord = { 0, 1, 2, 1, 3 };
+
+        /// <summary>Couleur d'un pixel de la voile Rufus : bord d'attaque et stabilos soutenus, rose chair principal, bandes noire
+        /// et olive, caissons de bord de fuite beiges, coutures et panneaux, lettrage à liseré, rat-taupe. x : corde (0 bord
+        /// d'attaque → 1 bord de fuite), eta : envergure (−1 … 1), u : abscisse de texture (même repère que eta).</summary>
+        static Color RufusPixel(WingDesign d, float x, float eta, bool lower, int cells, float u, int w)
+        {
+            float sm = eta * RufusHalfSpan, cm = x * RufusChord, asm = Mathf.Abs(sm);
+            Color col = RufusRose;
+            if (x < 0.09f) col = d.Accent;                            // bord d'attaque renforcé, ton soutenu
+            if (x >= 0.77f) col = RufusBeige;                         // caissons de bord de fuite, beiges
+            else if (x >= 0.75f && x < 0.765f) col = RufusOlive;      // bande olive (tenue)
+            else if (x >= 0.73f && x < 0.745f) col = RufusInk;        // bande noire (tenue)
+            if (asm >= RufusTipStart) col = d.Accent;                 // stabilos, ton soutenu
+            for (int k = 0; k < RufusSeams.Length; k++)               // coutures de panneaux, en corde
+                col *= 1f - 0.35f * Smooth(0.0045f, 0f, Mathf.Abs(x - RufusSeams[k]));
+            col = Color.Lerp(col, RufusInk, 0.85f * Smooth(0.03f, 0f, Mathf.Abs(asm - RufusTipStart)));   // liseré du stabilo
+            float ph = Frac(sm / 0.13f);                              // points de couture du renfort d'attaque
+            float dash = Smooth(0.30f, 0.22f, Mathf.Abs(ph - 0.5f)) * Smooth(0.0060f, 0.0030f, Mathf.Abs(x - 0.035f));
+            col = Color.Lerp(col, RufusIvory, 0.7f * dash);
+            float cu = u * cells;                                     // coutures de nervures et caissons
+            float dc = Mathf.Abs(cu - Mathf.Round(cu)) / cells * w;   // distance en pixels
+            col *= 1f - 0.30f * Smooth(0.8f, 0.2f, dc);
+            col *= 1f + 0.025f * ((Mathf.FloorToInt(cu) * 7) % 3 - 1); // légère différence entre deux caissons
+            if (lower) col *= 1f - d.UndersideDarken;                 // intrados : base un peu plus sombre (le rat-taupe reste à part)
+
+            float s = sm / RufusMoleScale, t = (cm - RufusMoleCm) / RufusMoleScale;
+            if (!lower)
+            {
+                // lettrage « RUFUS » sur les caissons beiges, et sur chaque stabilo
+                col = RufusInked(col, -sm - RufusWordSm, cm - RufusLetterBase, RufusLetterH, RufusLetterAdv, RufusLetterSkew);
+                if (asm >= RufusTipStart)
+                {
+                    // mot posé à plat sur chaque stabilo, même sens de lecture que le mot de l'extrados (lu de dessus)
+                    float along = sm > 0f ? RufusStabOutX - sm : RufusStabInX - sm;
+                    col = RufusInked(col, along, cm - RufusStabBase, RufusStabH, RufusStabAdv, 0f);
+                }
+            }
+            if (Mathf.Abs(s) < 0.75f && t > -0.85f && t < 0.85f)
+            {
+                // rat-taupe : complet sur l'extrados, simplifié sur l'intrados
+                float body = MoleSdf(s, t, !lower);
+                float cov = Cover(body);
+                if (cov > 0f)
+                {
+                    Color light = lower ? RufusMoleLowerLight : RufusMoleLight;
+                    Color flank = lower ? RufusMoleLowerFlank : RufusMoleFlank;
+                    // ombrage doux : clair sur le dos, plus sombre vers les flancs ; un peu de lumière au centre du corps
+                    Color skin = Color.Lerp(flank, light, Smooth(0.30f, 0f, Mathf.Abs(s)));
+                    float hl = Smooth(0.9f, 0f, Mathf.Sqrt(s * s / (0.22f * 0.22f) + (t + 0.05f) * (t + 0.05f) / (0.45f * 0.45f)));
+                    skin = Color.Lerp(skin, Color.white, 0.10f * hl);
+                    Color mc = skin;
+                    if (!lower) mc = Color.Lerp(mc, Color.Lerp(RufusMoleFlank, d.Accent, 0.45f), 0.7f * RufusWrinkle(s, t));   // plis de peau
+                    float ring = Smooth(-0.022f, -0.012f, body);                 // contour brun-prune, épais
+                    mc = Color.Lerp(mc, RufusOutline, 0.95f * ring);
+                    mc = Color.Lerp(mc, RufusOutline, 0.8f * Cover(Circle(Mathf.Abs(s) - 0.085f, t + 0.60f, 0.02f)));   // narines
+                    float eye = Cover(Circle(Mathf.Abs(s) - 0.12f, t + 0.44f, 0.032f));                              // yeux noirs
+                    mc = Color.Lerp(mc, RufusInk, eye);
+                    mc = Color.Lerp(mc, Color.white, Cover(Circle(Mathf.Abs(s) - 0.135f, t + 0.455f, 0.010f)) * eye);   // reflet
+                    mc = Color.Lerp(mc, RufusIncisor, Cover(Box(Mathf.Abs(s) - 0.03f, t + 0.66f, 0.02f, 0.055f)));       // incisives
+                    col = Color.Lerp(col, mc, cov);
+                }
+            }
+            return col;
+        }
+
+        /// <summary>Lettre ou mot : liseré clair puis lettres noires, dessinés par-dessus la couleur de fond.</summary>
+        static Color RufusInked(Color col, float along, float up, float h, float adv, float skew)
+        {
+            col = Color.Lerp(col, RufusHaloColour, RufusWordMask(along, up, h, adv, skew, RufusHalo));
+            return Color.Lerp(col, RufusInk, RufusWordMask(along, up, h, adv, skew, 0f));
+        }
+
+        /// <summary>Distance signée (m, négative dedans) au rat-taupe. s : envergure, t : corde depuis son centre (la tête vers
+        /// le bord d'attaque, t négatif ; la queue vers le bord de fuite). full : extrados (pattes, queue) ; sinon, intrados.</summary>
+        static float MoleSdf(float s, float t, bool full)
+        {
+            float sa = Mathf.Abs(s);
+            float d = Ellipse(s, t, 0.27f, 0.62f);                                  // corps, long et rond
+            d = Mathf.Min(d, Circle(s, t + 0.38f, 0.23f));                          // tête
+            d = Mathf.Min(d, Ellipse(s, t + 0.56f, 0.13f, 0.12f));                  // museau, plus pointu
+            d = Mathf.Min(d, Circle(sa - 0.20f, t + 0.30f, 0.05f));                 // oreilles minuscules
+            d = Mathf.Min(d, Box(sa - 0.03f, t + 0.66f, 0.02f, 0.055f));            // deux incisives
+            if (full)
+            {
+                d = Mathf.Min(d, Leg(sa, t, 0.22f, -0.16f, 0.33f, -0.24f));         // pattes avant, plus courtes
+                d = Mathf.Min(d, Leg(sa, t, 0.22f, 0.24f, 0.40f, 0.34f));           // pattes arrière, plus longues
+                float tail = Mathf.Min(SegmentDistance(s, t, 0f, 0.52f, 0.10f, 0.64f) - 0.028f,
+                                       SegmentDistance(s, t, 0.10f, 0.64f, 0.20f, 0.70f) - 0.014f);   // queue fine, effilée
+                d = Mathf.Min(d, tail);
+            }
+            return d;
+        }
+
+        /// <summary>Une patte : un membre et trois doigts orientés vers l'extérieur (sa : |envergure|, t : corde).</summary>
+        static float Leg(float sa, float t, float ax, float ay, float bx, float by)
+        {
+            float limb = SegmentDistance(sa, t, ax, ay, bx, by) - 0.035f;
+            float toes = Mathf.Min(SegmentDistance(sa, t, bx, by, bx + 0.05f, by - 0.035f),
+                                   Mathf.Min(SegmentDistance(sa, t, bx, by, bx + 0.06f, by),
+                                             SegmentDistance(sa, t, bx, by, bx + 0.05f, by + 0.035f))) - 0.014f;
+            return Mathf.Min(limb, toes);
+        }
+
+        /// <summary>Plis de peau suggérés (0 : rien, 1 : pli) : trois plis courbes sur le dos du rat-taupe.</summary>
+        static float RufusWrinkle(float s, float t)
+        {
+            float w = 0f;
+            for (int k = 0; k < RufusFolds.Length; k++)
+            {
+                float c = RufusFolds[k] + 0.05f * (s * s) / (0.27f * 0.27f);   // le pli suit la courbe du dos
+                w = Mathf.Max(w, Smooth(0.012f, 0.004f, Mathf.Abs(t - c)));
+            }
+            return w * Smooth(0.20f, 0.14f, Mathf.Abs(s));
+        }
+
+        static float Ellipse(float x, float y, float rx, float ry)
+        {
+            float k = Mathf.Sqrt((x / rx) * (x / rx) + (y / ry) * (y / ry));
+            return (k - 1f) * Mathf.Min(rx, ry);
+        }
+
+        static float Circle(float x, float y, float r) => Mathf.Sqrt(x * x + y * y) - r;
+
+        static float Box(float x, float y, float hx, float hy) => Mathf.Max(Mathf.Abs(x) - hx, Mathf.Abs(y) - hy);
+
+        /// <summary>Couverture d'une forme (distance signée en mètres, négative dedans) : 1 dedans, 0 dehors, bord adouci.</summary>
+        static float Cover(float sdf) => Smooth(RufusAA, -RufusAA, sdf);
+
+        /// <summary>Distance d'un point à un segment (mêmes unités que le point).</summary>
+        static float SegmentDistance(float px, float py, float ax, float ay, float bx, float by)
+        {
+            float vx = bx - ax, vy = by - ay, wx = px - ax, wy = py - ay;
+            float len2 = vx * vx + vy * vy;
+            float t = len2 > 0f ? Mathf.Clamp01((wx * vx + wy * vy) / len2) : 0f;
+            float dx = wx - vx * t, dy = wy - vy * t;
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
+        /// <summary>Une lettre en traits (la : position le long de la lettre, up : hauteur, en mètres ; h : hauteur de la lettre ;
+        /// grow : épaisseur ajoutée de chaque côté, pour le liseré).</summary>
+        static float RufusGlyph(float[] g, float la, float up, float h, float grow)
+        {
+            float sx = 0.6f * h, r = 0.13f * h + grow;              // largeur de la lettre, demi-épaisseur du trait
+            if (up < -r || up > h + r || la < -r || la > sx + r) return 0f;
+            float best = float.MaxValue, ax = 0f, ay = 0f;
+            bool has = false;
+            for (int k = 0; k + 1 < g.Length; k += 2)
+            {
+                if (float.IsNaN(g[k])) { has = false; continue; }
+                float bx = g[k] * sx, by = g[k + 1] * h;
+                if (has) best = Mathf.Min(best, SegmentDistance(la, up, ax, ay, bx, by));
+                ax = bx; ay = by; has = true;
+            }
+            return Cover(best - r);
+        }
+
+        /// <summary>Mot « RUFUS » (1 là où il est écrit) : along = distance depuis le début du mot (m), up = hauteur au-dessus de
+        /// la ligne de base (m). Italique : le haut penche vers l'avant (skew, m par m de hauteur).</summary>
+        static float RufusWordMask(float along, float up, float h, float adv, float skew, float grow)
+        {
+            float a = along - skew * up;
+            int i = Mathf.FloorToInt(a / adv);
+            if (i < 0 || i >= RufusWord.Length) return 0f;
+            return RufusGlyph(RufusGlyphs[RufusWord[i]], a - i * adv, up, h, grow);
+        }
 
         /// <summary>Couleur d'une bande arc-en-ciel à la position s (la teinte fait un tour tous les 1 de s).</summary>
         public static Color RainbowBand(float s) => Color.HSVToRGB(Frac(s), 0.78f, 0.96f);

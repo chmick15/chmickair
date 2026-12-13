@@ -376,6 +376,122 @@ Additionne les pièces de l'école (12 leçons, 3 brevets) : 2 × 6 pour les six
 
 Limites v18 : une leçon déjà réussie avant v18 ne paie pas rétroactivement ; l'examen compte ses vols comme les autres (trois vols au total, y compris les vols libres posés).
 
+## Mise à jour v28 : cinq leçons de pilotage après le triangle
+
+L'école compte désormais **vingt-trois leçons** (index 0 à 22). Les leçons 19 à 23 sont des leçons de pilotage, ajoutées après le triangle (leçon 18) et débloquées dans l'ordre comme les autres. Chacune rapporte 4 ou 5 pièces à la première réussite, sans brevet. Leur objectif est mesuré par la simulation, comme les précédentes.
+
+19. **Descente rapide** (`descente`) : départ en vol, 180 m au-dessus du posé du Soaring, air calme. Oreilles tenues 3 s jusqu'à plus de 2 m/s de chute, oreilles relâchées 1 s, spirale engagée (360°, frein droit 30 % au moins, sous 40 m : échec « trop bas »), puis sortie propre (vol droit et stable 4 s au-dessus de 40 m). Les oreilles et le frein ensemble décrochent la voile : la leçon l'apprend en séparant les deux.
+20. **Centrage du thermique** (`centrage`) : même décollage et même heure que la leçon 7 (Alpages, 14 h, préréglage « cross_day »). Repérer l'ascendance (vario > 0,5 m/s pendant 3 s), un tour complet au frein franc, puis 25 m de gain dans l'ascendance.
+21. **Passage de la manche** (`manche`) : depuis la Crête du Soaring, passer à **moins de 60 m** de la manche à air du Soaring **et sous 40 m du sol**. Les oreilles servent à arriver bas. Le posé ne compte pas : la leçon finit au passage, et un posé avant échoue (« trop loin »).
+22. **Vent fort : tenir sur place** (`vent`) : depuis la Crête, préréglage « post_frontal » (vent de nord-ouest, turbulent). Rester à moins de 150 m du décollage pendant 30 s, sans décrocher ni fermer la voile, en freinant face au vent.
+23. **Plouf du matin** (`plouf`) : depuis le décollage des Alpages, préréglage « blue_morning ». Accélérateur enfoncé 3 s pour traverser l'air qui descend, puis 1,5 km à vol d'oiseau sans passer sous 30 m du sol une fois monté au-dessus (échec « trop bas »).
+
+**Faisabilité (mesurée sur le relief réel).** La finesse requise est vérifiée par `MissionFeasibility` (`LessonReachTests`) : la manche (balise, 5,6 contre 8,2 pour la voile), le plouf (1,5 km, 3,3 contre 8,2 depuis les Alpages). Le plouf depuis la pente-école des Prés a une finesse requise de 19,6 : infaisable, d'où le décollage des Alpages. Le centrage est un gain d'altitude : il est couvert par `LessonLiftTests` (4 leçons de gain, et non plus 3). Le vent fort ne tient pas dans une estimation de finesse : sur place, il est vérifié par la simulation seule.
+
+**Pourquoi pas de posé de précision (« top landing ») ?** Une première version (posé à 10 m de la manche, depuis la Crête) a été retirée : depuis la Crête, il faut perdre 106 m sur 315 m, soit une pente de 0,34. Les oreilles donnent 0,29 (finesse 3,5), et la spirale sans oreilles ne descend qu'à 1,3 m/s. Un pilote guidé ne tient pas les 10 m, et le joueur non plus sans vent parfait. La leçon « manche » reprend ce travail d'approche, sans le posé précis.
+
+**Tests.** `V28LessonTests` (numéros, récompenses, hauteurs, rayons, pas de brevet), `LessonScenarioTests` (cinq pilotes scriptés : descente réussie et échec sous 40 m, centrage, manche, vent, plouf), `LessonReachTests` / `LessonLiftTests` (faisabilité et ascendance des leçons de gain), `sim-tests/V28LessonTextTests` (noms, briefs et textes de chaque étape dans fr, en, es ; numéro du nom).
+
+## Mise à jour v30 : parcours de pilotage en trois niveaux
+
+> **Pourquoi.** Le retour client demandait plus de leçons différentes : pilotage basique, normal, avancé. Douze leçons (index 23 à 34) s'ajoutent après la plouf ; les indices des leçons existantes ne bougent pas, donc les sauvegardes restent valides.
+
+### 🧠 Explication
+
+Le cursus reste une chaîne d'index : chaque leçon s'ouvre quand la précédente est réussie, donc un niveau s'ouvre quand le précédent est fini. Le champ `LessonDef.Tier` (`basique`, `normal`, `avance`) sert seulement à regrouper l'écran de l'école (`HikeFlySchool.ShowLessons`) : un titre par niveau devant sa première leçon.
+
+- **Basique** (24 à 27) : vol droit à bras hauts (cap tenu à 10°), virages doux à 90° puis 180° au cap visé (frein 60 % au plus), contrôle de vitesse aux freins (30 à 60 %), approche en U et posé dans une zone de 40 m.
+- **Normal** (28 à 31) : un huit autour du posé du Soaring, tangage (accélérateur à fond 2 s, relâché, abattée amortie à 6° près), accélérateur et cap tenu, approche en S et posé à 40 m.
+- **Avancé** (32 à 35) : virages engagés à 270° (frein 40 % au moins, échec au-delà de 5 m/s de chute), wing-over léger à la sellette (deux balancements de 45°), fermeture asymétrique simulée avec cap tenu à 15° près, approche courte à moins de 20 m puis posé dans 25 m.
+
+Les vérifications sont celles des autres leçons (étapes, `Fatal`, `Aim`, récompenses en pièces, aucune licence). Pour que `LessonLiftTests` garde son compte de quatre leçons de gain, aucune étape nouvelle ne se termine par `_GAIN` ou `_FIND`.
+
+**Ce qui a été changé en cours de route (à connaître).**
+- Le huit ne compte qu'un repère : le posé du Soaring, passé, puis 150 m d'écart, puis retour dans son cylindre. Deux repères ne tiennent pas : la Crête est plus haut que le posé, et revenir dessus demande une remontée que `MissionFeasibility` refuse (finesse requise infinie, 50 m à regagner, même avec thermiques). **Le retour client parle de « deux repères » : à trancher.**
+- L'approche en U et l'approche courte partent face à l'opposé du posé : une leçon qui part du point même d'arrivée ne peut pas faire de demi-tour utile (le virage tourne autour du posé à environ 60 m).
+- Le posé de l'approche courte est testé à 2 m/s de vent. Au préréglage « post_frontal » (6 m/s), la dérive emporte le pilote de 100 à 300 m : **la leçon 35 n'est pas réussie par un pilote scripté dans ce vent**, à valider en jeu.
+- Le tangage est déclenché par le joueur (accélérateur à fond puis relâché) : le modèle n'a pas d'événement « abattée » provoqué. La leçon vérifie le retour au tangage de référence, pas la cause.
+- La fermeture asymétrique (leçon 34) recoupe les leçons SIV du modèle (`siv_asym`) : elle est gardée comme pilotage, mais elle doit être dédoublonnée avec les étapes SIV de la suite.
+
+### 🛠️ Pratique
+
+Tests des leçons (dans `sim-tests-missions`) :
+
+```bash
+/usr/local/share/dotnet/dotnet test --filter "FullyQualifiedName~V30"
+```
+
+Tu dois voir les douze leçons jouées (`LessonScenarioTests`, `V30*`), la structure des niveaux (`V30LessonTests`), puis, dans `sim-tests`, `V30LessonTextTests` (noms numérotés 24. à 35., titres de niveau, textes des étapes en fr, en, es).
+
+À l'école, les trois titres « Pilotage basique », « Pilotage normal », « Pilotage avancé » séparent les leçons, et la leçon suivante reste verrouillée tant que la précédente n'est pas réussie.
+
+### ✏️ Exercice
+
+Passe `HuitOutM` de 150 m à 300 m dans `LessonCatalog` et relance `V30NormalFigureOfEightPassesTheMarkerGoesOutAndComesBack`. Dis si le pilote scripté réussit encore, et explique pourquoi un écart plus grand rend la leçon plus dure à tenir dans une ascendance faible.
+
+## Mise à jour v33 : échec d'une leçon, Recommencer ou Quitter (lot V33-ECOLE-FLUX)
+
+> **Pourquoi.** Retour client : « revérifier la logique pour quand un pilote échoue une leçon : recommencer, ou que le bandeau échec disparaisse ; les étapes pour ranger la voile, la remettre en place ; et le style des textes pour qu'ils rentrent bien dans les éléments ».
+
+### 🧠 Explication
+
+Une leçon, un niveau de stage ou un défi est un **essai**. Sa fin suit maintenant une seule règle, écrite dans `Sim/Missions/AttemptFlow.cs` (logique pure, testée hors Unity) :
+
+1. **Le bandeau de résultat** (centre, haut) apparaît à la fin de l'essai, puis **disparaît toujours** : quand la fenêtre de résultat s'ouvre (jamais l'un sur l'autre), sur Échap ou B, au bout de 8 s au plus (`ResultBanner.AutoHideS`), au départ d'un nouvel essai ou d'un départ ailleurs. Avant, il restait affiché tant que la voile n'était pas pliée, et il revenait après « Plus tard ».
+2. **Un échec ouvre une fenêtre** 3 s après (`AttemptFlow.WindowDelayS`, tout de suite après Échap ou B) : la cause, la question « Recommencer … ? », puis deux boutons, **Recommencer** (focus par défaut) et **Quitter**. Pour une leçon, c'est la fenêtre du moniteur (avec son conseil) ; pour un niveau de stage (« Niveau raté ») ou un défi (« Défi raté »), la même fenêtre avec leur titre. Avant, un stage ou un défi raté n'avait qu'un message.
+3. **Recommencer** (bouton, Entrée, A, ou touche L / clic du stick gauche) remet le pilote au départ de l'essai : voile dans l'état de départ (au sac, étalée ou en l'air), météo et heure de l'essai, **énergie du premier départ** (`AttemptMemory` : pas de recharge gratuite, pas de fatigue cumulée), étapes, bandeau et repères remis à zéro. Un défi repasse par l'écran de chargement et part d'où que l'on soit (avant, la téléportation était refusée tant que la voile était étalée : le défi ne repartait pas).
+4. **Quitter** (bouton, Échap, B, ou fermer la fenêtre) ferme l'essai : plus de bandeau, plus de repères, météo libre. On reste où l'on est, au jeu libre. Pour une leçon, le moniteur garde sa proposition de reprise.
+5. **Voile pliée pendant l'essai** : l'essai s'interrompt (« Essai interrompu (voile rangée). L : recommencer ») et L le relance. Un départ ailleurs (autre leçon, stage) l'oublie.
+
+Une fenêtre de résultat restée ouverte d'un essai précédent se ferme quand un nouvel essai démarre (`MissionController.AttemptReset`) ; un résultat qui ne peut pas s'ouvrir (menu, sac, dialogue) attend au lieu d'être perdu.
+
+**Messages en double retirés** : « Leçon échouée : écrasé : la leçon est à reprendre. Le moniteur te proposera de reprendre au sol » doublait le bandeau et la fenêtre ; « Niveau raté : … » et « Mission échouée : … » aussi. La fenêtre dit « Leçon échouée : écrasé » (la cause seule), puis la question.
+
+**Voile au sol** (inchangé, vérifié) : E étale, Espace plie (maintenu : plus vite), X à la manette, I n'ouvre que le sac. Le guide « Voile à remettre » attend que le bandeau ait disparu (un seul panneau à la fois).
+
+**Textes** : la liste des 36 leçons est dans une zone qui défile (elle sortait de l'écran par le haut, avec le nom du moniteur et les titres de niveau, qui étaient réduits à rien) ; libellés longs des boutons de l'école réduits jusqu'à 80 % (`UiKit.Shrinkable`) ; à pied, le panneau de leçon (check-list pré-vol) est à gauche de la colonne mini-carte / GPS (il descendait sur le GPS) et sa check-list passe de 14 à 16 px.
+
+### 🛠️ Pratique
+
+Tests purs (dans `sim-tests-missions`) :
+
+```bash
+dotnet test sim-tests-missions --filter "FullyQualifiedName~V33EcoleFlux"
+```
+
+Essai en jeu, avec graphismes et périphériques virtuels (verrou partagé `/tmp/chmickair_unity.lock`, sans `-quit`) : `Assets/Editor/Captures/V33EcoleFluxPlayTest.cs`. Il joue échec → Recommencer ×4 (L, clic, A, LS), échec → Quitter (Échap, B, clic), Échap sur le bandeau, menu pendant le bandeau, départ ailleurs pendant le bandeau, stage et défi ratés, voile pliée pendant une leçon, puis la voile au sol (étaler, plier, sac, gonfler, décoller, posé, plier à la manette, après un échec, voile Rufus) et mesure les textes des écrans en fr, en, es à 1280 × 720 et 1920 × 1080. Journal et captures : `unity/ChMickair/Captures/v33_ecole/`.
+
+### ✏️ Exercice
+
+Passe `ResultBanner.AutoHideS` à 2 s et relance `BannerDisappearsOnDismissTimeoutAndClear`. Puis explique pourquoi le délai du bandeau doit rester plus long que `AttemptFlow.WindowDelayS` : que verrait le joueur entre la disparition du bandeau et l'ouverture de la fenêtre ?
+
+## Mise à jour v33 : Recommencer pendant le relevé, tuer la voile, conseil de reprise (lot V33-RETRY-POSE)
+
+> **Pourquoi.** Retour client : « si le pilote se crashe et que je clique sur Recommencer alors qu'il n'est pas levé entièrement, au décollage il a la dernière pose qu'il avait au sol, le décollage ne va pas et la voile s'étire ; de plus le texte pour dire de décoller est extrêmement grand ». Puis deux demandes : dire de **tuer la voile** avant de proposer de la ranger, et donner un **conseil précis** au départ d'un essai recommencé.
+
+### 🧠 Explication
+
+**Un départ repart d'un pilote neuf.** La remise en place (Recommencer, « Aller à… », navette, télésiège, refuge, défi) passe par `Paraglider.PackAway` puis `SpreadNow`, `BeginSpreading` ou `StartInFlight`. Ces fonctions remettaient la voile et les suspentes à neuf, mais pas l'état du crash : fraction couchée (`LyingFraction`), pose du pilote, fermeture de la voile, minuteries du relevé, vitesses de la voile. La vue lisait encore « à moitié couché » : elle inclinait le corps (jusqu'à 45° au départ, plus de 100° pendant la course) et y attachait la voile, qui s'étirait. Maintenant `ClearGroundPose` remet tout cela à zéro à chaque départ, et la vue ne couche le corps que pendant un crash (`GliderSimAdapter.ReadPose`).
+
+**Textes à la taille du thème.** La consigne du panneau de leçon (« Cours (Z tenu) jusqu'à décoller… ») avait sa taille écrite en dur (19 px, 28,5 à 150 %) et, en mode parapente au sol, le panneau était sous la mini-carte (texte coupé). Elle passe à la taille Texte du thème (18) par le kit, et le panneau se place à droite de la mini-carte tant qu'elle est affichée. La ligne de messages passe à la taille Titre de section (21 au lieu de 22 / 24). Les pastilles d'invite restent sur une ligne à 125 et 150 % (elles disparaissaient : `UiKit.OneLine`).
+
+**Tuer la voile avant de la ranger** (`WingGroundPrompt`) : voile qui monte ou au-dessus de la tête : « Z : courir et décoller · S+Maj : tuer la voile » ; après un posé, voile encore en l'air : « S+Maj : tuer la voile avant de la plier » ; voile au sol : « Z : repartir · Espace : plier la voile ». À la manette, « LT+RT » (jeton `{c:killWing|…}`).
+
+**Conseil de reprise** (`RetryAdvice`) : au départ d'un essai recommencé après un échec, un bandeau « CONSEIL » donne deux phrases : la **cause** (écrasé, arbre, posé trop tôt, hors cible, trop bas, spirale, mauvais décollage, voile rangée ; le conseil du moniteur de la fenêtre d'échec quand il existe) puis l'**exercice** (gonflage, décollage, pilotage, thermique, approche, fermetures, acro, crête, speedfly, cross, précision, hike & fly). Il reste 9 s, Échap ou B le referme, et il se place au-dessus des invites de la voile.
+
+### 🛠️ Pratique
+
+```bash
+dotnet test sim-tests --filter "FullyQualifiedName~V33RetryPose"
+dotnet test sim-tests-missions --filter "FullyQualifiedName~V33RetryAdvice"
+```
+
+Essai en jeu (graphismes, clavier virtuel, verrou partagé, sans `-quit`) : `Assets/Editor/Captures/V33RetryPosePlayTest.cs` (`-retryLesson pente`, `-retryPrefix avant|apres`). Crash → Recommencer au début, au milieu et à la fin du relevé, trois fois chacun → pilote debout, voile non étirée, décollage ; puis tuer la voile après un posé, voile pliée pendant l'essai, tailles de texte 125 et 150 %. Journal et captures : `unity/ChMickair/Captures/v33_retry/`.
+
+### ✏️ Exercice
+
+Dans `V33RetryPoseTests`, retire l'appel `ClearGroundPose(true)` de `PrepareLaunch` et relance les tests : lesquels échouent, et que verrait le joueur pour chacun ? Ensuite, ajoute un thème « Treuil » à `RetryTopic` et vérifie que `EveryLessonStageAndChallengeHasAnAdviceForEveryCause` t'oblige à écrire ses trois traductions.
+
 ## Limites connues
 
 - **Retournement sous la voile non modélisé** : au sol, tourner la voile fait décoller le pilote ; le gonflage reste dos voile, temporisé 4 s.

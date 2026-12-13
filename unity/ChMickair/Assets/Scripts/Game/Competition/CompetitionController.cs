@@ -38,6 +38,9 @@ namespace ChMickair.Game.Competition
         readonly MissionScene _scene;
         readonly CompetitorViews _views;
         readonly GateGuide _guide;
+        // v27 : objets de l'avance rapide, créés une fois (ils servaient à chaque image).
+        readonly Stopwatch _fastClock = new Stopwatch();
+        readonly Func<bool> _approachStop;
         MissionDef _course;
         bool _settled, _playerNoted, _fast, _fastApproach, _setWaypoint;
         float _resultLeftS;
@@ -52,9 +55,13 @@ namespace ChMickair.Game.Competition
         {
             _o = owner;
             _hud = new CompetitionHud();
+            _hud.FastForward = () => RequestFastForward(false);   // écran de fin du joueur : trois choix
+            _hud.Restart = Restart;
+            _hud.Quit = Quit;
             _scene = new MissionScene();
             _views = new CompetitorViews();
             _guide = new GateGuide(_hud.Canvas);
+            _approachStop = ApproachReached;
         }
 
         /// <summary>Progression des compétitions (meilleur rang, scores, inscriptions), lue dans la sauvegarde de l'inventaire.</summary>
@@ -94,6 +101,12 @@ namespace ChMickair.Game.Competition
                 return;
             }
             if (!new MissionProgress(PlayerInventory.Shared.Flags).HasLicence(d.Licence)) return;
+            // v27 : la téléportation vient d'abord, comme pour une mission (MissionController.StartMission) : refusée (voile
+            // étalée, en vol…), rien ne part et l'inscription n'est pas consommée. TeleportTo n'arrête pas la manche.
+            // v30 : une course hike & fly part à pied du lieu bas (WalkFrom) ; les autres du décollage.
+            var launch = region.Poi(d.Launch);
+            var start = string.IsNullOrEmpty(d.WalkFrom) ? launch : region.Poi(d.WalkFrom);
+            if (launch == null || start == null || !_o.TeleportTo(start)) return;
             var cprog = Progress;
             if (!cprog.Consume(d.Id))
             {
@@ -106,8 +119,6 @@ namespace ChMickair.Game.Competition
             PlayerInventory.Save();
             _o.Missions?.Stop(null);   // une seule tâche à la fois
             var course = CompetitionCatalog.Build(d, region);
-            var launch = region.Poi(d.Launch);
-            _o.TeleportTo(launch);     // avant la manche : TeleportTo ne l'arrête pas
             _o.SetWeatherOverride(d.Preset, d.Hour, seed);
             var world = new FlightWorld { Air = _o.Weather, Hf = region.Hf, Ground = region.GroundAt, Obstacles = _o.Obstacles };
             var roster = CompetitionCatalog.Roster(d, level, (ulong)seed);
@@ -120,13 +131,12 @@ namespace ChMickair.Game.Competition
             _fast = false;
             _round = 1;
             _lastPassed = 0;
-            _course = d.Kind == CompetitionKind.Race ? new MissionDef { Id = d.Id, Kind = MissionKind.Gates, GatePois = d.GatePois }
-                    : d.Kind == CompetitionKind.Precision ? new MissionDef { Id = d.Id, Kind = MissionKind.Precision, Target = d.Target }
-                    : new MissionDef { Id = d.Id, Kind = MissionKind.Distance };
-            _o.StartFlightAt(new SN.Vector3(course.Start.X, course.Start.Y, course.Start.Z), course.StartHeadingDeg);
+            _course = CourseMission(d);
+            // Hike & fly : le joueur reste à pied (il marche jusqu'au décollage) ; sinon il part en l'air au décollage.
+            if (!course.HasWalk) _o.StartFlightAt(new SN.Vector3(course.Start.X, course.Start.Y, course.Start.Z), course.StartHeadingDeg);
             _scene.ShowMission(_course, region, region.GroundAt);
             SetWaypoint();
-            _o.Hud.Message(MissionText.F("CP_STARTED", Title), 5f);
+            _o.Hud.Message(MissionText.F("CP_STARTED", Title), 5f, MessageKind.Objective);   // v27 : style objectif
             Changed?.Invoke();
         }
 
@@ -140,13 +150,59 @@ namespace ChMickair.Game.Competition
             return Progress.Registered(d.Id);
         }
 
-        /// <summary>Préchargement d'une compétition (v26, écran de chargement) : pilotes IA et voiles de réserve pour ce plateau.
+        /// <summary>Repère de la manche (balises, cible du posé, décollage) : même construction au préchargement et au départ.</summary>
+        static MissionDef CourseMission(CompetitionDef d) =>
+            d.Kind == CompetitionKind.Race ? new MissionDef { Id = d.Id, Kind = MissionKind.Gates, GatePois = d.GatePois }
+            : d.Kind == CompetitionKind.Precision ? new MissionDef { Id = d.Id, Kind = MissionKind.Precision, Target = d.Target }
+            : new MissionDef { Id = d.Id, Kind = MissionKind.Distance };
+
+        /// <summary>Préchargement d'une compétition (v26, écran de chargement) : pilotes IA et voiles de réserve pour ce plateau,
+        /// puis balises et cible construites une fois (v27) et retirées ; leurs matériaux restent en cache pour le départ.
         /// Sans effet sur la manche ni sur les essais.</summary>
         public void Prewarm(CompetitionDef d, AiLevel level)
         {
-            if (d == null) return;
+            foreach (var step in PrewarmSteps(d, level)) step.Value();
+        }
+
+        /// <summary>Étapes du préchargement (v29, écran de chargement) : une par IA (sa voile et son pilote de réserve), puis les
+        /// balises et la cible. Chaque étape porte son libellé (affiché sur l'écran) : la barre avance pour de vrai.</summary>
+        public List<KeyValuePair<string, Action>> PrewarmSteps(CompetitionDef d, AiLevel level)
+        {
+            var steps = new List<KeyValuePair<string, Action>>();
+            if (d == null) return steps;
             var roster = CompetitionCatalog.Roster(d, level, (ulong)CompetitionCatalog.AttemptSeed(d.Id, level, 1));
-            _views.Prewarm(roster, _o.Region, _o.Region.Hf, _o.Weather);
+            var region = _o.Region;
+            foreach (var entry in roster)
+            {
+                var one = new List<AiEntry> { entry };
+                steps.Add(new KeyValuePair<string, Action>(MissionText.F("LOAD_STEP_AI", entry.Name),
+                                                          () => _views.Prewarm(one, region, region.Hf, _o.Weather)));
+            }
+            steps.Add(new KeyValuePair<string, Action>(Loc.Get("LOAD_STEP_GATES"), () =>
+            {
+                _scene.ShowMission(CourseMission(d), region, region.GroundAt);
+                _scene.Clear();
+            }));
+            return steps;
+        }
+
+        /// <summary>Ligne du lieu de la compétition (« Site : Saint-Aile », nom du décollage), pour l'écran de chargement ; vide sans nom.</summary>
+        public string SiteLine(CompetitionDef d)
+        {
+            var p = d == null || _o.Region == null ? null : _o.Region.Poi(d.Launch);
+            return p == null || string.IsNullOrEmpty(p.Name) ? "" : MissionText.F("LOAD_SITE", p.Name);
+        }
+
+        /// <summary>Conseil de l'écran de chargement, selon le format de la compétition.</summary>
+        public static string TipKey(CompetitionDef d)
+        {
+            switch (d == null ? CompetitionKind.Race : d.Kind)
+            {
+                case CompetitionKind.Precision: return "LOAD_CP_TIP_PRECISION";
+                case CompetitionKind.Distance: return "LOAD_CP_TIP_DISTANCE";
+                case CompetitionKind.Endurance: return "LOAD_CP_TIP_ENDURANCE";
+                default: return "LOAD_CP_TIP_RACE";
+            }
         }
 
         /// <summary>Arrête la manche ; `message` (clé) s'affiche, ou rien si null.</summary>
@@ -227,7 +283,20 @@ namespace ChMickair.Game.Competition
         {
             if (Run == null) return;
             SN.Vector3 focus = inFlight ? pg.PilotWorldPosition() : _o.Walker.Position;
+            long t0 = Stopwatch.GetTimestamp();
+            long m0 = GC.GetTotalMemory(false);
             Run.Step(dt, _o.Weather.TimeS, inFlight ? pg : null, focus);
+            CompetitionTiming.SimAlloc += Math.Max(0L, GC.GetTotalMemory(false) - m0);
+            CompetitionTiming.Sim += Stopwatch.GetTimestamp() - t0;
+            SyncRound();
+            if (Run.Phase == RunPhase.Finished && !_settled) Settle();
+        }
+
+        /// <summary>v30 (hike & fly) : un pas à pied du joueur, pendant la manche : les IA avancent, le marcheur est lu.</summary>
+        public void OnFootTick(SN.Vector3 walker, float dt)
+        {
+            if (Run == null || Run.Phase == RunPhase.Finished) return;
+            Run.StepWalk(dt, _o.Weather.TimeS, walker, walker);
             SyncRound();
             if (Run.Phase == RunPhase.Finished && !_settled) Settle();
         }
@@ -268,7 +337,11 @@ namespace ChMickair.Game.Competition
             }
             if (Run == null) return;
             _scene.RefreshPassed(passed);
+            long v0 = Stopwatch.GetTimestamp();
+            long vm0 = GC.GetTotalMemory(false);
             _views.Update(Run, _o.Region, _o.Parapente);
+            CompetitionTiming.ViewsAlloc += Math.Max(0L, GC.GetTotalMemory(false) - vm0);
+            CompetitionTiming.Views += Stopwatch.GetTimestamp() - v0;
             bool glider = _o.CurrentMode == ValleyBootstrap.PlayMode.Glider;
             _hud.Show(!_o.Hud.Modal);
             _hud.Update(this, glider, dt);
@@ -279,11 +352,11 @@ namespace ChMickair.Game.Competition
         void ReadKeys()
         {
             if (Run == null) return;
-            // Manette (v18) : Select + Y (F) et Select + X (G), voir PlayInput.
+            // v33 : Y (clavier) ou Select + Y (manette) : jusqu'à la fin ; G ou Select + X : jusqu'à l'approche. F recentre la caméra
+            // (il ne lance plus l'avance rapide). Tout passe par PlayInput, qui ignore les touches pendant une saisie de texte.
             var pin = ChMickair.Game.Play.PlayInputReader.Read();
-            var kb = UiKit.TextEntry ? null : Keyboard.current;   // v25.3 : pas d'accélération pendant la saisie d'un texte
-            if ((kb != null && kb.fKey.wasPressedThisFrame) || pin.FastEndPressed) RequestFastForward(false);
-            else if ((kb != null && kb.gKey.wasPressedThisFrame) || pin.FastApproachPressed) RequestFastForward(true);
+            if (pin.FastEndPressed) RequestFastForward(false);
+            else if (pin.FastApproachPressed) RequestFastForward(true);
         }
 
         /// <summary>Avance rapide (F : jusqu'à la fin ; G : jusqu'à l'approche finale des IA, en précision). Sans effet tant
@@ -299,9 +372,10 @@ namespace ChMickair.Game.Competition
         /// l'approche finale des IA (précision, G).</summary>
         void AdvanceFast()
         {
-            var clock = Stopwatch.StartNew();
-            Func<bool> stop = _fastApproach ? (Func<bool>)ApproachReached : null;
-            while (clock.Elapsed.TotalSeconds < FastBudgetS && Run != null && Run.Phase != RunPhase.Finished)
+            // v27 : chronomètre et délégué réutilisés (une allocation par image évitée).
+            _fastClock.Restart();
+            Func<bool> stop = _fastApproach ? _approachStop : null;
+            while (_fastClock.Elapsed.TotalSeconds < FastBudgetS && Run != null && Run.Phase != RunPhase.Finished)
             {
                 int n = Run.Skip(Dt, Run.Entrants[0].Position, stop, FastChunk);
                 if (n == 0) break;
@@ -327,32 +401,55 @@ namespace ChMickair.Game.Competition
         /// <summary>Balises validées par le joueur (course).</summary>
         int PlayerPassed() => Run != null && Run.HasPlayer && Run.Kind == CompetitionKind.Race ? Run.Entrants[0].GatesPassed : 0;
 
-        /// <summary>Le joueur ne vole plus : message de son score (fixé ici), puis les IA finissent.</summary>
+        /// <summary>Le joueur ne vole plus : son score est fixé ici. v29 : plus de message ni de bandeau à cet instant ; l'écran
+        /// de fin de manche du joueur (CompetitionHud) donne la raison, le classement provisoire et les choix. Les IA finissent.</summary>
         void NotePlayerEnded()
         {
             _playerNoted = true;
+        }
+
+        /// <summary>Le joueur est hors course : son parapente a fini (posé, tombé, arbre) pendant la manche, qui continue pour les
+        /// IA. Vrai tant que la manche n'est pas finie : l'écran de fin du joueur, et lui seul, s'affiche alors (et le guidage
+        /// vers la balise, la remise en vol et les messages de vol se taisent).</summary>
+        public bool PlayerOut => Run != null && Run.Phase != RunPhase.Finished && Run.HasPlayer && Run.Entrants[0].Ended;
+
+        /// <summary>Raison de la fin pour le joueur (une ligne) : posé avant l'arrivée, accident, ou le score fixé du format.</summary>
+        public string OutReasonLine()
+        {
+            if (Run == null || !Run.HasPlayer) return "";
             var me = Run.Entrants[0];
-            string text;
             switch (Run.Kind)
             {
                 case CompetitionKind.Race:
-                    text = Loc.Get("CP_PLAYER_OUT");
-                    break;
+                    return Loc.Get(me.Landed ? "CP_OUT_LANDED_RACE" : "CP_OUT_CRASH_RACE");
                 case CompetitionKind.Precision:
-                    text = me.Landed && !float.IsNaN(me.DistanceM)
-                        ? MissionText.F("CP_PLAYER_LANDED_PREC", ChMickair.Game.Competition.CompetitionHud.Score(me.DistanceM))
+                    return me.Landed && !float.IsNaN(me.DistanceM)
+                        ? MissionText.F("CP_PLAYER_LANDED_PREC", CompetitionHud.Score(me.DistanceM))
                         : Loc.Get("CP_PLAYER_CRASH");
-                    break;
                 case CompetitionKind.Distance:
-                    text = MissionText.F("CP_PLAYER_LANDED_DIST", UiKit.Km(me.MaxDistM));
-                    break;
+                    return MissionText.F("CP_PLAYER_LANDED_DIST", UiKit.Km(me.MaxDistM));
                 default:
-                    text = MissionText.F("CP_PLAYER_LANDED_TIME", CompetitionHud.Clock(me.AirTimeS));
-                    break;
+                    return MissionText.F("CP_PLAYER_LANDED_TIME", CompetitionHud.Clock(me.AirTimeS));
             }
-            _o.Hud.Message(text + (Run.Phase == RunPhase.Finished ? "" : "  " + Loc.Get("CP_HINT_FAST_SHORT")), 6f);
-            if (Run.Kind == CompetitionKind.Race) _guide.Flash(Loc.Get("CP_PLAYER_OUT"), new Color(1f, 0.6f, 0.5f));
         }
+
+        /// <summary>Rang provisoire du joueur parmi les concurrents (0 s'il n'est pas classé, par exemple une course sans
+        /// arrivée qui n'est pas encore finie).</summary>
+        public int ProvisionalRank => Run == null ? 0 : Run.PlayerRank();
+
+        /// <summary>Choix « Recommencer » de l'écran de fin : une nouvelle tentative de la même compétition (règles des essais,
+        /// écran de chargement comme au départ).</summary>
+        public void Restart()
+        {
+            var d = Def;
+            var level = Level;
+            if (d == null) return;
+            if (CanStart(d, level)) _o.LoadEpreuve(Loc.Get(d.NameKey), SiteLine(d), Loc.Get(TipKey(d)), PrewarmSteps(d, level), () => Start(d, level));
+            else Start(d, level);
+        }
+
+        /// <summary>Choix « Quitter vers la vallée » de l'écran de fin : la manche s'arrête, le joueur reste dans la vallée.</summary>
+        public void Quit() => Stop("CP_OUT_QUIT_MSG");
 
         /// <summary>Guidage : prochaine balise (course), arrivée, ou posé cible ; repère du GPS identique.</summary>
         void UpdateGuide(bool glider, float dt)
@@ -427,24 +524,12 @@ namespace ChMickair.Game.Competition
             return double.NaN;
         }
 
-        /// <summary>Rang classé du joueur (1 = premier), 0 s'il est hors course : course sans arrivée, précision tombée
-        /// (hors série), manche sans rang. Distance et durée : tout score compte, même après une chute.</summary>
+        /// <summary>Rang classé du joueur (1 = premier), 0 s'il est hors course : course sans arrivée, précision sans posé
+        /// (en série : une manche sans posé), distance ou durée finie par un accident (V33-VALIDATION, CompetitionRun.ClassedPlayerRank).</summary>
         public int ClassedRank()
         {
             if (Run == null || !Run.HasPlayer) return 0;
-            foreach (var s in Run.Ranking())
-            {
-                if (!s.Entrant.IsPlayer) continue;
-                switch (Run.Kind)
-                {
-                    case CompetitionKind.Race: return s.Status == StandingStatus.Finished ? s.Rank : 0;
-                    case CompetitionKind.Precision:
-                        if (Run.Rounds > 1 && Run.Phase == RunPhase.Finished) return s.Rank;
-                        return s.Status == StandingStatus.Landed ? s.Rank : 0;
-                    default: return s.Rank;
-                }
-            }
-            return 0;
+            return Run.ClassedPlayerRank();   // V33-VALIDATION : règle pure (Sim), hors course = rien
         }
 
         /// <summary>Ligne de résultat du joueur : rang, score, pièces (le texte dépend du format).</summary>
@@ -460,6 +545,47 @@ namespace ChMickair.Game.Competition
                 default: value = CompetitionHud.Clock(score); break;
             }
             return MissionText.F("CP_RESULT_DETAIL", rank, value, ChMickair.Sim.TextFormat.Coins(CompetitionCatalog.PrizeFor(Def, rank, Level), Loc.Get));
+        }
+
+        /// <summary>Une ligne du tableau du bilan (kit, phase 2, lot 8) : rang (0 : non classé), nom, résultat dans le format
+        /// (temps, score ou distance ; « » si aucun), pièces du rang (0 sans rang), et si c'est le joueur.</summary>
+        public readonly struct StandingLine
+        {
+            public readonly int Rank;
+            public readonly string Name;
+            public readonly string Value;
+            public readonly int Prize;
+            public readonly bool IsPlayer;
+
+            public StandingLine(int rank, string name, string value, int prize, bool isPlayer)
+            {
+                Rank = rank; Name = name; Value = value; Prize = prize; IsPlayer = isPlayer;
+            }
+        }
+
+        /// <summary>Tableau du bilan de fin de manche : le classement, du premier au dernier, avec le résultat de chacun dans le
+        /// format, les pièces du rang choisi et le joueur repéré. Vide sans manche. L'écran (CompetitionHud) l'affiche en tableau.</summary>
+        public List<StandingLine> StandingsRows()
+        {
+            var rows = new List<StandingLine>();
+            if (Run == null) return rows;
+            foreach (var s in Run.Ranking())
+            {
+                string value;
+                switch (Run.Kind)
+                {
+                    case CompetitionKind.Precision: value = double.IsNaN(s.Value) ? "" : CompetitionHud.Score(s.Value); break;
+                    case CompetitionKind.Distance: value = double.IsNaN(s.Value) ? "" : UiKit.Km((float)s.Value); break;
+                    default: value = double.IsNaN(s.Value) ? "" : CompetitionHud.Clock(s.Value); break;
+                }
+                // v32 : hors course (accident, posé avant l'arrivée) : pas de rang, pas de pièces, « hors course » à la place du
+                // résultat (le tableau montrait une case vide et les pièces du dernier rang).
+                bool classed = s.Status != StandingStatus.Dnf;
+                if (!classed) value = Loc.Get("CP_STATUS_DNF");
+                int prize = classed && s.Rank > 0 && Def != null ? CompetitionCatalog.PrizeFor(Def, s.Rank, Level) : 0;
+                rows.Add(new StandingLine(classed ? s.Rank : 0, s.Entrant.Name, value, prize, s.Entrant.IsPlayer));
+            }
+            return rows;
         }
     }
 

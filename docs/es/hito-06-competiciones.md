@@ -212,8 +212,53 @@ Un experto mejora su 3.º puesto (24 monedas: 12 × 2) a primero (60 monedas: 30
 
 Límites v18: los récords v17 cuentan para el nivel principiante; la dispersión medida de los expertos sigue en torno a 4 m.
 
+## Actualización v29: fin de manga, carga, GPS, progresión de las IA
+
+### 🧠 Explicación
+- **Fin de manga del jugador: una sola pantalla.** Aterrizaje o accidente durante una carrera: `CompetitionHud` muestra «Fin de tu manga», el motivo (`CompetitionController.OutReasonLine`), la clasificación provisional y tres opciones: ver el final acelerado (F), reiniciar (un nuevo intento, con la pantalla de carga) o volver al valle. Mientras el jugador esté fuera de la carrera (`CompetitionController.PlayerOut`), no se muestran la guía hacia la baliza, la recuperación de la vela (`PlayHud`), los avisos «Vela extendida» ni el menú «En tierra». No hay superposición.
+- **Planeo en el GPS.** `Waypoint.CurrentGlide` y `Waypoint.RequiredGlideShown` muestran «—» por debajo de 3 m/s de velocidad sobre el suelo, por debajo de 10 m de desnivel a perder y por encima de 30.
+- **Pantalla de carga de una prueba.** A pantalla completa: nombre de la prueba, línea del lugar, consejo propio del formato y las etapas reales de la precarga (una vela de reserva por IA, luego balizas y objetivo). La barra sigue ese trabajo paso a paso (`ValleyBootstrap.LoadEpreuve`, `LoadingVeil`). Los desafíos (misiones) usan la misma pantalla; las lecciones mantienen su lanzamiento directo.
+- **Progresión de las IA, comprobada.** Medida en «Vitesse de la Brise» (seis semillas, niveles confirmado y experto; 0 s de térmica, menos de una vuelta acumulada por IA): cada IA vuela recta hacia la primera baliza, pasada hacia los 10 min (5,2 km, viento de cara: unos 8,5 m/s sobre el suelo), la segunda hacia los 11 min. Sin bucles. La captura de 8:43 mostraba, pues, IA en ruta, no bloqueadas. «Alpages» pasa sus balizas hacia los 4 y 6,5 min.
+
+### 🛠️ Práctica
+Pruebas: `sim-tests/V29GpsTests` (planeo mostrado: «—» en suelo, en ascendencia, por debajo de 10 m, por encima de 30). Compilación Unity: ningún error CS.
+
+### ✏️ Ejercicio
+Una baliza está a 300 m y el parapente tiene 9 m que perder: ¿qué planeo muestra el GPS? («—», menos de 10 m.) ¿Y con 30 m que perder? (10: 300 / 30.)
+
+
+## Actualización v30: más desafíos, más competiciones, seis nuevos personajes
+
+### 🧠 Explicación (añadido: hike & fly)
+- **Un auténtico hike & fly.** El desafío «Subir a pie a la cresta del Soaring» sale a pie de Saint-Aile, sube al despegue de la cresta, despega y aterriza en el aterrizaje del Soaring. El cronómetro arranca en la salida a pie y cuenta la marcha *y* el vuelo; la marca es ese tiempo total (cuanto menos, mejor). Despegar antes de llegar al despegue indicado es un fallo. Lo da Chusín (Saint-Aile).
+- **Marcha real.** El trayecto sigue los senderos existentes (`TrailNetwork.RouteToPoi`): unos 56 minutos para 140 m de subida. Se lee al caminante en cada paso; la llegada cuenta dentro de 40 m.
+- **Competición «Subida a la cresta del Soaring».** Salida común a pie en Saint-Aile; la primera baliza es el despegue de la cresta (a pie), luego el aterrizaje del Soaring en vuelo.
+- **Decisión: las IA no caminan en pantalla.** Su tiempo de subida se estima (`WalkPace.EstimateS`: regla de Naismith sobre el relieve, línea recta más 30 % por el sendero), multiplicado por un ritmo según el nivel (principiante 1,10, confirmado 1,00, experto 0,92, ±6 % según la semilla: `CompetitionCatalog.PaceFactor`). Después vuelan desde el despegue, y su tiempo de llegada suma su marcha (`CompetitionRun.WalkS`).
+- **Límite de marcha.** Más de una hora y media de marcha (`WalkPace.MaxWalkS`) hace inviable el desafío. La subida al Speedfly desde el aterrizaje de los Prados (109 min por sendero) queda descartada.
+
+### 🛠️ Práctica (hike & fly)
+Pruebas: `sim-tests-missions/V30HikeFlyTests.cs` y `sim-tests-world/V30HikeTrailTests.cs`.
+
+### 🧠 Explicación
+- **Tres competiciones más**, en tres lugares que no tenían ninguna:
+  - *Vuelta a los Prados* (carrera corta en térmica, Speedfly): salida común en el aire, baliza en la pendiente escuela de los Prados y luego en su aterrizaje; cinco IA con los nombres de los nuevos personajes.
+  - *Serie de precisión del Acro* (Acro del Lago): tres mangas sobre el aterrizaje del Acro; el total de las mangas da la clasificación.
+  - *Vuelta de las crestas* (Venturi, licencia siv, premios × 2): salida común en el Venturi, baliza en la cresta del Soaring y luego en su aterrizaje (unos 7 km).
+- **El catálogo de desafíos pasa de diez a dieciséis misiones** (seis nuevas): distancia libre desde la Brisa, diez minutos en el aire (duración de vuelo, nuevo tipo `MissionKind.Duration`, desde los Alpages), ida y vuelta desde el Cumulus, dos aterrizajes de precisión (Acro y Cross) y 180 m de ganancia en el Venturi.
+- **Seis nuevos personajes**: Chusín (Saint-Aile, desafío hike & fly hacia la cresta del Soaring), Elias (Alpages, desafío de diez minutos), Adan (Cumulus, desafío de ida y vuelta), Julia (Venturi, historia del valle), Flavie (Port-Thermique, consejos del lugar) y Lima (aterrizaje del Lago, cambia una postal por una barrita y un cuarzo por una botella de agua).
+- **Mecánica de los desafíos de personajes**: `Npcs.Challenges` une un personaje con una misión del catálogo y su premio. Igual que el de Chus: aceptar, completar el vuelo, volver a enseñarlo. Un solo premio por desafío.
+- **Viabilidad comprobada** (Bios S, finura 9,2): finura necesaria de 4,1 (distancia de la Brisa), 5,4 (ida y vuelta), 5,7 y 6,8 (aterrizajes), 7,4 (Vuelta de las crestas). La Vuelta de los Prados pide 9,9 y se consigue con las térmicas del preajuste (`cross_day`, 13 h).
+
+### 🛠️ Práctica
+- Pruebas: `sim-tests-missions/V30MissionTests.cs` y `V30CompetitionTests.cs`; pruebas de personajes: `sim-tests-world/V30NpcTests.cs`.
+- Los nombres de las cinco IA salen de `CompetitionDef.NamesOverride`; sin valor, se usan los nombres habituales del circuito (`PilotNames`).
+
+### ✏️ Ejercicio
+Una baliza de la Vuelta de los Prados está a 722 m sobre el suelo y la salida a 944 m. ¿Hace falta bajar hasta allí para pasarla? No: cuenta en horizontal, a cualquier altura. Está 222 m por debajo de la salida, así que es alcanzable sin esfuerzo de finura.
+
 ## Límites conocidos
 
+- **Carrera larga (corregida en v29, continuación).** La primera baliza era el Pico del Cumulus, en el suelo a 3 091 m, mientras la salida está a 2 350 m: las cinco IA aterrizaban antes. El trazado es ahora: aterrizaje del Soaring, aterrizaje de la escuela y luego Saint-Aile (unos 12 km). Medida (seis semillas, confirmado y experto): 60 de 60 IA pasan la baliza 1; los cinco expertos llegan en 15 a 16 min. `MissionFeasibility`: planeo requerido 8,8 con un ala de 9,2, factible sin ascendencia. Una búsqueda de ascendencia en `AiPilot` (barrido a 300, 900 y 1 800 m) se probó y se retiró: hacía que las IA vagaran en «Vitesse de la Brise» y aterrizaran.
 - **Precisión: las IA se quedan en polar.** En física completa, a 250 m del objetivo, el aterrizaje falla con la mayoría de las alas del pelotón (caída vertical, «EVENT_FALL_VERTICAL»): la aproximación baja más rápido de lo que prevé la polar. Ninguna ley de redondeo probada las resuelve todas (sección f). Consecuencia: las IA en polar (precisión y carrera lejana) se muestran con ala y piloto cinemáticos (`KinematicWing`: inclinación tan φ = V·ω/g, flare visual, el piloto se levanta, el ala cae), ajustados a su trayectoria; su aterrizaje se calcula en polar.
 - **Búsqueda de ascendencia solo local.** La IA sondea el aire a 25 m para recentrar su giro, pero no busca térmicas fuera de su alcance.
 - **Salida en el aire, no en el despegue.** 600 m para la carrera, 120 m para la precisión.

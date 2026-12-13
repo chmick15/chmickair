@@ -30,17 +30,20 @@ namespace ChMickair.Game.HikeFly
         static readonly float[] TravelSteps = { 1f, 4f, 16f };
         const float DiscoveryRadius = ValleyBootstrap.SecretRadiusM;   // m : même rayon que la carte et le toast (v17)
         const float SummitRadius = 25f;        // m : sommet ou décollage « atteint »
-        const float OverflyRadius = 150f;      // m : survol du Pic du Cumulus (Elena) : distance horizontale…
-        const float OverflyHeight = 60f;       // …et hauteur minimale au-dessus du sommet
+        const float OverflyRadius = FlyoverChallenge.RadiusM;   // m : survol du Pic du Cumulus (Elena) : distance horizontale…
+        const float OverflyHeight = FlyoverChallenge.HeightM;   // …et hauteur minimale au-dessus du sommet (v33 : 30 m)
         const float CoinMarkerRange = 400f, UtilityMarkerRange = 500f, CollectionMarkerRange = 1500f;
         const float SaveEvery = 20f;
 
         static readonly Dictionary<string, string> NpcNames = new Dictionary<string, string>
         {
-            { "lucie", "Lucie" }, { "marcel", "Marcel" }, { "anna", "Anna" },
+            { "lucie", "Lucie" }, { "marcel", "Marcel" }, { "anna", "Anna" }, { "gardien", "Aurèle" },
             { "vendeur", "Théo" }, { "organisateur", "Hélène" },
             { ChMickair.Sim.School.MonitorId, "Julien" },
-            { "mathilde", "Mathilde" }, { "ramon", "Ramón" }, { "gaspard", "Gaspard" }, { "elena", "Elena" }, { "bruno", "Bruno" },
+            { "mathilde", "Matylde" }, { "ramon", "Ramón" }, { "gaspard", "Gaspard" }, { "elena", "Elena" }, { "bruno", "Bruno" },
+            { "chus", "Chus" }, { "nieves", "Nieves" }, { "odile", "Odile" },
+            { "chusin", "Chusín" }, { "elias", "Elias" }, { "adan", "Adan" }, { "julia", "Julia" }, { "flavie", "Flavie" }, { "lima", "Lima" },
+            { ChMickair.Sim.RiddleRules.SageId, "Aubin" },   // v33 (V33-ENIGMES) : ermite conteur
         };
 
         enum Window { None, Dialog, Shuttle, Bag, Shop, School }
@@ -55,7 +58,9 @@ namespace ChMickair.Game.HikeFly
         HikeFlyBag _bag;
         ShopWindow _shop;
         HikeFlyItemViews _itemViews;
-        HikeFlyCableCabins _cabins;
+        HikeFlyLiftViews _cabins;
+        /// <summary>Défis libres (v32) : sommets validés en marche ou en vol, photos cadrées (touche O).</summary>
+        HikeChallenges _challenges;
         /// <summary>Vélo (v22, easter egg « bicicleta ») : créé dès l'installation, allumé une fois débloqué et à pied.</summary>
         BikeView _bike;
         /// <summary>Le vélo dans le monde (v24) : un seul vélo, posé ou sous le randonneur ; absent tant qu'il n'a pas été fait venir.</summary>
@@ -63,6 +68,22 @@ namespace ChMickair.Game.HikeFly
         List<NpcFigure> _figures = new List<NpcFigure>();
         bool _onCable;
         HikeFlyMinibus _minibus;
+        /// <summary>Navette à la demande (v29) : le minibus, garé ou en route vers le joueur ; l'attente au quai (arrêt, destination).</summary>
+        ShuttleBus _bus;
+        /// <summary>Bus magique (v30, code « bus_magique ») : un seul ; au volant, le joueur le conduit. Sauvegardé (MagicBusRecord).</summary>
+        readonly MagicBus _magic = new MagicBus();
+        HikeFlyMinibus _magicVisual;
+        /// <summary>Commande du volant (v30) : y = avant (+) / arrière (−), x = droite (+) / gauche (−). Relevée à chaque image de marche.</summary>
+        UnityEngine.Vector2 _busMove;
+        bool _busTurbo;                              // v33 (V33-BUS) : turbo du bus (Maj clavier, A manette) pendant la conduite
+        /// <summary>Téléportations du joueur au dernier embarquement ou dépose : un saut pendant la conduite le fait descendre.</summary>
+        int _busTeleports;
+        bool _shuttleWait;
+        /// <summary>v33 : temps réel passé au quai, minibus garé : la porte s'ouvre, puis le joueur monte.</summary>
+        float _doorT;
+        /// <summary>v33 : s réels entre l'arrivée du minibus au quai et la montée (porte ouverte).</summary>
+        const float BoardDwellS = 2.5f, DoorOpenS = 1.2f;
+        string _waitFrom = "", _waitTo = "", _rideTo = "";
         readonly Anemometer _anemo = new Anemometer();
         float _anemoT;
         double _fullToastAt = double.NegativeInfinity;
@@ -76,6 +97,10 @@ namespace ChMickair.Game.HikeFly
         SN.Vector3 _prevWalk;
         double _timeOffset;
         float _saveTimer;
+        /// <summary>Personnages avec une mission ou un défi à faire (v33) : repère doré dans la vallée et sur la carte.</summary>
+        readonly HashSet<string> _questNpcs = new HashSet<string>();
+        float _questTimer;
+        const float QuestRefreshS = 0.5f;
         bool _wasPoles, _wasCrampons;
         Func<float, float, float> _groundY;   // relief pour le randonneur (pente, neige), repère Unity
         double _polesToastAt = double.NegativeInfinity;
@@ -100,20 +125,24 @@ namespace ChMickair.Game.HikeFly
 
         /// <summary>Une fenêtre (dialogue, navette, sac) occupe l'écran : le jeu est en pause.</summary>
         public bool Modal => _window != Window.None;
-        public bool HidesHiker => _shuttling || _boot.Cable.Riding;   // à bord : le randonneur est dans la cabine (caméra qui suit)
-        public float MinCameraDistance => (_shuttling || _boot.Cable.Riding) ? 9f : 0f;
+        // v33 : sur un télésiège, le pilote reste visible, assis (pas la vue de cabine).
+        public bool HidesHiker => _shuttling || (_boot.Lifts.Riding && !_boot.Lifts.Active.Spec.Chair) || _magic.Driven;   // à bord : le randonneur est dans la cabine (caméra qui suit) ; v30 : au volant
+        public float MinCameraDistance => (_shuttling || (_boot.Lifts.Riding && !_boot.Lifts.Active.Spec.Chair) || _magic.Driven) ? 9f : 0f;
+        /// <summary>Au volant du bus magique (v30) : pas de décollage, la caméra suit le bus.</summary>
+        public bool InMagicBus => _magic.Driven;
 
         /// <summary>Trajet en cours (navette, cabine, attente à quai) : « Aller à… », la carte et la reprise sont refusés (v20).</summary>
-        public bool Travelling => ChMickair.Sim.TravelRules.Travelling(_shuttling, _boot.Cable.Busy, _boot.Cable.Waiting);
+        public bool Travelling => ChMickair.Sim.TravelRules.Travelling(_shuttling || _shuttleWait, _boot.Lifts.Busy, _boot.Lifts.Waiting);
 
         /// <summary>Remet à zéro l'état de trajet (v20, défensif) : navette arrêtée, véhicule à l'arrêt, attente à quai annulée.
         /// Une cabine déjà embarquée n'est pas touchée (la téléportation est refusée pendant un trajet).</summary>
         public void CancelTravel()
         {
             _shuttling = false;
+            _shuttleWait = false;
             _boot.Walker.VehicleSpeed = 0f;
             _boot.Walker.Speed = 0f;
-            if (_boot.Cable.Waiting) _boot.Cable.CancelBoard();
+            if (_boot.Lifts.Waiting) _boot.Lifts.CancelBoard();
         }
 
         // ------------------------------------------------------------------
@@ -162,10 +191,14 @@ namespace ChMickair.Game.HikeFly
             boot.AnemometerOwned = () => Inv != null && Inv.HasAccessory("acc_anemo");
             boot.SaveGame = Save;   // v22 : sauvegarde manuelle (menu Échap, Réglages)
             boot.EnterSecretCode = EnterSecretCode;   // v23 : code secret saisi dans Réglages
+            boot.SpecialLine = SpecialLine;   // v30 : répliques du personnage spécial (vol)
+            boot.SetSpecialCharacter = SetSpecialCharacter;   // v30 : carte « Personnages spéciaux » (menu)
             // Inventaire du joueur (PlayerInventory) : chargé depuis progress.json une seule fois, le même sac et les mêmes pièces
             // que la boutique et les récompenses de vol.
             Inv = PlayerInventory.Shared;
             Inv.Mode = GameSettings.BagMode == 1 ? InventoryMode.Backpack : InventoryMode.Simple;
+            _challenges = new HikeChallenges(boot.Region, Inv, Toast, (t, s) => boot.Hud.Pickup(t, PickupKind.Coin, s), () => Save(), () => Cue(UiSound.Coin));
+            TakeoffMarkers.Build(boot.Region);   // v32 : repère 3D de chaque décollage visible (anneau au sol)
 
             _objects = new WorldItems(boot.Region, 7, boot.Obstacles);
             _objects.SyncSpecial(Inv);   // v25 : une pièce spéciale en place reprend son endroit
@@ -191,11 +224,15 @@ namespace ChMickair.Game.HikeFly
             _bag = new HikeFlyBag(this, _ui);
             _shop = new ShopWindow(_ui, boot.Cam, Inv, () => boot.CanChangeWing, OnShopChanged, CloseWindow);
             _itemViews = new HikeFlyItemViews(_objects, Inv);
-            _cabins = new HikeFlyCableCabins(boot.Cable);
+            _cabins = new HikeFlyLiftViews(boot.Lifts.Lines);
             _bike = BikeView.Create();
             BikeRecord.Read(Inv.Flags, boot.Region.Id, _bikePark);   // v24 : le vélo posé est retrouvé à sa place
             _figures = NpcFigures.Build();
+            RefreshQuests();
             _minibus = new HikeFlyMinibus((x, z) => boot.Region.GroundAt(x, -z));
+            _bus = NewBus(boot);
+            _magicVisual = new HikeFlyMinibus((x, z) => boot.Region.GroundAt(x, -z), true);
+            MagicBusRecord.Read(Inv.Flags, boot.Region.Id, _magic);   // v30 : le bus magique posé est retrouvé à sa place
             _prevWalk = boot.Walker.Position;
 
             Inv.ApplyToWalker(boot.Walker);
@@ -204,6 +241,8 @@ namespace ChMickair.Game.HikeFly
                 boot.Target.Set(monitor.X, monitor.Z);
             boot.Walker.Arrived += OnWalkerArrived;
             boot.Missions.SchoolResultReady += ShowSchoolResult;   // v24 : le moniteur s'ouvre seul après une leçon au sol
+            boot.Missions.FailureReady += ShowAttemptFailure;      // V33-ECOLE-FLUX : stage ou défi raté : Recommencer / Quitter
+            boot.Missions.AttemptReset += CloseStaleResult;
             boot.Hud.StatusLine = StatusLine;
             boot.Hud.WindowOpen = () => _window != Window.None;
             boot.Hud.TestCoinsRequested += TestCoins;
@@ -211,6 +250,7 @@ namespace ChMickair.Game.HikeFly
             Inv.Changed += OnInventoryChanged;
             GameSettings.Changed += OnSettingsChanged;
             Loc.LanguageChanged += RefreshTexts;
+            Loc.DeviceChanged += RefreshDeviceTexts;   // v33-2 : libellés de touches selon le dernier périphérique
             // Sauvegarde (v19) : indicateur « Sauvegardé », avertissement si la sauvegarde était illisible, échec signalé.
             SaveFlash.Create();
             PlayerInventory.SaveFailed += OnSaveFailed;
@@ -244,9 +284,12 @@ namespace ChMickair.Game.HikeFly
             if (_boot == null) return;
             _boot.Walker.Arrived -= OnWalkerArrived;
             if (_boot.Missions != null) _boot.Missions.SchoolResultReady -= ShowSchoolResult;
+            if (_boot.Missions != null) _boot.Missions.FailureReady -= ShowAttemptFailure;
+            if (_boot.Missions != null) _boot.Missions.AttemptReset -= CloseStaleResult;
             Inv.Changed -= OnInventoryChanged;
             GameSettings.Changed -= OnSettingsChanged;
             Loc.LanguageChanged -= RefreshTexts;
+            Loc.DeviceChanged -= RefreshDeviceTexts;
             PlayerInventory.SaveFailed -= OnSaveFailed;
             if (_boot.Clock != null) _boot.Clock.Ticked -= OnClockTick;
         }
@@ -271,6 +314,8 @@ namespace ChMickair.Game.HikeFly
 
         public void HikeFrame(float dt, ref PlayInput input)
         {
+            _busMove = UnityEngine.Vector2.zero;   // v30 : la commande du volant n'est reprise que par MagicBusFrame (fenêtres, menus : arrêt)
+            _busTurbo = false;
             // Randonneur : bâtons et crampons possédés (inventaire) et relief, lus à chaque image.
             var hiker = HikerView.Current;
             if (hiker != null)
@@ -292,10 +337,13 @@ namespace ChMickair.Game.HikeFly
                 // Une fenêtre est ouverte : le joueur ne marche pas. Échap la ferme ; I ferme le sac.
                 Still(ref input);
                 KeepWindowFocus();
-                if (input.MenuPressed)
+                if (ResultKeys(ref input)) { }
+                else if (input.MenuPressed || (input.MenuCancelPressed && _window == Window.School))
                 {
+                    // V33-ECOLE-FLUX : B (manette) ferme aussi la fenêtre du moniteur, comme Échap.
                     CloseWindow();
                     input.MenuPressed = false;
+                    input.MenuCancelPressed = false;
                 }
                 else if (input.InventoryPressed && _window == Window.Bag)
                 {
@@ -306,16 +354,17 @@ namespace ChMickair.Game.HikeFly
             }
 
             _run = input.Run;
-            var cable = _boot.Cable;
+            var cable = _boot.Lifts;
             // v20 : une navette qui s'arrête sans atteindre son arrêt (itinéraire coupé) ne verrouille plus la marche.
             if (_shuttling && !_boot.Walker.IsFollowing)
             {
                 _shuttling = false;
                 _boot.Walker.VehicleSpeed = 0f;
                 _boot.Walker.Speed = 0f;
+                _bus.Park(StopIndexOf(_rideTo));   // v29 : le minibus reste à la destination, il ne réapparaît pas au départ
                 Toast(Loc.Get("TOAST_TRAVEL_STOPPED"), 4f);
             }
-            bool travelling = cable.Busy || cable.Waiting || _shuttling || _boot.Walker.IsFollowing;
+            bool travelling = cable.Busy || cable.Waiting || _shuttling || _shuttleWait || _boot.Walker.IsFollowing;
             // Arriver tout de suite : Entrée, ou Y maintenu 1 s pendant un trajet (v20 : A ne sert plus qu'à courir et valider).
             bool skipHeld = _skipHold.Update(dt, travelling && input.SkipHeld);
             if (travelling)
@@ -335,6 +384,21 @@ namespace ChMickair.Game.HikeFly
             // Quitter le quai annule l'attente de la cabine.
             if (cable.Waiting && !cable.NearStation(_boot.Walker.Position)) cable.CancelBoard();
 
+            if (_shuttleWait)
+            {
+                // v29 : on attend le minibus au quai. Le marcheur ne bouge pas ; s'il s'éloigne, l'attente est annulée.
+                // v33 : arrivé au quai, le minibus ouvre sa porte pendant BoardDwellS, puis le joueur monte.
+                // Entrée (plus haut) le fait venir tout de suite.
+                if (input.Move.sqrMagnitude > 0.04f) CancelShuttleWait();
+                else if (_bus.IsAt(StopIndexOf(_waitFrom)))
+                {
+                    _doorT += dt;
+                    if (_doorT >= BoardDwellS) BoardShuttle();
+                }
+                else _doorT = 0f;
+                Still(ref input);
+                return;
+            }
             if (cable.Busy || _shuttling)
             {
                 Still(ref input);   // embarquement, cabine ou minibus : on suit le passage
@@ -354,6 +418,7 @@ namespace ChMickair.Game.HikeFly
                 return;
             }
 
+            MagicBusFrame(ref input);
             BikeFrame(ref input);
             Pickups();
             CheckPlaces();
@@ -382,6 +447,14 @@ namespace ChMickair.Game.HikeFly
             // v26 : « parapente » (+100 pièces) et « arcoiris » (coloris arc-en-ciel), une seule fois chacun ; « bicicleta » renvoie
             // Bicycle sans rien changer (le vélo est traité ci-dessous).
             var r = SecretCodes.Redeem(Inv, text);
+            if (r == SecretCodeResult.Character)
+            {
+                // v30 : « kim_possible » : le personnage spécial est débloqué (carte « Personnages spéciaux » dans Réglages).
+                Save();
+                Cue(UiSound.Pickup);
+                _boot.Hud.Message(Loc.Get("CODE_CHARACTER_DONE"), 7f, MessageKind.Event);
+                return r;
+            }
             if (r == SecretCodeResult.Coins)
             {
                 Save();
@@ -396,6 +469,15 @@ namespace ChMickair.Game.HikeFly
                 _boot.Hud.Message(Loc.Get("CODE_RAINBOW_DONE"), 7f, MessageKind.Event);
                 return r;
             }
+            if (r == SecretCodeResult.Bus)
+            {
+                // v30 : « bus_magique » : un bus neuf près du joueur (il remplace l'ancien). Répétable.
+                SummonMagicBus();
+                Save();
+                Cue(UiSound.Pickup);
+                _boot.Hud.Message(Loc.Get("BUS_SECRET"), 9f, MessageKind.Event);
+                return r;
+            }
             if (r != SecretCodeResult.Bicycle) return r;
             bool had = Inv.BikeUnlocked;
             Inv.UnlockBike();
@@ -406,6 +488,21 @@ namespace ChMickair.Game.HikeFly
             return had ? SecretCodeResult.AlreadyUsed : SecretCodeResult.Bicycle;
         }
 
+        /// <summary>v30 : choisit le personnage spécial (Nell Varga, voile Rufus) ou le pilote normal, depuis la carte
+        /// « Personnages spéciaux » du menu. Sans effet tant que le code n'est pas saisi. L'équipement et la voile sont
+        /// remis à jour tout de suite (la voile change au prochain passage à pied).</summary>
+        public void SetSpecialCharacter(bool special)
+        {
+            if (Inv == null || !SpecialPilot.Choose(Inv, special)) return;
+            _boot.ApplyEquipment(Inv);
+            Save();
+        }
+
+        /// <summary>v30 : réplique du personnage spécial pour un moment du vol (clé de texte, voir SpecialPilot.Line*), ou
+        /// null si le pilote normal est choisi.</summary>
+        public string SpecialLine(string key)
+            => Inv != null && SpecialPilot.Active(Inv) ? Loc.Get(key) : null;
+
         /// <summary>K (v24, v25) : roulant, on descend et le vélo reste posé là. À pied, un vélo posé à moins de 3 m se monte.
         /// Loin du vélo, K ne fait rien (v25) : un message dit où il est resté. Le vélo ne vient qu'avec le code secret.
         /// Refusé dans la navette, sur le quai du téléphérique ou en vol (message de la raison, Bicycle.MountBlockKey).</summary>
@@ -413,7 +510,7 @@ namespace ChMickair.Game.HikeFly
         {
             var w = _boot.Walker;
             var here = SimMath.XZ(w.Position);
-            var cable = _boot.Cable;
+            var cable = _boot.Lifts;
             bool onDeck = w.DeckLevel != null && float.IsFinite(w.DeckLevel(here));
             bool travelling = _shuttling || cable.Busy || cable.Waiting;
             var block = Bicycle.CheckMount(Inv.BikeUnlocked, travelling, onDeck, false);
@@ -457,7 +554,12 @@ namespace ChMickair.Game.HikeFly
         public string BikePrompt()
         {
             var w = _boot.Walker;
-            if (!Inv.BikeUnlocked || Travelling) return "";
+            // v30 : au volant, l'invite du bus ; à portée du bus, il a la priorité sur K (MagicBusFrame).
+            if (_magic.Driven) return MagicBusPrompt();
+            if (Travelling) return "";
+            string bus = MagicBusPrompt();
+            if (bus != "") return bus;
+            if (!Inv.BikeUnlocked) return "";
             string key = BikeParking.PromptKey(w.Riding, _bikePark.Exists, _bikePark.InReach(SimMath.XZ(w.Position)));
             return key == "" ? "" : Loc.Get(key);
         }
@@ -476,12 +578,23 @@ namespace ChMickair.Game.HikeFly
         public bool HikeTick(float dt)
         {
             _prevWalk = _boot.Walker.Position;
-            var cable = _boot.Cable;
+            var cable = _boot.Lifts;
             // La boucle tourne à chaque pas (même sans passager) ; l'approche, l'embarquement et le trajet y sont inclus.
             bool arrived = cable.Step(dt);
+            // v33 (V33-SIEGE) : au télésiège, le randonneur s'assoit sur la place de son siège. Les sièges sont replacés ici
+            // (après le pas de la boucle) pour que la place soit à jour quand le randonneur et la caméra sont dessinés.
+            var seated = HikerView.Current;
+            if (seated != null && _cabins != null)
+            {
+                if (cable.Busy) _cabins.Render();
+                seated.Seat = _cabins.PlayerSeat();
+                seated.SeatK = cable.SeatedFraction;
+            }
             if (arrived) Toast(Loc.Get("TOAST_CABLE_ARRIVED"), 4f);   // la cabine est à quai : débarquement
             if (cable.Riding && !_onCable) Toast(Loc.Get("TOAST_CABLE_START"), 5f);   // la cabine emporte le randonneur
             _onCable = cable.Riding;
+            // v30 : au volant du bus magique, le bus (et non la marche) porte le joueur.
+            if (_magic.Driven && !cable.Busy && DriveMagicBus(dt)) return true;
             if (!cable.Busy) return false;
             // Sur le quai, à l'embarquement, à bord ou au débarquement : le randonneur suit la cabine (ou le quai).
             _boot.Walker.Position = cable.PilotPosition();
@@ -511,18 +624,36 @@ namespace ChMickair.Game.HikeFly
             // Personnages : respiration, regard vers le joueur quand il approche.
             var player = Conv.ToUnity(_boot.Walker.Position);
             float t = (float)_boot.Clock.SimTime;
+            _questTimer += dt;
+            if (_questTimer >= QuestRefreshS) { _questTimer = 0f; RefreshQuests(); }
             foreach (var f in _figures) f.Animate(player, t, dt);
             // Roues : tournent à la vitesse vue à l'écran (vitesse réelle × temps accéléré du trajet).
-            _minibus.Render(_shuttling, _prevWalk, _boot.Walker.Position, _boot.Walker.Heading, _boot.Clock.Alpha,
-                            _boot.Walker.Speed * _boot.Walker.VehicleTimeScale, dt);
+            // Navette (v29) : pendant le trajet, le minibus roule avec le randonneur ; sinon il est garé à un arrêt ou en route.
+            if (_shuttling)
+            {
+                _minibus.DoorOpen = 0f;
+                _minibus.Render(true, _prevWalk, _boot.Walker.Position, _boot.Walker.Heading, _boot.Clock.Alpha,
+                                _boot.Walker.Speed * _boot.Walker.VehicleTimeScale, dt);
+            }
+            else
+            {
+                var bus = _bus.State();
+                // v33 : porte ouverte pendant que le joueur monte (garé au quai, en attente) ; fermée en route.
+                _minibus.DoorOpen = _shuttleWait && bus.Stop >= 0 ? Mathf.Clamp01(_doorT / DoorOpenS) : 0f;
+                _minibus.Render(true, bus.Pos, bus.Pos, (float)Math.Atan2(bus.Dir.X, -bus.Dir.Y), 1f, bus.Speed, dt);
+            }
+            RenderMagicBus(dt);
+            if (_window == Window.Shuttle) _shuttleMenu.SetStatus(ShuttleStatusText(_shuttleMenu.From));
         }
 
         /// <summary>Invite affichée à pied (ou pendant le trajet).</summary>
         public string Prompt()
         {
             if (_window != Window.None) return "";   // une fenêtre ouverte (dialogue, navette, sac) : pas d'invite par-dessus
-            var cable = _boot.Cable;
+            if (_magic.Driven) return "";           // v30 : au volant, l'invite du bus est dans BikePrompt
+            var cable = _boot.Lifts;
             if (cable.Riding || _shuttling) return TravelHint();
+            if (_shuttleWait) return Loc.F("PROMPT_SHUTTLE_WAIT", TextFormat.Duration(_bus.EtaS(StopIndexOf(_waitFrom))));
             if (cable.Phase == CablePhase.Docking || cable.Phase == CablePhase.Boarding) return Loc.Get("PROMPT_CABLE_DOCKING");
             if (cable.Phase == CablePhase.Alighting) return Loc.Get("PROMPT_CABLE_ALIGHT");
             if (cable.Waiting) return Loc.Get("PROMPT_CABLE_WAIT");
@@ -532,7 +663,7 @@ namespace ChMickair.Game.HikeFly
             string full = _objects.FullAt(pos, Now, Inv);
             if (full != "") return Loc.F("PROMPT_BAG_FULL", ItemName(full));
             if (_boot.Walker.IsFollowing) return TravelHint();
-            if (cable.NearStation(pos)) return Loc.Get(Inv.HasGear("cable_pass") ? "PROMPT_CABLE" : "PROMPT_CABLE_LOCKED");
+            if (cable.NearStation(pos)) return LiftPrompt(pos);
             if (_boot.Shuttle.NearestStop(pos) != "") return Loc.F("PROMPT_SHUTTLE", ShuttleFareText());
             return "";
         }
@@ -559,12 +690,12 @@ namespace ChMickair.Game.HikeFly
                 OpenWindow(Window.Dialog);
                 return true;
             }
-            var cable = _boot.Cable;
+            var cable = _boot.Lifts;
             if (cable.NearStation(pos))
             {
-                string dir = cable.CanBoard(pos, Inv);
-                if (dir == "") Toast(Loc.Get("PROMPT_CABLE_LOCKED"), 3f);
-                else StartRide(dir == "up");
+                string dir = cable.CanBoard(pos, Inv, Hour, out var line);
+                if (dir == "" || line == null) Toast(LiftRefusalText(pos), 3f);
+                else StartRide(line, dir == "up");
                 return true;
             }
             string stop = _boot.Shuttle.NearestStop(pos);
@@ -595,11 +726,63 @@ namespace ChMickair.Game.HikeFly
         {
             if (_window == Window.None) return;
             KeepWindowFocus();
-            if (input.MenuPressed)
+            if (ResultKeys(ref input)) return;
+            if (input.MenuPressed || (input.MenuCancelPressed && _window == Window.School))
             {
                 CloseWindow();
                 input.MenuPressed = false;
+                input.MenuCancelPressed = false;
             }
+        }
+
+        /// <summary>V33-ECOLE-FLUX : touches de la fenêtre d'échec (leçon, stage, défi) : L (clic du stick gauche) = Recommencer,
+        /// Échap / B = Quitter. Entrée / A valident le bouton qui a le focus (Recommencer d'abord). Vrai si une touche a servi.</summary>
+        bool ResultKeys(ref PlayInput input)
+        {
+            if (_window != Window.School || !_school.ShowingFailure) return false;
+            var choice = ChMickair.Sim.AttemptFlow.ChoiceForKeys(input.MenuPressed || input.MenuCancelPressed, input.RestartLessonPressed);
+            input.RestartLessonPressed = false;
+            if (choice == null) return false;
+            input.MenuPressed = false;
+            input.MenuCancelPressed = false;
+            if (choice == ChMickair.Sim.AttemptChoice.Retry) RetryAttempt();
+            else QuitAttempt();
+            return true;
+        }
+
+        /// <summary>« Recommencer » : la fenêtre se ferme sans quitter l'essai, qui repart de son départ (état propre).</summary>
+        public void RetryAttempt()
+        {
+            _school.ClearResult();
+            CloseWindow();
+            _boot.Missions.Retry();
+        }
+
+        /// <summary>« Quitter » : la fenêtre se ferme, l'essai terminé aussi (bandeau, repères, météo de l'essai) ; jeu libre.</summary>
+        public void QuitAttempt()
+        {
+            _school.ClearResult();
+            CloseWindow();
+            _boot.Missions.QuitAttempt();
+        }
+
+        /// <summary>V33-ECOLE-FLUX : un nouvel essai commence ou le pilote part ailleurs : la fenêtre de résultat de l'essai
+        /// précédent ne reste pas ouverte (elle ne vaut pas « Quitter » : le nouvel essai est déjà en place).</summary>
+        void CloseStaleResult()
+        {
+            if (_window != Window.School || !_school.ShowingResult) return;
+            _school.ClearResult();
+            CloseWindow();
+        }
+
+        /// <summary>V33-ECOLE-FLUX : niveau de stage ou défi raté : la fenêtre de résultat (Recommencer / Quitter). Faux si une
+        /// autre fenêtre est ouverte (le résultat attend).</summary>
+        public bool ShowAttemptFailure(ChMickair.Sim.AttemptOutcome o)
+        {
+            if (_window != Window.None || o == null) return false;
+            _school.OpenFailure(o);
+            OpenWindow(Window.School);
+            return true;
         }
 
         /// <summary>v23 : le focus clavier ne se perd pas dans une fenêtre ouverte. Une liste reconstruite (achat, vente,
@@ -622,6 +805,12 @@ namespace ChMickair.Game.HikeFly
 
         void OpenWindow(Window w)
         {
+            // V33-ECOLE-FLUX : fermer la fenêtre d'échec autrement que par un choix (Échap, B, autre fenêtre) vaut « Quitter ».
+            if (_window == Window.School && w != Window.School && _school.ShowingFailure)
+            {
+                _school.ClearResult();
+                _boot.Missions.QuitAttempt();
+            }
             _dialog.SetVisible(w == Window.Dialog);
             _school.SetVisible(w == Window.School);
             _shuttleMenu.SetVisible(w == Window.Shuttle);
@@ -710,6 +899,18 @@ namespace ChMickair.Game.HikeFly
         /// <summary>Boutique de vol libre (captures, tests).</summary>
         public ShopWindow ShopWindow => _shop;
 
+        /// <summary>V33-ECOLE-FLUX : changement de périphérique : l'école ne recalcule que son texte (pas de bouton reconstruit
+        /// sous le pointeur) ; les autres fenêtres gardent leur rafraîchissement complet.</summary>
+        void RefreshDeviceTexts()
+        {
+            if (_dialog == null) return;
+            _dialog.Refresh();
+            _school.RefreshKeys();
+            _shuttleMenu.Refresh();
+            _bag.Refresh();
+            _shop.Refresh();
+        }
+
         void RefreshTexts()
         {
             if (_dialog == null) return;
@@ -736,11 +937,18 @@ namespace ChMickair.Game.HikeFly
                     PlayerInventory.Save();
                 }
             }
+            // v33 (V33-ENIGMES) : Aubin est rencontré à la première conversation : il apparaît alors sur la carte.
+            if (npc == ChMickair.Sim.RiddleRules.SageId && !ChMickair.Sim.RiddleRules.Met(Inv))
+            {
+                Inv.Flags[ChMickair.Sim.RiddleRules.MetFlag] = true;
+                PlayerInventory.Save();
+            }
             return _boot.Npcs.Greeting(npc, Inv);
         }
-        public List<NpcOption> Options(string npc) => _boot.Npcs.Options(npc, Inv);
+        public List<NpcOption> Options(string npc) => _boot.Npcs.Options(npc, Inv, Hour);
         public NpcResult Apply(string action)
         {
+            if (action.StartsWith("refuge_", StringComparison.Ordinal)) return ApplyRefuge(action);
             var r = _boot.Npcs.Apply(action, Inv, _boot.Hud.Discovered);
             // Conseil de vent (v26, Ramón) : le texte dépend de la météo du moment, composé ici.
             if (r.Ok && action == "advice_wind") r = new NpcResult(true, r.MessageKey, WindAdvice());
@@ -748,56 +956,373 @@ namespace ChMickair.Game.HikeFly
             return r;
         }
 
-        /// <summary>Vent du jour au décollage de la Crête du Lac (v26) : secteur et vitesse au sol du site, lus dans la
-        /// simulation (WeatherBulletin.SiteWind), en langue courante.</summary>
+        /// <summary>Services du refuge (v33) : nuit ou petit déjeuner, payés en pièces au gardien. RefugeRules calcule le résultat ;
+        /// le jeu applique l'énergie du randonneur, l'heure de la journée (horloge sauvegardée) et sauvegarde.</summary>
+        NpcResult ApplyRefuge(string action)
+        {
+            bool night = action == "refuge_night";
+            var r = night
+                ? RefugeRules.Night(Inv, _boot.Walker.Energy, Hour)
+                : RefugeRules.Breakfast(Inv, _boot.Walker.Energy, Hour, _boot.Weather.DayIndex());
+            if (!r.Ok)
+            {
+                if (r.Outcome == RefugeOutcome.NoMoney) return new NpcResult(false, "V33R_NO_MONEY", r.Price.ToString());
+                if (r.Outcome == RefugeOutcome.AlreadyServed) return new NpcResult(false, "V33R_BREAKFAST_ALREADY", "");
+                return new NpcResult(false, night ? "V33R_NIGHT_LATE" : "V33R_BREAKFAST_LATE", "");
+            }
+            _boot.Walker.Energy = r.Energy;
+            if (r.Hour >= 0f)
+            {
+                _boot.Weather.SetClockHour(r.Hour);
+                WorldClock.Record(Inv.Flags, r.Hour);
+            }
+            Save();
+            return night ? new NpcResult(true, "V33R_NIGHT_DONE", "7") : new NpcResult(true, "V33R_BREAKFAST_DONE", r.Price.ToString());
+        }
+
+        /// <summary>Nom (clé de texte) d'une remontée de v33 : Venturi ou Cumulus.</summary>
+        static string ChairName(string id) => id == ChMickair.Sim.ChairliftCatalog.VenturiId ? "V33R_CHAIR_VENTURI" : "V33R_CHAIR_CUMULUS";
+
+        /// <summary>Conseil de Ramón (v26, v28) : la météo réelle du jour, lue dans la simulation (RamonForecast) : vent au
+        /// décollage de la Crête du Lac, force et plafond des thermiques, meilleur décollage libre du moment et sa raison.</summary>
         string WindAdvice()
         {
-            var poi = _boot.Region.Poi("deco_crete_lac");
-            if (poi == null) return "";
-            var v = WeatherBulletin.SiteWind(_boot.Weather, _boot.Region, poi);
-            int dir = WeatherBulletin.DirIndex(new SN.Vector2(v.X, v.Z));
-            if (dir < 0) return Loc.Get("NPC_RAMON_WIND_CALM");
-            return Loc.F("NPC_RAMON_WIND_FMT", WeatherBulletin.DirAbbrev(dir, Loc.Code), Kmh(v.Length() * 3.6f));
+            var f = RamonForecast.Compose(_boot.Weather, _boot.Region);
+            var lines = new List<string>();
+            if (f.Calm) lines.Add(Loc.Get("NPC_RAMON_WIND_CALM"));
+            else lines.Add(Loc.F("NPC_RAMON_FC_WIND", WeatherBulletin.DirAbbrev(WeatherBulletin.DirIndex(f.Wind), Loc.Code), Kmh(f.Wind.Length() * 3.6f)));
+            if (f.NoThermals) lines.Add(Loc.Get("NPC_RAMON_FC_NOTHERMAL"));
+            else lines.Add(Loc.F("NPC_RAMON_FC_THERMAL", TextFormat.Decimal(f.ThermalMaxMs, 1, Loc.Code), Math.Round(f.CeilingM).ToString("0", CultureInfo.InvariantCulture)));
+            if (f.BestSiteId == "") lines.Add(Loc.Get("NPC_RAMON_FC_NOSITE"));
+            else
+            {
+                var best = _boot.Region.Poi(f.BestSiteId);
+                lines.Add(Loc.F("NPC_RAMON_FC_SITE", Loc.PlaceName(best.Id, best.Name), Loc.Get(f.ReasonKey)));
+            }
+            return string.Join("\n", lines);
         }
 
         /// <summary>Survol du Pic du Cumulus (v26, Elena) : en vol à moins de OverflyRadius du sommet et au moins
         /// OverflyHeight au-dessus. Un seul drapeau : une seule photo. Appelé à chaque pas de vol (ValleyBootstrap).</summary>
         public void FlightStep(ChMickair.Sim.Paraglider pg)
         {
-            if (Inv.HasFlag(Npcs.OverflyFlag) || pg.CurrentState != ChMickair.Sim.Paraglider.State.Flying) return;
-            var summit = _boot.Region.Poi("pic_cumulus");
-            if (summit == null) return;
+            if (pg.CurrentState != ChMickair.Sim.Paraglider.State.Flying) return;
             var p = pg.PilotWorldPosition();
-            if (Dist(summit.X, summit.Z, p.X, p.Z) > OverflyRadius || p.Y - summit.Y < OverflyHeight) return;
-            Inv.Flags[Npcs.OverflyFlag] = true;
-            Toast(Loc.Get("TOAST_OVERFLY"), 6f);
-            Save();
+            _challenges?.SummitStep(p);   // v32 : défis sommet, en vol à basse altitude
+            // v28 : même règle pour le Mont Venturi (Sylvain) ; chaque sommet donne sa photo une seule fois.
+            foreach (var (poi, flag) in Npcs.Overflights)
+            {
+                if (Inv.HasFlag(flag)) continue;
+                var summit = _boot.Region.Poi(poi);
+                if (summit == null) continue;
+                if (Dist(summit.X, summit.Z, p.X, p.Z) > OverflyRadius || p.Y - summit.Y < OverflyHeight) continue;
+                Inv.Flags[flag] = true;
+                Toast(Loc.Get(flag == Npcs.OverflyFlag ? "TOAST_OVERFLY" : "TOAST_OVERFLY_VENTURI"), 6f);
+                Save();
+            }
         }
         public static string NpcName(string npc) => NpcNames.TryGetValue(npc, out var n) ? n : npc;
+
+        /// <summary>Repère « quête à faire » (v33) : recalcule qui a une mission ou un défi à faire (Sim Npcs.HasOpenQuest),
+        /// puis le reporte sur les figures (vallée) ; la carte le lit à son ouverture (Markers).</summary>
+        void RefreshQuests()
+        {
+            _questNpcs.Clear();
+            foreach (var id in _boot.Npcs.Ids)
+                if (_boot.Npcs.HasOpenQuest(id, Inv)) _questNpcs.Add(id);
+            foreach (var f in _figures) f.Quest = _questNpcs.Contains(f.Id);
+        }
+
+        /// <summary>Touche O (v32) : appareil photo. Le cadrage vient de la caméra (position et direction de visée, en simulation).
+        /// La gare basse du téléphérique sert de point de visée à la cible « téléphérique ».</summary>
+        public void PhotoPressed(Vector3 camPos, Vector3 camForward)
+        {
+            if (_challenges == null || Inv == null) return;
+            var bottom = ChMickair.Sim.CableCar.StationSites(_boot.Region).Bottom;
+            _challenges.Photo(Conv.ToSim(camPos), Conv.ToSim(camForward), bottom);
+        }
+
+        // ------------------------------------------------------------------
+        // Bus magique (v30, code « bus_magique »)
+        // ------------------------------------------------------------------
+
+        /// <summary>Code « bus_magique » (Réglages) : un bus neuf apparaît à côté du joueur, l'ancien disparaît (il n'y en a qu'un).
+        /// Au volant, le bus est posé à sa place, le joueur reste à côté (on ne le téléporte pas à l'apparition).</summary>
+        void SummonMagicBus()
+        {
+            var w = _boot.Walker;
+            var here = SimMath.XZ(w.Position);
+            _magic.Remove();
+            _magic.Summon(MagicBus.SummonSpot(here, w.Heading, p => BusFootprint.Fits(w, p, w.Heading)), w.Heading);
+            _busTeleports = w.Teleports;
+        }
+
+        /// <summary>K au bus magique et commande du volant (v30). Au volant, la commande (avant, arrière, droite, gauche) est
+        /// lue ici ; E ne décolle pas (message). K monte ou descend à portée ; ailleurs, K revient au vélo (ou ne fait rien).</summary>
+        void MagicBusFrame(ref PlayInput input)
+        {
+            bool driving = _magic.Driven;
+            if (driving)
+            {
+                _busMove = input.Move;
+                _busTurbo = input.Run;             // v33 : Maj (clavier) ou A (manette), tenu : turbo
+                if (input.InteractPressed)
+                {
+                    Toast(Loc.Get("BUS_NO_TAKEOFF"), 3f);   // décoller est interdit dans le bus : on descend d'abord
+                    input.InteractPressed = false;
+                }
+            }
+            if (!input.BikePressed) return;
+            var w = _boot.Walker;
+            var action = MagicBusRules.Decide(_magic.Exists, driving, _magic.InReach(SimMath.XZ(w.Position)),
+                                              _magic.Speed <= MagicBus.StopSpeedMs, w.Riding);
+            switch (action)
+            {
+                case MagicBusAction.Board: BoardMagicBus(); break;
+                case MagicBusAction.Leave: LeaveMagicBus(); break;
+                case MagicBusAction.Stopping: Toast(Loc.Get("BUS_STOP_FIRST"), 2.5f); break;
+                case MagicBusAction.Far:
+                    if (Inv.BikeUnlocked) return;   // le vélo reçoit K
+                    Toast(Loc.Get("BUS_FAR"), 3f);
+                    break;
+                default: return;                    // rien ici : le vélo reçoit K
+            }
+            input.BikePressed = false;
+        }
+
+        /// <summary>Monte au volant : le joueur est dans le bus, le bus roule à sa commande.</summary>
+        void BoardMagicBus()
+        {
+            var w = _boot.Walker;
+            _magic.Board();
+            _busTeleports = w.Teleports;
+            w.Riding = false;
+            w.Speed = 0f;
+            Cue(UiSound.Pickup);
+            Toast(Loc.Get("V33B_BUS_HELP"), 9f);   // v33 (V33-BUS) : aide de conduite, avec le turbo (clavier et manette)
+        }
+
+        /// <summary>Descend à l'arrêt : le bus reste ici, le joueur est posé à côté (sur un point praticable).</summary>
+        void LeaveMagicBus()
+        {
+            var w = _boot.Walker;
+            _magic.Leave();
+            var spot = MagicBus.SummonSpot(_magic.Pos, _magic.Heading, p => BusFootprint.Fits(w, p, _magic.Heading));
+            w.Position = new SN.Vector3(spot.X, w.Ground(spot), spot.Y);
+            w.Heading = _magic.Heading;
+            w.Speed = 0f;
+            _busTeleports = w.Teleports;
+            Toast(Loc.Get("BUS_LEFT"), 3f);
+            Save();
+        }
+
+        /// <summary>Au volant : le bus avance selon la commande et le relief, et le joueur suit le bus. Renvoie faux si le
+        /// joueur a été téléporté pendant la conduite : il descend alors, le bus reste à sa place, et la marche reprend.</summary>
+        bool DriveMagicBus(float dt)
+        {
+            var w = _boot.Walker;
+            if (w.Teleports != _busTeleports)
+            {
+                _magic.Stop();
+                Toast(Loc.Get("BUS_LEFT"), 3f);
+                return false;
+            }
+            var pos = _magic.Pos;
+            bool onRoad = w.Trails.IsOnTrail(pos.X, pos.Y);
+            var fwd = _magic.Dir;
+            var before = _magic.Pos;
+            float headingBefore = _magic.Heading;
+            bool freeBefore = !BusFootprint.Overlaps(w, before, fwd);
+            _magic.Drive(dt, _busMove.y, _busMove.x, onRoad, (x, z) => w.Ground(new SN.Vector2(x, z)),
+                         (a, b) => BusFootprint.Move(w, a, b, fwd), _busTurbo);
+            // v33 : en tournant, la caisse peut toucher un obstacle que la translation ne voit pas : ce pas est annulé.
+            if (freeBefore && BusFootprint.Overlaps(w, _magic.Pos, _magic.Dir)) _magic.Revert(before, headingBefore);
+            pos = _magic.Pos;
+            w.Position = new SN.Vector3(pos.X, w.Ground(pos), pos.Y);
+            w.Heading = _magic.Heading;
+            w.Speed = _magic.Speed;
+            w.Riding = false;
+            w.OnTrail = onRoad;
+            return true;
+        }
+
+        /// <summary>Le bus magique à l'image (v30) : au volant, il suit le joueur (interpolé entre deux pas) ; garé, il reste à sa
+        /// place. Caché hors marche.</summary>
+        void RenderMagicBus(float dt)
+        {
+            if (_magicVisual == null) return;
+            var w = _boot.Walker;
+            bool shown = _magic.Exists && _boot.CurrentMode == ValleyBootstrap.PlayMode.Hike;
+            if (!shown)
+            {
+                _magicVisual.Render(false, SN.Vector3.Zero, SN.Vector3.Zero, 0f, 1f, 0f, dt);
+                return;
+            }
+            if (_magic.Driven)
+            {
+                _magicVisual.Render(true, _prevWalk, w.Position, w.Heading, _boot.Clock.Alpha, _magic.Speed, dt);
+                return;
+            }
+            var p = _magic.Pos;
+            var at = new SN.Vector3(p.X, w.Ground(p), p.Y);
+            _magicVisual.Render(true, at, at, _magic.Heading, 1f, 0f, dt);
+        }
+
+        /// <summary>Invite du bus (v30) : « K : monter dans le bus » à portée (à pied, hors vélo) ; au volant, « K : descendre »
+        /// (ou « arrête le bus » en mouvement). "" sinon.</summary>
+        string MagicBusPrompt()
+        {
+            if (!_magic.Exists) return "";
+            var w = _boot.Walker;
+            if (_magic.Driven) return Loc.Get(_magic.Speed > MagicBus.StopSpeedMs ? "BUS_PROMPT_STOP" : "BUS_PROMPT_LEAVE");
+            return !w.Riding && _magic.InReach(SimMath.XZ(w.Position)) ? Loc.Get("BUS_PROMPT_BOARD") : "";
+        }
 
         // ------------------------------------------------------------------
         // Navette et téléphérique
         // ------------------------------------------------------------------
 
-        /// <summary>Payé à l'arrêt : le minibus part pour `to` (chemin des sentiers, vitesse de la navette).</summary>
+        /// <summary>Destination choisie à l'arrêt `from` (v29) : si le minibus est à quai, on monte tout de suite ; sinon il vient
+        /// (il roule par les chemins jusqu'à l'arrêt) et le joueur attend au quai. Le trajet est payé à la montée.</summary>
         public bool DepartShuttle(string from, string to)
         {
-            // Premier trajet offert (v18, lot A) : rien n'est dépensé, puis le tarif normal.
-            bool offered = ShuttleRideOffered;
-            if (!offered && !Inv.Spend(ChMickair.Sim.Shuttle.FareFor(false)))
+            if (StopIndexOf(from) < 0 || StopIndexOf(to) < 0 || from == to) return false;
+            if (!ShuttleRideOffered && Inv.Coins < ChMickair.Sim.Shuttle.FareFor(false))
             {
                 Cue(UiSound.Deny);
                 return false;
             }
+            _waitFrom = from;
+            _waitTo = to;
+            CloseWindow();
+            // v33 : l'approche se voit (chaque image suit le minibus) : au moins ×4 ; R règle la vitesse comme en trajet.
+            _travelIndex = Math.Max(_travelIndex, 1);
+            _bus.Request(StopIndexOf(from));
+            _shuttleWait = true;
+            _doorT = 0f;
+            Toast(Loc.F("TOAST_SHUTTLE_WAIT", TextFormat.Duration(_bus.EtaS(StopIndexOf(from)))), 5f);
+            return true;
+        }
+
+        /// <summary>Le minibus est à quai : le joueur monte, le trajet est payé (le premier est offert), le minibus roule avec lui.
+        /// Trajet accéléré ×4 par défaut (visible, pas trop long) ; R alterne ×1, ×4, ×16.</summary>
+        void BoardShuttle()
+        {
+            bool offered = ShuttleRideOffered;
+            if (!offered && !Inv.Spend(ChMickair.Sim.Shuttle.FareFor(false)))
+            {
+                _shuttleWait = false;
+                Cue(UiSound.Deny);
+                Toast(Loc.Get("TOAST_SHUTTLE_NO_MONEY"), 4f);
+                return;
+            }
             if (offered) Inv.Flags[ShuttleOfferedFlag] = true;
             Cue(UiSound.Purchase);
-            var path = _boot.Shuttle.Route(from, to);
-            _travelIndex = 1;   // v23 : trajet de navette accéléré ×4 par défaut (affiché « temps accéléré ×4 », R le change)
-            _boot.Walker.FollowRoute(path, "shuttle:" + to);
+            _shuttleWait = false;
+            _doorT = 0f;
+            // v33 : le trajet part du stationnement du minibus (porte franchie), il finit à son stationnement d'arrivée.
+            var path = _bus.Ride(StopIndexOf(_waitFrom), StopIndexOf(_waitTo));
+            var start = path[0];
+            path.RemoveAt(0);
+            _boot.Walker.Position = new SN.Vector3(start.X, _boot.Walker.Ground(new SN.Vector2(start.X, start.Z)), start.Z);
+            _travelIndex = Math.Max(_travelIndex, 1);   // ×4 par défaut (R : ×1 / ×4 / ×16)
+            _boot.Walker.FollowRoute(path, "shuttle:" + _waitTo);
             _shuttling = true;
-            CloseWindow();
-            Toast(Loc.F("TOAST_SHUTTLE_START", StopName(to)), 5f);
-            return true;
+            _rideTo = _waitTo;
+            Toast(Loc.F("TOAST_SHUTTLE_START", StopName(_waitTo)), 5f);
+        }
+
+        /// <summary>Le joueur s'éloigne du quai : il ne prend pas le minibus (sans frais).</summary>
+        void CancelShuttleWait()
+        {
+            _shuttleWait = false;
+            Toast(Loc.Get("TOAST_SHUTTLE_CANCEL"), 3f);
+        }
+
+        /// <summary>Le minibus de service (v29) : garé à Saint-Aile au lancement ; ses arrêts sont ceux de la navette.</summary>
+        static ShuttleBus NewBus(ValleyBootstrap boot)
+        {
+            var stops = boot.Shuttle.StopList;
+            var pos = new SN.Vector3[stops.Count];
+            var ids = new string[stops.Count];
+            for (int i = 0; i < stops.Count; i++)
+            {
+                pos[i] = stops[i].Pos;
+                ids[i] = stops[i].Id;
+            }
+            int home = Math.Max(0, stops.FindIndex(st => st.Id == "saint_aile"));
+            return new ShuttleBus(pos, home, (a, b) => boot.Shuttle.Route(ids[a], ids[b]), (x, z) => boot.Region.Hf.HeightAt(x, z));
+        }
+
+        /// <summary>Index d'un arrêt de navette (ordre de la navette), −1 si inconnu.</summary>
+        int StopIndexOf(string id) => _boot.Shuttle.StopList.FindIndex(st => st.Id == id);
+
+        /// <summary>Ce que l'arrêt dit du minibus (v29, horaires simples) : à quai, ou son arrivée prévue.</summary>
+        public string ShuttleStatusText(string from)
+        {
+            int k = StopIndexOf(from);
+            if (k < 0) return "";
+            if (_bus.IsAt(k)) return Loc.Get("SHUTTLE_AT_STOP");
+            return Loc.F("SHUTTLE_ETA", TextFormat.Duration(_bus.EtaS(k)));
+        }
+
+        /// <summary>Caméra des véhicules (v29) : pendant un trajet en navette ou en cabine, cible au centre du véhicule et cap de sa
+        /// marche (`aloft` : en l'air, sur le câble). ValleyBootstrap la suit de l'extérieur (le randonneur n'est pas dessiné dans le véhicule).</summary>
+        public bool VehicleView(out Vector3 target, out float headingDeg, out bool aloft)
+        {
+            aloft = false;
+            if (_shuttling)
+            {
+                target = Conv.ToUnity(_boot.Walker.Position) + Vector3.up * BusCentreM;
+                headingDeg = _boot.Walker.Heading * Mathf.Rad2Deg;
+                return true;
+            }
+            if (_shuttleWait)
+            {
+                // v33 : en attente, la caméra suit le minibus qui vient (il roule, puis se gare devant le joueur) ; le
+                // joueur reste dans le cadre, devant la porte.
+                var bus = _bus.State();
+                target = Conv.ToUnity(bus.Pos) + Vector3.up * BusCentreM;
+                headingDeg = Mathf.Atan2(bus.Dir.X, -bus.Dir.Y) * Mathf.Rad2Deg;
+                return true;
+            }
+            if (_magic.Driven)
+            {
+                // v30 : au volant du bus magique, la caméra suit le bus de l'extérieur.
+                target = Conv.ToUnity(_boot.Walker.Position) + Vector3.up * BusCentreM;
+                headingDeg = _boot.Walker.Heading * Mathf.Rad2Deg;
+                return true;
+            }
+            if (_boot.Lifts.Riding)
+            {
+                var floor = _boot.Lifts.Active.PoseAt(_boot.Lifts.Active.PlayerRing, out var dir);
+                target = Conv.ToUnity(floor) + Vector3.up * CabinCentreM;
+                headingDeg = Mathf.Atan2(dir.X, -dir.Z) * Mathf.Rad2Deg;
+                aloft = true;   // la cabine est au-dessus du sol : seul le relief borne la caméra (pas les pylônes)
+                return true;
+            }
+            target = Vector3.zero;
+            headingDeg = 0f;
+            return false;
+        }
+
+        /// <summary>Hauteur du centre du minibus et de la cabine au-dessus du point de référence (m), pour la caméra des véhicules.</summary>
+        const float BusCentreM = 1.2f, CabinCentreM = 0.7f;
+
+        /// <summary>Ligne du trajet en véhicule (v29) : où l'on va et le temps restant ; "" hors trajet ou sous une fenêtre.</summary>
+        string TravelLine()
+        {
+            if (Modal || _boot.Hud.MenuOpen) return "";
+            if (_shuttling) return Loc.F("TRIP_HUD_SHUTTLE", StopName(_rideTo), TextFormat.Duration(_boot.Walker.VehicleRemainingS));
+            if (_boot.Lifts.Riding && _boot.Lifts.Active.Spec.Chair)
+                return Loc.F("V33R_TRIP_HUD_CHAIR", Loc.Get(ChairName(_boot.Lifts.Active.Spec.Id)), TextFormat.Duration(_boot.Lifts.RideRemainingS));
+            if (_boot.Lifts.Riding)
+            {
+                string to = _boot.Lifts.Active.GoingUp ? "deco_cumulus" : "saint_aile";
+                var poi = _boot.Region.Poi(to);
+                return Loc.F("TRIP_HUD_CABLE", Loc.PlaceName(poi.Id, poi.Name), TextFormat.Duration(_boot.Lifts.RideRemainingS));
+            }
+            return "";
         }
 
         /// <summary>Drapeau de sauvegarde : le premier trajet de navette a été offert.</summary>
@@ -814,15 +1339,53 @@ namespace ChMickair.Game.HikeFly
             _shuttling = false;
             _boot.Walker.VehicleSpeed = 0f;
             _boot.Walker.Speed = 0f;
+            // v29 : le minibus est garé à l'arrêt d'arrivée ; il y attend le prochain passager.
+            int j = StopIndexOf(to);
+            if (j >= 0)
+            {
+                _bus.Park(j);
+                // v33 : le joueur descend par la porte avant du minibus garé (et non du centre de la caisse).
+                var door = _bus.DoorPos(j);
+                _boot.Walker.Position = new SN.Vector3(door.X, _boot.Walker.Ground(new SN.Vector2(door.X, door.Z)), door.Z);
+            }
             Toast(Loc.F("TOAST_SHUTTLE_ARRIVED", StopName(to)), 5f);
         }
 
-        void StartRide(bool up)
+        void StartRide(CableCar line, bool up)
         {
             _travelIndex = 0;
             _boot.Walker.StopRoute();
-            _boot.Cable.Board(up);
-            Toast(Loc.Get("TOAST_CABLE_WAIT"), 5f);
+            if (!line.Charge(Inv)) { Toast(LiftRefusalText(_boot.Walker.Position), 3f); return; }
+            _boot.Lifts.Board(line, up);
+            Toast(Loc.Get(line.Spec.Chair ? "V33R_TOAST_CHAIR_WAIT" : "TOAST_CABLE_WAIT"), 5f);
+            if (line.Spec.Chair) Save();   // le prix est pris : sauvegarde tout de suite
+        }
+
+        /// <summary>Heure du jour (h) de l'horloge (v29) : les télésièges ouvrent de jour, le refuge sert la nuit.</summary>
+        float Hour => _boot.Weather != null ? _boot.Weather.Hour() : 12f;
+
+        /// <summary>Invite à une gare de remontée (v33) : téléphérique (forfait) ou télésiège (prix, horaires).</summary>
+        string LiftPrompt(SN.Vector3 pos)
+        {
+            var line = _boot.Lifts.LineAt(pos);
+            var why = _boot.Lifts.RefusalAt(pos, Inv, Hour);
+            if (line != null && line.Spec.Chair && why == LiftRefusal.None) return Loc.F("V33R_PROMPT_CHAIR", line.Spec.Fare.ToString());
+            return LiftRefusalText(pos);
+        }
+
+        /// <summary>Texte d'une gare : pourquoi on ne peut pas monter (forfait, horaires, pièces). Pour le téléphérique sans
+        /// forfait, l'ancien texte ; pour un télésiège ouvert et payé, l'invite (LiftPrompt).</summary>
+        string LiftRefusalText(SN.Vector3 pos)
+        {
+            var line = _boot.Lifts.LineAt(pos);
+            var why = _boot.Lifts.RefusalAt(pos, Inv, Hour);
+            if (line != null && line.Spec.Chair)
+            {
+                if (why == LiftRefusal.Closed) return Loc.Get("V33R_LIFT_CLOSED");
+                if (why == LiftRefusal.Money) return Loc.F("V33R_LIFT_MONEY", line.Spec.Fare.ToString());
+                return Loc.F("V33R_PROMPT_CHAIR", line.Spec.Fare.ToString());
+            }
+            return Loc.Get(why == LiftRefusal.None ? "PROMPT_CABLE" : "PROMPT_CABLE_LOCKED");
         }
 
         void OnWalkerArrived(string id)
@@ -832,15 +1395,24 @@ namespace ChMickair.Game.HikeFly
                 EndShuttle(id.Substring(8));
                 return;
             }
-            var p = _boot.Region.Poi(id);
+            // v28 : un hameau n'est pas un POI de la région ; son lieu vient de la liste des hameaux.
+            var hamlet = HamletSheet.Find(_boot.Hamlets, id);
+            var p = _boot.Region.Poi(id) ?? (hamlet != null ? HamletSheet.PoiOf(hamlet) : null);
             if (p != null) Toast(PlaceText(p), 6f);
         }
 
         /// <summary>Entrée : arrivée immédiate. Le temps passe quand même (objets qui réapparaissent).</summary>
         void SkipTravel()
         {
+            if (_shuttleWait)
+            {
+                // v29 : Entrée au quai : le minibus est là, on monte tout de suite.
+                _bus.Park(StopIndexOf(_waitFrom));
+                BoardShuttle();
+                return;
+            }
             double t;
-            var cable = _boot.Cable;
+            var cable = _boot.Lifts;
             if (cable.Waiting || cable.Phase == CablePhase.Docking || cable.Riding)
             {
                 // La cabine suivante est là, on monte, puis on arrive tout de suite (la boucle avance avec nous).
@@ -875,6 +1447,8 @@ namespace ChMickair.Game.HikeFly
         void OnClockTick(long tick, float dt)
         {
             if (Inv == null || _boot == null || _trip == null) return;
+            // v29 : le minibus de service roule au temps du jeu ; pendant un trajet ou une attente, au temps accéléré du joueur.
+            if (_bus != null) _bus.Tick(dt * ((_shuttling || _shuttleWait) ? TravelSteps[_travelIndex] : 1f));
             Inv.AddPlayTime(dt);
             _simStepT += dt;
             if (_simStepT < 0.1f) return;
@@ -905,8 +1479,8 @@ namespace ChMickair.Game.HikeFly
         {
             if (_boot.CurrentMode != ValleyBootstrap.PlayMode.Hike) return TripMode.Transport;
             var w = _boot.Walker;
-            var cable = _boot.Cable;
-            if (_shuttling || w.VehicleSpeed > 0f || cable.Busy || cable.Waiting || cable.Riding || _onCable) return TripMode.Transport;
+            var cable = _boot.Lifts;
+            if (_shuttling || w.VehicleSpeed > 0f || cable.Busy || cable.Waiting || cable.Riding || _onCable || _magic.Driven) return TripMode.Transport;
             return w.Riding && !w.Pushing ? TripMode.Bike : TripMode.Foot;
         }
 
@@ -925,6 +1499,13 @@ namespace ChMickair.Game.HikeFly
         /// Masqué en vol, en navette, au téléphérique, dans un menu, ou quand le trajet n'a pas encore commencé.</summary>
         void UpdateTripHud()
         {
+            // v29 : pendant un trajet en véhicule, la ligne dit où l'on va et le temps restant (pas d'indicateur à pied).
+            string travel = TravelLine();
+            if (travel != "")
+            {
+                _boot.Hud.SetTripPanel(true, travel);
+                return;
+            }
             var mode = TripModeNow();
             bool show = !Modal && !_boot.Hud.MenuOpen && _trip.Valid && mode != TripMode.Transport;
             if (!show) { _boot.Hud.SetTripPanel(false, ""); return; }
@@ -963,7 +1544,9 @@ namespace ChMickair.Game.HikeFly
                 {
                     Cue(UiSound.Pickup);
                     bool collection = ItemCatalog.Kind(got) == ItemKind.Collection;
-                    _boot.Hud.Pickup(Loc.F(collection ? "TOAST_FOUND_COLLECTION" : "TOAST_FOUND", ItemName(got)), PickupKind.Item, 3.2f);   // v26 : toast d'objet
+                    string found = ItemName(got);
+                    if (found.Length == 0) found = got;   // v27 : jamais « Trouvé : » sans nom (repli : l'identifiant)
+                    _boot.Hud.Pickup(Loc.F(collection ? "TOAST_FOUND_COLLECTION" : "TOAST_FOUND", found), PickupKind.Item, 3.2f);   // v26 : toast d'objet
                 }
             }
             if (coins > 0)
@@ -978,6 +1561,7 @@ namespace ChMickair.Game.HikeFly
         void CheckPlaces()
         {
             var pos = _boot.Walker.Position;
+            _challenges?.SummitStep(pos);   // v32 : défis sommet, à pied (la hauteur compte : marcher sur le sommet)
             foreach (var p in _boot.Region.Pois)
             {
                 float d = Dist(p.X, p.Z, pos.X, pos.Z);
@@ -992,7 +1576,11 @@ namespace ChMickair.Game.HikeFly
                     Inv.Flags[found] = true;
                     _reached.Add(p.Id);
                     Inv.Add("coin", 2);
-                    Toast(Loc.F("TOAST_SECRET_FOUND", Loc.PlaceName(p.Id, p.Name)) + "\n" + Loc.Get("TOAST_TAKEOFF_REACHED") + "  +" + CoinsText(2), 7f);
+                    // v33 : le refuge est un lieu secret, pas un décollage (texte propre).
+                    string head = p.Type == "refuge"
+                        ? Loc.F("V33R_SECRET_REFUGE", Loc.PlaceName(p.Id, p.Name))
+                        : Loc.F("TOAST_SECRET_FOUND", Loc.PlaceName(p.Id, p.Name)) + "\n" + Loc.Get("TOAST_TAKEOFF_REACHED");
+                    Toast(head + "  +" + CoinsText(2), 7f);
                 }
                 else if (!_reached.Contains(p.Id) && (p.Type == "takeoff" || p.Type == "summit") && d < SummitRadius)
                 {
@@ -1069,13 +1657,17 @@ namespace ChMickair.Game.HikeFly
             var npcs = _boot.Npcs;
             foreach (var id in npcs.Ids)
             {
+                // v33 (V33-ENIGMES) : Aubin n'est pas sur la carte tant qu'on ne l'a pas rencontré.
+                if (id == ChMickair.Sim.RiddleRules.SageId && !ChMickair.Sim.RiddleRules.Met(Inv)) continue;
                 var p = npcs.Positions[id];
-                _markers.Add(new MapMarker(p.X, p.Z, MapColors.Person, NpcName(id), MapIcon.Person));
+                _markers.Add(new MapMarker(p.X, p.Z, MapColors.Person, NpcName(id), MapIcon.Person, false, null, _questNpcs.Contains(id)));
             }
             // Maisons et boutiques des personnages (abris posés à côté d'eux) : nom du lieu, pas seulement celui de la personne.
             foreach (var b in _boot.Layout.Buildings)
             {
                 if (b.Kind != BuildingKind.Hut) continue;
+                // v33 (V33-ENIGMES) : la cabane d'Aubin n'apparaît sur la carte qu'une fois Aubin rencontré.
+                if (b.Group == ChMickair.Sim.RiddleRules.SageId && !ChMickair.Sim.RiddleRules.Met(Inv)) continue;
                 if (b.Group == ChMickair.Sim.School.MonitorId)
                 {
                     // L'école est mise en avant tant qu'aucun brevet n'est obtenu (v18, lot A).
@@ -1091,12 +1683,19 @@ namespace ChMickair.Game.HikeFly
             }
             _markers.Add(new MapMarker(_boot.Cable.Bottom.X, _boot.Cable.Bottom.Z, MapColors.Cable, Loc.Get("MAP_CABLE"), MapIcon.Station));
             _markers.Add(new MapMarker(_boot.Cable.Top.X, _boot.Cable.Top.Z, MapColors.Cable, Loc.Get("MAP_CABLE"), MapIcon.Station));
+            // v33 : gares des télésièges (même pastille que le téléphérique, nom propre).
+            foreach (var chair in _boot.Lifts.Lines)
+            {
+                if (!chair.Spec.Chair) continue;
+                _markers.Add(new MapMarker(chair.Bottom.X, chair.Bottom.Z, MapColors.Cable, Loc.Get(ChairName(chair.Spec.Id)), MapIcon.Station));
+                _markers.Add(new MapMarker(chair.Top.X, chair.Top.Z, MapColors.Cable, Loc.Get(ChairName(chair.Spec.Id)), MapIcon.Station));
+            }
             // Un seul repère par arrêt de navette : un hameau avec son arrêt (« Les Granges ») n'a pas deux étiquettes (v17).
             foreach (var s in _boot.Shuttle.StopList)
             {
                 bool hamlet = _boot.Hamlets.List.Exists(h => h.Id == s.Id);
                 string label = hamlet ? Loc.PlaceName(s.Id, s.Name) : Loc.F("MAP_STOP", Loc.PlaceName(s.Id, s.Name));
-                _markers.Add(new MapMarker(s.Pos.X, s.Pos.Z, hamlet ? new Color(0.95f, 0.9f, 0.75f) : MapColors.Stop, label, MapIcon.Stop));
+                _markers.Add(new MapMarker(s.Pos.X, s.Pos.Z, hamlet ? MapColors.Hamlet : MapColors.Stop, label, MapIcon.Stop));
             }
             // Pièce spéciale (v25) : catégorie à part, visible de partout tant qu'elle est là (carte et mini-carte).
             var special = _objects.SpecialXZ(Inv);
@@ -1129,7 +1728,11 @@ namespace ChMickair.Game.HikeFly
             string bag = Inv.Mode == InventoryMode.Simple
                 ? Loc.Get("MENU_BAG_SIMPLE")
                 : Loc.F("INV_WEIGHT", ValleyBootstrap.Kg(Inv.PackKg()), (int)Inventory.MaxPackKg);
-            return CoinsText(Inv.Coins) + "   " + bag;
+            string line = CoinsText(Inv.Coins) + "   " + bag;
+            // v30 : au volant du bus magique, sa vitesse (km/h).
+            if (_magic.Driven) line += "   " + Loc.F("BUS_HUD_SPEED", (int)Math.Round(_magic.Speed * 3.6f))
+                                     + (_magic.Boost > 0.5f ? "   " + Loc.Get("V33B_BUS_TURBO") : "");   // v33 : turbo engagé
+            return line;
         }
 
         void OnInventoryChanged()
@@ -1152,6 +1755,7 @@ namespace ChMickair.Game.HikeFly
             foreach (var id in _boot.Hud.Discovered) seen[id] = true;
             Inv.Flags["discovered"] = seen;
             BikeRecord.Write(Inv.Flags, _bikePark, _boot.Region.Id);   // v24 : le vélo posé (position, cap, région)
+            MagicBusRecord.Write(Inv.Flags, _magic, _boot.Region.Id);   // v30 : le bus magique posé (position, cap, région)
             RecordResume();
             return PlayerInventory.Save();   // écriture atomique avec copie de secours (v19)
         }
@@ -1160,8 +1764,8 @@ namespace ChMickair.Game.HikeFly
         /// garde le dernier lieu posé à pied (« dernier lieu sûr »).</summary>
         void RecordResume()
         {
-            if (_boot.CurrentMode != ValleyBootstrap.PlayMode.Hike || _boot.Cable.Riding || _onCable || _shuttling) return;
-            var cable = _boot.Cable;
+            if (_boot.CurrentMode != ValleyBootstrap.PlayMode.Hike || _boot.Lifts.Riding || _onCable || _shuttling || _magic.Driven) return;
+            var cable = _boot.Lifts;
             if (cable.Busy || cable.Waiting || _boot.Walker.IsFollowing) return;
             var p = _boot.Walker.Position;
             var near = ResumePoint.Nearest(_boot.Region.Pois, p.X, p.Z);
@@ -1175,6 +1779,12 @@ namespace ChMickair.Game.HikeFly
         /// <summary>Vent au point du joueur : anémomètre (4 fois par seconde), pour le panneau de l'accessoire.</summary>
         void UpdateWind(float dt)
         {
+            // v29 : en véhicule, pas de vent ni de verdict de décollage (le trajet n'en a pas besoin).
+            if (Travelling)
+            {
+                _boot.Hud.SetWindPanel(false, "", "", "", "", Color.white);
+                return;
+            }
             _anemoT -= dt;
             if (_anemoT > 0f) return;
             _anemoT = 0.25f;

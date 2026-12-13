@@ -81,5 +81,14 @@ namespace ChMickair.Sim.Tests
             var rep = MissionFeasibility.Evaluate(m, TestData.Region, Glide);
             Assert.LessOrEqual(rep.ClimbNeededM, 0f, "les balises sont sous le décollage");
         }
+
+        [Test]
+        public void ALiftMissionNeedsMeasuredLiftNotJustAThermalPreset()   // v27 : gain = ascendance mesurée (vent > chute), pas le préréglage
+        {
+            var calm = new MissionDef { Id = "calm_lift", Kind = MissionKind.Lift, Launch = "deco_cumulus", TargetM = 200f, Preset = "calm" };
+            Assert.IsFalse(MissionFeasibility.Evaluate(calm, TestData.Region, Glide).FeasibleWithThermals, "calme : aucune ascendance");
+            var ridge = new MissionDef { Id = "ridge_lift", Kind = MissionKind.Lift, Launch = "deco_soaring", TargetM = 80f, Preset = "soaring" };
+            Assert.IsTrue(MissionFeasibility.Evaluate(ridge, TestData.Region, Glide).FeasibleWithThermals, "crête : ascendance mesurée");
+        }
     }
 }

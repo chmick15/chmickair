@@ -1,12 +1,16 @@
 using System;
 using System.Collections.Generic;
 using ChMickair.Game.Glider;
+using ChMickair.Sim;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 // Le randonneur à pied : le corps est le PilotRig (tête, veste, pantalon, bottes, bras),
-// en pose debout ; il porte sa sellette (sangles, coque et dossier de sa couleur, v25) sans le cockpit ni le barreau, on ajoute un
-// sac à dos, une casquette (le casque est dans le sac avec la voile) et, selon l'équipement possédé, des bâtons et
+// en pose debout. v33 (V33-SELLETTE-SOL) : il porte le sac qui contient sa voile, et ce sac montre sa sellette : la sellette
+// légère réversible retournée EST le sac (sa toile, sa couleur, ses sangles, ses mousquetons) ; une sellette classique (école,
+// airbag, cocon, course) est rangée dans un sac de portage assorti (couleur de la sellette, signe du modèle : dôme d'airbag,
+// carénage roulé, queue de course). Voir PilotRig.CarryBagKit et l'ADR de la v33. On ajoute une
+// casquette (le casque est dans le sac avec la voile) et, selon l'équipement possédé, des bâtons et
 // des crampons. Bâtons : dans les mains seulement en marche sur pente raide (≥ 15°) ; sinon attachés au sac, et
 // absents si non achetés. Crampons : aux chaussures seulement sur neige ou pente très raide (≥ 30°) ; sinon sur le
 // sac, absents si non achetés. Avec la carte (touche M) ouverte, le randonneur s'arrête et tient une carte papier
@@ -39,7 +43,9 @@ namespace ChMickair.Game.Play
         readonly Transform[] _pole = new Transform[2], _poleSac = new Transform[2];
         /// <summary>Crampons sous les chaussures (enfants des pieds) et rangés sur le sac.</summary>
         readonly Transform[] _crampFoot = new Transform[2];
-        Transform _crampSac, _pack;
+        Transform _crampSac, _pack, _bag, _straps;
+        ClothingStyle _packStyle;
+        PilotSex _packSex;
         Transform _paper;
         float _phase, _amp, _mapK;
         bool _handPoles, _bootCrampons;
@@ -62,6 +68,16 @@ namespace ChMickair.Game.Play
         public BikeView Bike { get; set; }
         /// <summary>Sur le vélo, roulant : position cycliste (assis sur la selle, pieds sur les pédales, mains au guidon).</summary>
         public bool Riding { get; set; }
+        /// <summary>v33 (V33-SIEGE) : place du siège de télésiège où s'asseoir (point de l'assise sous le bassin, +Z vers
+        /// l'avant du siège). Nul : pas de siège.</summary>
+        public Transform Seat { get; set; }
+        /// <summary>v33 : 0 debout … 1 assis sur Seat (on se retourne, on s'assoit ; à l'arrivée, on se relève).</summary>
+        public float SeatK { get; set; }
+        /// <summary>Hauteur du bassin au-dessus de l'assise (m) : la chair des fesses et le bas de la sellette portée.</summary>
+        const float SeatHipAbove = 0.10f;
+        /// <summary>Hauteur de l'assise au-dessus du plancher du siège (à quai : le quai), m (ChairliftModel.SeatTopY − 0,63).</summary>
+        const float SeatAboveFloor = 0.47f;
+        float _seatT;
         /// <summary>Penchée vers l'avant sur le vélo (°) et hauteur du bassin au-dessus de la racine (m, repère du randonneur).
         /// v26 : 0,36 m, la hauteur du rig à pied (ThighL, Torso) ; l'ancienne valeur (0,27 m) décalait le bassin de 9 cm.</summary>
         const float RideLeanDeg = 32f, HipHeight = 0.36f;
@@ -80,7 +96,7 @@ namespace ChMickair.Game.Play
         {
             _rig = gameObject.AddComponent<PilotRig>();
             _rig.Hiker = true;               // pas de cockpit, de radio ni de casque : une casquette
-            _rig.ShowHarnessOnFoot = true;   // v25 : la sellette portée se voit sous le sac
+            _rig.ShowHarnessOnFoot = false;  // v33 : la sellette est dans le sac (classique) ou EST le sac (légère)
             _rig.ShowBrakeHandles = false;   // à pied, la voile est rangée : aucune poignée ni élévateur en main
             _rig.Build(new WingShape());
             foreach (var n in HiddenParts)
@@ -93,22 +109,101 @@ namespace ChMickair.Game.Play
             BuildPoles();
             BuildCrampons();
             BuildPaper();
+            PlaceStowedGear();
             _rig.ApplyPose(Standing, Vector3.up, Vector3.up);
         }
 
+        /// <summary>Sac porté : un conteneur (SacADos, à l'origine du randonneur, qui passe sur les genoux au télésiège) qui
+        /// porte le sac de la sellette équipée (SacPortage), les bâtons et les crampons rangés ; les bretelles (Bretelles) sont
+        /// à part, posées sur le buste (elles ne suivent pas le sac sur les genoux).</summary>
         void BuildPack()
         {
             var go = new GameObject("SacADos");
             go.transform.SetParent(transform, false);
             _pack = go.transform;
-            var k = new MeshKit(1);
-            // Sac de randonnée (≈ 35 L) posé sur le dos, entre les épaules et les hanches.
-            k.RoundBox(new Vector3(0f, 0.50f, -0.25f), new Vector3(0.19f, 0.23f, 0.11f), Quaternion.identity, 4f);
+            _bag = NewMeshChild("SacPortage", _pack);
+            _straps = NewMeshChild("Bretelles", transform);
+            RebuildPack();
+        }
+
+        Transform NewMeshChild(string name, Transform parent)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>();
+            go.AddComponent<MeshRenderer>();
+            return go.transform;
+        }
+
+        /// <summary>Refait le sac pour la sellette portée (PilotRig.Styles) et la silhouette (Femme : bretelles) : maillages du
+        /// sac et des bretelles, place des bâtons et des crampons rangés.</summary>
+        void RebuildPack()
+        {
+            _packStyle = PilotRig.Styles.Harness;
+            _packSex = PilotRig.Sex;
+            var bagMats = PilotRig.CarryBagMaterials();
+            SetMesh(_bag, PilotRig.CarryBagKit(_packStyle, true), "SacPortage", bagMats);
+            _bag.localPosition = PilotRig.CarryBagCentre(_packStyle);
+            SetMesh(_straps, PilotRig.CarryStrapsKit(_packStyle), "Bretelles", new[] { bagMats[3], bagMats[2], bagMats[0] });
+            PlaceStowedGear();
+        }
+
+        static void SetMesh(Transform t, MeshKit k, string name, Material[] mats)
+        {
+            var mf = t.GetComponent<MeshFilter>();
+            var old = mf.sharedMesh;
             var mesh = k.ToMesh();
-            mesh.name = "SacADos";
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial =
-                GliderMaterials.Lit("SacADos", new Color(0.16f, 0.30f, 0.20f), 0.15f, 0f, 5, 3f, 0.8f);
+            mesh.name = name;
+            mf.sharedMesh = mesh;
+            t.GetComponent<MeshRenderer>().sharedMaterials = mats;
+            if (old != null)
+            {
+                if (Application.isPlaying) Destroy(old);
+                else DestroyImmediate(old);
+            }
+        }
+
+        void OnDestroy()
+        {
+            foreach (var t in new[] { _bag, _straps, _crampSac })
+            {
+                var m = t != null ? t.GetComponent<MeshFilter>()?.sharedMesh : null;
+                if (m == null) continue;
+                if (Application.isPlaying) Destroy(m);
+                else DestroyImmediate(m);
+            }
+        }
+
+        /// <summary>Bâtons rangés le long des flancs du sac, crampons sanglés sur son dos (de part et d'autre de la queue de
+        /// course, plus bas) : suivent les dimensions du sac porté.</summary>
+        void PlaceStowedGear()
+        {
+            var c = PilotRig.CarryBagCentre(_packStyle);
+            var h = PilotRig.CarryBagHalf(_packStyle);
+            for (int i = 0; i < 2; i++)
+            {
+                if (_poleSac[i] == null) continue;
+                int side = i == 0 ? -1 : 1;
+                _poleSac[i].localPosition = new Vector3(side * (h.x + 0.016f), c.y + h.y + 0.03f, c.z + 0.06f);
+            }
+            if (_crampSac == null) return;
+            bool race = _packStyle == ClothingStyle.HarnessRace;
+            float back = c.z - h.z;
+            // Sac de portage : crampons bas sur le dos (le signe de la sellette reste visible au-dessus) ; course : de part et
+            // d'autre de la pointe de la queue ; légère : sous la sangle de poitrine, entre les cuissardes.
+            bool light = _packStyle == ClothingStyle.HarnessLight;
+            var cx = race ? 0.13f : light ? 0.065f : 0.075f;
+            float cy = race ? c.y - 0.14f : light ? c.y - 0.03f : c.y - 0.12f;
+            float w = race ? 0.048f : light ? 0.05f : 0.055f;
+            var ks = new MeshKit(2);
+            ks.Sub = 0;
+            foreach (float x in new[] { -cx, cx })
+                ks.Box(new Vector3(x, cy, back - 0.016f), new Vector3(w, 0.10f, 0.004f), Quaternion.identity);
+            ks.Sub = 1;
+            foreach (float y in new[] { cy - 0.08f, cy + 0.08f })
+                foreach (float x in new[] { -cx, cx })
+                    ks.Box(new Vector3(x, y, back - 0.021f), new Vector3(w + 0.01f, 0.006f, 0.005f), Quaternion.identity);
+            SetMesh(_crampSac, ks, "CramponsSac", _crampSac.GetComponent<MeshRenderer>().sharedMaterials);
         }
 
         /// <summary>Bâtons de marche : tige en aluminium, poignée et embout caoutchouc. Deux jeux de transformations :
@@ -141,7 +236,6 @@ namespace ChMickair.Game.Play
                 // Rangé : le bâton (poignée en haut) descend le long de l'épaule, pointe vers le bas et un peu vers l'arrière.
                 var stowed = new GameObject("BatonSac" + s);
                 stowed.transform.SetParent(_pack != null ? _pack : transform, false);
-                stowed.transform.localPosition = new Vector3(side * 0.205f, 0.76f, -0.20f);
                 stowed.transform.localRotation = Quaternion.LookRotation(new Vector3(0f, -0.95f, -0.30f).normalized, Vector3.up);
                 stowed.transform.localScale = new Vector3(1f, 1f, 0.62f);
                 stowed.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -174,23 +268,15 @@ namespace ChMickair.Game.Play
                 go.AddComponent<MeshRenderer>().sharedMaterial = steel;
                 _crampFoot[i] = go.transform;
             }
-            // Rangés : deux plaques plates contre la face arrière du sac (centrées, sanglées), sans pointes qui
-            // dépassent ; le sac (parent) les entraîne. Face arrière du sac : z = −0,36 m.
-            var ks = new MeshKit(2);
-            ks.Sub = 0;
-            foreach (float x in new[] { -0.07f, 0.07f })
-                ks.Box(new Vector3(x, 0.50f, -0.366f), new Vector3(0.058f, 0.10f, 0.004f), Quaternion.identity);
-            ks.Sub = 1;
-            foreach (float y in new[] { 0.42f, 0.58f })
-                ks.Box(new Vector3(0f, y, -0.370f), new Vector3(0.13f, 0.006f, 0.005f), Quaternion.identity);
-            var sacMesh = ks.ToMesh();
-            sacMesh.name = "CramponsSac";
+            // Rangés : deux plaques plates contre la face arrière du sac, sanglées, sans pointes qui dépassent ; le sac
+            // (parent) les entraîne. Maillage refait avec le sac (PlaceStowedGear : dimensions du sac porté).
             var sac = new GameObject("CramponsSac");
             sac.transform.SetParent(_pack != null ? _pack : transform, false);
-            sac.AddComponent<MeshFilter>().sharedMesh = sacMesh;
+            sac.AddComponent<MeshFilter>();
             var strap = GliderMaterials.Lit("SangleSac", new Color(0.04f, 0.04f, 0.045f), 0.25f, 0f, 2, 8f, 0.8f);
             sac.AddComponent<MeshRenderer>().sharedMaterials = new[] { steel, strap };
             _crampSac = sac.transform;
+            PlaceStowedGear();
         }
 
         /// <summary>Carte papier dépliée (quadrilatère double face, texture de carte procédurale).</summary>
@@ -253,12 +339,24 @@ namespace ChMickair.Game.Play
         public void Sync(Vector3 groundPos, float headingRad, float speed, float dt)
         {
             if (Gone(_thigh) || Gone(_upper) || Gone(_hand) || Gone(_foot) || Gone(_fore) || Gone(_shin)) BindLimbs();
+            if (PilotRig.Styles.Harness != _packStyle || PilotRig.Sex != _packSex) RebuildPack();
+            if (_straps != null && !_straps.gameObject.activeSelf) _straps.gameObject.SetActive(true);
             // Vélo d'abord : le randonneur s'y pose (position cycliste) ou marche à côté de lui (v22).
             if (Bike != null) Bike.Place(groundPos, headingRad, Riding, speed, dt);
             if (Bike != null && Riding)
             {
                 SyncRiding(headingRad);
                 return;
+            }
+            if (Seat != null && SeatK > 0f)
+            {
+                SyncSeated(groundPos, headingRad, dt);
+                return;
+            }
+            if (_pack != null && _pack.localRotation != Quaternion.identity)
+            {
+                _pack.localPosition = Vector3.zero;
+                _pack.localRotation = Quaternion.identity;
             }
             var rot = Conv.Heading(headingRad);
             transform.SetPositionAndRotation(groundPos + Vector3.up * RootHeight, rot);
@@ -295,6 +393,67 @@ namespace ChMickair.Game.Play
             for (int i = 0; i < 2; i++) RideLeg(i);
             for (int i = 0; i < 2; i++) RideArm(i);
         }
+
+        /// <summary>v33 (V33-SIEGE) : assis sur un siège de télésiège (PilotRig.ApplySeatedPose). Le bassin se pose sur
+        /// l'assise de Seat ; le sac (voile pliée dedans) passe du dos aux genoux, posé à plat, mains dessus ; la tête regarde
+        /// la pente (vers le bas, et balaie lentement de côté). Transition (SeatK entre 0 et 1) : le randonneur, debout au
+        /// point de la simulation, se retourne (première moitié), puis s'assoit (seconde moitié) ; l'inverse à l'arrivée.</summary>
+        public void SyncSeated(Vector3 groundPos, float headingRad, float dt)
+        {
+            if (Seat == null) return;
+            if (Gone(_thigh) || Gone(_upper) || Gone(_hand) || Gone(_foot) || Gone(_fore) || Gone(_shin)) BindLimbs();
+            if (PilotRig.Styles.Harness != _packStyle || PilotRig.Sex != _packSex) RebuildPack();
+            float k = Mathf.Clamp01(SeatK);
+            float turn = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 2f));
+            float sit = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k * 2f - 1f));
+            _seatT += dt;
+            // Regard : vers le bas de la pente, balayage lent (±25°, 40 s).
+            float yaw = 25f * Mathf.Sin(_seatT * 0.157f) * sit;
+            _rig.ApplySeatedPose(new PilotRig.SeatedPose { Sit = sit, LookYaw = yaw, LookPitch = -14f * sit, LapTop = sit > 0f ? LapTop : 0f });
+            // Assis, les bretelles quitteraient le buste avec le sac posé sur les genoux : elles sont rangées.
+            if (_straps != null && _straps.gameObject.activeSelf == sit > 0.05f) _straps.gameObject.SetActive(sit <= 0.05f);
+            var hip = _rig.HipLocal;
+            var seatRot = Seat.rotation;
+            var standRot = Conv.Heading(headingRad);
+            var rot = Quaternion.Slerp(standRot, seatRot, turn);
+            var standRoot = groundPos + Vector3.up * RootHeight;
+            // Debout devant le siège, au niveau du plancher du siège (à quai : le quai), les pieds devant le bord de l'assise :
+            // le bassin glisse en avant et monte (on se lève) ou recule et descend (on s'assoit).
+            var front = Seat.position + seatRot * new Vector3(0f, -SeatAboveFloor + RootHeight, 0.40f);
+            if (turn > 0f) standRoot = Vector3.Lerp(standRoot, front, turn);
+            var seatRoot = Seat.position + seatRot * Vector3.up * SeatHipAbove - rot * hip;
+            // Trajet du bassin : d'abord en avant (au-dessus du bord de l'assise), puis vers le haut.
+            var root = Vector3.Lerp(standRoot, seatRoot, sit);
+            float rise = 1f - sit;
+            root.y = Mathf.Lerp(seatRoot.y, standRoot.y, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(rise * 1.6f - 0.6f)));
+            transform.SetPositionAndRotation(root, rot);
+            // Sac sur les genoux (à plat, bretelles vers le randonneur), bâtons et crampons rangés dedans.
+            if (_pack != null)
+            {
+                var lap = Quaternion.Euler(90f, 0f, 0f);
+                var packOn = new Vector3(0f, hip.y + 0.085f + PilotRig.CarryBagHalf(_packStyle).z, 0.25f) - lap * PackCentre;
+                _pack.localRotation = Quaternion.Slerp(Quaternion.identity, lap, sit);
+                _pack.localPosition = Vector3.Lerp(Vector3.zero, packOn, sit);
+            }
+            bool stowAway = sit > 0.05f;
+            _handPoles = false;
+            _bootCrampons = false;
+            for (int i = 0; i < 2; i++)
+            {
+                if (_pole[i] != null && _pole[i].gameObject.activeSelf) _pole[i].gameObject.SetActive(false);
+                bool stowed = HasPoles && !stowAway;
+                if (_poleSac[i] != null && _poleSac[i].gameObject.activeSelf != stowed) _poleSac[i].gameObject.SetActive(stowed);
+                if (_crampFoot[i] != null && _crampFoot[i].gameObject.activeSelf) _crampFoot[i].gameObject.SetActive(false);
+            }
+            bool packCramp = HasCrampons && !stowAway;
+            if (_crampSac != null && _crampSac.gameObject.activeSelf != packCramp) _crampSac.gameObject.SetActive(packCramp);
+            if (_paper != null && _paper.gameObject.activeSelf) _paper.gameObject.SetActive(false);
+        }
+
+        /// <summary>Centre du sac à dos dans son repère (BuildPack) et hauteur de son dessus posé à plat sur les cuisses, au-dessus
+        /// du bassin (m) : cuisse (≈ 0,085) + épaisseur du sac (0,22).</summary>
+        Vector3 PackCentre => PilotRig.CarryBagCentre(_packStyle);
+        float LapTop => 0.085f + 2f * PilotRig.CarryBagHalf(_packStyle).z;
 
         /// <summary>Retrouve les membres du randonneur (bras, mains, cuisses, pieds) sous la racine. Le rig les reconstruit quand
         /// sa forme change (PilotRig.Refit, équipement) : les anciennes pièces sont détruites, d'où ce nouveau repérage.</summary>

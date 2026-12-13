@@ -69,8 +69,8 @@ namespace ChMickair.EditorTools
             Frames(boot, 1.0f);
             Shot(boot.Cam, dir, "v22_pilote_femme_en_jeu");
 
-            // Message secret : la suite tapée (hors champ), le vélo se débloque.
-            var secret = new PlayInput { TypedLetters = "bicicleta" };
+            // Message secret (v27 : la frappe des lettres n'existe plus, le code se saisit dans Réglages) : image neutre.
+            var secret = new PlayInput();
             game.HikeFrame(Dt, ref secret);
             Frames(boot, 1.0f);
             Shot(boot.Cam, dir, "v22_message_secret");

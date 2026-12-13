@@ -60,6 +60,9 @@ namespace ChMickair.Sim
         const string TreeId = "arbre";
         /// <summary>Tolérance de contact du balayage (m).</summary>
         public const float SweepEps = 1e-3f;
+        /// <summary>Tolérance angulaire (v27) : un pas dont la composante « dans » l'obstacle ne dépasse pas cette
+        /// fraction de sa longueur est un glissement, pas un contact (évite le zéro-progression sur les bords fins).</summary>
+        public const float ContactSlide = 1e-3f;
 
         readonly float _cell;
         Shape[] _shapes = new Shape[256];
@@ -462,12 +465,14 @@ namespace ChMickair.Sim
             var ab = b - a;
             float len = ab.Length();
             float f0 = SignedDistance(s, a, out n) - r;
-            if (f0 <= 0f)
+            if (f0 <= SweepEps)
             {
-                // Déjà en contact au départ : seul compte le mouvement qui s'enfonce
-                // (on peut toujours s'écarter d'un mur qu'on touche).
-                if (len < 1e-9f || Vector3.Dot(ab, n) >= 0f) return false;
-                depth = -f0;
+                // Déjà au contact (à 1 mm près) au départ : seul compte le mouvement qui s'enfonce
+                // (on peut toujours s'écarter d'un mur qu'on touche, ni glisser le long de lui).
+                // v27 : un pas qui s'écarte ou seulement tangent n'est PAS un contact (sinon, une
+                // forme fine touchée au départ bloquait tout pas, même le glissement : progression nulle).
+                if (len < 1e-9f || Vector3.Dot(ab, n) >= -ContactSlide * len) return false;
+                depth = MathF.Max(-f0, 0f);
                 return true;
             }
             if (len < 1e-9f) return false;

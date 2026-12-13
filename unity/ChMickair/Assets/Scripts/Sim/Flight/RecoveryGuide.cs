@@ -49,13 +49,11 @@ namespace ChMickair.Sim
         {
             switch (a)
             {
-                case GroundAction.StandUp:
-                    // Crash par vent fort : voile pas encore affalée, c'est ce qui manque (v17).
-                    return pg.CollapsedFraction < Paraglider.CanopyDownFraction ? "GA_WHY_BRAKE_DOWN" : "GA_WHY_STAND";
                 case GroundAction.Righting: return "GA_WHY_BUSY";
                 case GroundAction.Pack: return pg.Rescue.Used ? "GA_WHY_RESCUE_FIRST" : "GA_WHY_PACK";
                 case GroundAction.Rescue: return "GA_WHY_RESCUE_NONE";
                 default:
+                    // Relancer (StandUp n'a plus de ligne dans le menu depuis v26 : le pilote se relève seul).
                     if (pg.Rescue.Used) return "GA_WHY_RESCUE_FIRST";
                     if (pg.CanopyNeedsRighting) return "GA_WHY_RELAUNCH";
                     if (pg.RightingProgress > 0f) return "GA_WHY_BUSY";
@@ -130,6 +128,46 @@ namespace ChMickair.Sim
 
             // Étape courante : la première non faite (1, puis 2, puis 3).
             Current = Show1 && !Done1 ? 1 : (Show2 && !Done2 ? 2 : 3);
+        }
+    }
+
+    /// <summary>Haut (W) au sol, après un posé ou un crash : relève le pilote couché, ou repart (v27). Une intention claire est
+    /// exigée : Haut ne compte qu'après SettleS depuis le posé (courir juste après un posé relançait la voile), et une fois
+    /// ce délai passé, il doit être tenu HoldS d'un trait. Pure : Update renvoie vrai une seule fois, quand l'action doit être
+    /// tentée ; il faut relâcher Haut pour réarmer (une action refusée ne se répète pas tant que Haut reste enfoncé).</summary>
+    public sealed class GetUpGate
+    {
+        /// <summary>Délai (s) après le posé ou le crash avant que Haut puisse relever ou relancer.</summary>
+        public const float SettleS = 1.5f;
+        /// <summary>Durée (s) pendant laquelle Haut doit rester tenu, une fois le délai passé.</summary>
+        public const float HoldS = 0.5f;
+
+        float _settledS, _heldS;
+        bool _fired;
+
+        /// <summary>Un pas. `onGround` : pilote posé ou couché (sinon, le délai recommence). `upHeld` : Haut tenu.</summary>
+        public bool Update(float dt, bool onGround, bool upHeld)
+        {
+            if (!onGround)
+            {
+                _settledS = 0f;
+                _heldS = 0f;
+                _fired = false;
+                return false;
+            }
+            _settledS += dt;
+            if (!upHeld)
+            {
+                _heldS = 0f;
+                _fired = false;
+                return false;
+            }
+            if (_fired || _settledS < SettleS) return false;
+            _heldS += dt;
+            if (_heldS < HoldS) return false;
+            _fired = true;
+            _heldS = 0f;
+            return true;
         }
     }
 }

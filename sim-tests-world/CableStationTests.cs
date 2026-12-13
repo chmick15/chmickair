@@ -144,7 +144,7 @@ namespace ChMickair.Sim.Tests
                 float v = (float)((cc.Ring - r0) / Dt);
                 Assert.That(v, Is.LessThanOrEqualTo(prev + 1e-3f), "la boucle ne ré-accélère pas à l'approche");
                 prev = v;
-                if (v < CableCar.Speed * 0.5f) slowed = true;
+                if (v < CableCar.CableSpeed * 0.5f) slowed = true;
             }
             Assert.That(slowed, Is.True, "la cabine ralentit au quai");
             Assert.That(cc.Phase, Is.EqualTo(CablePhase.Boarding), "à quai : embarquement");

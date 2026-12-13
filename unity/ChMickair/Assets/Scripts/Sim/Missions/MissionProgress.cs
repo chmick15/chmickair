@@ -152,6 +152,12 @@ namespace ChMickair.Sim
             foreach (var r in d.Requires)
                 if (!LessonPassed(r)) return false;
             if (d.Index == 0) return true;
+            if (LessonCatalog.IsTrack(d.Tier))
+            {
+                // V33-LECONS : parcours ajouté : la première leçon s'ouvre avec ses Requires, les suivantes dans le parcours.
+                var prev = LessonCatalog.PreviousInTrack(d, all);
+                return prev == null || LessonPassed(prev.Id);
+            }
             foreach (var l in all)
                 if (l.Index == d.Index - 1) return LessonPassed(l.Id);
             return false;

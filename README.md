@@ -1,47 +1,40 @@
-<p align="center"><img src="screenshots/00_icone.png" width="128" alt="Ch'Mickair"></p>
-
 # Ch'Mickair — Hike & Fly
 
-**English** · [Français](README.fr.md) · [Español](README.es.md)
+Simulateur de parapente « Hike & Fly » : marche jusqu'au décollage, étale ta voile, gonfle, décolle, enroule les thermiques et progresse de l'école au brevet. Une vallée alpine fictive, quatre gammes de voiles, des missions, des compétitions et une boutique.
 
-A free paragliding "Hike & Fly" simulator: hike up to the take-off, lay out your wing, inflate, launch and climb in thermals above a fictional alpine valley. Progress from flight school to licences, missions and competitions.
+*A free paragliding "Hike & Fly" simulator: hike to the take-off, inflate, fly the thermals and progress from school to licence. French, English and Spanish.*
 
-![Title screen](screenshots/01_titre.png)
+![Écran titre](screenshots/01_titre.png)
 
-## Features
-- **Hike, ride, fly**: trails, bike, shuttle and cable car, then free flight over a large valley.
-- **Learn**: flight school (inflation to thermalling), licences, challenges and competitions against AI pilots.
-- **Gear up**: 12 wings in 4 ranges explained by class and level; harnesses, reserve, clothing and accessories you can try on before buying.
-- **Earn coins**: on trails (they come back), special coins, trips on foot or by bike, and time spent walking, cycling or flying.
-- **Music**: optional light lo-fi soundtrack in game.
-- **Accessible**: keyboard, gamepad and mouse; text size 100–150 %; French, English, Spanish.
+## Ce qu'on y fait
+- **Marcher, rouler, voler** : sentiers, vélo (code secret), navette, téléphérique, puis vol libre dans une vallée de plusieurs dizaines de km².
+- **Apprendre** : l'école de Julien (leçons du gonflage au thermique), brevets, défis et compétitions contre des pilotes IA.
+- **S'équiper** : 24 voiles (Niko, Piej, Nanard, Ch'Mick) expliquées par classe et niveau, sellettes, secours, tenue, accessoires.
+- **Gagner des pièces** : sur les sentiers (elles reviennent), pièces spéciales, trajets à pied ou à vélo sans transport.
+- **Accessibilité** : clavier, manette, souris ; taille du texte 100 à 150 % ; FR / EN / ES.
 
-![In flight](screenshots/02_vol.png)
-![Bike](screenshots/03_velo.png)
-![Coins](screenshots/04_pieces.png)
-![Flight HUD](screenshots/05_hud.png)
+![En vol](screenshots/02_vol.png)
+![Vélo](screenshots/03_velo.png)
+![Pièces](screenshots/04_pieces.png)
 
-## Download
-Mac and Windows: **https://chmick.itch.io/chmickair**
-The game is free and unsigned: the first launch shows a security warning. See [INSTALLATION.txt](INSTALLATION.txt) (Mac: System Settings → Privacy & Security → *Open Anyway*; Windows: *More info* → *Run anyway*).
+## Télécharger
+Versions Mac et Windows sur itch.io : https://chmick.itch.io/chmickair — premier lancement (avertissement Mac/Windows) : voir [INSTALLATION.txt](INSTALLATION.txt).
 
-## Controls (keyboard)
-| On foot | In flight |
+## Commandes (clavier)
+| À pied | En vol |
 |---|---|
-| WASD / arrows: walk, Shift: run | A / D: brakes, S: both, W: speed bar |
-| E: lay out the wing and take off | Q / E: weight shift, B: big ears |
-| K: bike, M: map, Esc: menu | V: view, N: GPS, M: map, H: interface |
+| WASD / flèches : marcher, Maj : courir | A / D : freins, S : les deux, W : accélérateur |
+| E : étaler la voile et décoller | Q / E : sellette, B : oreilles |
+| K : vélo, M : carte, Échap : menu | V : vue, N : GPS, M : carte, H : interface |
 
-## Development
-- Unity 6000.5.8f1 (URP), project in `unity/ChMickair/`.
-- Pure C# flight simulation (`Assets/Scripts/Sim/`, no UnityEngine), tested outside Unity with `dotnet test`.
-- Procedural or free assets only (see `docs/CREDITS.md`).
+## Développement
+- Unity 6000.5.8f1 (URP), projet `unity/ChMickair/`.
+- Simulation pure en C# (`unity/ChMickair/Assets/Scripts/Sim/`, sans UnityEngine), testée hors Unity : `dotnet test sim-tests` (et `sim-tests-world`, `-flight`, `-weather`, `-missions`).
+- Documentation : `docs/` (cahier des charges, décisions techniques, physique de référence, guides FR/ES, `CHANGELOG.md`).
+- Assets : procéduraux ou gratuits, licences dans `docs/CREDITS.md`.
 
-## Known limits
-Flight physics still being refined (spiral too steep on two small wings, 50 % turn slightly slow).
+## Limites connues
+Physique de vol encore perfectible (spirale trop engagée en taille S sur deux voiles, virage à 50 % un peu lent) ; certaines captures et vérifications de la v25 restent à refaire (voir `docs/CHANGELOG.md`).
 
-## License
-Code under GPL-3.0-or-later (see [LICENSE](LICENSE)). Assets: see `docs/CREDITS.md`.
-
-## Contributing
-Open the project in Unity 6000.5.8f1, read `CLAUDE.md` and `docs/cahier-des-charges.md`, run the tests (`dotnet test sim-tests`, `sim-tests-world`, `sim-tests-flight`, `sim-tests-weather`, `sim-tests-missions`), and record every change in `docs/CHANGELOG.md`. Pull requests welcome.
+## Licence
+Code sous GPL-3.0 (voir `LICENSE`). Assets : voir `docs/CREDITS.md`.

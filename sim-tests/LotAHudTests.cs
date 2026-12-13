@@ -40,7 +40,7 @@ namespace ChMickair.Sim.Tests
             q.Tick(5f);                                  // il reste 15 s à l'accueil
             q.Post("crash", 4f, MessageKind.Crash);
             Assert.AreEqual("crash", q.Text);
-            q.Tick(4.1f);
+            q.Tick(6.1f);   // v27 : un « crash » (alerte) dure au moins 6 s
             Assert.AreEqual("accueil", q.Text, "l'accueil reprend après l'événement");
             q.Tick(14.5f);
             Assert.AreEqual("accueil", q.Text, "il lui reste environ 0,5 s");
@@ -81,14 +81,17 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void QueuedMessagesGoStale()
+        public void QueuedMessagesWaitTheirTurn()
         {
+            // v27 : plus de péremption. Le message courant dure 30 s ; celui en attente passe ensuite, sur toute sa durée.
             var q = new MessageQueue();
             q.Post("long", 30f, MessageKind.Toast);
             q.Post("attente", 3f, MessageKind.Toast);
-            q.Tick(MessageQueue.QueueWaitS + 0.5f);   // le message courant dure 30 s ; celui en attente est périmé après 8 s
+            q.Tick(9f);
             Assert.AreEqual("long", q.Text);
-            Assert.AreEqual(0, q.Pending, "le message en attente est périmé");
+            Assert.AreEqual(1, q.Pending, "le message en attente n'est pas perdu");
+            q.Tick(21.1f);
+            Assert.AreEqual("attente", q.Text);
         }
 
         [Test]

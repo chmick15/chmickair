@@ -46,8 +46,11 @@ namespace ChMickair.Sim
             new ItemDef("bar", ItemKind.Utility, 0.1f, 0.85f, 0.6f, 0.25f, energy: 0.2f, sell: 1),
             new ItemDef("cord", ItemKind.Utility, 0.1f, 0.9f, 0.85f, 0.2f, sell: 1),
             new ItemDef("battery", ItemKind.Utility, 0.2f, 0.3f, 0.9f, 0.4f, sell: 2),
-            // Colis (v26, Mathilde → Ramón) : objet de quête, rendu au destinataire ; pas rachetable.
+            // Colis (v26, Mathilde, dite Matylde depuis v29 → Ramón) : objet de quête, rendu au destinataire ; pas rachetable.
             new ItemDef("parcel", ItemKind.Utility, 0.4f, 0.72f, 0.5f, 0.28f, sell: 0),
+            // v28 : panier de Nieves (livraison à pied), lettre d'Odile (chaîne), non rachetables.
+            new ItemDef("basket", ItemKind.Utility, 0.5f, 0.8f, 0.55f, 0.3f, sell: 0),
+            new ItemDef("letter", ItemKind.Utility, 0.02f, 0.95f, 0.95f, 0.9f, sell: 0),
             // --- Collection (uniques) : prix de revente propre ; 0 pour les objets de quête et l'insigne.
             // Poids nul : les souvenirs sont rangés à la maison, ils ne pèsent rien dans le sac (vitrine « Collection ») ---
             new ItemDef("edelweiss", ItemKind.Collection, 0.0f, 1f, 1f, 1f, sell: 6),
@@ -64,6 +67,7 @@ namespace ChMickair.Sim
             new ItemDef("bell", ItemKind.Collection, 0.0f, 0.85f, 0.7f, 0.3f, sell: 0),
             // Gant jaune perdu au couloir du Speedfly (v26, Gaspard) : objet de quête, rendu au propriétaire.
             new ItemDef("lost_glove", ItemKind.Collection, 0.0f, 1.0f, 0.85f, 0.1f, sell: 0),
+            new ItemDef("lost_ring", ItemKind.Collection, 0.0f, 0.9f, 0.8f, 0.35f, sell: 0),   // v28 : la bague d'Odile
             // --- Pièces ---
             new ItemDef("coin", ItemKind.Coin, 0.0f, 1.0f, 0.82f, 0.15f),
             // Pièce spéciale (v25) : limitée dans le temps, 10 à 25 pièces ; vert citron (rendu et carte).

@@ -28,7 +28,17 @@ namespace ChMickair.Game
                 PilotMass = GearLoadout.SimPilotMass(inv, GameSettings.PilotKg),
             };
             pg.Rescue.Equipped = GearLoadout.HasRescue(inv);   // secours porté (v19)
+            pg.Harness = ShopCatalog.HarnessOf(inv);            // sellette (v30) : bascule, roulis, protection
             return pg;
+        }
+
+        /// <summary>Avertissement « voile au-dessus de ton niveau » (v30) : la voile demande plus que le brevet du pilote ;
+        /// null si elle convient. wingArticle : voile comptée à la place de la voile portée (aperçu d'achat).</summary>
+        public static string WingLevelWarning(Inventory inv, string wingArticle = null)
+        {
+            string wing = wingArticle ?? inv.Worn(ShopSlot.Wing);
+            if (!ShopCatalog.Exists(wing)) return null;
+            return GearLevels.WingWarning(ShopCatalog.Get(wing).ModelKey, GearLevels.PilotLevel(inv), Loc.Get);
         }
 
         /// <summary>Masse du pilote confiée au simulateur (Paraglider.PilotMass) : pilote nu, équipement porté et accessoires,
@@ -40,6 +50,7 @@ namespace ChMickair.Game
             {
                 Parapente.PilotMass = GearLoadout.SimPilotMass(inv, GameSettings.PilotKg);
                 Parapente.Rescue.Equipped = GearLoadout.HasRescue(inv);   // secours porté ou remisé (v19)
+                Parapente.Harness = ShopCatalog.HarnessOf(inv);            // sellette portée (v30)
             }
         }
 
