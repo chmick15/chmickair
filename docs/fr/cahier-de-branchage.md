@@ -233,6 +233,41 @@ pas le chantier en cours.
 - **Deux synchronisations par jour maximum** ; tout le reste passe par le journal et les
   commits.
 
+### 3.3 Plan semaine 2 — couverture du reste (mêmes règles de quota que § 3.2)
+
+**Ordre (une session = un chantier, `/clear` entre deux ; les dépendances semaine 1 sont déjà
+posées : M1–M2 pour l'acro, états du pilote pour le FPV, MS1–MS3 pour MS4–MS5/défi) :**
+
+1. **Chantier 9 (acro)** — les 6 figures (Wing Over, Looping, Spirale Asym, SAT, Hélicoptère,
+   Infinity) avec physique G et rotations déterministes, voiles Acro/Pivot/Vortex/Bio SIV
+   (~2,5–3 j, `figures-acro-lecons.md`) ;
+2. **Chantier 10 (FPV)** — nouveau corps postures debout/assis/dorsal, bras liés aux freins,
+   yeux recalés, tenue JIMENA JULEZ (~1,5–2 j, `fpv-corps-sellette.md`) ;
+3. **Chantier 6 (musique)** — transcription **« dale » d'abord** (manche multi actée), puis
+   **« volt »**, puis **« veridis »** si le quota tient ; rendu par blocs obligatoire, appels
+   `SetTrack` actés § 5.0 (~3–4 j pour les trois, `musique-ambiances.md`) ;
+4. **Fin de l'école** — **MS4–MS5** + **défi du jour** (récompense actée : pièces + cosmétique,
+   déroulé d'actions au § 2 sexies de `lecons-ecole-ameliorations.md`) + **L4–L6** (~2 j) ;
+5. **Chantier 5 (météo)** — P1 → P2 → P3 → P7 (thermiques actifs, oiseaux, sonde d'air, modes
+   de visualisation en vol) ; P4–P6 seulement si quota (~1,5–2 j, `meteo-thermiques-ameliorations.md`) ;
+6. **Chantier 3 (multijoueur)** — kit 8 étapes du `multijoueur-branchage.md` (~2,5 j) ; c'est la
+   plus grosse brique de la semaine : si le quota s'annonce court, la couper proprement à une
+   frontière d'étape (point de reprise au journal) plutôt que de bâcler les étapes 7–8 ci-dessous ;
+7. **Chantier 8 (passe jouabilité complète)** — C1–C4 sur TOUTES les leçons/missions/défis/
+   compétitions (~1 j), puis **chantier 4 (promotion)** — nettoyage GitHub validé au préalable,
+   refonte itch.io, recompilation, republication (~1–1,5 j). **Ces deux étapes sont
+   intangibles : elles verrouillent la qualité et la publication, elles passent avant tout
+   dépassement de scope.**
+
+**Reportés absolus (au-delà des 2 semaines, déjà étiquetés « plus tard ») :** P4–P6 météo si
+non faits, M4/M6 (guide pilote, vérif multi), « Volt — Calme », nage jouable au lac, défi
+hebdomadaire, apps mobile carte/météo/radio, photographier des POI.
+
+**Triage de mi-semaine (vérifié au journal de la veille) :** si après l'étape 4 il reste moins
+de la moitié du quota, l'ordre devient 7 (jouabilité + promotion) → 5 météo P1–P3+P7 → 6
+musique « dale »+« volt » seulement → 3 multijoueur coupé propre. Le client est prévenu dans le
+rendu du jour.
+
 ## 4. Ce qui est déjà fait (ne pas refaire)
 
 - ✅ 20 voiles mesurées en soufflerie et branchées (banc, boutique 600 combinaisons, visualiseur,
@@ -341,6 +376,7 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-10 | Client | Trois nouveaux chantiers demandés : **9 — cours acro complet** (Wing Over, SAT, Hélicoptère, Infinity Tumbling, Spirale Asymétrique, Looping : explications, étapes pour réussir, physique top, voiles adaptées — `figures-acro-lecons.md`) ; **10 — FPV retravaillé** avec un nouveau corps cohérent et bien adapté à la sellette (`fpv-corps-sellette.md`) ; **11 — récompenses de vol libre** (monté tant de mètres, volé tant de temps, proche du relief tant de temps… récompense après vol — `recompenses-vol-libre.md`, paliers ❓). |
 | 2026-12-10 | Client | Septième pièce musicale validée : **« Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures ≈ 2 min 43 s, deux drops, 12 couches dont pan stéréo animé, enveloppes attack/release, shaker) — maquette Strudel archivée dans `musique-ambiances.md` § « Dale », propositions P1–P4 (transcription 7ᵉ piste ~1,5–2 j, rendu par blocs ⚠️, mix 0,40 en manche) ; usage ❓ (candidat manches multi/compétitions). Coquilles corrigées dans `musique-ambiances.md` (titre sans « Veridis Futura », intro « boucles de 16 mesures » qui n'incluait pas les longues formes). |
 | 2026-12-10 | Client | **9 décisions tranchées (❓ toutes résolues, § 5.0)** : manches multijoueur = **« dale »** (lobby = « veridis », compétitions en ligne = « volt ») ; lac = récupération rapide (nage reportée) ; achat hors PTV = autorisé + avertissement fort ; plafond parakite = 0,9 × stallCm ; paliers vol libre = valeurs proposées (plafond 30 pièces/vol) ; mobile = 3 applications (Photos, Journal de vol, Options) ; défi hebdo reporté ; « Volt — Calme » reportée ; itch.io/nettoyage avec le chantier 4. Chantier 6 (d) et `musique-ambiances.md` harmonisés (recommandation provisoire « manche multi = volt » remplacée partout). |
+| 2026-12-10 | Client | **Budget acté : 2 semaines de crédits Claude Code** — le cahier passe à un plan en deux semaines : § 3.2 (semaine 1, ordre resserré inchangé) + **§ 3.3 (semaine 2 : acro 9 → FPV 10 → musique 6 « dale »/« volt »/« veridis » → MS4–MS5/défi du jour/L4–L6 → météo 5 P1–P3+P7 → multijoueur 3 → passe jouabilité 8 complète → promotion 4)**, reportés absolus explicites et triage de mi-semaine. |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
 `cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*
