@@ -1,6 +1,11 @@
 namespace ChMickair.Sim
 {
-    /// <summary>Récompenses de vol (v12, règles v17) : une pièce par tranche de 5 km parcourus au sol en vol, et une pièce
+    /// <summary>CHANTIER 11 : la paie au fil du vol (une pièce par 5 km, une par 150 m au-dessus du record) est REMPLACÉE par les
+    /// paliers du bilan de vol (FlightRewardValues, FlightBilans), payés une fois après le posé : plus de double paiement.
+    /// Ce compteur reste en jeu pour le bonus de posé précis (PrecisionBonus, une fois par terrain, hors plafond), pour le
+    /// plafond partagé (FlightCapCoins = FlightRewardValues.CapCoins) et pour les estimations « ≈ N vols » de la boutique ;
+    /// AddDistance / AddAltitude ne sont plus appelés par le jeu (gardés pour leurs tests).
+    /// Ancien texte (v12, règles v17) : une pièce par tranche de 5 km parcourus au sol en vol, et une pièce
     /// par tranche de 150 m de gain d'altitude AU-DESSUS DU RECORD du vol courant (on ne repaye pas une ascendance déjà
     /// payée). Les pièces de vol sont plafonnées par vol (FlightCapCoins). Le bonus de posé précis (PrecisionCoins) est
     /// payé une seule fois par terrain : le drapeau est gardé par l'appelant (RegionRewards). Les restes sont gardés d'un
@@ -13,8 +18,8 @@ namespace ChMickair.Sim
         public const float PrecisionRadiusM = 10f;
         /// <summary>Pièces du bonus d'atterrissage de précision (une fois par terrain).</summary>
         public const int PrecisionCoins = 5;
-        /// <summary>Plafond des pièces de vol (distance et altitude) pour un même vol.</summary>
-        public const int FlightCapCoins = 20;
+        /// <summary>Plafond des pièces de vol pour un même vol (30 depuis le chantier 11 ; valeur dans FlightRewardValues).</summary>
+        public const int FlightCapCoins = FlightRewardValues.CapCoins;
 
         float _distanceAcc, _liftAcc;
         float _peakAltM = float.NaN, _liftM;

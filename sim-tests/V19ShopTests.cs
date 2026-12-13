@@ -88,13 +88,13 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void FlightsAtBestUsesTheCapPerFlight()   // N au mieux : plafond de FlightRewardMeter (20 pièces par vol)
+        public void FlightsAtBestUsesTheCapPerFlight()   // N au mieux : plafond de FlightRewardMeter (30 pièces par vol, chantier 11)
         {
             Assert.AreEqual(0, FlightRewardMeter.FlightsAtBest(0));
             Assert.AreEqual(1, FlightRewardMeter.FlightsAtBest(1));
-            Assert.AreEqual(1, FlightRewardMeter.FlightsAtBest(20));
-            Assert.AreEqual(2, FlightRewardMeter.FlightsAtBest(21));
-            Assert.AreEqual(5, FlightRewardMeter.FlightsAtBest(90));
+            Assert.AreEqual(1, FlightRewardMeter.FlightsAtBest(30));
+            Assert.AreEqual(2, FlightRewardMeter.FlightsAtBest(31));
+            Assert.AreEqual(3, FlightRewardMeter.FlightsAtBest(90));
             Assert.Greater(FlightRewardMeter.FlightsOnAverage(90), FlightRewardMeter.FlightsAtBest(90), "la moyenne est plus haute que le meilleur cas");
         }
 

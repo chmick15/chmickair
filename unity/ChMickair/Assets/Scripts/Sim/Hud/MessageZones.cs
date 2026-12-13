@@ -75,6 +75,13 @@ namespace ChMickair.Sim.Hud
         public const float StackGap = Tight;
         public const float HelpHeight = 48f, StatusHeight = 32f;
 
+        // --- Bilan de vol (chantier 11) : panneau après le posé, centré, entre la pile du haut (bord bas 168) et les zones du bas
+        // (la plus haute, le conseil, commence à 540). Ce n'est pas un message éphémère : il reste jusqu'à « Continuer ».
+        public const float BilanTop = 176f, BilanWidth = 704f, BilanHeight = 360f;
+
+        /// <summary>Boîte du bilan de vol (repère 1600 × 900).</summary>
+        public static HudBox Bilan() => new HudBox((RefW - BilanWidth) * 0.5f, BilanTop, BilanWidth, BilanHeight);
+
         static HudBox FromBottom(float cx, float w, float bottom, float h) => new HudBox(cx - w * 0.5f, RefH - bottom - h, w, h);
 
         /// <summary>Zone de chaque rôle (en vol). Les zones d'un même mode ne se recouvrent que si l'une fait taire l'autre.</summary>

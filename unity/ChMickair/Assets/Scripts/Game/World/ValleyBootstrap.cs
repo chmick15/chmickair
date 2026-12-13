@@ -554,7 +554,7 @@ namespace ChMickair.Game
             // V33-ECOLE-FLUX : Échap / B pendant que le bandeau de résultat est à l'écran (sans menu ni fenêtre) le renvoient ;
             // la fenêtre Recommencer / Quitter d'un échec s'ouvre alors tout de suite. Le menu s'ouvre à l'appui suivant.
             if ((input.MenuPressed || input.MenuCancelPressed) && !_hud.MenuOpen && !_ground.IsOpen && !(Extension != null && Extension.Modal)
-                && ((Missions != null && Missions.DismissBanner()) || _hud.DismissAdvice()))   // V33-RETRY-POSE : puis le conseil
+                && ((Missions != null && Missions.DismissBanner()) || Rewards.DismissBilan() || _hud.DismissAdvice()))   // V33-RETRY-POSE : puis le conseil
             {
                 input.MenuPressed = false;
                 input.MenuCancelPressed = false;
@@ -564,6 +564,7 @@ namespace ChMickair.Game
             else if (input.MenuPressed) _hud.ToggleMenu();
             else if (input.MenuCancelPressed && _hud.MenuOpen) _hud.BackPressed();   // B (manette) : revient d'un cran, ferme au premier niveau
             bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal);
+            Rewards.Frame(menu);   // chantier 11 : Entrée ferme le bilan de vol
             Clock.Paused = menu;
             // Curseur verrouillé et masqué en jeu (le regard suit la souris sans clic) ; libre dans les menus et fenêtres.
             SetCursorLock(!menu);
@@ -801,7 +802,7 @@ namespace ChMickair.Game
             Parapente.PilotEnergy = Walker.Energy;
             if (Competitions == null || !Competitions.PlayerHeld) Parapente.Step(dt);
             Walker.FlightEnergyStep(dt, Parapente.CommandActivity(), Parapente.RunInput > 0.05f);
-            Rewards.FlightStep(Parapente);
+            Rewards.FlightStep(Parapente, dt);
             Missions?.OnFlightStep(Parapente, dt);
             Extension?.FlightStep(Parapente);
             Competitions?.OnTick(Parapente, CurrentMode == PlayMode.Glider, dt);

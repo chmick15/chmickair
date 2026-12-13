@@ -1,5 +1,10 @@
 # Récompenses de vol libre — bilan de vol payé en pièces (chantier 11)
 
+> **Statut (2026-12-13) : ✅ code fait, à valider à l'écran.** Branché : accumulateurs `Sim/Items/FlightBilan.cs` (`FlightLog`),
+> paliers et plafond (`FlightBilans`), valeurs réglables en un seul fichier `Sim/Items/FlightRewardValues.cs`, sauvegarde
+> `milestones` dans `MissionProgress` (`progress.json`), paiement et panneau `Game/Play/FlightBilanPanel.cs` via `Game/World/RegionRewards.cs`,
+> textes `RL_*` (fr/en/es), tests `sim-tests/FlightBilanTests.cs`. Détails et choix en § 6.
+
 > **Consigne du client (2026-12-10)** : « Il faut prévoir des récompenses pour vol libre :
 > avoir monté tant de mètres, avoir volé tant de temps, avoir été proche du relief tant de
 > temps, etc. — récompense après vol. »
@@ -68,3 +73,32 @@ restent regroupées en un seul fichier pour ajustement facile à la revue d'éco
   (v20) — l'écosystème pièces/progression existe, aucune récompense de vol libre n'existe.
 - Tasks existantes réutilisables comme définitions : `DistanceTask`, `GainTask`
   (`Sim/Missions/Tasks.cs`) ; aucun système « rase-mottes » mesuré aujourd'hui (à créer).
+
+## 6. Réalisation (2026-12-13)
+
+**Articulation avec `FlightRewardMeter` / `RegionRewards` : REMPLACEMENT des paiements en vol, bonus de précision gardé.**
+L'ancienne règle payait en vol 1 pièce par 5 km et 1 pièce par 150 m de gain au-dessus du record (plafond 20) : mêmes mesures que
+les paliers distance et altitude du bilan. Les garder aurait payé deux fois la même chose ; elles sont donc **supprimées du jeu**
+(`RegionRewards.FlightStep` ne paie plus rien en vol, et les toasts `REWARD_DISTANCE` / `REWARD_LIFT` / `REWARD_CAP` ne sont plus
+émis ; les clés restent dans `strings.csv`, testées par `V20TextTests`). Restent : le **bonus de posé précis** (5 pièces, une fois par
+terrain, hors plafond : `FlightRewardMeter.PrecisionBonus`, toast inchangé) ; `FlightRewardMeter.FlightCapCoins` qui vaut désormais
+`FlightRewardValues.CapCoins` (30, un seul plafond) pour les estimations « ≈ N vols » de la boutique ; `AddDistance` / `AddAltitude`
+conservés pour leurs tests, non appelés par le jeu. `TypicalCoinsPerFlight` (5) reste une estimation prudente.
+
+**Mesures (par pas de simulation, `dt` borné à 0,25 s, déterministe)** : durée de vol (état `Flying`) ; distance = somme des pas
+horizontaux (intégrale de la vitesse sol ; `DistanceTask` mesure l'éloignement maximal, le bilan paie le chemin parcouru) ; gain =
+définition de `GainTask` (pas montant avec vario > 0) ; au ras du relief = hauteur sol < 15 m, comptée seulement après un premier
+passage au-dessus de 25 m (garde du décollage), le dernier passage bas (approche et posé) étant retiré ; thermique exploité = montée
+(vario ≥ 0,8 m/s, tenue tant que le vario reste ≥ 0,3 m/s, coupée après 8 s en dessous) d'au moins 50 m de gain, mesurée au vario
+(pas encore de lien avec la météo P1).
+
+**Paiement** : 2 / 5 / 10 pièces pour le palier 1 / 2 / 3 de chaque mesure, +5 si ≥ 3 ascendances, plafond 30 par vol. Crash (état
+`Crashed`) : seuls les paliers altitude et relief paient ; distance, durée et thermiques ne paient pas (le bilan le dit). Pas de bilan
+sous 30 s de vol, ni quand une leçon, une mission ou une compétition a été active pendant le vol (leurs écrans existent). Un vol libre
+ne compte pas dans `Flights` (vols d'école, déverrouillage des leçons). `milestones` (dans `missions` de `progress.json`) garde le nombre
+de fois que chaque palier a été payé, le nombre de vols libres et le meilleur de chaque mesure (badge « Record ! » quand un record non
+nul est battu ; un crash ne bat pas de record de durée ou de distance).
+
+**Écran** : panneau `FlightBilanPanel` au centre (zone `MessageZones.Bilan` : 704 × 360 à y = 176, entre la pile du haut et les zones
+du bas, aucun recouvrement testé), grille de 8 px, tailles du thème (aucune police géante). Il reste jusqu'à Entrée, Échap, B ou clic
+sur « Continuer » (le curseur est verrouillé en vol : Entrée/Échap), ou jusqu'au décollage suivant.

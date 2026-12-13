@@ -18,6 +18,8 @@
     <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Flight/**/*.cs" />
     <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Weather/**/*.cs" />
     <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Missions/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Items/FlightBilan.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Items/FlightRewardValues.cs" />
     <Compile Include="../sim-tests/TestData.cs" />
     <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Competition/**/*.cs" />
     <Compile Include="*.cs" />

@@ -97,8 +97,8 @@ namespace ChMickair.EditorTools
             Frames(boot, 2.0f, new PlayInput());
             Shot(cam, dir, "v12_gps_vol_trop_loin");
 
-            // Récompense de vol : 5 km parcourus (mesure d'essai) → pièce, message.
-            boot.Rewards.AddFlightDistanceForTests(5000f);
+            // Récompense de vol (chantier 11) : bilan de vol d'exemple (rien n'est payé).
+            boot.Rewards.ShowSampleBilanForTests();
             Frames(boot, 0.2f, new PlayInput());
             Shot(cam, dir, "v12_recompense_vol");
             Frames(boot, 6.0f, new PlayInput());

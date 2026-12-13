@@ -14,7 +14,7 @@ namespace ChMickair.Sim
         /// <summary>Clé de la progression dans Inventory.Flags.</summary>
         public const string FlagKey = "missions";
 
-        readonly Dictionary<string, object> _lessons, _licences, _done, _best, _tries, _paid, _offer;
+        readonly Dictionary<string, object> _lessons, _licences, _done, _best, _tries, _paid, _offer, _milestones;
 
         public MissionProgress(Dictionary<string, object> flags)
         {
@@ -31,6 +31,7 @@ namespace ChMickair.Sim
             _tries = Sub(root, "tries");
             _paid = Sub(root, "paid");
             _offer = Sub(root, "offer");
+            _milestones = Sub(root, "milestones");   // chantier 11 : paliers du bilan de vol libre (nombre de fois payés) et records
             _root = root;
             MigrateLicences(_licences);
             MigrateSchool();
@@ -161,6 +162,42 @@ namespace ChMickair.Sim
             foreach (var l in all)
                 if (l.Index == d.Index - 1) return LessonPassed(l.Id);
             return false;
+        }
+
+
+        // --- Bilan de vol libre (chantier 11) -------------------------------------------------
+
+        /// <summary>Nombre de vols libres bilanés.</summary>
+        public int FreeFlights => _milestones.TryGetValue("flights", out var v) && v is double d ? (int)d : 0;
+
+        /// <summary>Nombre de fois qu'un palier (« lift_2 »…) a été payé.</summary>
+        public int MilestoneCount(string id) => _milestones.TryGetValue(id, out var v) && v is double d ? (int)d : 0;
+
+        /// <summary>Meilleure valeur d'une mesure sur tous les vols libres (0 si aucun).</summary>
+        public float FreeBest(MilestoneKind k) => _milestones.TryGetValue("best_" + k.ToString().ToLowerInvariant(), out var v) && v is double d ? (float)d : 0f;
+
+        /// <summary>Enregistre un bilan payé : compte chaque palier, met à jour les records ; renvoie les mesures dont le record
+        /// précédent (non nul) est battu. Les pièces sont créditées par l'appelant.</summary>
+        public List<MilestoneKind> RecordFlightBilan(FlightBilan b)
+        {
+            var records = new List<MilestoneKind>();
+            _milestones["flights"] = (double)(FreeFlights + 1);
+            foreach (var e in b.Earned) _milestones[e.Id] = (double)(MilestoneCount(e.Id) + 1);
+            Best(b, MilestoneKind.Lift, b.Summary.GainM, records);
+            Best(b, MilestoneKind.Duration, b.Summary.DurationS, records);
+            Best(b, MilestoneKind.Relief, b.Summary.ReliefS, records);
+            Best(b, MilestoneKind.Distance, b.Summary.DistanceM, records);
+            Best(b, MilestoneKind.Thermals, b.Summary.Thermals, records);
+            return records;
+        }
+
+        void Best(FlightBilan b, MilestoneKind k, float value, List<MilestoneKind> records)
+        {
+            if (b.Summary.Crashed && !FlightBilans.PaysOnCrash(k)) return;   // un crash ne bat pas de record de distance ou de durée
+            float old = FreeBest(k);
+            if (value <= old) return;
+            _milestones["best_" + k.ToString().ToLowerInvariant()] = (double)value;
+            if (old > 0f) records.Add(k);
         }
 
         // --- Missions -----------------------------------------------------------------------

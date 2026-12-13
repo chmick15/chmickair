@@ -1617,3 +1617,11 @@ Lot V32-UI : les quatre points restés à l'ancien style après la v31. Guide : 
 - **Constat** : les six parakites Nanard restent en décrochage parachutal stable (chute ≈ 9,5 m/s) quand on lâche tout, même après 30 s ; le test E5 ne couvre donc que les 18 autres modèles. À traiter avec M4.
 - **Reporté** : M4 (guide, visualiseur : il applique encore 60 %), M6 (vérification multijoueur : déjà couvert par `pg.Spec`), suggestion par usage et déblocage par palmarès (§ 5.4).
 
+## 2026-12-13 — Chantier 11 : récompenses de vol libre (bilan de vol)
+- **Bilan de vol** après le posé ou la chute d'un vol libre : altitude gagnée, durée, temps au ras du relief, distance, ascendances exploitées. Paliers 250/750/1 500 m, 5/15/30 min, 30 s/2/5 min, 2/5/10 km payés 2/5/10 pièces, +5 pièces à 3 ascendances, plafond 30 pièces par vol, une fois par palier et par vol ; crash : seuls altitude et relief paient. Pas de bilan sous 30 s de vol ni pendant une leçon, mission ou compétition.
+- **Articulation avec l'existant** : la paie en vol de `FlightRewardMeter` (1 pièce par 5 km, 1 par 150 m au-dessus du record, plafond 20) est remplacée par les paliers (mêmes mesures : pas de double paiement) ; le bonus de posé précis (5 pièces, une fois par terrain) est conservé ; `FlightCapCoins` = 30 (estimations « ≈ N vols » de la boutique, `V19ShopTests` mis à jour).
+- **Code** : `Sim/Items/FlightBilan.cs` (`FlightLog`, `FlightBilans`), `Sim/Items/FlightRewardValues.cs` (toutes les valeurs), `MissionProgress.RecordFlightBilan` (`milestones` : paliers payés, vols libres, records), `MessageZones.Bilan`, `Game/Play/FlightBilanPanel.cs`, `Game/World/RegionRewards.cs`, `ValleyBootstrap.cs` (Entrée/Échap ferment le bilan).
+- **Textes** : 20 clés `RL_*` (fr/en/es) en fin de `strings.csv`.
+- **Tests** : `sim-tests/FlightBilanTests.cs` (14 : définitions, relief sans décollage/posé, thermiques, paliers une seule fois, plafond 30, crash partiel, déterminisme, sauvegarde, zone du panneau, textes).
+- **Docs** : `docs/fr/recompenses-vol-libre.md` § 6, `cahier-de-branchage.md` (§ 3 et journal).
+

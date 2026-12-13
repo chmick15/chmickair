@@ -2594,3 +2594,23 @@ SHOP_CHAR_ACRO_3,"Voile de voltige et de SIV : à réserver aux pilotes entraîn
 SHOP_WARN_PARAKITE,Parakite Nanard : freins courts (le décrochage arrive tôt dans la course) et pas d'oreilles utiles.,Nanard parakite: short brakes (the stall comes early in the travel) and no useful big ears.,Parakite Nanard: frenos cortos (la pérdida llega pronto en el recorrido) y orejas poco útiles.
 SHOP_WARN_END,EN-D à bi-lignes : terrain et niveau requis ; ne se pilote pas comme une voile de loisir.,EN-D with two-line design: terrain and skill required; it does not fly like a leisure wing.,EN-D de dos líneas: se necesita terreno y nivel; no se pilota como una vela de ocio.
 SHOP_WARN_NOEN,"Hors EN ou non homologuée : aucune certification, donc aucune marge garantie.","Not EN-rated or uncertified: no certification, so no guaranteed margin.","Fuera de EN o sin homologar: sin certificación, por tanto sin margen garantizado."
+RL_TITLE,Bilan de vol,Flight report,Balance del vuelo
+RL_TITLE_CRASH,Bilan de vol (chute),Flight report (crash),Balance del vuelo (caída)
+RL_ROW_LIFT,Altitude gagnée,Altitude gained,Altitud ganada
+RL_ROW_DURATION,Durée du vol,Flight time,Duración del vuelo
+RL_ROW_RELIEF,Au ras du relief,Close to terrain,Cerca del relieve
+RL_ROW_DISTANCE,Distance parcourue,Distance flown,Distancia recorrida
+RL_ROW_THERMALS,Ascendances exploitées,Thermals used,Térmicas aprovechadas
+RL_THERMAL_ONE,%d ascendance,%d thermal,%d térmica
+RL_THERMAL_MANY,%d ascendances,%d thermals,%d térmicas
+RL_TIER,Palier %d/3 : +%s,Tier %d/3: +%s,Nivel %d/3: +%s
+RL_NEXT,Prochain palier : %s,Next tier: %s,Siguiente nivel: %s
+RL_NEXT_THERMALS,Bonus à %d ascendances,Bonus from %d thermals,Bono desde %d térmicas
+RL_BONUS,Bonus : +%s,Bonus: +%s,Bono: +%s
+RL_UNPAID_CRASH,Non payé après une chute,Not paid after a crash,No se paga tras una caída
+RL_TOTAL,Total du vol : +%s,Flight total: +%s,Total del vuelo: +%s
+RL_TOTAL_NONE,Aucune pièce cette fois,No coins this time,Ninguna moneda esta vez
+RL_CAP,Plafond de %s par vol atteint.,Cap of %s per flight reached.,Tope de %s por vuelo alcanzado.
+RL_CRASH_NOTE,Après une chute : seuls l'altitude et le relief sont payés.,After a crash: only altitude and terrain time are paid.,Tras una caída: solo se pagan la altitud y el relieve.
+RL_RECORD,Record !,Record!,¡Récord!
+RL_CONTINUE,Continuer (Entrée),Continue (Enter),Continuar (Intro)
