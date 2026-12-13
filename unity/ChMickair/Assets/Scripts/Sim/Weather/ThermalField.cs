@@ -164,7 +164,8 @@ namespace ChMickair.Sim
             float ceiling = weather.ConvectionTop();
             foreach (var trig in Triggers)
             {
-                float heating = trig.Soil * (0.35f + 0.65f * MathF.Max(Vector3.Dot(trig.Normal, sun), 0f));
+                // v28 : microclimat du site voisin (faces au soleil plus fortes, faces nord plus faibles).
+                float heating = trig.Soil * (0.35f + 0.65f * MathF.Max(Vector3.Dot(trig.Normal, sun), 0f)) * weather.SiteThermalMul(trig.X, trig.Z);
                 double period = trig.Period;
                 double tt = t + trig.Phase;
                 long cycle = (long)Math.Floor(tt / period);

@@ -61,7 +61,27 @@ namespace ChMickair.Vegetation
         /// <summary>Forêt à dessiner : celle du monde de la Vallée (ValleyBootstrap en jeu, ou construit en édition).</summary>
         ForestField Forest => Layout.Forest;
         Vector2 _block = new Vector2(float.NaN, float.NaN);
-        readonly Buf[] _trunkNear = NewBufs(), _trunkMid = NewBufs(), _leafNear = NewBufs(), _leafMid = NewBufs(), _bill = NewBufs();
+        // v28 : deux jeux de listes. Le jeu affiché sert à dessiner ; le jeu suivant se remplit sur plusieurs images (budget
+        // RebuildBudgetMs par image) et prend la place du premier quand il est complet. Les arbres restent aux positions du
+        // monde, donc l'ancien jeu reste juste pendant la reconstruction (une couronne de 64 m de moins, quelques images).
+        sealed class Set
+        {
+            public readonly Buf[] TrunkNear = NewBufs(), TrunkMid = NewBufs(), LeafNear = NewBufs(), LeafMid = NewBufs(), Bill = NewBufs();
+            public void Clear()
+            {
+                Clear(TrunkNear); Clear(TrunkMid); Clear(LeafNear); Clear(LeafMid); Clear(Bill);
+            }
+            static void Clear(Buf[] bufs) { foreach (var b in bufs) b.Clear(); }
+        }
+        Set _shown = new Set(), _next = new Set();
+        bool _hasShown;
+        /// <summary>Temps maximal par image consacré à la reconstruction de la forêt (ms). Au premier calcul, tout d'un coup.</summary>
+        public float RebuildBudgetMs = 1.5f;
+        // Travail en cours : cellules à parcourir (paires ci, cj), centre du bloc visé.
+        readonly List<int> _jobCells = new List<int>();
+        Vector2 _jobCenter;
+        int _jobNext;
+        bool _jobActive;
         Bounds _bounds = new Bounds(Vector3.zero, new Vector3(200000f, 4000f, 200000f));
 
         /// <summary>Monde de la simulation (partagé avec ValleyBootstrap en jeu).</summary>
@@ -104,7 +124,10 @@ namespace ChMickair.Vegetation
 
         void OnBeginCamera(ScriptableRenderContext context, Camera cam)
         {
-            if (cam.cameraType == CameraType.Game) Submit(cam);
+            if (cam.cameraType != CameraType.Game) return;
+            long m0 = System.GC.GetTotalMemory(false);
+            Submit(cam);
+            ChMickair.Game.Competition.CompetitionTiming.ForestAlloc += System.Math.Max(0L, System.GC.GetTotalMemory(false) - m0);
         }
 
         /// <summary>Soumet la forêt vue par `cam` : reconstruit si la caméra a changé de bloc.</summary>
@@ -117,17 +140,20 @@ namespace ChMickair.Vegetation
             if (block != _block)
             {
                 _block = block;
-                Rebuild(new Vector2((block.x + 0.5f) * BlockSize, (block.y + 0.5f) * BlockSize));
+                StartRebuild(new Vector2((block.x + 0.5f) * BlockSize, (block.y + 0.5f) * BlockSize));
             }
+            // Reconstruction étalée (v28) : le premier calcul est complet ; ensuite, RebuildBudgetMs par image au plus.
+            if (_jobActive) RunRebuild(_hasShown ? RebuildBudgetMs : double.MaxValue);
+            var s = _shown;
             for (int p = 0; p < ProtoCount; p++)
             {
                 var pr = Protos[p];
                 if (pr == null || pr.Trunk == null || pr.Leaves0 == null) continue;
-                Draw(cam, _trunkNear[p], pr.Trunk, pr.TrunkMat, ShadowsNear ? ShadowCastingMode.On : ShadowCastingMode.Off);
-                Draw(cam, _leafNear[p], pr.Leaves0, pr.LeafMat, ShadowsNear ? ShadowCastingMode.On : ShadowCastingMode.Off);
-                Draw(cam, _trunkMid[p], pr.Trunk, pr.TrunkMat, ShadowCastingMode.Off);
-                Draw(cam, _leafMid[p], pr.Leaves1 != null ? pr.Leaves1 : pr.Leaves0, pr.LeafMat, ShadowCastingMode.Off);
-                if (pr.Billboard != null) Draw(cam, _bill[p], pr.Billboard, pr.BillboardMat, ShadowCastingMode.Off);
+                Draw(cam, s.TrunkNear[p], pr.Trunk, pr.TrunkMat, ShadowsNear ? ShadowCastingMode.On : ShadowCastingMode.Off);
+                Draw(cam, s.LeafNear[p], pr.Leaves0, pr.LeafMat, ShadowsNear ? ShadowCastingMode.On : ShadowCastingMode.Off);
+                Draw(cam, s.TrunkMid[p], pr.Trunk, pr.TrunkMat, ShadowCastingMode.Off);
+                Draw(cam, s.LeafMid[p], pr.Leaves1 != null ? pr.Leaves1 : pr.Leaves0, pr.LeafMat, ShadowCastingMode.Off);
+                if (pr.Billboard != null) Draw(cam, s.Bill[p], pr.Billboard, pr.BillboardMat, ShadowCastingMode.Off);
             }
         }
 
@@ -144,37 +170,67 @@ namespace ChMickair.Vegetation
             FarRadius = far;
             ShadowsNear = shadowsNear;
             _block = new Vector2(float.NaN, float.NaN);
+            _hasShown = false;   // les bandes changent : premier calcul complet, pas étalé
         }
 
-        /// <summary>Reconstruit les listes de matrices autour de (cx, cz) (repère simulation).</summary>
-        void Rebuild(Vector2 c)
+        /// <summary>Lance la reconstruction des listes autour de `c` (repère simulation) : le jeu suivant est vidé, puis rempli
+        /// par RunRebuild, un budget par image (v28).</summary>
+        void StartRebuild(Vector2 c)
         {
             Rebuilds++;
-            foreach (var b in _trunkNear) b.Clear();
-            foreach (var b in _trunkMid) b.Clear();
-            foreach (var b in _leafNear) b.Clear();
-            foreach (var b in _leafMid) b.Clear();
-            foreach (var b in _bill) b.Clear();
-            var forest = Forest;
-            float R = FarRadius, R2 = R * R;
+            _next.Clear();
+            _jobCells.Clear();
+            _jobCenter = c;
+            float R = FarRadius;
             for (int cj = ForestField.CellIndex(c.y - R); cj <= ForestField.CellIndex(c.y + R); cj++)
                 for (int ci = ForestField.CellIndex(c.x - R); ci <= ForestField.CellIndex(c.x + R); ci++)
-                    foreach (var t in forest.Cell(ci, cj))
-                    {
-                        float dx = t.Pos.X - c.x, dz = t.Pos.Z - c.y;
-                        float d2 = dx * dx + dz * dz;
-                        if (d2 > R2) continue;
-                        int p = ProtoIndex(t);
-                        if (Protos[p] == null) continue;
-                        float w = t.CrownRadius / Protos[p].RefRadius;
-                        float hs = t.Height / RefHeight;
-                        var m = Matrix4x4.TRS(new Vector3(t.Pos.X, t.Pos.Y, -t.Pos.Z),
-                            Quaternion.Euler(0f, -t.Yaw * Mathf.Rad2Deg, 0f), new Vector3(w, hs, w));
-                        float d = Mathf.Sqrt(d2);
-                        if (d < NearRadius) { _trunkNear[p].Add(m); _leafNear[p].Add(m); }
-                        else if (d < MidRadius) { _trunkMid[p].Add(m); _leafMid[p].Add(m); }
-                        else if (t.Tint / 0.12f + 0.5f < FarKeep) _bill[p].Add(m);
-                    }
+                {
+                    _jobCells.Add(ci);
+                    _jobCells.Add(cj);
+                }
+            _jobNext = 0;
+            _jobActive = true;
+        }
+
+        /// <summary>Avance la reconstruction d'au plus `budgetMs` (ms). Complète, son jeu prend la place du jeu affiché.</summary>
+        void RunRebuild(double budgetMs)
+        {
+            var forest = Forest;
+            long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            double limit = budgetMs * System.Diagnostics.Stopwatch.Frequency / 1000.0;
+            while (_jobNext < _jobCells.Count)
+            {
+                AddCell(forest, _jobCells[_jobNext], _jobCells[_jobNext + 1], _jobCenter);
+                _jobNext += 2;
+                if (System.Diagnostics.Stopwatch.GetTimestamp() - t0 > limit) return;
+            }
+            var done = _shown;
+            _shown = _next;
+            _next = done;
+            _jobActive = false;
+            _hasShown = true;
+        }
+
+        /// <summary>Ajoute à la reconstruction en cours les arbres d'une cellule de la simulation, proches de `c`.</summary>
+        void AddCell(ForestField forest, int ci, int cj, Vector2 c)
+        {
+            float R = FarRadius, R2 = R * R;
+            foreach (var t in forest.Cell(ci, cj))
+            {
+                float dx = t.Pos.X - c.x, dz = t.Pos.Z - c.y;
+                float d2 = dx * dx + dz * dz;
+                if (d2 > R2) continue;
+                int p = ProtoIndex(t);
+                if (Protos[p] == null) continue;
+                float w = t.CrownRadius / Protos[p].RefRadius;
+                float hs = t.Height / RefHeight;
+                var m = Matrix4x4.TRS(new Vector3(t.Pos.X, t.Pos.Y, -t.Pos.Z),
+                    Quaternion.Euler(0f, -t.Yaw * Mathf.Rad2Deg, 0f), new Vector3(w, hs, w));
+                float d = Mathf.Sqrt(d2);
+                if (d < NearRadius) { _next.TrunkNear[p].Add(m); _next.LeafNear[p].Add(m); }
+                else if (d < MidRadius) { _next.TrunkMid[p].Add(m); _next.LeafMid[p].Add(m); }
+                else if (t.Tint / 0.12f + 0.5f < FarKeep) _next.Bill[p].Add(m);
+            }
         }
 
         /// <summary>Index de prototype d'un arbre : espèce × 2 + variante (variante tirée de sa position).</summary>
@@ -207,7 +263,7 @@ namespace ChMickair.Vegetation
             {
                 int n = 0;
                 for (int p = 0; p < ProtoCount; p++)
-                    n += _trunkNear[p].Total + _trunkMid[p].Total + _bill[p].Total;
+                    n += _shown.TrunkNear[p].Total + _shown.TrunkMid[p].Total + _shown.Bill[p].Total;
                 return n;
             }
         }

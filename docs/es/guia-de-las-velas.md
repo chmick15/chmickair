@@ -1,4 +1,4 @@
-# Guía de las velas — las cuatro gamas y los doce modelos
+# Guía de las velas — las cuatro gamas y los dieciséis modelos
 
 > **Cómo leer esta guía.** Cada noción se divide en tres bloques:
 > - 🧠 **Explicación**: lo que mide la ficha de una vela y por qué importa.
@@ -43,11 +43,11 @@ La norma europea EN 926-2 clasifica las velas homologadas según su nivel de seg
 | Clase | En el juego | Qué significa |
 |---|---|---|
 | **EN-A** | Niko École 2, Tranquila 2 | La más fácil: hinchado suave, cerradas que se reabren solas, pérdida tardía. Velocidad y planeo modestos. |
-| **EN-B** | Niko Bio | Intermedia: «fácil de despegar, alto nivel de seguridad». Más velocidad y planeo; aquí empiezan el vuelo de ocio y el Hike & Fly. |
+| **EN-B** | Niko Bio, Niko Prado 2, Piej Randa 2 | Intermedia: «fácil de despegar, alto nivel de seguridad». Más velocidad y planeo; aquí empiezan el vuelo de ocio y el Hike & Fly. |
 | **EN-C** | Piej Cross 5, Ruta 3 | Prestaciones para pilotos con experiencia: más rápida, más fina, más viva; hay que mantener las manos arriba. |
 | **EN-D** | Piej Vieja 4 | La de mayores prestaciones entre las homologadas: muy fina, margen de seguridad reducido. Para competición y cross experto. |
 | **Fuera de norma EN** | Nanard (todas las velas) | No homologadas por la norma: velas para viento fuerte, velocidad o ladera, sin los márgenes de una norma. |
-| **No homologada** | Ch'Mick Vortex 3, Acro 17, Pivot 16 | Acro: sin margen certificado. Se vuela bajo tu responsabilidad, con reserva en buen estado y una formación adecuada. |
+| **No homologada** | Ch'Mick Vortex 3, Acro 17, Pivot 16, Cometa 1 | Acro y velocidad: sin margen certificado. Se vuela bajo tu responsabilidad, con reserva en buen estado y una formación adecuada. |
 
 ### 🛠️ Práctica
 
@@ -59,31 +59,31 @@ Compara una EN-A y una EN-C de la misma talla (Niko École 2 M y Piej Cross 5 M)
 
 ## 3. Las cuatro gamas
 
-Cada gama tiene una identidad: una marca, un tipo de vuelo, una franja de clases. Tres modelos por gama, del más sencillo al más exigente.
+Cada gama tiene una identidad: una marca, un tipo de vuelo, una franja de clases. Cuatro modelos por gama, del más sencillo al más exigente.
 
 ### Niko — escuela y ocio
 
 - **Qué es**: la marca de los comienzos. Velas estables y muy amortiguadas, que se cierran y se reabren solas. Clases EN-A y EN-B.
 - **Para quién**: alumnos de la escuela de vuelo libre y pilotos de ocio, con tiempo calmado.
-- **Prácticas**: escuela (hinchado, frenos, giros), vuelo de ocio, primeras térmicas, vuelo de ladera suave. Nada de viento fuerte ni de acro.
+- **Prácticas**: escuela (hinchado, frenos, giros), vuelo de ocio (Prado 2), primeras térmicas, vuelo de ladera suave. Nada de viento fuerte ni de acro.
 
 ### Piej — cross, senderismo y Hike & Fly
 
-- **Qué es**: velas ligeras y de prestaciones para el cross y el senderismo, desde el Hike & Fly (subir a pie y volar) hasta el cross de decenas de kilómetros. Clases EN-C y EN-D.
+- **Qué es**: velas ligeras y de prestaciones para el cross y el senderismo, desde el Hike & Fly (subir a pie y volar) hasta el cross de decenas de kilómetros. Clases EN-B (Randa 2), EN-C y EN-D.
 - **Para quién**: pilotos con el título inicial que quieren volar más lejos, o que llevan la vela a pie.
-- **Prácticas**: Hike & Fly, cross y térmica a buena velocidad, senderismo de montaña, vuelo de enlace. Una vela ligera se hincha con poco viento, pero un viento fuerte se la lleva pronto.
+- **Prácticas**: Hike & Fly, cross y térmica a buena velocidad, senderismo de montaña, vuelo de enlace. Una vela ligera se hincha con poco viento, pero un viento fuerte se la lleva pronto. La Randa 2 (EN-B, la más ligera de las EN-B) es la vela del senderismo: pesa poco en la mochila.
 
 ### Nanard — minivelas, velocidad y soaring
 
-- **Qué es**: minivelas (parakites), fuera de norma EN. Superficies pequeñas, velocidad, mucha caída y vuelo de ladera con viento sostenido.
+- **Qué es**: parakites, fuera de norma EN, de 14 a 22 m². Velocidad, mucha caída y vuelo de ladera, desde el viento flojo (Zéphyr 22) hasta el viento sostenido.
 - **Para quién**: pilotos experimentados, que hinchan y frenan sin pensar, y que vuelan con viento establecido en una ladera o una duna.
-- **Prácticas**: vuelo de ladera con viento fuerte (Brisa, Soar), velocidad y descensos rápidos (Mini). Nada de escuela: una minivela no perdona el error de principiante.
+- **Prácticas**: vuelo de ladera con brisa ligera (Zéphyr 22), con viento moderado (Brisa) y con viento fuerte (Soar), velocidad y descensos rápidos (Mini). Nada de escuela: una parakite no perdona el error de principiante.
 
 ### Ch'Mick — acro y prestaciones
 
-- **Qué es**: la acro, no homologada (Vortex para aprender, Acro, Pivot).
+- **Qué es**: la acro y la velocidad, no homologadas (Vortex para aprender, Acro, Pivot; Cometa 1 para la velocidad).
 - **Para quién**: pilotos avanzados que saben leer una vela y mantener las manos arriba.
-- **Prácticas**: iniciación a la acro (Vortex), acro (Acro, Pivot). Una vela no homologada se vuela bajo tu responsabilidad.
+- **Prácticas**: iniciación a la acro (Vortex), acro (Acro, Pivot), velocidad y ladera con viento fuerte (Cometa 1). Una vela no homologada se vuela bajo tu responsabilidad.
 
 ### 🧠 Explicación
 
@@ -97,7 +97,7 @@ En la tienda, la pestaña Velas muestra primero las cuatro gamas, con el número
 
 En la gama Nanard, compara la **Brisa 16 (M)** y la **Mini (M)**: la Brisa tiene una superficie mayor, un planeo más alto y una caída más baja; la Mini va más rápido y baja más deprisa. Comprueba que la ficha de cada una lo dice.
 
-## 4. Los doce modelos
+## 4. Los dieciséis modelos
 
 La tabla da, para la talla M: la clase, el nivel recomendado, la práctica, la franja de viento, el PTV, la masa de la vela, la superficie y la facilidad (de 1, muy exigente, a 5, muy fácil). Los puntos fuertes y los límites de cada modelo están en su ficha del juego.
 
@@ -106,15 +106,19 @@ La tabla da, para la talla M: la clase, el nivel recomendado, la práctica, la f
 | Niko Bio | Niko | EN-B | Principiante (título inicial) | Ocio, primeros giros | 6 – 30 | 85 – 105 | 4,5 | 27,2 | ●●●●○ |
 | Niko École 2 | Niko | EN-A | Alumno, ocio | Curso de la escuela | 3 – 24 | 65 – 95 | 4,8 | 25 | ●●●●● |
 | Niko Tranquila 2 | Niko | EN-A | Alumno, ocio | Paseo, viento flojo | 3 – 26 | 65 – 100 | 5 | 27 | ●●●●● |
+| Niko Prado 2 | Niko | EN-B | Alumno tras la escuela (título inicial) | Ocio, térmica suave | 5 – 30 | 70 – 100 | 4,6 | 27 | ●●●●○ |
 | Piej Cross 5 | Piej | EN-C | Con experiencia (título de piloto) | Cross, distancia, térmica | 8 – 36 | 75 – 100 | 4,6 | 23 | ●●○○○ |
 | Piej Ruta 3 | Piej | EN-C | Con experiencia (título de piloto) | Cross tranquilo, montaña | 7 – 34 | 75 – 100 | 4,5 | 23,5 | ●●●○○ |
 | Piej Vieja 4 | Piej | EN-D | Con experiencia (título de piloto) | Competición, cross rápido | 10 – 40 | 70 – 100 | 4,4 | 22,5 | ●○○○○ |
+| Piej Randa 2 | Piej | EN-B | Título inicial, primer cross | Senderismo, Hike & Fly | 7 – 34 | 65 – 90 | 3,5 | 22,2 | ●●●○○ |
 | Nanard Brisa 16 | Nanard | Fuera de norma EN | Con experiencia (título de piloto) | Ladera, viento moderado | 8 – 30 | 65 – 100 | 3,6 | 16,5 | ●●●○○ |
 | Nanard Soar | Nanard | Fuera de norma EN | Experto (curso SIV) | Vuelo de ladera | 12 – 40 | 70 – 105 | 3,9 | 18 | ●●○○○ |
 | Nanard Mini | Nanard | Fuera de norma EN | Experto (curso SIV) | Ladera con viento fuerte, velocidad | 14 – 46 | 70 – 110 | 3,4 | 14,1 | ●○○○○ |
+| Nanard Zéphyr 22 | Nanard | Fuera de norma EN | Con experiencia (título de piloto) | Ladera con viento flojo | 5 – 20 | 60 – 95 | 4,1 | 22 | ●●●○○ |
 | Ch'Mick Vortex 3 | Ch'Mick | No homologada | Con experiencia (título de piloto) | Iniciación a la acro | 8 – 28 | 60 – 95 | 4 | 21 | ●●●○○ |
 | Ch'Mick Acro | Ch'Mick | No homologada | Experto (curso SIV) | Acro | 12 – 40 | 65 – 95 | 4,2 | 17 | ●○○○○ |
 | Ch'Mick Pivot | Ch'Mick | No homologada | Experto (curso SIV) | Acro compacta | 16 – 46 | 65 – 90 | 3,8 | 16 | ●○○○○ |
+| Ch'Mick Cometa 1 | Ch'Mick | No homologada | Experto (curso SIV) | Velocidad, ladera con viento fuerte | 14 – 36 | 60 – 85 | 3,2 | 12,7 | ●○○○○ |
 
 ### 🧠 Explicación
 
@@ -131,11 +135,11 @@ Un piloto pesa 90 kg, con el equipo incluido, y vuela en una colina con 12 km/h 
 ## 5. Progresión recomendada
 
 1. **Primeros pasos**: Niko Bio (vela de inicio), y luego Niko École 2 (EN-A) para el curso.
-2. **Título inicial conseguido**: Niko Tranquila 2 para el viento flojo; Niko Bio (EN-B) para el ocio.
+2. **Título inicial conseguido**: Niko Tranquila 2 para el viento flojo; Niko Prado 2 o Niko Bio (EN-B) para el ocio; Piej Randa 2 (EN-B) para el senderismo y el Hike & Fly.
 3. **Título de piloto conseguido**: Piej Cross 5 o Ruta 3 (EN-C) para el cross.
 4. **Cross y competición**: Piej Vieja 4 (EN-D).
-5. **Viento establecido y ladera**: Nanard Brisa 16 y Soar; luego Mini para quien hincha y frena sin pensar.
-6. **Acro**: Ch'Mick Vortex 3 para aprender, y después Acro 17 y Pivot 16 para las figuras, con el curso de seguridad (SIV).
+5. **Viento flojo, luego viento establecido y ladera**: Nanard Zéphyr 22 con brisa ligera; Brisa 16 y Soar con viento establecido; luego Mini para quien hincha y frena sin pensar.
+6. **Acro y velocidad**: Ch'Mick Vortex 3 para aprender, y después Acro 17 y Pivot 16 para las figuras, con el curso de seguridad (SIV); Cometa 1 para la velocidad, con viento fuerte.
 
 Una vela de un nivel superior no sustituye a la práctica: la finesse, la velocidad y la caída de las velas expertas se pagan con vigilancia.
 
@@ -147,7 +151,55 @@ Compra una vela, equípala y vuela. Lee antes la ficha: dice lo que la vela perd
 
 Repasa la progresión de arriba y elige tu siguiente vela, justificando la elección con la clase, el nivel y la franja de viento del sitio.
 
+## 6. Fuera de gama: la vela Rufus (personaje especial)
+
+Esta vela no está en la tienda. Está reservada a **Nell Varga**, personaje especial que se desbloquea con un código secreto que hay que encontrar en el juego (se introduce en Ajustes). El personaje se elige en la tarjeta «Personajes especiales» (Ajustes); el piloto normal sigue disponible en todo momento.
+
+### 🧠 Explicación
+
+La ficha de la Rufus es la de una vela de ocio **EN-B**: segura y agradable. Entra en pérdida suavemente, es estable en balanceo y vuela a una velocidad moderada. Su dibujo (rosa y beige, con una pequeña rata topo en el extradós) es propio de esta vela. No se vende ni se revende, y su precio es cero. Las cifras de la ficha son **estimadas** según la clase EN-B: queda pendiente el calado en banco de la simulación.
+
+### 🛠️ Práctica
+
+Introduce el código secreto en Ajustes (sin distinguir mayúsculas, acentos, ni espacio o guion bajo), y luego elige a Nell Varga en «Personajes especiales». Mientras el personaje esté elegido, vuela con la vela Rufus, que no se puede cambiar. Volver al piloto normal devuelve su vela habitual.
+
+### ✏️ Ejercicio
+
+Vuela una vez con tu vela habitual y otra con Nell Varga, con el mismo viento. Compara la velocidad de trim y el comportamiento en pérdida: di cuál de las dos perdona más un error de pilotaje, y por qué importa para un piloto que aprende.
+
+## 7. Arneses, niveles y equipo (v30)
+
+### 🧠 Explicación
+
+Cada artículo de la tienda tiene un **nivel**: Básico, Intermedio, Avanzado o Experto. Aparece en la ficha, en la lista y en la mochila.
+
+- **Vela**: su nivel es el del piloto que exige (título). Básico: Niko Bio, Escuela, Tranquila. Intermedio: Prado, Randa (título inicial). Avanzado: Cross, Ruta, Vieja, Brisa, Zéfiro, Vórtex (título de piloto). Experto: Soar, Mini, Acro, Pivot, Cometa (formación SIV).
+- **Piloto**: tu nivel sigue a tus títulos. Sin título: Básico. Título inicial: Intermedio. Título de piloto: Avanzado. Formación SIV: Experto.
+- **Arnés**: cambia el vuelo. Tres efectos: la **resistencia** (y por tanto el planeo), la **basculación** (la viveza del balanceo cuando desplazas el peso) y la **protección** (el umbral a partir del cual un aterrizaje duro o un golpe te tumba).
+
+Una vela por encima de tu nivel no está prohibida. La tienda y el despegue te lo indican: «Vela por encima de tu nivel».
+
+### 🛠️ Práctica
+
+| Arnés | Nivel | Peso | Resistencia | Planeo a 9 | Basculación | Balanceo | Protección |
+|---|---|---|---|---|---|---|---|
+| Estándar (inicio) | Básico | 3,5 kg | 0 % | 0 | ×1,00 | 0 | 0 % |
+| Ligero hike & fly | Intermedio | 2,4 kg | 0 % | 0 | ×1,10 (más vivo) | 0 | −5 % |
+| Airbag confort | Avanzado | 5,6 kg | +2 % | −0,1 | ×0,97 | amortiguado | +15 % |
+| Capullo cross | Avanzado | 4,4 kg | −7 % | +0,2 | ×0,95 | amortiguado | +5 % |
+| Competición | Experto | 1,9 kg | −10 % | +0,3 | ×1,15 (vivo) | 0 | −10 % |
+
+El peso cuenta para la marcha (la mochila pesa más) y para la masa en vuelo (el rango de PTV de la vela). El arnés de competición es el más fino, pero el menos protector: es para pilotos que vuelan limpio.
+
+Los accesorios también tienen nivel: variómetro base (incluido), variómetro de muñeca, radio, brújula y mochila ligera (Intermedio), GPS (Avanzado), el resto (Básico).
+
+### ✏️ Ejercicio
+
+Equípate con el arnés estándar y luego con el capullo cross, y vuela a la misma velocidad de trim. Anota el planeo que muestra la ficha del arnés («planeo +0,2»). Compra después el arnés de competición y compara el planeo, el peso en tu marcha y la protección. Di cuál elegirías para una excursión de cinco horas y cuál para un cross de 60 km.
+
 ## Referencias
+
+- Arneses, niveles y calibrado: `docs/recherche/physique-reference.md`, § 19; `unity/ChMickair/Assets/Scripts/Sim/Flight/HarnessSpec.cs`, `unity/ChMickair/Assets/Scripts/Sim/Items/GearLevels.cs`.
 
 - Fichas y valores: `unity/ChMickair/Assets/Scripts/Sim/Flight/WingSpec.cs` (fichas), `WingRange.cs` (gamas, modelos, colores), `unity/ChMickair/Assets/Scripts/Sim/Items/ShopCatalog.cs` (precios).
 - Textos: `unity/ChMickair/Assets/StreamingAssets/i18n/strings.csv` (claves `SHOP_GAMME_*`, `SHOP_CLASS_*`, `SHOP_WI_*`).

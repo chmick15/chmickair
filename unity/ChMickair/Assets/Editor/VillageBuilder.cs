@@ -146,6 +146,29 @@ namespace ChMickair.EditorTools
                                                                new Vector2(6.4f, 1.1f), "SORTIE · CUMULUS");
                         break;
                     }
+                    case BuildingKind.ChairStation:
+                    {
+                        // v33 : gare de télésiège (même quai et même roue que le téléphérique, sans son panneau).
+                        bool arrival = b.Id.EndsWith(":top", System.StringComparison.Ordinal);
+                        var lods = Lods(arrival ? "gare_telesiege_arrivee" : "gare_telesiege", 3, lod => CableCarModel.Station(lod, arrival, true));
+                        var go = Spawn(b.Id, gCable, pos, rot, scale, lods);
+                        AddStationColliders(go);
+                        string label = b.Id.Contains("venturi") ? "VENTURI" : "CUMULUS";
+                        ChMickair.Game.Shop.ShopSign.Build(go.transform, new Vector3(3.6f, 8.4f, 3.14f), Quaternion.identity,
+                                                           new Vector2(6.4f, 1.1f), (arrival ? "SORTIE · " : "TÉLÉSIÈGE · ") + label);
+                        break;
+                    }
+                    case BuildingKind.Refuge:
+                    {
+                        // v33 : refuge du Cumulus (bâtiment du gardien) : terrasse en façade (+z), enseigne au-dessus de la porte.
+                        var lods = Lods("refuge", 3, lod => RefugeModel.Build(lod));
+                        var go = Spawn(b.Id, gBat, pos, rot, scale, lods);
+                        AddBox(go, new Vector3(0f, 3.5f, 0f), new Vector3(7f, 3.5f, 5.5f));
+                        // Planche de bois (RefugeModel) ; lettrage crème posé devant, face à la terrasse.
+                        ChMickair.Game.Shop.ShopSign.Lettering(go.transform, new Vector3(0f, RefugeModel.SignY, 5.36f), Quaternion.Euler(0f, 180f, 0f),
+                                                               new Vector2(6.4f, 0.8f), "REFUGE DU CUMULUS", new Color(0.98f, 0.93f, 0.8f));
+                        break;
+                    }
                     case BuildingKind.Fountain:
                     {
                         var lods = Lods("fontaine", 1, _ => PropModels.Fountain());
@@ -166,8 +189,9 @@ namespace ChMickair.EditorTools
             foreach (var p in layout.Pylons)
             {
                 float h = p.Height, bw = p.BaseHalfWidth, tw = p.TopHalfWidth;
-                string key = $"pylone_{F(h)}_{F(bw)}_{F(tw)}";
-                var lods = Lods(key, 3, lod => CableCarModel.Pylon(h, bw, tw, lod));
+                // v33 : pylône de télésiège (tube, balanciers) ou de téléphérique (treillis).
+                string key = (p.Chair ? "pylone_tele_" : "pylone_") + $"{F(h)}_{F(bw)}_{F(tw)}";
+                var lods = Lods(key, 3, lod => p.Chair ? ChairliftModel.Pylon(h, bw, tw, lod) : CableCarModel.Pylon(h, bw, tw, lod));
                 var go = Spawn($"pylone_{iP++}", gCable, Conv.ToUnity(p.Ground), RotOf(p.Yaw), Vector3.one, lods);
                 AddPylonColliders(go, h, bw, tw);
             }
@@ -225,6 +249,14 @@ namespace ChMickair.EditorTools
                         AddCylinder(go, 0.05f, -0.2f, 2.6f);
                         AddBox(go, new Vector3(0f, 2.5f, 0f), new Vector3(0.025f, 0.3f, 0.45f));
                         break;
+                    case PropKind.Parking:
+                    {
+                        // Parking de départ (v33) : dalle de gravier qui suit le relief (coins au sol), sans collision.
+                        var local = new Vector3[p.Corners.Length];
+                        for (int i = 0; i < local.Length; i++) local[i] = Conv.ToUnity(p.Corners[i]) - pos;
+                        go = Spawn(p.Id, gSmall, pos, rot, Vector3.one, Lods("parking_" + p.Id.Replace(':', '_'), 1, _ => PropModels.ParkingSlab(local)));
+                        break;
+                    }
                     case PropKind.Signpost:
                         go = Spawn(p.Id, gSmall, pos, rot, Vector3.one, Lods("poteau", 1, _ => PropModels.Signpost()));
                         AddCylinder(go, 0.07f, -0.2f, 2.8f);
@@ -471,6 +503,17 @@ namespace ChMickair.EditorTools
             if (group == "gaspard") return "FERME DES PRÉS";
             if (group == "elena") return "PHOTOS · ELENA";
             if (group == "bruno") return "LOCATION · BRUNO";
+            if (group == "chus") return "SPEEDFLY · CHUS";
+            if (group == "nieves") return "HAMEAU DES TUILES · NIEVES";
+            if (group == "odile") return "PRÉS · ODILE";
+            if (group == "sylvain") return "GRAND DÉCOLLAGE · SYLVAIN";
+            // Nouveaux abris (v30) : défis, récits, conseils et échanges.
+            if (group == "chusin") return "SAINT-AILE · CHUSÍN";
+            if (group == "elias") return "ALPAGES · ELIAS";
+            if (group == "adan") return "CUMULUS · ADAN";
+            if (group == "julia") return "VENTURI · JULIA";
+            if (group == "flavie") return "PORT-THERMIQUE · FLAVIE";
+            if (group == "lima") return "ATTERRISSAGE DU LAC · LIMA";
             return null;
         }
 

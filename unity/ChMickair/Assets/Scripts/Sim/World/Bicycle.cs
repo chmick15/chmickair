@@ -200,6 +200,10 @@ namespace ChMickair.Sim
         Rainbow,
         /// <summary>v26 : code de pièces ou arc-en-ciel déjà saisi.</summary>
         CodeUsed,
+        /// <summary>v30 : « kim_possible » : le personnage spécial est débloqué (carte « Personnages spéciaux »).</summary>
+        Character,
+        /// <summary>v30 : « bus_magique » : un bus magique apparaît à côté du joueur (il remplace l'ancien). Répétable.</summary>
+        Bus,
     }
 
     /// <summary>Codes secrets saisis dans Réglages (v23, remplace la détection de frappe à pied qui se mêlait aux touches
@@ -219,13 +223,19 @@ namespace ChMickair.Sim
         {
             if (string.IsNullOrEmpty(text)) return "";
             var sb = new System.Text.StringBuilder(text.Length);
-            foreach (char c0 in text.Trim())
+            foreach (char c0 in text)
             {
                 char c = char.ToLowerInvariant(c0);
                 sb.Append(Fold(c));
             }
-            return sb.ToString().Trim();
+            // v27 : espaces et ponctuation en bordure ne comptent pas (« bicicleta! », « ¡Bicicleta! »). Au milieu, ils comptent.
+            int start = 0, end = sb.Length;
+            while (start < end && IsEdgeNoise(sb[start])) start++;
+            while (end > start && IsEdgeNoise(sb[end - 1])) end--;
+            return sb.ToString(start, end - start);
         }
+
+        static bool IsEdgeNoise(char c) => char.IsWhiteSpace(c) || char.IsPunctuation(c);
 
         static char Fold(char c)
         {

@@ -7,7 +7,7 @@ using System.Numerics;
 // Achat et possession : on achète un ARTICLE, une fois. Un article est un EXEMPLAIRE :
 //   - voile : modèle × taille × coloris (WingRange) ; sa couleur est celle de l'achat, elle ne change plus ;
 //   - vêtement : modèle × coloris (ClothingRange) ;
-//   - accessoire : un seul exemplaire (anémomètre, vario, radio, GPS, lunettes, gourde).
+//   - accessoire : un seul exemplaire (anémomètre, vario, radio, GPS, lunettes, gourde, boussole, sac léger, lampe, sifflet).
 // PRIX PAR MODÈLE (v17) : le premier exemplaire d'un modèle coûte le prix du modèle, tailles et coloris compris. Ensuite
 // (PriceWith) : une 2ᵉ taille coûte SizeExchangeShare du prix, un coloris de plus ColourExtraShare (au moins
 // ColourFloorPrice). Le prix de la liste (ShopArticle.Price) est celui du premier exemplaire ; le prix réel dépend de ce
@@ -24,7 +24,7 @@ namespace ChMickair.Sim
     public enum ShopSlot { Wing, Harness, Jacket, Helmet, Gloves, Pants, Shoes, Softshell, Rescue, Accessory }
 
     /// <summary>Effet de jeu d'un article (en plus de son poids).</summary>
-    public enum ArticleEffect { None, Cocoon, Hiking, Flask, Anemometer, Vario, Sunglasses, Radio, Gps, Rescue }
+    public enum ArticleEffect { None, Cocoon, Hiking, Flask, Anemometer, Vario, Sunglasses, Radio, Gps, Rescue, Compass, LightPack }
 
     /// <summary>Fiche d'un article : emplacement, prix (pièces), poids (kg), effet et, pour une voile, son modèle, sa taille
     /// et son coloris (WingRange) ; pour un vêtement, son modèle et son coloris (ClothingRange).</summary>
@@ -147,6 +147,10 @@ namespace ChMickair.Sim
         static readonly Vector3[] GpsColors = { new Vector3(0.10f, 0.10f, 0.12f) };
         static readonly Vector3[] GlassesColors = { new Vector3(0.95f, 0.45f, 0.10f) };
         static readonly Vector3[] FlaskColors = { new Vector3(0.20f, 0.55f, 0.75f) };
+        static readonly Vector3[] CompassColors = { new Vector3(0.80f, 0.62f, 0.20f) };   // v28 : laiton
+        static readonly Vector3[] PackColors = { new Vector3(0.30f, 0.42f, 0.22f) };      // v28 : vert sac
+        static readonly Vector3[] LampColors = { new Vector3(0.95f, 0.95f, 0.85f) };      // v28 : crème
+        static readonly Vector3[] WhistleColors = { new Vector3(0.95f, 0.30f, 0.10f) };   // v28 : orange de secours
 
         /// <summary>Identifiant d'un exemplaire de voile : wing_{modèle}_{taille}_{coloris}, par exemple wing_piej_cross_m_neon.</summary>
         public static string WingId(string model, string size, string colour)
@@ -217,6 +221,11 @@ namespace ChMickair.Sim
             new ShopArticle { Id = "acc_gps", Slot = ShopSlot.Accessory, Price = 40, WeightKg = 0.25f, Effect = ArticleEffect.Gps, Colors = GpsColors },
             new ShopArticle { Id = "acc_glasses", Slot = ShopSlot.Accessory, Price = 12, WeightKg = 0.05f, Effect = ArticleEffect.Sunglasses, Colors = GlassesColors },
             new ShopArticle { Id = "acc_flask", Slot = ShopSlot.Accessory, Price = 6, WeightKg = 0.2f, Effect = ArticleEffect.Flask, Colors = FlaskColors },
+            // v28 : boussole à pied (sans GPS), sac léger hike & fly (marche un peu plus rapide), lampe et sifflet (sans effet de jeu).
+            new ShopArticle { Id = "acc_boussole", Slot = ShopSlot.Accessory, Price = 8, WeightKg = 0.1f, Effect = ArticleEffect.Compass, Colors = CompassColors },
+            new ShopArticle { Id = "acc_sac", Slot = ShopSlot.Accessory, Price = 30, WeightKg = 0.4f, Effect = ArticleEffect.LightPack, Colors = PackColors },
+            new ShopArticle { Id = "acc_lampe", Slot = ShopSlot.Accessory, Price = 14, WeightKg = 0.12f, Effect = ArticleEffect.None, Colors = LampColors },
+            new ShopArticle { Id = "acc_sifflet", Slot = ShopSlot.Accessory, Price = 4, WeightKg = 0.02f, Effect = ArticleEffect.None, Colors = WhistleColors },
         };
 
         /// <summary>Tous les articles : les exemplaires de voile, les vêtements (par modèle et coloris), puis les accessoires.</summary>
@@ -236,6 +245,9 @@ namespace ChMickair.Sim
         {
             var d = new Dictionary<string, ShopArticle>();
             foreach (var a in All) d[a.Id] = a;
+            // v30 : la voile Rufus (personnage spécial) est indexée pour l'équipement et la simulation, mais n'est PAS dans All :
+            // ni boutique, ni comptes de la gamme.
+            d[SpecialPilot.Article.Id] = SpecialPilot.Article;
             return d;
         }
 
@@ -334,14 +346,18 @@ namespace ChMickair.Sim
             return WingSpecOf(Exists(id) ? id : DefaultWing);
         }
 
-        /// <summary>Voile telle que la simulation la vole : la voile équipée, avec l'effet de la sellette (cocon : traînée
-        /// de profil réduite, finesse un peu meilleure). Une nouvelle instance à chaque appel.</summary>
-        public static WingSpec SimulatedWing(Inventory inv)
+        /// <summary>Effets de vol de la sellette portée (v30, HarnessSpec) : référence sans inventaire.</summary>
+        public static HarnessSpec HarnessOf(Inventory inv)
         {
-            var spec = EquippedWing(inv);
-            if (inv != null && Get(inv.Worn(ShopSlot.Harness)).Effect == ArticleEffect.Cocoon) spec.Cd0 *= CocoonDragFactor;
-            return spec;
+            if (inv == null) return HarnessSpec.Reference;
+            var a = Get(inv.Worn(ShopSlot.Harness));
+            return HarnessSpec.ForModel(a.Garment != null ? a.Garment.Key : null);
         }
+
+        /// <summary>Voile telle que la simulation la vole : la voile équipée. La sellette n'y change rien (v30) : sa traînée,
+        /// sa bascule, son amortissement et sa protection sont posés sur le parapente (Paraglider.Harness, ShopCatalog.HarnessOf).
+        /// Une nouvelle instance à chaque appel.</summary>
+        public static WingSpec SimulatedWing(Inventory inv) => EquippedWing(inv);
 
         /// <summary>Niveau de conseil du vendeur : le plus haut niveau (WingModel.Tier) d'une voile possédée.
         /// 0 débutant (Niko Bio), 1 école (Niko EN-A), 2 EN-C et EN-D (Piej), 3 expert (Nanard, Ch'Mick).</summary>

@@ -51,17 +51,19 @@ namespace ChMickair.Game.Missions
                 var l = region.Poi(m.Launch);
                 if (l != null) { _launchPos = new Vector2(l.X, l.Z); _ringM = m.TargetM; _hasRing = true; }
             }
-            foreach (var g in MissionCatalog.GatesOf(m, region))
+            // v27 : la liste des balises est calculée une seule fois (elle servait deux fois, à l'arrivée).
+            var gates = MissionCatalog.GatesOf(m, region);
+            foreach (var g in gates)
             {
                 var r = Cylinder(new Vector3(g.X, ground(g.X, g.Z) + GateHeightM * 0.5f, -g.Z),
-                                 new Vector3(2f * g.RadiusM, GateHeightM * 0.5f, 2f * g.RadiusM), GateFuture);
+                                 new Vector3(2f * g.RadiusM, GateHeightM * 0.5f, 2f * g.RadiusM), GateFuture, own: true);
                 _gates.Add(r);
                 _gatePos.Add(new Vector2(g.X, g.Z));
             }
             // Ligne d'arrivée : un disque doré au sol sous la dernière balise, visible de loin (comme le posé cible).
             if (_gates.Count > 0)
             {
-                var last = MissionCatalog.GatesOf(m, region)[MissionCatalog.GatesOf(m, region).Count - 1];
+                var last = gates[gates.Count - 1];
                 Cylinder(new Vector3(last.X, ground(last.X, last.Z) + 0.3f, -last.Z), new Vector3(2f * last.RadiusM, 0.3f, 2f * last.RadiusM), GoalTint);
             }
             if (m.Kind == MissionKind.Precision)
@@ -96,7 +98,7 @@ namespace ChMickair.Game.Missions
             {
                 var g = points[i];
                 var r = Cylinder(new Vector3(g.X, ground(g.X, g.Y) + GateHeightM * 0.5f, -g.Y),
-                                 new Vector3(2f * d.PointRadiusM, GateHeightM * 0.5f, 2f * d.PointRadiusM), GateFuture);
+                                 new Vector3(2f * d.PointRadiusM, GateHeightM * 0.5f, 2f * d.PointRadiusM), GateFuture, own: true);
                 _gates.Add(r);
                 _gatePos.Add(new Vector2(g.X, g.Y));
             }
@@ -192,8 +194,17 @@ namespace ChMickair.Game.Missions
         /// presque opaque. La couleur est donc multipliée par son alpha.</summary>
         static Color Premul(Color c) => new Color(c.r * c.a, c.g * c.a, c.b * c.a, c.a);
 
-        /// <summary>Cylindre translucide (primitive Unity sans collision), centré en `pos`, de taille `scale` (diamètre, hauteur/2…).</summary>
-        Renderer Cylinder(Vector3 pos, Vector3 scale, Color color)
+        /// <summary>Shader des repères, cherché une seule fois (v27 : Shader.Find coûte à chaque balise sinon).</summary>
+        static Shader _spriteShader;
+        static Shader SpriteShader => _spriteShader != null ? _spriteShader : (_spriteShader = Shader.Find("Sprites/Default"));
+
+        /// <summary>Matériaux partagés par couleur (v27) : les repères qui ne changent jamais (anneaux, cible, arrivée) s'y
+        /// rangent ; ils ne sont pas détruits à Clear (le préchargement les laisse au départ).</summary>
+        readonly Dictionary<Color, Material> _shared = new Dictionary<Color, Material>();
+
+        /// <summary>Cylindre translucide (primitive Unity sans collision), centré en `pos`, de taille `scale` (diamètre, hauteur/2…).
+        /// `own` : la balise a son propre matériau (ses couleurs changent au passage, voir RefreshPassed).</summary>
+        Renderer Cylinder(Vector3 pos, Vector3 scale, Color color, bool own = false)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             go.name = "Cylindre";
@@ -202,13 +213,28 @@ namespace ChMickair.Game.Missions
             go.transform.position = pos;
             go.transform.localScale = scale;
             var r = go.GetComponent<MeshRenderer>();
-            var mat = new Material(Shader.Find("Sprites/Default")) { color = Premul(color) };
-            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 5;
-            _mats.Add(mat);
-            r.sharedMaterial = mat;
+            r.sharedMaterial = own ? OwnMaterial(color) : SharedMaterial(color);
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             return r;
+        }
+
+        Material OwnMaterial(Color color)
+        {
+            var mat = new Material(SpriteShader) { color = Premul(color) };
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 5;
+            _mats.Add(mat);
+            return mat;
+        }
+
+        Material SharedMaterial(Color color)
+        {
+            var key = Premul(color);
+            if (_shared.TryGetValue(key, out var mat) && mat != null) return mat;
+            mat = new Material(SpriteShader) { color = key };
+            mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 5;
+            _shared[key] = mat;
+            return mat;
         }
     }
 }

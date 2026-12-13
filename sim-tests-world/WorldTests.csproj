@@ -18,6 +18,7 @@
     <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Competition/**/*.cs" />
     <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Flight/**/*.cs" />
     <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Weather/**/*.cs" />
+    <Compile Include="../unity/ChMickair/Assets/Scripts/Sim/Hud/**/*.cs" />
     <Compile Include="../sim-tests/TestData.cs" />
     <Compile Include="../sim-tests/RegionTests.cs" />
     <Compile Include="../sim-tests/WorldTests.cs" />
@@ -33,6 +34,12 @@
     <Compile Include="WalkerCliffTests.cs" />
     <Compile Include="WalkerDeflectTests.cs" />
     <Compile Include="MondeV26Tests.cs" />
+    <Compile Include="MagicBusFootprintTests.cs" />
+    <!-- v28 : quatre personnages de plus, chaîne de livraisons, bague perdue, survol du Venturi, sauvegarde des drapeaux. -->
+    <Compile Include="V33RefugeTests.cs" />
+    <Compile Include="V28NpcTests.cs" />
+    <Compile Include="V30NpcTests.cs" />
+    <Compile Include="V30HikeTrailTests.cs" />
     <Compile Include="SchoolPlacementTests.cs" />
     <Compile Include="CompetitionHallTests.cs" />
     <Compile Include="SoaringWindTests.cs" />
@@ -41,6 +48,26 @@
     <Compile Include="ControlLabelTests.cs" />
     <!-- v20 : verrou de trajet (navette, téléphérique), arrivée au quai d'arrivée, libellé Y maintenu. -->
     <Compile Include="TravelLockTests.cs" />
+    <!-- v27 : blocages du suivi (sentiers de bout en bout, balises, arbres, forêt, arrêt du suivi). -->
+    <Compile Include="TrailWalkRegressionTests.cs" />
+    <!-- v28 : hameaux comme destinations (sentier, navette, marche depuis Saint-Aile ; fiche : personnes, services). -->
+    <Compile Include="HamletDestinationTests.cs" />
+    <!-- v29 : navette à la demande (le minibus revient chercher le joueur, roule sur le tracé, se gare à l'arrivée). -->
+    <Compile Include="ShuttleBusTests.cs" />
+    <!-- v30 : bus magique (code « bus_magique ») : conduite, collision, règles de K, sauvegarde, code répétable. -->
+    <Compile Include="MagicBusTests.cs" />
+    <!-- v33 : lot PNJ (fusions, Odile, cloche de Marcel, repère « quête à faire », sauvegardes). -->
+    <Compile Include="V33NpcTests.cs" />
+    <!-- v33 : arrêts de navette des défis sommet (sur le sentier, trajet du minibus). -->
+    <Compile Include="V33SommetsWorldTests.cs" />
+    <!-- v33 (lot V33-ENIGMES) : Aubin et ses énigmes (une par code, indices, récompense, sauvegardes, emplacement). -->
+    <Compile Include="V33EnigmesTests.cs" />
+    <!-- v33 (lot V33-VALIDATION) : chaque tâche validable jouée par un pilote scripté dans les conditions du jeu. -->
+    <Compile Include="V33ValidationRig.cs" />
+    <Compile Include="V33Tasks.cs" />
+    <Compile Include="V33ValidationTests.cs" />
+    <Compile Include="V33ValidationCoverageTests.cs" />
+    <Compile Include="../sim-tests-missions/HoverPilot.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

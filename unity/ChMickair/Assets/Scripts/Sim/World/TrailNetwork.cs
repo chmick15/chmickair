@@ -31,6 +31,10 @@ namespace ChMickair.Sim
         /// Segments (index de nœuds a, b) rangés par case de 50 m pour les requêtes de proximité.
         readonly Dictionary<(int, int), List<(int A, int B)>> _grid = new Dictionary<(int, int), List<(int, int)>>();
         readonly Dictionary<string, int> _poiNode = new Dictionary<string, int>();
+        /// Lieux routables qui ne sont pas des POI de la région (hameaux, v28) : position d'arrivée.
+        readonly Dictionary<string, Vector3> _targets = new Dictionary<string, Vector3>();
+        /// Nombre de nœuds de sentier (les premiers de _positions) : les nœuds de hameau viennent après.
+        int _trailNodes;
 
         static readonly (int, int)[] MergeNeighbors = { (0, 0), (1, 0), (-1, 0), (0, 1), (0, -1) };
 
@@ -51,6 +55,7 @@ namespace ChMickair.Sim
                     prev = node;
                 }
             }
+            _trailNodes = _positions.Count;
             foreach (var p in region.Pois)
             {
                 var pos = new Vector3(p.X, p.Y, p.Z);
@@ -141,12 +146,13 @@ namespace ChMickair.Sim
 
         public bool IsOnTrail(float x, float z) => DistanceToTrail(x, z) <= OnTrailDist;
 
-        /// <summary>Nœud le plus proche (distance 3D, à égalité le plus petit index) ; −1 si réseau vide.</summary>
+        /// <summary>Nœud de sentier le plus proche (distance 3D, à égalité le plus petit index) ; −1 si réseau vide.
+        /// Les nœuds de hameau (v28) ne sont pas candidats : le raccord reste sur le sentier.</summary>
         public int NearestNode(Vector3 pos)
         {
             int best = -1;
             float bestD = float.PositiveInfinity;
-            for (int i = 0; i < _positions.Count; i++)
+            for (int i = 0; i < _trailNodes; i++)
             {
                 float d = Vector3.DistanceSquared(_positions[i], pos);
                 if (d < bestD) { bestD = d; best = i; }
@@ -212,12 +218,32 @@ namespace ChMickair.Sim
             int start = NearestNode(from);
             var path = GetPointPath(start, goal);
             if (path.Count == 0) return path;
-            var end = Region.PoiPosition(poiId);
+            var end = _targets.TryGetValue(poiId, out var at) ? at : Region.PoiPosition(poiId);
             if (Vector3.Distance(path[path.Count - 1], end) > 1f) path.Add(end);
             return path;
         }
 
         public bool HasRoute(string poiId) => _poiNode.ContainsKey(poiId);
+
+        /// <summary>Hameaux (v28) routables : un nœud à leur point d'arrivée (la gourde de la fontaine, posée là où l'on peut
+        /// se tenir ; le centre est occupé par la fontaine), relié au nœud de sentier le plus proche (sentier, ou arrêt de
+        /// navette déjà raccordé à son sentier). Le nœud n'est pas indexé : il ne compte pas comme « sur le sentier ».
+        /// Appelé une fois, après la construction (ValleyBootstrap) ; `arrivals` = WorldLayout.FountainItems.</summary>
+        public void AddHamlets(Hamlets hamlets, IReadOnlyDictionary<string, Vector3> arrivals)
+        {
+            foreach (var h in hamlets.List)
+            {
+                var at = arrivals.TryGetValue(h.Id, out var f) ? f : h.Pos;
+                int near = NearestNode(at);
+                if (near < 0) continue;
+                int id = _positions.Count;
+                _positions.Add(at);
+                _neighbors.Add(new List<int>());
+                Connect(id, near);
+                _poiNode[h.Id] = id;
+                _targets[h.Id] = at;
+            }
+        }
 
         /// <summary>Longueur, D+ et D- d'une suite de points.</summary>
         public static PathStats GetPathStats(IReadOnlyList<Vector3> path)

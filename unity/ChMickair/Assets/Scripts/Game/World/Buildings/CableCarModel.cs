@@ -18,7 +18,7 @@ namespace ChMickair.Game.Buildings
         /// <summary>Gare (quai, bâtiment, auvent, roue motrice horizontale). lod 2 : sans détails.
         /// `arrival` : gare d'arrivée (sortie) — pas de grand panneau d'entrée (VillageBuilder pose « SORTIE » à sa place),
         /// et les flèches au sol pointent hors de la gare, vers la rampe de sortie.</summary>
-        public static BMesh Station(int lod, bool arrival = false)
+        public static BMesh Station(int lod, bool arrival = false, bool chair = false)
         {
             var b = new BMesh();
             // Quai en béton : dalle de 0,5 m au-dessus du sol (praticable par la rampe, pas une collision).
@@ -47,7 +47,8 @@ namespace ChMickair.Game.Buildings
             // Grand panneau « TÉLÉPHÉRIQUE » sur la façade côté quai (lisible depuis le quai) : panneau à texte
             // (VillageMaterials.MakeTextTexture, bordure jaune), lecture de gauche à droite pour un visiteur qui regarde la gare.
             // Gare d'arrivée : le panneau « SORTIE » (enseigne, VillageBuilder) le remplace à la même place.
-            if (!arrival)
+            // Télésiège (v33) : pas de panneau du téléphérique (VillageBuilder pose l'enseigne « TÉLÉSIÈGE » ou « SORTIE »).
+            if (!arrival && !chair)
                 b.PolyUV(new[] { new Vector3(-6.5f, 7.7f, 3.12f), new Vector3(6.5f, 7.7f, 3.12f), new Vector3(6.5f, 9.4f, 3.12f), new Vector3(-6.5f, 9.4f, 3.12f) },
                          new[] { new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f) }, Vector3.back, BMat.SignCable);
             // Zone d'embarquement (SAS) : anneau jaune de 5,6 à 6,0 m autour du point d'embarquement (rayon BoardRadius).

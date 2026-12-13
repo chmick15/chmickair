@@ -71,7 +71,9 @@ namespace ChMickair.Sim
 
         public static LessonDef NextLesson(LessonDef d, IList<LessonDef> all)
         {
-            foreach (var l in all) if (l.Index == d.Index + 1) return l;
+            // V33-LECONS : dans un parcours ajouté, la suivante du parcours ; le cursus d'origine ne mène pas aux parcours.
+            if (LessonCatalog.IsTrack(d.Tier)) return LessonCatalog.NextInTrack(d, all);
+            foreach (var l in all) if (l.Index == d.Index + 1 && !LessonCatalog.IsTrack(l.Tier)) return l;
             return null;
         }
 
@@ -100,7 +102,12 @@ namespace ChMickair.Sim
         public static LessonBlock BlockOf(LessonDef d, MissionProgress p, IList<LessonDef> all)
         {
             if (p.LessonUnlocked(d, all)) return new LessonBlock(BlockKind.None, null, 0, 0);
-            if (d.Index > 0)
+            if (LessonCatalog.IsTrack(d.Tier))
+            {
+                var prev = LessonCatalog.PreviousInTrack(d, all);
+                if (prev != null && !p.LessonPassed(prev.Id)) return new LessonBlock(BlockKind.Lesson, prev, 0, 0);
+            }
+            else if (d.Index > 0)
                 foreach (var l in all)
                     if (l.Index == d.Index - 1 && !p.LessonPassed(l.Id)) return new LessonBlock(BlockKind.Lesson, l, 0, 0);
             foreach (var r in d.Requires)
@@ -149,6 +156,10 @@ namespace ChMickair.Sim
                 case "LS_FAIL_LANDED": return "SCH_ADV_LANDED";
                 case "LS_FAIL_FAR": return "SCH_ADV_FAR";
                 case "LS_FAIL_LOW": return "SCH_ADV_LOW";   // v26 : acrobatie sous 40 m
+                case LessonCatalog.FailOverbank: return "V33T_CAUSE_SPIRAL";   // V33-LECONS
+                case LessonCatalog.FailStall: return "V33N2_CAUSE_STALL";
+                case LessonCatalog.FailRun: return "V33N2_CAUSE_RUN";
+                case LessonCatalog.FailHard: return "V33N2_CAUSE_HARD";
                 default: return "SCH_ADV_GENERIC";
             }
         }

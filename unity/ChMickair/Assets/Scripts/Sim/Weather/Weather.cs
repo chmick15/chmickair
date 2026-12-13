@@ -42,12 +42,18 @@ namespace ChMickair.Sim
         public readonly RegionData Region;
         public readonly WeatherPreset Preset;
         public readonly ThermalField Thermals;
+        /// <summary>Microclimat des décollages libres (v28) : un caractère par site, dérivé de la graine et du préréglage.</summary>
+        public readonly List<SiteClimate> Sites;
         public readonly int Seed;
         /// <summary>Temps écoulé depuis le début de la journée simulée (s). En double :
         /// la somme de pas de 1/120 s sur des heures perdrait trop de précision en float.</summary>
         public double TimeS = 0.0;
-        public float DaySpeed = 1f;                // Accélération de l'horloge de la journée (×1 réaliste)
+        /// <summary>Accélération de l'horloge de la journée (v29 : 0 = figée, 1 = réelle, 10, 30, 60). Réglée par les options.</summary>
+        public float DaySpeed = 1f;
         public bool Dynamic = true;                // La journée évolue (sinon : heure figée)
+        /// <summary>Secondes d'horloge écoulées depuis l'heure de départ (× DaySpeed). Séparée de TimeS : changer la vitesse
+        /// ne fait pas sauter l'heure, et l'heure ne dépend plus du temps de l'air (v29).</summary>
+        double _clockS = 0.0;
         public float TurbulenceScale = 1f;         // Mode accessible : turbulence réduite
 
         readonly SimplexNoise _noiseU, _noiseV, _noiseW, _gust;
@@ -70,6 +76,7 @@ namespace ChMickair.Sim
             }
             _gust = new SimplexNoise(seed + 404) { Frequency = 1f / 400f };  // 5 octaves (défaut de FastNoiseLite)
             BuildBreezeTerrain();
+            Sites = SiteClimate.Build(region, preset, seed);
             Thermals = new ThermalField(region, seed);
             Update(0.0);
         }
@@ -91,10 +98,21 @@ namespace ChMickair.Sim
 
         // --- Horloge de la journée ----------------------------------------------------------
 
+        /// <summary>Heure du jour (5 h à 21 h ; la journée reprend à 5 h le lendemain, voir WorldClock).</summary>
         public float Hour()
         {
-            float h = Preset.StartHour + (Dynamic ? (float)(TimeS * DaySpeed / 3600.0) : 0f);
-            return SimMath.Clamp(h, 5f, 21f);
+            float h = Preset.StartHour + (Dynamic ? (float)(_clockS / 3600.0) : 0f);
+            return WorldClock.Wrap(h);
+        }
+
+        /// <summary>Numéro du jour simulé (0 au départ ; +1 à chaque passage à 21 h).</summary>
+        public int DayIndex() => WorldClock.DayIndex(Preset.StartHour + (Dynamic ? _clockS / 3600.0 : 0.0));
+
+        /// <summary>Fixe l'heure de départ de la journée (reprise d'une sauvegarde, réglage de l'heure) : l'horloge repart de là.</summary>
+        public void SetClockHour(float hour)
+        {
+            Preset.StartHour = WorldClock.Wrap(hour);
+            _clockS = 0.0;
         }
 
         /// <summary>Direction du soleil (vecteur unitaire vers le soleil) selon l'heure :
@@ -109,11 +127,10 @@ namespace ChMickair.Sim
         }
 
         /// <summary>Facteur diurne de la convection : rien le matin tôt, maximum 13 h-16 h.</summary>
-        public float Diurnal()
-        {
-            float hr = Hour();
-            return SimMath.Smoothstep(9f, 13f, hr) * (1f - SimMath.Smoothstep(16.5f, 19.5f, hr));
-        }
+        public float Diurnal() => DiurnalAt(Hour());
+
+        /// <summary>Facteur diurne à l'heure hr (même courbe que Diurnal, pour un calcul à une autre heure, v28).</summary>
+        public static float DiurnalAt(float hr) => SimMath.Smoothstep(9f, 13f, hr) * (1f - SimMath.Smoothstep(16.5f, 19.5f, hr));
 
         public float ThermalStrengthNow() => Preset.ThermalMs * Diurnal();
 
@@ -129,6 +146,7 @@ namespace ChMickair.Sim
         public void Step(float dt)
         {
             TimeS += dt;
+            if (Dynamic) _clockS += dt * DaySpeed;
             if (TimeS - _lastUpdate >= 0.5) Update(TimeS);
         }
 
@@ -162,8 +180,10 @@ namespace ChMickair.Sim
             return free.Length() > 0.01f ? free * MathF.Min(near / MathF.Max(free.Length(), 0.01f), 1f) : Vector2.Zero;
         }
 
-        Vector2 ValleyBreeze(float x, float z, float agl, float gH)
-            => BreezeGradient(x, z) * Preset.ValleyBreezeMs * Diurnal() * (1f - SimMath.Smoothstep(300f, 800f, agl)) * (1f - SimMath.Smoothstep(1400f, 2000f, gH));
+        Vector2 ValleyBreeze(float x, float z, float agl, float gH) => ValleyBreezeAt(x, z, agl, gH, Diurnal());
+
+        Vector2 ValleyBreezeAt(float x, float z, float agl, float gH, float day)
+            => BreezeGradient(x, z) * Preset.ValleyBreezeMs * day * (1f - SimMath.Smoothstep(300f, 800f, agl)) * (1f - SimMath.Smoothstep(1400f, 2000f, gH));
 
         /// <summary>Écoulement horizontal (sans thermiques ni turbulence) : vent météo +
         /// gradient + brises + Venturi. Sert aussi à faire dériver les colonnes.</summary>
@@ -173,6 +193,7 @@ namespace ChMickair.Sim
             float agl = MathF.Max(p.Y - gH, 0.5f);
             Vector2 horiz = GradientWind(p.Y, agl);
             horiz += ValleyBreeze(p.X, p.Z, agl, gH);
+            horiz = SiteAdjust(p, horiz, agl);
             return horiz * Venturi(p, horiz, gH);
         }
 
@@ -188,6 +209,8 @@ namespace ChMickair.Sim
             // 2. Brise de vallée : l'air remonte la pente générale du relief, sous les crêtes.
             float day = Diurnal();
             horiz += ValleyBreeze(p.X, p.Z, agl, gH);
+            // 2 bis. Microclimat du décollage voisin (v28) : vent renforcé ou adouci, brise de lac.
+            horiz = SiteAdjustAt(p, horiz, agl, Hour(), day);
             // 3. Brise de pente : versants ensoleillés, quelques dizaines de mètres.
             Vector2 grad = LocalGradient(p.X, p.Z);
             Vector3 sun = SunDirection();
@@ -231,6 +254,49 @@ namespace ChMickair.Sim
             var hf = Region.Hf;
             if (!hf.Contains(x, z, e)) return Vector2.Zero;
             return new Vector2(hf.HeightAt(x + e, z) - hf.HeightAt(x - e, z), hf.HeightAt(x, z + e) - hf.HeightAt(x, z - e)) / (2f * e);
+        }
+
+        // --- Microclimat des décollages (v28) ---------------------------------------------------------
+
+        /// <summary>Le site de décollage `id` (microclimat), ou null.</summary>
+        public SiteClimate Site(string id) => Sites.Find(s => s.Id == id);
+
+        /// <summary>Vent horizontal modifié par les sites voisins : additif et continu (chaque site pèse selon son fondu).</summary>
+        Vector2 SiteAdjust(Vector3 p, Vector2 horiz, float agl) => SiteAdjustAt(p, horiz, agl, Hour(), Diurnal());
+
+        Vector2 SiteAdjustAt(Vector3 p, Vector2 horiz, float agl, float hour, float day)
+        {
+            Vector2 outV = horiz;
+            foreach (var s in Sites)
+            {
+                float w = s.Weight(p.X, p.Z);
+                if (w <= 0f) continue;
+                outV += w * (horiz * (s.WindMul(agl, hour) - 1f) + s.LakeBreeze(agl, day));
+            }
+            return outV;
+        }
+
+        /// <summary>Facteur de force des thermiques au point (x, z) : au soleil > 1, faces nord < 1 (v28).</summary>
+        public float SiteThermalMul(float x, float z)
+        {
+            float m = 1f;
+            foreach (var s in Sites) m += s.Weight(x, z) * (s.ThermalMul - 1f);
+            return SimMath.Clamp(m, 0.5f, 1.5f);
+        }
+
+        /// <summary>Écoulement moyen à hauteur de pilote (2 m) au point (x, z), à l'heure `hour` : vent météo, brise de
+        /// vallée, microclimat du site, venturi. Sans turbulence ni thermiques : le caractère du site, pas une mesure.</summary>
+        public Vector2 SiteMeanWind(float x, float z, float hour)
+        {
+            float gH = GroundHeight(x, z);
+            float agl = LaunchSite.SiteWindHeightM;
+            float h = gH + agl;
+            float day = DiurnalAt(hour);
+            var p = new Vector3(x, h, z);
+            Vector2 horiz = GradientWind(h, agl);
+            horiz += ValleyBreezeAt(x, z, agl, gH, day);
+            horiz = SiteAdjustAt(p, horiz, agl, hour, day);
+            return horiz * Venturi(p, horiz, gH);
         }
 
         /// <summary>Facteur d'accélération Venturi (1 = aucun) : murs de part et d'autre du vent.</summary>

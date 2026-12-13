@@ -47,6 +47,11 @@ namespace ChMickair.Sim
         /// <summary>Le joueur a volé pendant la manche (en vol au moins une fois) : sa fin de vol ne compte qu'alors, pour qu'un
         /// état résiduel du parapente au départ ne le termine pas d'emblée.</summary>
         public bool Flown;
+        /// <summary>v30 (hike & fly) : temps de marche (s) avant le décollage. Pour une IA, il est ajouté à son temps d'arrivée
+        /// (elle marche puis vole ; son vol est simulé depuis le décollage). Pour le joueur, le chronomètre le compte déjà.</summary>
+        public double WalkS;
+        /// <summary>v30 (hike & fly) : le joueur est arrivé à pied au décollage (vrai pour une IA, qui marche « hors écran »).</summary>
+        public bool Walked;
         /// <summary>Précision en série : score de chaque manche jouée (m ; pénalité si pas posé).</summary>
         public readonly List<float> RoundM = new List<float>();
         /// <summary>Précision en série : posé (vrai) ou non, pour chaque manche jouée.</summary>
@@ -119,7 +124,13 @@ namespace ChMickair.Sim
             Rounds = Math.Max(1, rounds);
             // Le joueur est le concurrent 0 ; sans nom (playerName null), la manche ne compte que les IA.
             if (playerName != null) Entrants.Add(NewEntrant(playerName, true, null));
-            foreach (var a in roster) Entrants.Add(NewEntrant(a.Name, false, new Competitor(a)));
+            for (int i = 0; i < roster.Count; i++)
+            {
+                var a = roster[i];
+                var e = NewEntrant(a.Name, false, new Competitor(a));
+                if (Course.HasWalk) e.WalkS = Course.WalkEstimateS * CompetitionCatalog.PaceFactor(a.Level, a.Seed, i);
+                Entrants.Add(e);
+            }
         }
 
         Entrant NewEntrant(string name, bool player, Competitor ai)
@@ -167,6 +178,7 @@ namespace ChMickair.Sim
                 e.MaxDistM = 0f;
                 e.AirTimeS = 0.0;
                 e.Flown = false;
+                e.Walked = !Course.HasWalk || !e.IsPlayer;
                 if (Kind == CompetitionKind.Race) e.Course = new GateCourse(Course.Gates);
                 var pos = StartPosition(i);
                 e.Position = pos;
@@ -195,13 +207,15 @@ namespace ChMickair.Sim
                 {
                     pe.Position = player.PilotWorldPosition();
                     if (TaskRules.Flying(player)) pe.Flown = true;
+                    // Hike & fly : voler sans être arrivé à pied au décollage désigné, c'est hors course.
+                    if (Course.HasWalk && TaskRules.Flying(player) && !pe.Walked) pe.Ended = true;
                     if (pe.Flown)
                     {
                         pe.Ended = pe.Ended || TaskRules.Ended(player);
                         pe.Landed = pe.Landed || player.CurrentState == Paraglider.State.Landed;
                     }
                 }
-                else pe.Ended = true;
+                else if (!Course.HasWalk) pe.Ended = true;   // hike & fly : le joueur marche d'abord, il reste dans la manche
             }
             for (int i = 0; i < Entrants.Count; i++)
             {
@@ -259,6 +273,21 @@ namespace ChMickair.Sim
             Phase = RunPhase.Finished;
         }
 
+        /// <summary>v30 (hike & fly) : un pas à pied du joueur (dt en s, position du marcheur). La manche avance comme en vol
+        /// (les IA volent, le compte à rebours tourne) ; le joueur est arrivé au décollage désigné dans son rayon. Sans
+        /// marche (course classique), c'est un pas de Step sans parapente.</summary>
+        public void StepWalk(float dt, double timeS, Vector3 walker, Vector3 focus)
+        {
+            if (Course.HasWalk && HasPlayer)
+            {
+                var pe = Entrants[0];
+                pe.Position = walker;
+                if (Phase == RunPhase.Running && !pe.Walked && TaskRules.Horizontal(walker.X, walker.Z, Course.WalkX, Course.WalkZ) <= Course.WalkRadiusM)
+                    pe.Walked = true;
+            }
+            Step(dt, timeS, null, focus);
+        }
+
         /// <summary>Point visé par un concurrent : balise suivante (course, transit) ; arrivée une fois la course finie ;
         /// cible du posé (précision) ; point lointain (distance) ; décollage (durée, en transit autour de la crête).</summary>
         (float, float, bool) Target(Entrant e)
@@ -284,7 +313,7 @@ namespace ChMickair.Sim
                     if (!e.Finished && flying && e.Course.Update(p.X, p.Z) && e.Course.Completed)
                     {
                         e.Finished = true;
-                        e.FinishS = RaceS;
+                        e.FinishS = RaceS + (e.IsPlayer ? 0.0 : e.WalkS);   // une IA a marché avant de voler
                     }
                     e.DistNextM = e.Finished || e.Course.Completed ? 0f
                         : TaskRules.Horizontal(p.X, p.Z, e.Course.Next.Value.X, e.Course.Next.Value.Z);
@@ -314,50 +343,119 @@ namespace ChMickair.Sim
         /// <summary>Classement courant (en direct pendant la manche, définitif une fois la compétition finie).</summary>
         public List<Standing> Ranking()
         {
+            var list = new List<Standing>(Entrants.Count);
+            RankingInto(list);
+            return list;
+        }
+
+        /// <summary>Une ligne en cours de classement (v27) : clés de tri et valeur, avant le rang.</summary>
+        struct Keyed
+        {
+            public int Idx;
+            public Entrant E;
+            public StandingStatus St;
+            public int K0;
+            public double K1;
+            public double Value;
+        }
+
+        /// <summary>Tampon du classement (v27) : réutilisé à chaque appel, sans allocation ni LINQ.</summary>
+        readonly List<Keyed> _keyed = new List<Keyed>();
+
+        static Keyed Key(int idx, Entrant e, StandingStatus st, int k0, double k1, double value) =>
+            new Keyed { Idx = idx, E = e, St = st, K0 = k0, K1 = k1, Value = value };
+
+        /// <summary>Remplit `dest` (vidée d'abord) avec le classement courant. Même ordre que l'ancien tri LINQ (rang de la clé,
+        /// puis clé 1 avec NaN en tête, puis indice d'entrant) ; l'affichage s'en sert sans recréer la liste (v27).</summary>
+        public void RankingInto(List<Standing> dest)
+        {
             bool series = Kind == CompetitionKind.Precision && Rounds > 1 && Phase == RunPhase.Finished;
-            var keyed = new List<(int idx, Entrant e, StandingStatus st, int k0, double k1, double value)>();
+            var keyed = _keyed;
+            keyed.Clear();
             for (int i = 0; i < Entrants.Count; i++)
             {
                 var e = Entrants[i];
                 switch (Kind)
                 {
                     case CompetitionKind.Race:
-                        if (e.Finished) keyed.Add((i, e, StandingStatus.Finished, 0, e.FinishS, e.FinishS));
-                        else if (e.Ended || Phase == RunPhase.Finished) keyed.Add((i, e, StandingStatus.Dnf, 2, -e.GatesPassed * 1e6 + e.DistNextM, double.NaN));
-                        else keyed.Add((i, e, StandingStatus.Flying, 1, -e.GatesPassed * 1e6 + e.DistNextM, double.NaN));
+                        if (e.Finished) keyed.Add(Key(i, e, StandingStatus.Finished, 0, e.FinishS, e.FinishS));
+                        else if (e.Ended || Phase == RunPhase.Finished) keyed.Add(Key(i, e, StandingStatus.Dnf, 2, -e.GatesPassed * 1e6 + e.DistNextM, double.NaN));
+                        else keyed.Add(Key(i, e, StandingStatus.Flying, 1, -e.GatesPassed * 1e6 + e.DistNextM, double.NaN));
                         break;
                     case CompetitionKind.Precision:
                         if (series)
                         {
                             bool all = e.RoundLanded.Count == Rounds && e.RoundLanded.All(l => l);
                             double total = e.SeriesTotalM;
-                            keyed.Add((i, e, all ? StandingStatus.Landed : StandingStatus.Dnf, 0, total, total));
+                            keyed.Add(Key(i, e, all ? StandingStatus.Landed : StandingStatus.Dnf, 0, total, total));
                         }
-                        else if (e.Ended && e.Landed) keyed.Add((i, e, StandingStatus.Landed, 0, e.DistanceM, e.DistanceM));
-                        else if (e.Ended || Phase == RunPhase.Finished) keyed.Add((i, e, StandingStatus.Dnf, 2, 0.0, double.NaN));
-                        else keyed.Add((i, e, StandingStatus.Flying, 1, e.LiveDistanceM, e.LiveDistanceM));
+                        else if (e.Ended && e.Landed) keyed.Add(Key(i, e, StandingStatus.Landed, 0, e.DistanceM, e.DistanceM));
+                        else if (e.Ended || Phase == RunPhase.Finished) keyed.Add(Key(i, e, StandingStatus.Dnf, 2, 0.0, double.NaN));
+                        else keyed.Add(Key(i, e, StandingStatus.Flying, 1, e.LiveDistanceM, e.LiveDistanceM));
                         break;
                     case CompetitionKind.Distance:
-                        keyed.Add((i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,
-                                   0, -e.MaxDistM, e.MaxDistM));
+                        keyed.Add(Key(i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,
+                                      0, -e.MaxDistM, e.MaxDistM));
                         break;
                     default:   // durée
-                        keyed.Add((i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,
-                                   0, -e.AirTimeS, e.AirTimeS));
+                        keyed.Add(Key(i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,
+                                      0, -e.AirTimeS, e.AirTimeS));
                         break;
                 }
             }
-            var sorted = keyed.OrderBy(k => k.k0).ThenBy(k => k.k1).ThenBy(k => k.idx).ToList();
-            var list = new List<Standing>(sorted.Count);
-            for (int r = 0; r < sorted.Count; r++)
+            // Tri par insertion (quelques concurrents) : ordre total (l'indice départage), donc résultat identique à OrderBy.
+            for (int i = 1; i < keyed.Count; i++)
             {
-                var k = sorted[r];
-                double value = k.value;
-                if (Kind == CompetitionKind.Race && k.st != StandingStatus.Finished) value = double.NaN;
-                if (Kind == CompetitionKind.Precision && !series && k.st == StandingStatus.Dnf) value = double.NaN;
-                list.Add(new Standing(r + 1, k.e, k.st, value));
+                var cur = keyed[i];
+                int j = i - 1;
+                while (j >= 0 && KeyBefore(cur, keyed[j])) { keyed[j + 1] = keyed[j]; j--; }
+                keyed[j + 1] = cur;
             }
-            return list;
+            dest.Clear();
+            for (int r = 0; r < keyed.Count; r++)
+            {
+                var k = keyed[r];
+                double value = k.Value;
+                if (Kind == CompetitionKind.Race && k.St != StandingStatus.Finished) value = double.NaN;
+                if (Kind == CompetitionKind.Precision && !series && k.St == StandingStatus.Dnf) value = double.NaN;
+                dest.Add(new Standing(r + 1, k.E, k.St, value));
+            }
+        }
+
+        /// <summary>Ordre de tri : clé 0, puis clé 1 (NaN avant les nombres, comme Comparer&lt;double&gt;), puis indice.</summary>
+        static bool KeyBefore(Keyed a, Keyed b)
+        {
+            if (a.K0 != b.K0) return a.K0 < b.K0;
+            int c = CompareKey(a.K1, b.K1);
+            if (c != 0) return c < 0;
+            return a.Idx < b.Idx;
+        }
+
+        static int CompareKey(double a, double b)
+        {
+            bool na = double.IsNaN(a), nb = double.IsNaN(b);
+            if (na || nb) return na == nb ? 0 : na ? -1 : 1;
+            return a < b ? -1 : a > b ? 1 : 0;
+        }
+
+        /// <summary>Rang payé du joueur (V33-VALIDATION), 0 s'il n'est pas classé : course, il faut être arrivé ; précision, posé
+        /// (en série : posé à chaque manche) ; distance et durée, posé sans accident. Hors course (accident, posé avant l'arrivée,
+        /// manche sans posé) : rien. Avant, la distance, la durée et la série payaient le dernier rang même hors course.</summary>
+        public int ClassedPlayerRank()
+        {
+            foreach (var s in Ranking())
+            {
+                if (!s.Entrant.IsPlayer) continue;
+                switch (Kind)
+                {
+                    case CompetitionKind.Race: return s.Status == StandingStatus.Finished ? s.Rank : 0;
+                    case CompetitionKind.Precision:
+                        if (Rounds > 1 && Phase != RunPhase.Finished) return 0;
+                        return s.Status == StandingStatus.Landed ? s.Rank : 0;
+                    default: return s.Status == StandingStatus.Dnf ? 0 : s.Rank;
+                }
+            }
+            return 0;
         }
 
         /// <summary>Rang du joueur (1 = premier), 0 si absent.</summary>

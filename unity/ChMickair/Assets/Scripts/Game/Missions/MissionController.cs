@@ -28,7 +28,17 @@ namespace ChMickair.Game.Missions
         SchoolResult _schoolResult;
         float _resultAgeS;
         /// <summary>Délai de lecture du résultat avant la proposition du moniteur (v25.4) : seul délai, sans attendre la voile.</summary>
-        const float SchoolWaitMinS = 3f;
+        const float SchoolWaitMinS = AttemptFlow.WindowDelayS;
+        /// <summary>V33-ECOLE-FLUX : bandeau de résultat (disparaît toujours), essai à recommencer, échec de stage ou de défi
+        /// en attente de sa fenêtre (Recommencer / Quitter).</summary>
+        readonly ResultBanner _banner = new ResultBanner();
+        readonly AttemptMemory _memory = new AttemptMemory();
+        MissionDef _retryMission;
+        AttemptOutcome _failure;
+        /// <summary>Départ en cours par « Recommencer » (l'énergie du premier départ est rendue).</summary>
+        bool _retrying;
+        /// <summary>Départ en cours (la téléportation du départ n'oublie pas l'essai).</summary>
+        bool _starting;
 
         public MissionController(ValleyBootstrap owner)
         {
@@ -45,6 +55,12 @@ namespace ChMickair.Game.Missions
         public IFlightTask Task { get; private set; }
         public MissionDef Mission { get; private set; }
         public LessonDef Lesson { get; private set; }
+        /// <summary>Niveau de stage en cours (v30, Sim/Missions/Stages.cs), ou null. `Lesson` en garde la vue (repères, étapes).</summary>
+        public StageExercise Exercise { get; private set; }
+        /// <summary>Progression des stages (niveaux réussis), lue dans la sauvegarde de l'inventaire.</summary>
+        public StageProgress StageProgress => new StageProgress(PlayerInventory.Shared.Flags);
+        /// <summary>Secours prêté par le moniteur pendant un niveau de stage : l'état d'avant, rendu à l'arrêt.</summary>
+        bool _rescueForced, _rescuePrev;
         public string Title { get; private set; } = "";
         /// <summary>Vrai une fois la tâche réussie ou échouée (le résultat reste affiché jusqu'à l'arrêt).</summary>
         public bool Finished => Task != null && Task.Status != TaskStatus.Running;
@@ -53,6 +69,24 @@ namespace ChMickair.Game.Missions
         public event Action Changed;
         /// <summary>Le moniteur montre le résultat d'une leçon au sol (v24) : la fenêtre s'ouvre (HikeFlyGame).</summary>
         public event Action<SchoolResult> SchoolResultReady;
+        /// <summary>V33-ECOLE-FLUX : un niveau de stage ou un défi raté : la fenêtre « Recommencer / Quitter » s'ouvre (HikeFlyGame).
+        /// Le gestionnaire renvoie faux s'il n'a pas pu l'ouvrir (le résultat reste en attente).</summary>
+        public event Func<AttemptOutcome, bool> FailureReady;
+        /// <summary>V33-ECOLE-FLUX : un nouvel essai commence, ou le pilote part ailleurs : une fenêtre de résultat encore ouverte
+        /// (celle de l'essai précédent) se ferme, sans valoir « Quitter ».</summary>
+        public event Action AttemptReset;
+        /// <summary>Le bandeau de résultat est à l'écran (fin d'essai, ni renvoyé, ni expiré).</summary>
+        public bool BannerVisible => _banner.Visible;
+        /// <summary>Un essai peut être recommencé maintenant (touche L) : leçon ou niveau en cours, défi terminé, ou essai mémorisé.</summary>
+        public bool CanRetryNow => Lesson != null || Exercise != null || (Mission != null && Finished) || (Task == null && _memory.CanRetry);
+        /// <summary>Nature de l'essai mémorisé (captures, tests).</summary>
+        public AttemptKind RetryKind => _memory.Kind;
+        /// <summary>V33-RETRY-POSE : cause du dernier échec (clé), pour le conseil de la reprise ; null après une réussite.</summary>
+        string _lastFailKey;
+        /// <summary>V33-RETRY-POSE : conseil à afficher au départ de l'essai qui commence (Recommencer après un échec), ou null.</summary>
+        string _pendingAdviceKind, _pendingAdviceId, _pendingAdviceFail;
+        /// <summary>Dernier conseil de reprise affiché (essais en jeu, captures).</summary>
+        public string LastRetryAdvice { get; private set; } = "";
         /// <summary>Altitude du décollage de la mission en cours (m) : base de l'indicateur d'altitude cible.</summary>
         public float LaunchAltM { get; private set; }
         /// <summary>Bord bas du bandeau de résultat (px au-dessus du centre, repère 1600 × 900), NaN s'il n'est pas affiché (v25.4) :
@@ -68,9 +102,20 @@ namespace ChMickair.Game.Missions
             var region = _o.Region;
             var launch = region.Poi(m.Launch);
             if (launch == null) return;
-            if (!_o.TeleportTo(launch)) return;   // refusé (trajet en cours, voile étalée…) : rien ne démarre (v20)
+            // v30 : un hike & fly part à pied du lieu bas (WalkFrom) ; les autres à pied au décollage.
+            var start = m.Kind == MissionKind.HikeFly ? region.Poi(m.WalkFrom) : launch;
+            if (start == null) return;
+            _starting = true;
+            // V33-ECOLE-FLUX : « Recommencer » un défi raté part d'où que l'on soit (couché, voile étalée, en vol) : remise en
+            // place directe, voile au sac, comme une leçon ; un premier départ depuis le menu reste à pied (TeleportTo).
+            bool placed = _retrying ? _o.PlaceForLesson(start, WingStart.Packed) : _o.TeleportTo(start);
+            _starting = false;
+            if (!placed) { _retrying = false; return; }   // refusé (trajet en cours, voile étalée…) : rien ne démarre (v20)
             _schoolResult = null;                 // v24 : une mission commencée remet l'annonce du moniteur à plus tard
+            BeginAttempt(AttemptKind.Mission, m.Id);
+            _retryMission = m;
             _o.Hud.ClearMessages();               // v25.4 : le message de l'essai précédent ne reste pas à l'écran
+            PostRetryAdvice();   // V33-RETRY-POSE : conseil de la reprise
             LaunchAltM = launch.Y;
             Task = MissionCatalog.Build(m, region);
             Mission = m;
@@ -78,7 +123,7 @@ namespace ChMickair.Game.Missions
             Title = Loc.Get(m.NameKey);
             _o.SetWeatherOverride(m.Preset, m.Hour);
             _scene.ShowMission(m, region, _o.Region.GroundAt);
-            _o.Hud.Message(MissionText.F("MS_STARTED", Title), 5f);
+            _o.Hud.Message(MissionText.F("MS_STARTED", Title), 5f, MessageKind.Objective);   // v27 : style objectif
             Changed?.Invoke();
         }
 
@@ -87,6 +132,22 @@ namespace ChMickair.Game.Missions
 
         /// <summary>Préchargement d'un défi (v26, écran de chargement) : le parcours est calculé et les balises sont construites
         /// une fois, puis retirées : au départ, il n'y a plus rien à construire sous les yeux.</summary>
+        /// <summary>Étapes du préchargement d'un défi (v29, écran de chargement) : le parcours, ses balises et sa cible.</summary>
+        public List<KeyValuePair<string, Action>> PrewarmSteps(MissionDef m)
+        {
+            var steps = new List<KeyValuePair<string, Action>>();
+            if (m == null) return steps;
+            steps.Add(new KeyValuePair<string, Action>(Loc.Get("LOAD_STEP_GATES"), () => Prewarm(m)));
+            return steps;
+        }
+
+        /// <summary>Ligne du lieu d'un défi (« Site : … », nom du décollage) pour l'écran de chargement ; vide sans nom.</summary>
+        public string SiteLine(MissionDef m)
+        {
+            var p = m == null || _o.Region == null ? null : _o.Region.Poi(m.Launch);
+            return p == null || string.IsNullOrEmpty(p.Name) ? "" : MissionText.F("LOAD_SITE", p.Name);
+        }
+
         public void Prewarm(MissionDef m)
         {
             if (m == null) return;
@@ -105,10 +166,16 @@ namespace ChMickair.Game.Missions
             var site = LessonCatalog.SiteOf(d, region);
             if (site == null) return;
             // Refusé pendant un trajet (navette, téléphérique) : rien ne démarre, et la leçon en cours reste (v20, v25.5).
-            if (!_o.PlaceForLesson(site, LessonCatalog.StartWingOf(d))) return;
+            _starting = true;
+            // V33-LECONS : voile prêtée par l'école (speedfly : Cometa 1) ; la voile du joueur sinon.
+            bool placed = _o.PlaceForLessonWithWing(site, LessonCatalog.StartWingOf(d), LessonCatalog.LentWingModel(d));
+            _starting = false;
+            if (!placed) { _retrying = false; return; }
             Stop(null);                         // la leçon précédente (ou son essai) s'arrête ici, après la remise en place
             _schoolResult = null;               // v24 : une leçon commencée remet l'annonce du résultat précédent à plus tard
+            BeginAttempt(AttemptKind.Lesson, d.Id);
             _o.Hud.ClearMessages();             // v25.4 : messages de l'essai précédent effacés (redémarrage)
+            PostRetryAdvice();   // V33-RETRY-POSE : conseil de la reprise
             var landing = LessonCatalog.LandingOf(d, region);
             var points = LessonCatalog.PointsOf(d, region);   // v26 : balises du parcours (speedfly, triangle)
             Task = LessonCatalog.Build(d, landing == null ? (SN.Vector2?)null : new SN.Vector2(landing.X, landing.Z), points);
@@ -129,13 +196,20 @@ namespace ChMickair.Game.Missions
             _scene.ShowLesson(d, points, landing, region.GroundAt);
             if (landing != null) _o.Target.Set(landing.X, landing.Z);
             else if (points.Count > 0) _o.Target.Set(points[0].X, points[0].Y);
+            if (LessonCatalog.LendsRescue(d) && _o.Parapente != null && !_rescueForced)
+            {
+                // V33-LECONS : acro au-dessus du lac : le moniteur prête un secours ; le secours d'origine revient à l'arrêt.
+                _rescuePrev = _o.Parapente.Rescue.Equipped;
+                _rescueForced = true;
+                _o.Parapente.Rescue.Equipped = true;
+            }
             if (d.NeedsIncidents && !_o.Parapente.IncidentsEnabled)
             {
                 _o.Parapente.IncidentsEnabled = true;
                 _incidentsForced = true;
                 _o.Hud.Message(Loc.Get("LS_INCIDENTS_ON"), 4f);
             }
-            else _o.Hud.Message(MissionText.F("LS_STARTED", ChMickair.Sim.TextFormat.LessonNumber(Title)), 5f);   // v21 : « Leçon 1 · Pré-vol et vent »
+            else _o.Hud.Message(MissionText.F("LS_STARTED", ChMickair.Sim.TextFormat.LessonNumber(Title)), 5f, MessageKind.Objective);   // v21 : « Leçon 1 · Pré-vol et vent »
             Changed?.Invoke();
         }
 
@@ -143,10 +217,173 @@ namespace ChMickair.Game.Missions
         /// comme au premier lancement (même remise en place). Renvoie faux sans leçon en cours.</summary>
         public bool RestartLesson()
         {
+            var e = Exercise;
+            if (e != null)
+            {
+                _retrying = true;
+                StartExercise(e);   // v30 : un niveau de stage repart de son point de départ, comme une leçon
+                _retrying = false;
+                return true;
+            }
             var d = Lesson;
-            if (d == null) return false;
-            StartLesson(d);
+            if (d != null)
+            {
+                _retrying = true;
+                StartLesson(d);
+                _retrying = false;
+                return true;
+            }
+            // V33-ECOLE-FLUX : défi terminé (raté), ou essai fini et fermé (voile pliée) : L le recommence aussi.
+            if ((Mission != null && Finished) || (Task == null && _memory.CanRetry)) return Retry();
+            return false;
+        }
+
+        /// <summary>« Recommencer » (fenêtre de résultat, touche L) : l'essai mémorisé repart de son départ, état propre (voile
+        /// dans son état de départ, météo et heure de l'essai, énergie du premier départ, bandeau et compteurs remis à zéro).
+        /// Un défi repasse par l'écran de chargement. Renvoie faux s'il n'y a rien à recommencer.</summary>
+        public bool Retry()
+        {
+            if (!_memory.CanRetry) return false;
+            _failure = null;
+            _banner.Clear();
+            switch (_memory.Kind)
+            {
+                case AttemptKind.Lesson:
+                {
+                    var d = School.Find(_memory.Id, LessonCatalog.All());
+                    if (d == null) return false;
+                    _retrying = true;
+                    StartLesson(d);
+                    _retrying = false;
+                    return true;
+                }
+                case AttemptKind.Stage:
+                {
+                    var e = StageCatalog.Find(_memory.Id);
+                    if (e == null) return false;
+                    _retrying = true;
+                    StartExercise(e);
+                    _retrying = false;
+                    return true;
+                }
+                case AttemptKind.Mission:
+                {
+                    var m = _retryMission;
+                    if (m == null) return false;
+                    _retrying = true;   // consommé par StartMission (après l'écran de chargement)
+                    if (CanStart(m)) _o.LoadEpreuve(Loc.Get(m.NameKey), SiteLine(m), null, PrewarmSteps(m), () => StartMission(m));
+                    else StartMission(m);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>« Quitter » (fenêtre de résultat, Échap, B) : l'essai terminé se ferme (bandeau, repères, météo imposée),
+        /// rien n'est à recommencer ; retour au jeu libre là où l'on est.</summary>
+        public void QuitAttempt()
+        {
+            _memory.Forget();
+            _retryMission = null;
+            _failure = null;
+            _banner.Dismiss();
+            if (Task != null && Finished) Stop(null);
+        }
+
+        /// <summary>Échap / B pendant que le bandeau est à l'écran : il disparaît (la fenêtre de résultat, s'il y en a une,
+        /// s'ouvre alors sans attendre). Renvoie vrai si la touche a servi.</summary>
+        public bool DismissBanner()
+        {
+            if (!_banner.Visible) return false;
+            _banner.Dismiss();
             return true;
+        }
+
+        /// <summary>Début d'un essai : bandeau effacé, essai mémorisé ; « Recommencer » rend l'énergie du premier départ.</summary>
+        void BeginAttempt(AttemptKind kind, string id)
+        {
+            _banner.Clear();
+            _failure = null;
+            if (kind != AttemptKind.Mission) _retryMission = null;
+            var w = _o.Walker;
+            // V33-RETRY-POSE : « Recommencer » après un échec : le conseil (cause et exercice) s'affichera au départ.
+            bool sameAttempt = _retrying && _memory.Kind == kind && _memory.Id == (id ?? "");
+            _pendingAdviceKind = sameAttempt && _lastFailKey != null ? kind.ToString() : null;
+            _pendingAdviceId = id;
+            _pendingAdviceFail = _lastFailKey;
+            _lastFailKey = null;
+            double energy = _memory.Begin(kind, id, w != null ? w.Energy : 1.0, _retrying);
+            if (w != null) w.Energy = energy;
+            _retrying = false;
+            AttemptReset?.Invoke();
+        }
+
+        /// <summary>V33-RETRY-POSE : bandeau conseil au départ d'un essai recommencé après un échec : la cause (conseil du moniteur
+        /// quand il existe) puis le thème de l'exercice (RetryAdvice). Quelques secondes, refermable (Échap / B), au-dessus des invites.</summary>
+        void PostRetryAdvice()
+        {
+            if (_pendingAdviceKind == null) return;
+            var kind = (AttemptKind)System.Enum.Parse(typeof(AttemptKind), _pendingAdviceKind);
+            _pendingAdviceKind = null;
+            RetryAdvice.Keys(kind, _pendingAdviceId, _pendingAdviceFail, out string causeKey, out string topicKey);
+            LastRetryAdvice = RetryAdvice.Text(Loc.Get(causeKey), Loc.Get(topicKey));
+            _o.Hud.Advice(LastRetryAdvice, RetryAdvice.ShowS, true);
+        }
+
+        /// <summary>Niveau de stage (v30, menu « Défis › Stages ») : remise en place au lieu du niveau, voile dans son état de départ,
+        /// météo du niveau, incidents et secours prêtés le temps du niveau. Pas d'école : le résultat se règle dans Settle.</summary>
+        public void StartExercise(StageExercise e)
+        {
+            if (e == null) return;
+            var region = _o.Region;
+            var site = StageCatalog.SiteOf(e, region);
+            if (site == null) return;
+            // Refusé pendant un trajet (navette, téléphérique) : rien ne démarre, et le niveau en cours reste.
+            _starting = true;
+            bool placed = _o.PlaceForLesson(site, StageCatalog.StartWingOf(e));
+            _starting = false;
+            if (!placed) { _retrying = false; return; }
+            Stop(null);
+            _schoolResult = null;
+            BeginAttempt(AttemptKind.Stage, e.Id);
+            _o.Hud.ClearMessages();
+            PostRetryAdvice();   // V33-RETRY-POSE : conseil de la reprise
+            var landing = StageCatalog.LandingOf(e, region);
+            var points = StageCatalog.PointsOf(e, region);
+            var view = StageCatalog.AsLesson(e);
+            Task = StageCatalog.Build(e, landing, points, site);
+            Exercise = e;
+            Lesson = view;
+            Mission = null;
+            Title = Loc.Get(e.NameKey);
+            _o.SetWeatherOverride(e.Preset, e.Hour);
+            if (e.Start == LessonStart.Air)
+            {
+                // Arrivée en vol : au-dessus du lac (SIV), face au vent.
+                var w = _o.Weather.WindAt(new SN.Vector3(site.X, site.Y, site.Z), (float)_o.Weather.TimeS);
+                float head = Mathf.Atan2(-w.X, w.Z) * Mathf.Rad2Deg;
+                _o.StartFlightForBench(e.StartAglM, head);
+            }
+            if (e.NeedsRescue && _o.Parapente != null)
+            {
+                // Le moniteur prête un secours pour le niveau ; le secours d'origine (ou son absence) revient à l'arrêt.
+                _rescuePrev = _o.Parapente.Rescue.Equipped;
+                _rescueForced = true;
+                _o.Parapente.Rescue.Equipped = true;
+            }
+            Poi landingPoi = null;
+            if (landing.HasValue) landingPoi = new Poi { Id = "stage_target", X = landing.Value.X, Z = landing.Value.Y, Y = region.GroundAt(landing.Value.X, landing.Value.Y) };
+            _scene.ShowLesson(view, points, landingPoi, region.GroundAt);
+            if (landing.HasValue) _o.Target.Set(landing.Value.X, landing.Value.Y);
+            else if (points.Count > 0) _o.Target.Set(points[0].X, points[0].Y);
+            if (e.NeedsIncidents && !_o.Parapente.IncidentsEnabled)
+            {
+                _o.Parapente.IncidentsEnabled = true;
+                _incidentsForced = true;
+                _o.Hud.Message(Loc.Get("LS_INCIDENTS_ON"), 4f);
+            }
+            else _o.Hud.Message(MissionText.F("ST_STARTED", Title), 5f, MessageKind.Objective);
+            Changed?.Invoke();
         }
 
         /// <summary>Onglet « Missions » : une leçon ne se lance pas d'ici. « Commencer » pose le repère GPS sur l'école et
@@ -165,7 +402,13 @@ namespace ChMickair.Game.Missions
             Task = null;
             Mission = null;
             Lesson = null;
+            Exercise = null;
             Title = "";
+            if (_rescueForced && _o.Parapente != null)
+            {
+                _o.Parapente.Rescue.Equipped = _rescuePrev;   // v30 : le secours prêté repart, le sien revient
+                _rescueForced = false;
+            }
             if (_incidentsForced)
             {
                 _o.Parapente.IncidentsEnabled = GameSettings.Incidents;
@@ -175,12 +418,19 @@ namespace ChMickair.Game.Missions
             GameSettings.HudOverride = null;   // l'interface revient au réglage du joueur (v18)
             _scene.Clear();
             _hud.Reset();                      // v25.4 : bandeau, infobulle et étapes remis à zéro, tout de suite
+            _banner.Clear();                   // V33-ECOLE-FLUX : plus de bandeau résiduel après l'arrêt
             _hud.Hide();
             if (message != null) _o.Hud.Message(Loc.Get(message), 4f);
             Changed?.Invoke();
         }
 
         // ------------------------------------------------------------------ pas de simulation
+
+        /// <summary>v30 : un pas à pied (hike & fly) : le chronomètre court, le décollage désigné est atteint dans son rayon.</summary>
+        public void OnFootStep(System.Numerics.Vector3 pos, float dt)
+        {
+            if (Task is HikeFlyTask h && h.Status == TaskStatus.Running) h.UpdateOnFoot(pos.X, pos.Z, dt);
+        }
 
         /// <summary>Un pas de simulation en vol : la tâche lit le parapente ; à sa fin, le résultat est enregistré.</summary>
         public void OnFlightStep(Paraglider pg, float dt)
@@ -193,15 +443,27 @@ namespace ChMickair.Game.Missions
         /// <summary>Téléportation (menu « Aller à… ») : une tâche en cours est abandonnée, son point de départ n'est plus le bon.</summary>
         public void OnTeleport()
         {
+            // V33-ECOLE-FLUX : partir ailleurs (« Aller à… », navette…) ferme l'essai et oublie son résultat en attente ; la
+            // téléportation d'un départ (Recommencer, leçon suivante) garde la mémoire, BeginAttempt la remplace.
+            if (!_starting)
+            {
+                _memory.Forget();
+                _retryMission = null;
+                _failure = null;
+                _schoolResult = null;
+                AttemptReset?.Invoke();
+            }
             if (Task == null) return;
-            Stop(Finished ? null : "MS_ABANDONED");
+            Stop(Finished || _starting ? null : "V33E_ABANDONED_MOVED");
         }
 
         /// <summary>Voile rangée (retour à pied) : une tâche encore en cours est abandonnée ; une tâche finie se ferme.</summary>
         public void OnPacked()
         {
             if (Task == null) return;
-            Stop(Finished ? null : "MS_ABANDONED");
+            if (!Finished) _lastFailKey = RetryAdvice.PackedFailKey;   // V33-RETRY-POSE : abandon par pliage : conseil à la reprise
+            // V33-ECOLE-FLUX : l'essai plié en cours est interrompu, mais reste à recommencer (L) ; le message le dit.
+            Stop(Finished ? null : AttemptFlow.KeepsRetryAfterAbandon(true) && _memory.CanRetry ? "V33E_ABANDONED_RETRY" : "MS_ABANDONED");
         }
 
         /// <summary>Résultat : progression, pièces (une fois par mission), licence (une fois par leçon), messages.</summary>
@@ -209,6 +471,19 @@ namespace ChMickair.Game.Missions
         {
             var p = Progress;
             bool ok = Task.Status == TaskStatus.Succeeded;
+            _banner.Begin();                   // V33-ECOLE-FLUX : bandeau jusqu'au renvoi, au délai ou à la fenêtre
+            _resultAgeS = 0f;
+            _lastFailKey = ok ? null : (Task.FailKey ?? "");   // V33-RETRY-POSE : cause, pour le conseil de la reprise
+            if (ok) { _memory.Forget(); _retryMission = null; }
+            else if (Exercise != null || Mission != null)
+                _failure = new AttemptOutcome { Kind = Exercise != null ? AttemptKind.Stage : AttemptKind.Mission, Passed = false,
+                                                FailKey = Task.FailKey ?? "", NameKey = Exercise != null ? Exercise.NameKey : Mission.NameKey };
+            if (Exercise != null)
+            {
+                SettleExercise(ok);   // v30 : un niveau de stage ne passe pas par l'école (ni brevet, ni proposition)
+                Changed?.Invoke();
+                return;
+            }
             if (Mission != null)
             {
                 double score = Score(Task);
@@ -217,10 +492,10 @@ namespace ChMickair.Game.Missions
                 int coins = ok && firstPay ? Mission.RewardCoins : 0;
                 if (coins > 0) PlayerInventory.Shared.Add("coin", coins);
                 PlayerInventory.Save();
-                string text = !ok ? MissionText.F("MS_RESULT_FAIL", Loc.Get(Task.FailKey))
+                string text = !ok ? ""   // V33-ECOLE-FLUX : l'échec est dit par le bandeau puis la fenêtre « Défi raté »
                             : coins > 0 ? MissionText.F("MS_RESULT_OK_PAY", ChMickair.Sim.TextFormat.Coins(coins, Loc.Get)) : Loc.Get("MS_RESULT_OK");
                 if (best && !double.IsNaN(score)) text += "  " + Loc.Get("MS_RESULT_BEST");
-                _o.Hud.Message(text, 6f);
+                if (ok) _o.Hud.Message(text, 6f, MessageKind.Toast);
                 if (coins > 0) GameAudio.Play(UiSound.Coin);   // le son de pièce ne joue que s'il y a des pièces (v18)
             }
             else if (Lesson != null)
@@ -249,14 +524,39 @@ namespace ChMickair.Game.Missions
                 }
                 else
                 {
-                    p.SetOffer(School.AfterFail(Lesson, Task.FailKey));
+                    // v27 : une leçon déjà réussie, rejouée puis échouée, garde la proposition en attente (la suivante) ;
+                    // seule une première réussite manquée remplace la proposition par la reprise.
+                    if (!p.LessonPassed(Lesson.Id)) p.SetOffer(School.AfterFail(Lesson, Task.FailKey));
                     _schoolResult = School.ResultOf(Lesson, false, Task.FailKey, "", p, all);   // v24 : fenêtre au sol
                     _resultAgeS = 0f;
                     PlayerInventory.Save();
-                    _o.Hud.Message(MissionText.F("LS_FAILED", Loc.Get(Task.FailKey)) + "  " + Loc.Get("SCH_IN_FLIGHT_RETRY"), 7f);
+                    // V33-ECOLE-FLUX : le message « Leçon échouée … le moniteur te proposera de reprendre au sol » doublait le bandeau
+                    // et la fenêtre du moniteur (qui s'ouvre aussi en vol) : retiré.
                 }
             }
             Changed?.Invoke();
+        }
+
+        /// <summary>Résultat d'un niveau de stage (v30) : réussi, il est gardé et paie ses pièces une seule fois ; le niveau suivant
+        /// s'ouvre. Raté, rien n'est gardé : on reprend le niveau (« Recommencer la leçon »).</summary>
+        void SettleExercise(bool ok)
+        {
+            var e = Exercise;
+            if (!ok)
+            {
+                // V33-ECOLE-FLUX : plus de message en double : le bandeau puis la fenêtre « Niveau raté » disent la cause.
+                return;
+            }
+            var sp = StageProgress;
+            sp.Pass(e.Id, out bool firstPay);
+            int coins = firstPay ? e.RewardCoins : 0;
+            if (coins > 0) PlayerInventory.Shared.Add("coin", coins);
+            PlayerInventory.Save();
+            string text = coins > 0 ? MissionText.F("ST_PASSED_PAY", ChMickair.Sim.TextFormat.Coins(coins, Loc.Get)) : Loc.Get("ST_PASSED");
+            var next = StageCatalog.Next(e);
+            text += "  " + (next != null ? MissionText.F("ST_NEXT", Loc.Get(next.NameKey)) : Loc.Get("ST_STAGE_DONE"));
+            _o.Hud.Message(text, 7f, MessageKind.Toast);
+            if (coins > 0) GameAudio.Play(UiSound.Coin);
         }
 
         /// <summary>Un vol s'est terminé par un posé (libre, leçon, mission ou compétition) : il compte une fois (v18).
@@ -279,6 +579,8 @@ namespace ChMickair.Game.Missions
                 case GatesTask g: return g.Score;
                 case PrecisionTask p: return p.Score;
                 case GainTask q: return q.Score;
+                case DurationTask dt: return dt.Score;
+                case HikeFlyTask hf: return hf.Score;
             }
             return 0.0;
         }
@@ -289,6 +591,11 @@ namespace ChMickair.Game.Missions
         public void Frame(float dt)
         {
             bool glider = _o.CurrentMode == ValleyBootstrap.PlayMode.Glider;
+            // V33-LECONS : la voile prêtée par l'école revient au sac une fois la leçon finie et le pilote à pied, voile rangée.
+            _o.ReturnLentWingIfIdle(Task != null && Lesson != null && LessonCatalog.LentWingModel(Lesson) != "");
+            // V33-ECOLE-FLUX : la fenêtre de résultat s'ouvre AVANT la mise à jour du bandeau : pas une image où les deux se voient.
+            _banner.Tick(dt);
+            UpdateSchoolResult(dt);
             if (Task != null)
             {
                 _hud.Show(!_o.Hud.Modal);
@@ -297,7 +604,6 @@ namespace ChMickair.Game.Missions
             else _hud.Hide();
             _scene.Refresh(Task);
             UpdateGuide(glider, dt);
-            UpdateSchoolResult(dt);
         }
 
         /// <summary>Résultat de leçon (v24, v25.2, v25.4) : dès que les objectifs de la leçon sont remplis, la fenêtre du moniteur
@@ -306,15 +612,25 @@ namespace ChMickair.Game.Missions
         /// retiennent. Une seule fois : le résultat est retiré dès qu'il est remis à la fenêtre.</summary>
         void UpdateSchoolResult(float dt)
         {
-            if (_schoolResult == null || SchoolResultReady == null) return;
+            bool school = _schoolResult != null && SchoolResultReady != null;
+            bool fail = _failure != null && FailureReady != null;
+            if (!school && !fail) return;
             _resultAgeS += dt;
-            if (Task != null && Task.Status == TaskStatus.Running) return;
-            if (_o.Competitions != null && _o.Competitions.Active) return;
-            if (_o.Hud.Modal) return;
-            if (_resultAgeS < SchoolWaitMinS) return;
-            var r = _schoolResult;
-            _schoolResult = null;
-            SchoolResultReady(r);
+            // V33-ECOLE-FLUX : une autre fenêtre ouverte (dialogue, sac…) retient le résultat au lieu de le perdre ; Échap / B sur
+            // le bandeau l'ouvre sans attendre.
+            bool otherWindow = _o.Extension != null && _o.Extension.Modal;
+            if (!AttemptFlow.WindowReady(Task != null && Task.Status == TaskStatus.Running, _o.Competitions != null && _o.Competitions.Active,
+                                         _o.Hud.Modal, otherWindow, _resultAgeS, _banner.Dismissed)) return;
+            _banner.Dismiss();                 // la fenêtre remplace le bandeau : jamais l'un sur l'autre
+            if (school)
+            {
+                var r = _schoolResult;
+                _schoolResult = null;
+                SchoolResultReady(r);
+                return;
+            }
+            var f = _failure;
+            if (FailureReady(f)) _failure = null;
         }
 
         /// <summary>Guidage vers la prochaine balise d'une mission de balises : flèche, distance, altitude requise ; une
@@ -384,7 +700,9 @@ namespace ChMickair.Game.Missions
         public static string F(string key, params object[] args)
         {
             string s = Loc.F(key, args);
-            return Loc.Code == "fr" ? s.Replace('.', ',') : s;
+            // v32 : seul le point entre deux chiffres est décimal (« 1.5 » → « 1,5 ») ; la ponctuation de fin de phrase reste
+            // un point (« ton score est fixé. » ne devient plus « fixé, »).
+            return Loc.Code == "fr" ? System.Text.RegularExpressions.Regex.Replace(s, @"(?<=\d)\.(?=\d)", ",") : s;
         }
 
         /// <summary>Clé de la licence (LIC_*) ; « » pour aucune.</summary>

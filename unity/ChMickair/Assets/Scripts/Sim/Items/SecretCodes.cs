@@ -13,6 +13,8 @@ namespace ChMickair.Sim
     {
         public const string CoinsCode = "parapente";
         public const string RainbowCode = "arcoiris";
+        /// <summary>v30 : « bus_magique » : un bus magique près du joueur (répétable : le nouveau remplace l'ancien).</summary>
+        public const string BusCode = "bus_magique";
         /// <summary>Pièces données par le code « parapente ».</summary>
         public const int CoinsReward = 100;
         /// <summary>Drapeaux de la progression : un code, une seule fois.</summary>
@@ -24,8 +26,16 @@ namespace ChMickair.Sim
         public static SecretCodeResult Redeem(Inventory inv, string text)
         {
             if (inv == null) throw new ArgumentNullException(nameof(inv));
-            string n = SecretCode.Normalize(text);
+            string n = SecretCode.Normalize(text).Replace(' ', '_');   // v30 : « kim possible » vaut « kim_possible »
+            RiddleRules.NoteFound(inv, n);   // v33 : le code est trouvé (énigmes d'Aubin ; sans effet sur les autres mots)
             if (n == SecretCode.Bike) return SecretCodeResult.Bicycle;
+            if (n == SpecialPilot.Code)
+            {
+                if (SpecialPilot.Unlocked(inv)) return SecretCodeResult.CodeUsed;
+                SpecialPilot.Unlock(inv);
+                return SecretCodeResult.Character;
+            }
+            if (n == BusCode) return SecretCodeResult.Bus;   // v30 : le jeu fait apparaître le bus (HikeFlyGame)
             if (n == CoinsCode)
             {
                 if (inv.HasFlag(CoinsFlag)) return SecretCodeResult.CodeUsed;

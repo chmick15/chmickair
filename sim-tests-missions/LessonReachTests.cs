@@ -31,7 +31,7 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void TheExamLandingIsCloseToItsRidgeTakeOffAndReachableWithItsThermals()   // v26 : examen de la Crête du Soaring
+        public void TheExamLandingIsCloseToItsRidgeTakeOffAndReachableByGlide()   // v26 : examen de la Crête du Soaring (v27 : sans thermique, préréglage soaring)
         {
             var d = LessonCatalog.All().Find(l => l.Id == "brevet_pilote");
             var r = TestData.Region;
@@ -57,7 +57,10 @@ namespace ChMickair.Sim.Tests
                     Assert.IsTrue(rep.FeasibleWithoutLift, "speedfly : finesse requise " + rep.RequiredGlide);
                     continue;
                 }
-                if (d.Id == "pente" || d.Id == "soaring" || d.Id == "acro") continue;   // objectifs sans trajet (voir leurs tests)
+                // Objectifs sans trajet (voir leurs tests) : pente, soaring, acro, et v28 descente, centrage (gain), vent (sur place).
+                // v30 : pilotage sans trajet (virages, freins, vol droit, tangage, accélérateur, wing-over, fermeture).
+                if (d.Id == "pente" || d.Id == "soaring" || d.Id == "acro" || d.Id == "descente" || d.Id == "centrage" || d.Id == "vent") continue;
+                if (d.Index >= 23 && d.Landing == "" && d.Points.Length == 0 && d.TargetM == 0f) continue;
                 Assert.IsTrue(rep.Feasible, d.Id + " : finesse requise " + rep.RequiredGlide + ", montée " + rep.ClimbNeededM + " m");
             }
         }
@@ -81,7 +84,8 @@ namespace ChMickair.Sim.Tests
             var r = TestData.Region;
             foreach (var d in LessonCatalog.All())
             {
-                Assert.AreEqual(d.Points.Length, LessonCatalog.PointsOf(d, r).Count, d.Id + " : balises connues");
+                // V33-LECONS : les balises du couloir (spf_balises) sont calculées depuis le départ, pas des POI (V33LeconsTests).
+                if (!LessonCatalog.IsTrack(d.Tier)) Assert.AreEqual(d.Points.Length, LessonCatalog.PointsOf(d, r).Count, d.Id + " : balises connues");
                 if (!string.IsNullOrEmpty(d.Landing)) Assert.IsNotNull(LessonCatalog.LandingOf(d, r), d.Id + " : posé connu");
                 if (d.Start == LessonStart.Ground && d.Site != LessonCatalog.SoftSiteId) Assert.IsNotNull(r.Poi(d.Site), d.Id + " : décollage connu");
             }

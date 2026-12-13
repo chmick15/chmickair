@@ -137,6 +137,8 @@ namespace ChMickair.Sim
         /// <summary>Article porté à cet emplacement (le départ si rien n'est encore équipé).</summary>
         public string Worn(ShopSlot slot)
         {
+            // v30 : le personnage spécial vole avec la voile Rufus, quoi qu'il y ait dans la sauvegarde pour la voile.
+            if (slot == ShopSlot.Wing && SpecialPilot.Active(this)) return SpecialPilot.WingArticle;
             string key = ShopCatalog.SlotKey(slot);
             return WornItems.TryGetValue(key, out var id) && ShopCatalog.Exists(id) && ShopCatalog.SlotOf(id) == slot
                 ? id : ShopCatalog.DefaultOf(slot);
@@ -245,6 +247,7 @@ namespace ChMickair.Sim
             walker.AllowSnow = HasGear("crampons");
             walker.OffTrailFactor = ShopCatalog.Get(Worn(ShopSlot.Shoes)).Effect == ArticleEffect.Hiking
                 ? 0.85f : Walker.OffTrailFactorDefault;
+            walker.PackSpeedMult = HasAccessory("acc_sac") ? GearLoadout.LightPackSpeedMult : 1f;   // v28 : sac léger hike & fly
             walker.HasPoles = HasGear("poles");
             walker.ClimbDrainMult = HasGear("poles") ? 0.85f : 1f;
             walker.PackKg = Mode == InventoryMode.Backpack ? PackKg() : 8f;
@@ -302,6 +305,7 @@ namespace ChMickair.Sim
             if (!Owns(article)) return false;
             var slot = ShopCatalog.SlotOf(article);
             if (slot == ShopSlot.Accessory) return true;
+            if (slot == ShopSlot.Wing && SpecialPilot.Active(this)) return false;   // v30 : une seule voile pour le personnage spécial
             WornItems[ShopCatalog.SlotKey(slot)] = article;
             Changed?.Invoke();
             return true;

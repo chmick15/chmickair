@@ -510,10 +510,12 @@ namespace ChMickair.Game.UI
         void LateUpdate()
         {
             if (Owner == null || !Owner.Visible) return;
+            // v33 : l'aperçu tourne au stick droit et au clavier (pavé 2 4 6 8, Alt + flèches) : sans clavier, il ne bougeait pas.
             var pad = Gamepad.current;
-            if (pad != null && Application.isPlaying)
+            if (Application.isPlaying)
             {
-                var s = pad.rightStick.ReadValue();
+                var s = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
+                s = Vector2.ClampMagnitude(s + ChMickair.Game.Play.PlayInputReader.KeyLookRate(Keyboard.current), 1f);
                 if (s.sqrMagnitude > 0.04f) Owner.Orbit(s.x * 90f * Time.deltaTime, s.y * 60f * Time.deltaTime);
             }
             Owner.Tick(Time.deltaTime);

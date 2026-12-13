@@ -70,9 +70,9 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void CollectionTotalsCountTheCatalogue()
         {
-            Assert.AreEqual(360, ShopCatalog.WingTotal, "12 modèles × 3 tailles × 10 coloris (v26 : arc-en-ciel secret)");
-            // Vêtements : 80 (les « aucun » exclus) + 3 coloris du secours.
-            Assert.AreEqual(83, ShopCatalog.ClothingTotal);
+            Assert.AreEqual(720, ShopCatalog.WingTotal, "24 modèles × 3 tailles × 10 coloris (concordance v33 : 16 locaux + 8 de la soufflerie)");
+            // Vêtements : 80 (les « aucun » exclus) + 3 coloris du secours ; v29 : + 1 coloris du casque intégral (menthe).
+            Assert.AreEqual(88, ShopCatalog.ClothingTotal);   // v30 : sellette compétition (4 coloris)
             Assert.IsFalse(ShopCatalog.IsClothing(ShopCatalog.Get("softshell_none_aucun")));
             Assert.IsFalse(ShopCatalog.IsClothing(ShopCatalog.Get("wing_niko_bio_s_origine")));
         }

@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Vario « e-ink » (esprit de l'écran de Ridge & Thermal, références client) : boîtier sombre arrondi,
-// écran gris clair ; en-tête (GPS 3D · heure · batterie), gros chiffre de vario avec flèche et unité,
+// écran gris clair ; en-tête (heure · batterie ; lot 1 : le libellé « GPS 3D » a été retiré, il doublait la carte GPS), gros chiffre de vario avec flèche et unité,
 // histogramme des 30 dernières secondes, puis ALT / AGL / AIR (vitesse air, v17 : la vitesse sol est au GPS).
 // Chaque valeur a une largeur fixe (chiffres complétés, signe toujours présent, flèche dans une chasse fixe) :
 // rien ne se décale quand la valeur change. Les valeurs sont écrites 5 fois par seconde au plus.
@@ -51,10 +51,8 @@ namespace ChMickair.Game.UI
             UiKit.Box(Root, "Liseré", new Color(0.06f, 0.065f, 0.07f, 1f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(4f, 4f), new Vector2(292f, 228f));
             var screen = UiKit.Box(Root, "Ecran", Screen, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(12f, 12f), new Vector2(276f, 212f));
             var s = screen.rectTransform;
-            var lo = TextAlignmentOptions.MidlineLeft;
 
-            // En-tête (hauteur 26 : le texte de 14 px ne déborde pas sur le filet).
-            UiKit.Label(s, "Entete", "GPS 3D", 14f, ScreenInk, lo, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -6f), new Vector2(100f, 20f), false);
+            // En-tête (hauteur 26 : le texte de 14 px ne déborde pas sur le filet). Lot 1 : l'heure seule, au centre.
             _time = UiKit.Label(s, "Heure", "--:--", 14f, ScreenInk, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -6f), new Vector2(80f, 20f), false);
             _time.text = "--:--";
             var bat = UiKit.Box(s, "Batterie", ScreenInk, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-30f, -11f), new Vector2(22f, 11f));

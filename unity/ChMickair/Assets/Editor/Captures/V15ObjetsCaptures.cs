@@ -29,11 +29,12 @@ namespace ChMickair.EditorTools
             // Réglages du joueur : la météo et la vue sont remises en place à la fin.
             int oldWx = GameSettings.WeatherIndex;
             float oldHour = GameSettings.WeatherHour;
-            bool oldDyn = GameSettings.WeatherDynamic;
+            int oldClock = GameSettings.ClockIndex;   // v29 : vitesse du temps (remplace l'ancien réglage « météo qui évolue »)
             int oldSeed = PlayerPrefs.GetInt("cm.wxseed", 1);
             int oldView = GameSettings.ViewMode(true);
             int cross = WeatherPreset.All().FindIndex(p => p.Id == "cross_day");
-            GameSettings.SetWeather(cross, 17f, false, 1);
+            GameSettings.SetWeather(cross, 17f, 1);
+            GameSettings.SetClock(0);                  // temps figé à 17 h pour la capture
             GameSettings.SetViewMode(true, 0);
 
             EditorSceneManager.OpenScene("Assets/Scenes/Vallee.unity");
@@ -91,7 +92,8 @@ namespace ChMickair.EditorTools
             Debug.Log($"[v15objets] 3e personne sans lunettes : éblouissement {glare.Level:0.00}");
             Shot(cam, dir, "v15_objets_soleil_3e_personne", true);
 
-            GameSettings.SetWeather(oldWx, oldHour, oldDyn, oldSeed);
+            GameSettings.SetWeather(oldWx, oldHour, oldSeed);
+            GameSettings.SetClock(oldClock);
             GameSettings.SetViewMode(true, oldView);
             Debug.Log("[Ch'Mickair] Captures objets v15 écrites dans " + Path.GetFullPath(dir));
         }

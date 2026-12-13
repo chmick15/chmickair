@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
+using ChMickair.Sim.Hud;
 using NUnit.Framework;
 
 // Disposition du monde (WorldLayout) et collisions (ObstacleField + Walker) :
@@ -92,10 +94,10 @@ namespace ChMickair.Sim.Tests
                 $"forêt dense 900–1 700 m : {haDense:0} arbres/ha ; épicéas {sp[0]}, mélèzes {sp[1]}, pins {sp[2]}, feuillus {sp[3]}");
             Assert.That(L.CountBuildings(BuildingKind.Church), Is.EqualTo(Region.PoisOfType("village").Count), "une église par village");
             Assert.That(L.CountBuildings(BuildingKind.Chalet), Is.GreaterThan(40), "des dizaines de chalets");
-            Assert.That(L.CountBuildings(BuildingKind.Hut), Is.EqualTo(LayoutTestData.Npcs.Ids.Count), "un abri par personnage (dont la boutique de vol libre et l'école)");
+            Assert.That(L.CountBuildings(BuildingKind.Hut), Is.EqualTo(LayoutTestData.Npcs.Ids.Count - 1), "un abri par personnage (dont la boutique de vol libre et l'école), sauf le gardien, logé au refuge (v33)");
             Assert.That(L.CountBuildings(BuildingKind.CableStation), Is.EqualTo(2));
-            Assert.That(L.Pylons.Count, Is.EqualTo(LayoutTestData.Cable.Path.Count - 2));
-            Assert.That(L.Cables.Count, Is.EqualTo(2 * (LayoutTestData.Cable.Path.Count - 1)), "deux câbles par portée");
+            Assert.That(L.Pylons.Count, Is.EqualTo(LayoutTestData.Cable.Path.Count - 2 + L.Chairs.Sum(c => c.Path.Count - 2)), "pylônes du téléphérique et des télésièges (v33)");
+            Assert.That(L.Cables.Count, Is.EqualTo(2 * (LayoutTestData.Cable.Path.Count - 1) + L.Chairs.Sum(c => 2 * (c.Path.Count - 1))), "deux câbles par portée (téléphérique et télésièges)");
             Assert.That(L.CountProps(PropKind.BusStop), Is.EqualTo(LayoutTestData.Shuttle.StopList.Count));
             Assert.That(L.CountProps(PropKind.SummitCross), Is.EqualTo(Region.PoisOfType("summit").Count));
             Assert.That(trees.Count, Is.GreaterThan(50000), "une vraie forêt (des centaines de milliers d'arbres)");
@@ -622,6 +624,84 @@ namespace ChMickair.Sim.Tests
             Assert.That(best, Is.LessThan(2.0), "Overlap < 2 µs");
             Assert.That(bestSweep, Is.LessThan(10.0), "SweepSphere < 10 µs");
 #endif
+        }
+    }
+}
+
+// Lot 1 de l'interface (v31) : instruments « à la demande » du vol, modes essentiel / complet / masqué, et apparition
+// et fondu des freins, de l'accélérateur, du cadran G et de la carte GPS (HudLayout, calcul pur).
+namespace ChMickair.Sim.Tests
+{
+    [TestFixture]
+    public class HudFlightRevealTests
+    {
+        [Test]
+        public void BrakesAppearAboveTenPercentOnly()
+        {
+            Assert.IsFalse(FlightReveal.Brakes(0.05f, 0.09f), "sous 10 % : rien");
+            Assert.IsTrue(FlightReveal.Brakes(0.12f, 0f), "frein gauche tiré");
+            Assert.IsTrue(FlightReveal.Brakes(0f, 0.5f), "frein droit tiré");
+        }
+
+        [Test]
+        public void BarsAppearWhenSpeedbarOrShiftUsed()
+        {
+            Assert.IsFalse(FlightReveal.Bars(0f, 0.05f), "sellette légère : pas de barre");
+            Assert.IsTrue(FlightReveal.Bars(0.3f, 0f), "accélérateur enfoncé");
+            Assert.IsTrue(FlightReveal.Bars(0f, -0.4f), "sellette décalée");
+        }
+
+        [Test]
+        public void GDialAppearsAboveOnePointFiveG()
+        {
+            Assert.IsFalse(FlightReveal.GLoad(1.4f));
+            Assert.IsTrue(FlightReveal.GLoad(1.6f));
+        }
+
+        [Test]
+        public void GpsAppearsNearWaypointOrLanding()
+        {
+            Assert.IsFalse(FlightReveal.GpsNeeded(false, 100f, true, 800f), "pas de repère, loin du sol");
+            Assert.IsTrue(FlightReveal.GpsNeeded(true, 1200f, true, 800f), "repère à 1,2 km");
+            Assert.IsFalse(FlightReveal.GpsNeeded(true, 3000f, true, 800f), "repère trop loin");
+            Assert.IsTrue(FlightReveal.GpsNeeded(false, 0f, true, 60f), "approche du posé");
+        }
+
+        [Test]
+        public void RevealStaysThreeSecondsThenFadesOut()
+        {
+            var t = new RevealTimer();
+            t.Update(0.05f, true);
+            Assert.IsTrue(t.Shown, "visible tout de suite");
+            t.Update(0.3f, true);
+            Assert.IsTrue(t.Alpha >= 0.99f, "pleine après le fondu d'entrée");
+            t.Update(0.3f, false);
+            Assert.IsTrue(t.Alpha >= 0.99f, "encore pleine après la condition");
+            t.Update(2.5f, false);
+            Assert.IsTrue(t.Alpha >= 0.99f, "encore pleine à 2,85 s");
+            t.Update(0.4f, false);
+            Assert.IsTrue(t.Alpha < 1f && t.Alpha > 0f, "en fondu");
+            t.Update(0.6f, false);
+            Assert.IsFalse(t.Shown, "éteint après le fondu de 0,5 s");
+        }
+
+        [Test]
+        public void HideIsImmediate()
+        {
+            var t = new RevealTimer();
+            t.Update(1f, true);
+            t.Hide();
+            Assert.AreEqual(0f, t.Alpha);
+            Assert.IsFalse(t.Shown);
+        }
+
+        [Test]
+        public void HudModesCycleEssentialCompleteMasked()
+        {
+            Assert.AreEqual(HudModes.Essential, 0, "défaut : essentiel");
+            Assert.AreEqual(HudModes.Complete, HudModes.Next(HudModes.Essential));
+            Assert.AreEqual(HudModes.Masked, HudModes.Next(HudModes.Complete));
+            Assert.AreEqual(HudModes.Essential, HudModes.Next(HudModes.Masked));
         }
     }
 }

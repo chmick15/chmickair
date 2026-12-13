@@ -71,12 +71,21 @@ namespace ChMickair.Game
         public System.Func<bool> SaveGame { get; set; }
         /// <summary>Code secret saisi dans Réglages (v23) : fourni par HikeFlyGame (« bicicleta » débloque le vélo).</summary>
         public System.Func<string, ChMickair.Sim.SecretCodeResult> EnterSecretCode { get; set; }
+        /// <summary>v30 : personnage spécial (carte « Personnages spéciaux ») : fourni par HikeFlyGame. Renvoie la réplique
+        /// (clé de texte) pour un moment du vol, ou null si le pilote normal est choisi (aucun message).</summary>
+        public System.Func<string, string> SpecialLine { get; set; }
+        /// <summary>v30 : choix du personnage spécial (vrai) ou du pilote normal (faux) depuis le menu : fourni par HikeFlyGame.</summary>
+        public System.Action<bool> SetSpecialCharacter { get; set; }
         /// <summary>Repères supplémentaires de la carte et du GPS (fournisseur, relu à chaque image).</summary>
         public System.Func<System.Collections.Generic.IList<MapMarker>> MapMarkers { get; set; }
         /// <summary>Personnages, hameaux, téléphérique et navette (simulation, créés par EnsureInit).</summary>
         public Npcs Npcs { get; private set; }
         public Hamlets Hamlets { get; private set; }
         public CableCar Cable { get; private set; }
+        /// <summary>Toutes les remontées (v33) : le téléphérique (Cable, ligne 0) et les deux télésièges.</summary>
+        public LiftNetwork Lifts { get; private set; }
+        /// <summary>Vrai pendant une remontée (cabine ou siège en mouvement, à bord) : le panneau de trajet la traite comme un véhicule.</summary>
+        public bool InLift => Lifts != null && Lifts.Riding;
         public Shuttle Shuttle { get; private set; }
         /// <summary>Repère posé sur la carte (v12) : un seul.</summary>
         public ChMickair.Sim.Waypoint Target { get; } = new ChMickair.Sim.Waypoint();
@@ -103,6 +112,8 @@ namespace ChMickair.Game
         public enum ViewMode { First = 0, Chase = 1, Orbit = 2 }
 
         const float ChaseHikeDist = 4.5f, ChaseHikeHeight = 1.2f, ChaseHikeStiffness = 10f;
+        /// <summary>v29 : caméra extérieure qui suit le minibus ou la cabine (distance et hauteur, m).</summary>
+        const float VehicleCamDist = 11f, VehicleCamHeight = 4f;
         const float ChaseGliderDist = 17f, ChaseGliderHeight = 5f, ChaseGliderStiffness = 3f;
         const float FreeLaunchEvery = 0.25f;   // s entre deux relevés du terrain pour l'invite de décollage libre
 
@@ -131,6 +142,8 @@ namespace ChMickair.Game
         PlayHud _hud;
         /// <summary>Menu « Au sol » (v14) : remettre, se relever, ranger, repartir après un posé raté ou un crash.</summary>
         GroundActions _ground;
+        /// <summary>Haut (W) après le posé ou le crash : délai et tenue avant de relever ou relancer (v27, Sim GetUpGate).</summary>
+        readonly ChMickair.Sim.GetUpGate _getUp = new ChMickair.Sim.GetUpGate();
 
         /// <summary>Menu « Au sol » ouvert : le guide des étapes (PlayHud) se masque, un seul panneau à l'écran.</summary>
         public bool GroundMenuOpen => _ground != null && _ground.IsOpen;
@@ -138,10 +151,22 @@ namespace ChMickair.Game
         SN.Vector3 _prevPos;
         float _yaw, _pitch = LookPitchDefault, _dist = HikeCamDist;
         float _gYaw, _gPitch = LookPitchDefault, _gDist = GliderCamDist;
+        // v30 : répliques du personnage spécial (durée de montée pour « en thermique », une fois par vol).
+        float _specialClimbT;
+        bool _specialThermalSaid;
+
+        /// <summary>v30 : affiche une réplique du personnage spécial (rien si le pilote normal est choisi).</summary>
+        void SpecialMessage(string key)
+        {
+            string text = SpecialLine != null ? SpecialLine(key) : null;
+            if (!string.IsNullOrEmpty(text) && _hud != null) _hud.Message(text, 6f);
+        }
         // v26 : décalages de la caméra de poursuite (à pied, à vélo, en vol), réglés par le joueur : souris (clic droit ou
         // curseur libre), molette (zoom), stick droit à la manette ; F (manette : Select + stick droit) recentre.
         float _camYawOff, _camPitchOff, _camZoom = 1f;
         const float CamPitchOffMin = -40f, CamPitchOffMax = 50f, CamZoomMin = 0.4f, CamZoomMax = 2.5f;
+        /// <summary>v33-3 : zoom de la vue orbitale par cran de molette (facteur exp(−0,1) ≈ −10 %).</summary>
+        const float OrbitZoomPerNotch = 0.1f;
         float _treeTimer;
         float _blockToastCooldown;
         WalkBlock _lastBlock = WalkBlock.None;
@@ -202,17 +227,24 @@ namespace ChMickair.Game
             var npcs = new Npcs(Region);
             var hamlets = new Hamlets(Region, npcs);
             var cable = new CableCar(Region);
+            // v33 : deux télésièges (Venturi, Cumulus), pilotés avec le téléphérique par LiftNetwork.
+            var chairs = new List<CableCar>();
+            foreach (var spec in ChairliftCatalog.All()) chairs.Add(new CableCar(Region, spec));
             var shuttle = new Shuttle(Region, Trails, hamlets);
-            Layout = new WorldLayout(Region, Trails, npcs, hamlets, cable, shuttle);
+            Layout = new WorldLayout(Region, Trails, npcs, hamlets, cable, shuttle, chairs);
             Npcs = npcs;
             Hamlets = hamlets;
+            Trails.AddHamlets(hamlets, Layout.FountainItems);   // v28 : les hameaux sont routables (« Suivre le sentier », carte)
             Cable = cable;
+            var lines = new List<CableCar> { cable };
+            lines.AddRange(chairs);
+            Lifts = new LiftNetwork(lines);
             Shuttle = shuttle;
             _obstacles = Layout.Obstacles;
             Forest = Layout.Forest;
 
             // On ne traverse rien ; les quais des gares (ou les rampes et plateformes) se montent par leur rampe.
-            Walker = new Walker(Region, Trails) { Obstacles = _obstacles, DeckLevel = cable.DeckLevel };
+            Walker = new Walker(Region, Trails) { Obstacles = _obstacles, DeckLevel = Lifts.DeckLevel };
             var start = Region.Poi(startPoi) ?? Region.Pois[0];
             Walker.Teleport(new SN.Vector2(start.X, start.Z));
             _prevPos = Walker.Position;
@@ -220,6 +252,8 @@ namespace ChMickair.Game
             GameSettings.Load();
             Weather = ChMickair.Sim.Weather.FromSettings(Region, GameSettings.WeatherIndex, GameSettings.WeatherHour,
                                                          GameSettings.WeatherDynamic, GameSettings.WeatherSeed, GameSettings.AccessibleFlight);
+            ApplyClock(Weather);
+            RestoreClock(Weather);
             _wxKey = WxKey();
             Clock = new SimClock();
             Clock.Ticked += OnTick;
@@ -248,8 +282,25 @@ namespace ChMickair.Game
             ApplySettings();
         }
 
-        static string WxKey() => GameSettings.WeatherIndex + "|" + GameSettings.WeatherHour + "|" + GameSettings.WeatherDynamic +
+        static string WxKey() => GameSettings.WeatherIndex + "|" + GameSettings.WeatherHour +
                                  "|" + GameSettings.WeatherSeed + "|" + GameSettings.AccessibleFlight;
+
+        /// <summary>Vitesse du temps (réglage, v29) appliquée à la météo libre : figée (0), réelle (×1), ×10, ×30, ×60.
+        /// Une météo imposée (mission, leçon, compétition) garde son heure figée : elle n'est pas touchée.</summary>
+        void ApplyClock(ChMickair.Sim.Weather w)
+        {
+            if (w == null || _weatherForced) return;
+            w.DaySpeed = GameSettings.ClockMult;
+            w.Dynamic = GameSettings.WeatherDynamic;
+        }
+
+        /// <summary>Reprise de l'heure sauvegardée (v29) : l'heure du jour continue d'où elle était, sauf si le joueur a choisi
+        /// une heure de départ dans les réglages (alors elle s'applique).</summary>
+        void RestoreClock(ChMickair.Sim.Weather w)
+        {
+            if (w == null || _weatherForced || GameSettings.WeatherHour > 0f) return;
+            if (ChMickair.Sim.WorldClock.TryRead(PlayerInventory.Shared.Flags, out float hour)) w.SetClockHour(hour);
+        }
 
         /// <summary>Applique les réglages joueur à la simulation et au rendu (vitesse de marche, fatigue,
         /// incidents, volume du vario, préréglage graphique) ; la météo est reconstruite quand son réglage change.</summary>
@@ -268,8 +319,11 @@ namespace ChMickair.Game
                 _wxKey = key;
                 Weather = ChMickair.Sim.Weather.FromSettings(Region, GameSettings.WeatherIndex, GameSettings.WeatherHour,
                                                              GameSettings.WeatherDynamic, GameSettings.WeatherSeed, GameSettings.AccessibleFlight);
+                ApplyClock(Weather);
+                RestoreClock(Weather);
                 if (Parapente != null) Parapente.Atmosphere = Weather;
             }
+            ApplyClock(Weather);   // vitesse du temps : change tout de suite, sans reconstruire la météo
         }
 
         /// <summary>Préréglage graphique (v20) : pipeline URP (échelle, ombres, MSAA), un seul anticrénelage (SMAA de la caméra
@@ -359,7 +413,7 @@ namespace ChMickair.Game
         void CountRewards(float dt, bool menu)
         {
             if (menu || Walker == null) return;
-            if (Extension != null && (Extension.Modal || Extension.Travelling)) return;
+            if (Extension != null && (Extension.Modal || Extension.Travelling || Extension.InMagicBus)) return;   // v30 : au volant, pas de marche
             RewardActivity activity;
             if (CurrentMode == PlayMode.Glider)
             {
@@ -368,7 +422,11 @@ namespace ChMickair.Game
             }
             else if (CurrentMode == PlayMode.Hike)
             {
+                // v27 : « Aller à… » suivi par le jeu (sans entrée du joueur) n'est pas de la marche ni du vélo.
+                if (Walker.IsFollowing) return;
                 if (Walker.Speed < 0.3f) return;   // immobile : pas de temps compté
+                // v27 : vélo poussé à pied : ni marche ni vélo (le vélo ne compte que roulé).
+                if (Walker.Riding && Walker.Pushing) return;
                 activity = Walker.Riding ? RewardActivity.Bike : RewardActivity.Walk;
             }
             else return;
@@ -378,18 +436,30 @@ namespace ChMickair.Game
                 _rewards = new TimeRewards(inv.Flags);
                 _rewardFlags = inv.Flags;
             }
-            var pay = _rewards.Tick(activity, dt);
-            if (!pay.Any) return;
+            // v27 : borné comme le pas de simulation : une image figée ne rapporte pas des minutes d'un coup.
+            var pay = _rewards.Tick(activity, TimeRewardRules.ClampTickS(dt));
+            _rewardSaveS += dt;
             if (pay.Coins > 0)
             {
                 inv.Add("coin", pay.Coins);
                 PlayerInventory.Save();
+                _rewardSaveS = 0f;
                 string key = activity == RewardActivity.Walk ? "REWARD_WALK" : activity == RewardActivity.Bike ? "REWARD_BIKE" : "REWARD_FLY";
                 _hud.Message(Loc.F(key, ChMickair.Sim.TextFormat.Coins(pay.Coins, Loc.Get), TimeRewardRules.Minutes(pay.Blocks)), 3.5f, MessageKind.Toast);
             }
+            else if (activity != RewardActivity.Walk && _rewardSaveS >= RewardSaveEveryS)
+            {
+                // v27 : en vol et à vélo, le temps compté est enregistré toutes les 25 s (la marche l'est déjà, HikeFlyGame).
+                _rewardSaveS = 0f;
+                PlayerInventory.Save();
+            }
+            if (pay.CapReached) _hud.Message(Loc.Get("REWARD_TIME_CAP"), 4f, MessageKind.Toast);
         }
 
         TimeRewards _rewards;
+        /// <summary>Temps écoulé depuis la dernière sauvegarde des récompenses de temps (s) ; intervalle de sauvegarde (v27).</summary>
+        float _rewardSaveS;
+        const float RewardSaveEveryS = 25f;
         Dictionary<string, object> _rewardFlags;
 
         /// <summary>Écran de chargement avant une épreuve (v26, défi ou compétition) : l'écran (nom de l'épreuve, barre, astuce)
@@ -397,34 +467,73 @@ namespace ChMickair.Game
         /// démarre et l'écran se dissipe. Au moins 1,5 s, pour lire l'astuce. Une seule à la fois.</summary>
         public void LoadEpreuve(string caption, System.Action preload, System.Action start)
         {
+            LoadEpreuve(caption, null, null, new List<KeyValuePair<string, System.Action>>
+            {
+                new KeyValuePair<string, System.Action>("", preload ?? (() => { })),
+            }, start);
+        }
+
+        /// <summary>Écran de chargement d'une compétition (v29) : nom de l'épreuve (`title`), ligne du site, conseil (`tip`, ou
+        /// celui de la vallée si null), et étapes de préchargement avec leur libellé : la barre suit le travail réel.</summary>
+        public void LoadEpreuve(string title, string site, string tip, IList<KeyValuePair<string, System.Action>> steps, System.Action start)
+        {
             if (_epreuveLoading || start == null) return;
             _epreuveLoading = true;
-            StartCoroutine(EpreuveRoutine(caption, preload, start));
+            StartCoroutine(EpreuveRoutine(title, site, tip, steps, start));
         }
 
         bool _epreuveLoading;
         const float EpreuveMinShowS = 1.5f;
 
-        System.Collections.IEnumerator EpreuveRoutine(string caption, System.Action preload, System.Action start)
+        System.Collections.IEnumerator EpreuveRoutine(string title, string site, string tip, IList<KeyValuePair<string, System.Action>> preload,
+                                                      System.Action start)
         {
-            LoadingVeil.Show(caption);
-            yield return null;   // l'écran est à l'image avant le travail
-            var steps = new List<System.Action> { ChMickair.Game.Audio.GameAudio.WarmUi, preload ?? (() => { }) };
-            for (int i = 0; i < steps.Count; i++)
+            LoadingVeil.Show(title, site, tip);
+            // v27 : try/finally : même si une étape lève une exception, le chargement se libère et l'écran se retire.
+            try
             {
-                steps[i]();
-                LoadingVeil.SetProgress(0.85f * (i + 1) / steps.Count);
+                yield return null;   // l'écran est à l'image avant le travail
+                // v29 : le son d'abord, puis chaque étape (libellé affiché, travail, barre). Le travail reste par étapes (une par image).
+                var steps = new List<KeyValuePair<string, System.Action>>(preload.Count + 1)
+                {
+                    new KeyValuePair<string, System.Action>(Loc.Get("LOAD_STEP_SOUND"), ChMickair.Game.Audio.GameAudio.WarmUi),
+                };
+                steps.AddRange(preload);
+                for (int i = 0; i < steps.Count; i++)
+                {
+                    LoadingVeil.SetStatus(steps[i].Key);
+                    yield return null;   // le libellé de l'étape est à l'écran avant son travail
+                    steps[i].Value?.Invoke();
+                    LoadingVeil.SetProgress(0.9f * (i + 1) / steps.Count);
+                    yield return null;
+                }
+                float t0 = Time.unscaledTime;
+                while (Time.unscaledTime - t0 < EpreuveMinShowS)
+                {
+                    LoadingVeil.SetProgress(0.9f + 0.1f * (Time.unscaledTime - t0) / EpreuveMinShowS);
+                    yield return null;
+                }
+                start();
+                // v27 : une image après le départ (téléportation) pour que la forêt et les vues se mettent en place sous l'écran.
                 yield return null;
             }
-            float t0 = Time.unscaledTime;
-            while (Time.unscaledTime - t0 < EpreuveMinShowS)
+            finally
             {
-                LoadingVeil.SetProgress(0.85f + 0.1f * (Time.unscaledTime - t0) / EpreuveMinShowS);
-                yield return null;
+                _epreuveLoading = false;
+                LoadingVeil.Hide();
             }
-            start();
-            LoadingVeil.Hide();
-            _epreuveLoading = false;
+        }
+
+        /// <summary>Vitesse du regard au stick droit et au clavier (px/s, avant le 0,15 °/px), v33 : la sensibilité du stick
+        /// (Réglages) s'applique à eux, la souris garde la sienne.</summary>
+        public const float StickLookPxPerS = 720f;
+
+        /// <summary>Regard de l'image, en pixels de souris : souris × sensibilité souris, plus stick droit et clavier × sensibilité
+        /// du stick (v33). Le pas de temps est borné comme avant (images trop longues ignorées).</summary>
+        public static Vector2 ComputeLook(PlayInput input, float dt, float mouseSens)
+        {
+            float padPx = StickLookPxPerS * Mathf.Min(dt, 0.1f) * GameSettings.StickLookSensitivity;
+            return input.MouseDelta * mouseSens + input.LookRate * padPx;
         }
 
         public void Frame(float dt, PlayInput input)
@@ -437,6 +546,14 @@ namespace ChMickair.Game
             if (CurrentMode == PlayMode.Hike && Extension != null) Extension.HikeFrame(dt, ref input);
             // En vol au sol (v24) : la fenêtre du moniteur, ouverte après une leçon, reçoit Échap et garde le focus.
             else if (Extension != null && Extension.Modal) Extension.WindowFrame(ref input);
+            // V33-ECOLE-FLUX : Échap / B pendant que le bandeau de résultat est à l'écran (sans menu ni fenêtre) le renvoient ;
+            // la fenêtre Recommencer / Quitter d'un échec s'ouvre alors tout de suite. Le menu s'ouvre à l'appui suivant.
+            if ((input.MenuPressed || input.MenuCancelPressed) && !_hud.MenuOpen && !_ground.IsOpen && !(Extension != null && Extension.Modal)
+                && ((Missions != null && Missions.DismissBanner()) || _hud.DismissAdvice()))   // V33-RETRY-POSE : puis le conseil
+            {
+                input.MenuPressed = false;
+                input.MenuCancelPressed = false;
+            }
             // Échap ferme d'abord le menu « Au sol » ouvert, sinon ouvre ou ferme le menu.
             if (input.MenuPressed && _ground.IsOpen) _ground.Close();
             else if (input.MenuPressed) _hud.ToggleMenu();
@@ -448,40 +565,68 @@ namespace ChMickair.Game
             if (!menu)
             {
                 if (input.ViewPressed) CycleView();
+                // v32 : appareil photo (O) : la caméra donne le cadrage des défis photo (à pied comme en vol).
+                if (input.PhotoPressed && Extension != null && Cam != null) Extension.PhotoPressed(Cam.transform.position, Cam.transform.forward);
                 bool fpBusy = CurrentMode == PlayMode.Glider && _fp.enabled;   // la 1re personne lit la souris elle-même
                 float sens = GameSettings.LookSensitivity;
                 if (input.RecentrePressed) RecentreCamera();
-                bool chaseView = View == ViewMode.Chase;   // poursuite : les mouvements tournent autour du pilote (décalages)
+                bool chaseView = View == ViewMode.Chase || InVehicle();   // poursuite : les mouvements tournent autour du pilote (décalages) ; v29 : et autour du véhicule
+                // v33 : regard en pixels = souris (sensibilité souris) + stick droit et clavier (sensibilité du stick, Réglages).
+                Vector2 look = ComputeLook(input, dt, sens);
                 if (input.Look && !fpBusy && chaseView)
                 {
-                    _camYawOff += input.MouseDelta.x * 0.15f * sens;
-                    _camPitchOff = Mathf.Clamp(_camPitchOff - input.MouseDelta.y * 0.15f * sens, CamPitchOffMin, CamPitchOffMax);
+                    _camYawOff += look.x * 0.15f;
+                    _camPitchOff = Mathf.Clamp(_camPitchOff - look.y * 0.15f, CamPitchOffMin, CamPitchOffMax);
                 }
                 else if (input.Look && !fpBusy)
                 {
                     if (CurrentMode == PlayMode.Hike)
                     {
-                        _yaw += input.MouseDelta.x * 0.15f * sens;
-                        _pitch = Mathf.Clamp(_pitch - input.MouseDelta.y * 0.15f * sens, -80f, 70f);
+                        _yaw += look.x * 0.15f;
+                        _pitch = Mathf.Clamp(_pitch - look.y * 0.15f, -80f, 70f);
                     }
                     else
                     {
-                        _gYaw += input.MouseDelta.x * 0.15f * sens;
-                        _gPitch = Mathf.Clamp(_gPitch - input.MouseDelta.y * 0.15f * sens, -80f, 70f);
+                        _gYaw += look.x * 0.15f;
+                        _gPitch = Mathf.Clamp(_gPitch - look.y * 0.15f, -80f, 70f);
                     }
                 }
-                _mouseIdle = input.MouseDelta.sqrMagnitude > 0.25f ? 0f : _mouseIdle + dt;
-                if (input.Scroll != 0f)
+                _mouseIdle = look.sqrMagnitude > 0.25f ? 0f : _mouseIdle + dt;
+                // v33 : la molette, en vol, règle le dosage clavier (frein S par paliers ; Alt : accélérateur) ; Ctrl + molette
+                // ou la marche zooment comme avant.
+                if (input.Scroll != 0f && CurrentMode == PlayMode.Glider && !input.CtrlHeld)
+                {
+                    int notches = input.Scroll > 0f ? 1 : -1;
+                    if (input.AltHeld)
+                    {
+                        int pct = KeyDosage.Step(GameSettings.SpeedbarCapPct, notches);
+                        GameSettings.SetSpeedbarCapPct(pct);
+                        _hud.Message(Loc.F("V33K_SPEEDBAR_CAP", pct), 1.6f);
+                    }
+                    else
+                    {
+                        int pct = KeyDosage.Step(GameSettings.BrakeCapPct, notches);
+                        GameSettings.SetBrakeCapPct(pct);
+                        _hud.Message(Loc.F("V33K_BRAKE_CAP", pct), 1.6f);
+                    }
+                }
+                else if (input.Scroll != 0f)
                 {
                     if (chaseView) _camZoom = Mathf.Clamp(_camZoom * Mathf.Exp(-input.Scroll * 0.05f), CamZoomMin, CamZoomMax);
-                    else if (CurrentMode == PlayMode.Hike) _dist = Mathf.Clamp(_dist - input.Scroll * 0.01f, 2f, 60f);
-                    else _gDist = Mathf.Clamp(_gDist - input.Scroll * 0.01f, 4f, 80f);
+                    // v33-3 : l'Input System donne ±1 par cran de molette (et non ±120) : −0,01 m par cran ne se voyait pas.
+                    // Zoom proportionnel, ~10 % par cran, comme la poursuite (qui fait 5 % sur une distance plus courte).
+                    else if (CurrentMode == PlayMode.Hike) _dist = Mathf.Clamp(_dist * Mathf.Exp(-input.Scroll * OrbitZoomPerNotch), 2f, 60f);
+                    else _gDist = Mathf.Clamp(_gDist * Mathf.Exp(-input.Scroll * OrbitZoomPerNotch), 4f, 80f);
                 }
             }
 
             // École (v25.5) : L (manette : clic du stick gauche) recommence la leçon en cours, au point de départ de la leçon. Refusé
             // pendant un menu ou une fenêtre ; sans leçon en cours, rien.
-            if (input.RestartLessonPressed && !menu && Missions != null && Missions.Lesson != null) Missions.RestartLesson();
+            // V33-ECOLE-FLUX : aussi un défi raté, ou un essai fini dont la voile a été pliée (Missions.CanRetryNow).
+            // V33-RETRY-3 : le menu « Au sol » (ouvert seul après un crash dont la voile est à redresser) ne retient plus L : il
+            // mettait l'horloge en pause (relevé figé) et avalait la touche ; la remise en place (PutAt) le ferme.
+            bool retryBlocked = _hud.MenuOpen || (Extension != null && Extension.Modal);
+            if (input.RestartLessonPressed && !retryBlocked && Missions != null && Missions.CanRetryNow) Missions.RestartLesson();
             Walker.InputDir = SN.Vector2.Zero;
             Walker.InputRun = false;
             if (!menu && CurrentMode == PlayMode.Hike)
@@ -494,13 +639,17 @@ namespace ChMickair.Game
                 Walker.InputDir = new SN.Vector2(dir.x, -dir.z);   // Unity → sim (miroir z)
                 Walker.InputRun = input.Run;
                 if (input.InteractPressed) TryLaunch();   // E à pied : étaler la voile au décollage (ou hors site, si le terrain le permet)
+                if (input.CobraPressed) ToggleCobra();    // P (v29) : décollage en cobra, à choisir avant l'étalage
             }
             else if (CurrentMode == PlayMode.Glider)
             {
                 var fi = menu ? new FlightInput() : input.Flight;
+                fi.SymBrakeCap = KeyDosage.ToCap(GameSettings.BrakeCapPct);      // v33 : plafond du frein S (molette)
+                fi.SpeedbarCap = KeyDosage.ToCap(GameSettings.SpeedbarCapPct);   // v33 : plafond de l'accélérateur (Alt + molette)
                 _flight.Apply(Parapente, dt, false, fi);
-                // Résultat de compétition affiché : il passe avant le menu « Au sol » (un seul panneau à la fois).
-                bool resultUp = Competitions != null && Competitions.ResultVisible;
+                // Résultat de compétition affiché, ou fin de manche du joueur (v29) : il passe avant le menu « Au sol » (un seul
+                // panneau à la fois).
+                bool resultUp = Competitions != null && (Competitions.ResultVisible || Competitions.PlayerOut);
                 // v25.4 : la fenêtre du moniteur (fin de leçon, au sol ou en vol) passe avant le menu « Au sol », qui se ferme et ne
                 // s'ouvre pas dessous : la proposition ne dépend plus de la voile rangée.
                 bool schoolUp = Extension != null && Extension.Modal;
@@ -518,9 +667,13 @@ namespace ChMickair.Game
                     // v25 : K en vol est refusé avec le motif (le vélo ne se monte qu'à pied).
                     if (input.BikePressed && Parapente.CurrentState == Paraglider.State.Flying && PlayerInventory.Shared.BikeUnlocked)
                         _hud.Message(PlayTexts.Get("BIKE_NOT_FLYING"), 3f);
+                    // v29 : le cobra se choisit avant l'étalage (voile rangée) ; une fois étalée, P le dit.
+                    if (input.CobraPressed && Parapente.Stowage != Paraglider.WingStowage.Packed) _hud.Message(PlayTexts.Get("COBRA_TOO_LATE"), 3f);
                     Parapente.FoldFast = input.PackHeld;
-                    if (input.PackPressed || (input.InteractPressed && GroundedForPack())) TryFold();
-                    if (fi.MoveForward > 0.5f && GroundedForPack()) TryGetUp();   // Haut (W) : relever le pilote couché ou repartir du posé
+                    // v27 : E (sellette) ne plie plus la voile ; Espace / I au clavier, X à la manette (au sol).
+                    if (input.PackPressed || (input.PadInteractPressed && GroundedForPack())) TryFold();
+                    // Haut (W) : relever le pilote couché ou repartir du posé, une fois l'intention claire (1,5 s après le posé, puis 0,5 s tenu).
+                    if (_getUp.Update(dt, GroundedForPack(), fi.MoveForward > 0.5f)) TryGetUp();
                     // X / C : fermetures volontaires. Incidents coupés (Réglages) : rien ne se passe, le dit (v17).
                     if ((input.CollapseLeft || input.CollapseRight) && !GameSettings.Incidents) _hud.Message(PlayTexts.Get("TOAST_INCIDENTS_OFF"), 3f);
                     else
@@ -543,6 +696,13 @@ namespace ChMickair.Game
 
             Clock.Advance(dt);
             CountRewards(dt, menu);   // v26 : pièces au temps (marche, vélo, vol)
+            // Heure du jour (v29) : notée chaque seconde dans la progression, pour la reprise.
+            _clockNoteT += dt;
+            if (_clockNoteT >= 1f)
+            {
+                _clockNoteT = 0f;
+                if (!_weatherForced && Weather != null) ChMickair.Sim.WorldClock.Record(PlayerInventory.Shared.Flags, Weather.Hour());
+            }
             if (CurrentMode == PlayMode.Hike && !menu) RefreshFreeLaunch(dt);
 
             UpdateVisuals(dt);
@@ -609,17 +769,33 @@ namespace ChMickair.Game
         void OnTick(long tick, float dt)
         {
             Weather.Step(dt);
+            // Nouveau jour (v29) : à 21 h, la journée reprend à 5 h ; on le dit une fois, à la météo libre.
+            if (!_weatherForced)
+            {
+                if (_dayWeather != Weather) { _dayWeather = Weather; _dayIndex = Weather.DayIndex(); }
+                else if (Weather.DayIndex() != _dayIndex)
+                {
+                    _dayIndex = Weather.DayIndex();
+                    _hud.Message(PlayTexts.Get("TOAST_NEW_DAY"), 5f, MessageKind.Event);
+                }
+            }
             if (CurrentMode == PlayMode.Hike)
             {
                 _prevPos = Walker.Position;
                 // Hike & Fly : le téléphérique prend la main sur la marche (la cabine porte le randonneur).
                 if (Extension != null && Extension.HikeTick(dt)) return;
                 Walker.Step(dt);
+                // v30 : marche du hike & fly (mission : chronomètre et arrivée au décollage ; compétition : manche, marche du joueur).
+                Missions?.OnFootStep(Walker.Position, dt);
+                Competitions?.OnFootTick(Walker.Position, dt);
                 TrackBlocks(dt);
                 return;
             }
             // Compétition : au compte à rebours, le joueur est figé (départ au signal, comme les IA) : sa voile ne bouge pas.
+            // Énergie du pilote (v29) : la voile lit l'énergie de la marche ; le vol la fait varier (commandes, vol calme).
+            Parapente.PilotEnergy = Walker.Energy;
             if (Competitions == null || !Competitions.PlayerHeld) Parapente.Step(dt);
+            Walker.FlightEnergyStep(dt, Parapente.CommandActivity(), Parapente.RunInput > 0.05f);
             Rewards.FlightStep(Parapente);
             Missions?.OnFlightStep(Parapente, dt);
             Extension?.FlightStep(Parapente);
@@ -640,7 +816,8 @@ namespace ChMickair.Game
             }
             // Pilote relevé après un crash (voile remise) : prêt à gonfler.
             if (Parapente.CurrentState == Paraglider.State.Landed && _lastState == Paraglider.State.Crashed)
-                _hud.Message(PlayTexts.Get(Parapente.CanopyNeedsRighting ? "EVENT_STOOD_UP" : "EVENT_LAUNCH_READY"), 5f, MessageKind.Crash);
+                if (Competitions == null || !Competitions.PlayerOut)   // v29 : hors course, l'écran de fin remplace ces conseils
+                    _hud.Message(PlayTexts.Get(Parapente.CanopyNeedsRighting ? "EVENT_STOOD_UP" : "EVENT_LAUNCH_READY"), 5f, MessageKind.Crash);
             // Vol compté au posé (v18) : libre, leçon, mission ou compétition. Chute, arbre ou abandon ne comptent pas.
             if (Parapente.CurrentState == Paraglider.State.Flying) _flightOpen = true;
             else if (Parapente.CurrentState == Paraglider.State.Crashed || Parapente.CurrentState == Paraglider.State.InTree
@@ -650,9 +827,31 @@ namespace ChMickair.Game
                 _flightOpen = false;
                 Missions?.OnFlightLanded();
             }
+            // v30 : répliques du personnage spécial (décollage, thermique, crash ; le posé est dans OnGliderEvent).
+            if (Parapente.CurrentState == Paraglider.State.Flying && _lastState != Paraglider.State.Flying)
+            {
+                _specialClimbT = 0f;
+                _specialThermalSaid = false;
+                SpecialMessage(ChMickair.Sim.SpecialPilot.LineTakeOff);
+            }
+            if (Parapente.CurrentState == Paraglider.State.Flying && Parapente.Vario > 1.2f) _specialClimbT += dt;
+            else _specialClimbT = 0f;
+            if (!_specialThermalSaid && _specialClimbT > 4f)
+            {
+                _specialThermalSaid = true;
+                SpecialMessage(ChMickair.Sim.SpecialPilot.LineThermal);
+            }
+            if (Parapente.CurrentState == Paraglider.State.Crashed && _lastState != Paraglider.State.Crashed)
+                SpecialMessage(ChMickair.Sim.SpecialPilot.LineCrash);
             _lastState = Parapente.CurrentState;
             if (Parapente.Stowage == Paraglider.WingStowage.Packed) ReturnToWalking();
         }
+
+        /// <summary>Jour courant de la météo libre (v29) : repère du message « nouveau jour ».</summary>
+        ChMickair.Sim.Weather _dayWeather;
+        int _dayIndex;
+        /// <summary>Temps (s) avant la prochaine note de l'heure dans la progression (v29).</summary>
+        float _clockNoteT;
 
         void TrackBlocks(float dt)
         {
@@ -681,6 +880,7 @@ namespace ChMickair.Game
                                                                     GameSettings.WindKmh, Loc.Code), 6f,
                                  MessageKind.Event);   // v26 : posé dur = réussi (message neutre, pas un échec)
                     if (key == "EVENT_LANDED") Rewards.Landed(Parapente);   // atterrissage de précision (< 10 m du centre)
+                    SpecialMessage(ChMickair.Sim.SpecialPilot.LineLanding);   // v30 : réplique du personnage spécial au posé
                     break;
                 case "EVENT_RESCUE_OPEN":
                     _hud.Message(PlayTexts.Get("EVENT_RESCUE_OPEN"), 6f, MessageKind.Crash);
@@ -691,7 +891,7 @@ namespace ChMickair.Game
                                  key == "EVENT_RESCUE_HARD" ? MessageKind.Crash : MessageKind.Event);
                     break;
                 case "EVENT_WING_SPREAD":
-                    _hud.Message(PlayTexts.Get("EVENT_LAUNCH_READY"), 6f);
+                    if (Competitions == null || !Competitions.PlayerOut) _hud.Message(PlayTexts.Get(Parapente.CobraOn ? "COBRA_READY" : "EVENT_LAUNCH_READY"), 6f);   // v29
                     break;
                 case "EVENT_TREE":
                     _treeTimer = 3f;
@@ -786,6 +986,48 @@ namespace ChMickair.Game
 
         /// <summary>E : étaler la voile au décollage officiel le plus proche (rayon 80 m), ou partout où le terrain le
         /// permet (pente face au vent, terrain dégagé) ; sinon le message dit pourquoi.</summary>
+        /// <summary>Cap de l'étalage en cobra (v29) : le pilote regarde la voile, le vent vient de son dos (cap opposé au vent,
+        /// ou opposé au cap du site de décollage s'il y en a un).</summary>
+        float CobraSpreadHeading(SN.Vector3 pos)
+        {
+            float facing = NearestTakeoff(pos, out var site) ? site.HeadingDeg * Mathf.Deg2Rad : WindHeading(pos);
+            return facing + Mathf.PI;
+        }
+
+        /// <summary>Vrai si le cobra est possible à ce point et à ce cap ; sinon le motif est affiché (v29).</summary>
+        bool CobraAllowed(SN.Vector3 pos, float heading)
+        {
+            var v = Parapente.CobraVerdictAt(pos, heading, out _);
+            switch (v)
+            {
+                case CobraVerdict.Ok: return true;
+                case CobraVerdict.WindWeak: _hud.Message(PlayTexts.Get("COBRA_WIND_WEAK"), 4f); break;
+                case CobraVerdict.WindStrong: _hud.Message(PlayTexts.Get("COBRA_WIND_STRONG"), 4f); break;
+                default: _hud.Message(PlayTexts.Get("COBRA_NOT_BACK"), 4f); break;
+            }
+            return false;
+        }
+
+        /// <summary>P (ou Select + clic du stick gauche), à pied : choisit ou annule le décollage en cobra (v29), avant l'étalage.
+        /// Le cobra ne se choisit que si le vent convient ; le motif est affiché sinon.</summary>
+        void ToggleCobra()
+        {
+            if (Parapente.CobraChosen)
+            {
+                Parapente.SetCobraChosen(false);
+                _hud.Message(PlayTexts.Get("COBRA_OFF"), 3f);
+                return;
+            }
+            if (Parapente.Stowage != Paraglider.WingStowage.Packed)
+            {
+                _hud.Message(PlayTexts.Get("COBRA_TOO_LATE"), 3f);
+                return;
+            }
+            var pos = Walker.Position;
+            if (!CobraAllowed(pos, CobraSpreadHeading(pos))) return;
+            if (Parapente.SetCobraChosen(true)) _hud.Message(PlayTexts.Get("COBRA_ON"), 5f);
+        }
+
         void TryLaunch()
         {
             var pos = Walker.Position;
@@ -812,6 +1054,12 @@ namespace ChMickair.Game
                     return;
                 }
                 heading = _freeVerdict == LaunchVerdict.Ok ? _freeHeading : WindHeading(pos);
+            }
+            // Cobra (v29) : l'étalage prend le cap du cobra (voile devant le pilote, vent de dos) ; refusé avec le motif si le vent ne convient plus.
+            if (Parapente.CobraChosen)
+            {
+                heading = CobraSpreadHeading(pos);
+                if (!CobraAllowed(pos, heading)) return;
             }
             // Fœhn (v17) : le bulletin déconseille le vol, sans l'interdire. La première pression demande confirmation
             // (« Décoller quand même ? »), une seconde dans les 8 s décolle.
@@ -846,7 +1094,10 @@ namespace ChMickair.Game
             Started = true;
             // Voile hors de sa plage de PTV : on le dit au décollage (le vol reste possible, mais il est mal chargé).
             string ptv = PtvWarning(PlayerInventory.Shared);
-            if (ptv != null) _hud.Message(ptv, 5f);
+            // v30 : voile au-dessus du niveau du pilote (brevets) : le même message, après celui de la plage de PTV.
+            string level = WingLevelWarning(PlayerInventory.Shared);
+            string warn = ptv != null && level != null ? ptv + " " + level : ptv ?? level;
+            if (warn != null) _hud.Message(warn, 5f);
             _gYaw = heading * Mathf.Rad2Deg;
             _gPitch = LookPitchDefault;
             _gDist = GliderCamDist;
@@ -1063,6 +1314,7 @@ namespace ChMickair.Game
         {
             if (!TeleportAllowedNow()) return false;
             PutAt(p);
+            SwapLentWing("");   // V33-LECONS : la voile prêtée par l'école ne sert qu'à ses leçons
             _hud.Teleported(p);
             if (start == WingStart.Spread) SpreadAt(Walker.Position, p.HeadingDeg * Mathf.Deg2Rad, true);
             return true;
@@ -1104,6 +1356,16 @@ namespace ChMickair.Game
             return true;
         }
 
+        /// <summary>V33-ECOLE-FLUX : invite de la voile au sol en mode parapente (étalage, prête, posé, pliage), adaptée au
+        /// périphérique ; "" en vol ou quand un autre panneau parle (WingGroundPrompt).</summary>
+        public string WingGroundPromptText()
+        {
+            var pg = Parapente;
+            if (CurrentMode != PlayMode.Glider || pg == null || _ground.IsOpen) return "";
+            string key = ChMickair.Sim.WingGroundPrompt.KeyFor(pg.CurrentState, pg.Stowage, pg.InflationAngle, pg.Rescue.Used, pg.CanopyNeedsRighting);
+            return key == "" ? "" : Loc.Get(key);
+        }
+
         /// <summary>Invite affichée à pied : « E : étaler la voile et décoller » près d'un décollage.</summary>
         public string PromptText()
         {
@@ -1114,7 +1376,8 @@ namespace ChMickair.Game
             // v25 : l'invite du vélo s'ajoute aussi à l'invite de marche ou de trajet à pied (itinéraire suivi).
             if (!string.IsNullOrEmpty(ext)) return JoinPrompts(ext, bike);
             // v22 : à vélo, on ne décolle pas : pas d'invite « E : étaler la voile » (ni l'invite de décollage libre).
-            if (Walker.Riding) return bike;
+            // v30 : au volant du bus magique, pas non plus (l'invite du bus est dans `bike`).
+            if (Walker.Riding || (Extension != null && Extension.InMagicBus)) return bike;
             if (NearestTakeoff(Walker.Position, out _)) return JoinPrompts(PlayTexts.Get("PROMPT_LAUNCH"), bike);
             if (Extension != null && Extension.HidesHiker) return "";
             // Loin d'un décollage, sur l'eau, un bâtiment ou hors carte : l'invite dit où aller (v20), E refusera.
@@ -1254,16 +1517,30 @@ namespace ChMickair.Game
             }
         }
 
+        /// <summary>Vrai dans le minibus ou la cabine (v29) : la caméra est alors extérieure et suit le véhicule.</summary>
+        bool InVehicle() => CurrentMode == PlayMode.Hike && Extension != null && Extension.VehicleView(out _, out _, out _);
+
+        /// <summary>v29 : vrai pendant que la caméra suit un véhicule en l'air (cabine) : le test d'obstacles (pylônes) ne la rapproche pas.</summary>
+        bool _camAloft;
+
         void UpdateCamera(float dt)
         {
             var view = View;
             bool chase = view == ViewMode.Chase && (CurrentMode == PlayMode.Hike || _wing != null);
-            if (!chase) _chaseReady = false;   // la poursuite repart du cap actuel à sa prochaine activation
+            if (!chase && !InVehicle()) _chaseReady = false;   // la poursuite repart du cap actuel à sa prochaine activation
 
             if (CurrentMode == PlayMode.Hike)
             {
                 _fp.enabled = false;
                 Cam.fieldOfView = FirstPersonView.WalkFovDeg;   // marche : champ de vision fixe, même après la 1re personne en vol (v20)
+                // v29 : dans le minibus ou la cabine, la caméra est à l'extérieur et suit le véhicule (jamais dans sa caisse).
+                if (Extension != null && Extension.VehicleView(out var vehicle, out var vehicleHeading, out bool aloft))
+                {
+                    _camAloft = aloft;
+                    ChaseCamera(vehicle, vehicleHeading, VehicleCamDist, VehicleCamHeight, ChaseHikeStiffness, dt);
+                    _camAloft = false;
+                    return;
+                }
                 if (view == ViewMode.First)
                 {
                     _hiker.Eye(out var eye, out _);
@@ -1376,7 +1653,7 @@ namespace ChMickair.Game
                     break;
                 }
             }
-            if (_obstacles.SweepSphere(Conv.ToSim(target), Conv.ToSim(camPos), 0.3f, out float t, out _))
+            if (!_camAloft && _obstacles.SweepSphere(Conv.ToSim(target), Conv.ToSim(camPos), 0.3f, out float t, out _))
                 frac = Mathf.Min(frac, Mathf.Max(0f, t - 0.03f));
             return frac;
         }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using ChMickair.Game.Audio;
+using ChMickair.Game.UI.Kit;
 using ChMickair.Game.World;
 using ChMickair.Sim;
 using TMPro;
@@ -35,12 +36,13 @@ namespace ChMickair.Game.UI
         const string BackgroundFile = "Titre/fond_vallee.jpg";
         const float FadeInS = 0.8f, FadeOutS = 0.6f, LoadAfterS = 1.2f;
         const float VeilAlpha = 0.36f;                // voile sombre sur la vallée (≤ 40 %)
-        const float ColX = 146f, BtnW = 520f, BtnH = 58f, BtnGap = 14f, BtnY = 364f;   // v24 : colonne élargie (sous-ligne de « Continuer »)
+        const float ColX = 144f, BtnW = 520f, BtnH = 56f, BtnGap = 16f, BtnY = 368f;   // v24 : colonne élargie (sous-ligne de « Continuer »)
         const float ContH = 76f;                       // v24 : « Continuer » sur deux lignes (titre, puis nom · lieu · pièces)
         const float RowH = 62f;                        // ligne de réglage / de crédit
         static readonly Vector2 TL = UiKit.TopLeft;
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
-        static readonly Color Head = new Color(1f, 0.9f, 0.62f, 1f);
+        /// <summary>Logo : la taille du titre du thème, agrandie (lot 10, écran titre).</summary>
+        static float LogoSize => UiTheme.Size(TextSize.Display) * 3.6f;
 
         /// <summary>Dialogues de l'écran titre (un seul ouvert à la fois).</summary>
         public enum TitleDialog { None, Settings, Credits, Quit, Restart, Pilot }
@@ -113,6 +115,7 @@ namespace ChMickair.Game.UI
             if (!_built) return;
             GameSettings.Changed -= OnSettingsChanged;
             Loc.LanguageChanged -= OnLanguageChanged;
+            Loc.DeviceChanged -= OnLanguageChanged;
         }
 
         /// <summary>Construit l'interface (une fois). Appelé à l'éveil et par les captures d'éditeur.</summary>
@@ -131,7 +134,7 @@ namespace ChMickair.Game.UI
             canvas.sortingOrder = 100;
             var scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1600f, 900f);
+            scaler.referenceResolution = UiTheme.RefSize;
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
             _root = (RectTransform)canvasGo.transform;
@@ -153,11 +156,13 @@ namespace ChMickair.Game.UI
             UiKit.Stretch(main);
             _mainGroup = main.gameObject.AddComponent<CanvasGroup>();
 
-            var logo = UiKit.Label(main, "Logo", "Ch'Mickair", 124f, UiKit.Gold, TextAlignmentOptions.MidlineLeft, TL, TL, V(ColX - 4f, 110f), new Vector2(1100f, 150f));
+            var logo = UiKit.Label(main, "Logo", "Ch'Mickair", LogoSize, UiTheme.Accent, TextAlignmentOptions.MidlineLeft, TL, TL, V(ColX - 4f, 110f), new Vector2(1100f, 150f));
             logo.raycastTarget = false;
-            var sub = UiKit.Label(main, "Sous-titre", "", 28f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, V(ColX, 268f), new Vector2(1000f, 40f));
+            // Sous-titre : taille « Titre » du thème, en gris clair, sous un filet doré court.
+            var sub = UiKit.Label(main, "Sous-titre", "", UiTheme.Size(TextSize.Title), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft, TL, TL,
+                                  V(ColX, 268f), new Vector2(1000f, 40f));
             _texts.Add((sub, "LOAD_SUBTITLE"));
-            UiKit.Box(main, "Filet", UiKit.Gold, TL, TL, V(ColX, 326f), new Vector2(140f, 2f), UiKit.Pixel).raycastTarget = false;
+            UiKit.Box(main, "Filet", UiTheme.Accent, TL, TL, V(ColX, 326f), new Vector2(140f, 2f), UiKit.Pixel).raycastTarget = false;
 
             // Fond opaque derrière la colonne de boutons (v21) : « Quitter » reste lisible sur la vallée, quelle que soit la lumière.
             var colImg = UiKit.Box(main, "FondColonne", new Color(0.03f, 0.04f, 0.05f, 0.9f), TL, TL, V(ColX - 24f, BtnY - 22f),
@@ -166,22 +171,22 @@ namespace ChMickair.Game.UI
             _colBox = colImg.rectTransform;
 
             float y = BtnY;
-            _continue = UiKit.Button(main, "", 22f, TL, TL, V(ColX, y), new Vector2(BtnW, ContH), OnContinue, TextAlignmentOptions.MidlineLeft);
+            _continue = UiKit.Button(main, "", UiTheme.Size(TextSize.Body), TL, TL, V(ColX, y), new Vector2(BtnW, ContH), OnContinue, TextAlignmentOptions.MidlineLeft);
             // v24 : libellé principal « Continuer » en haut, sous-ligne « nom · lieu · pièces » en plus petit, en bas.
             _continueText = _continue.GetComponentInChildren<TextMeshProUGUI>();
             var mainRt = (RectTransform)_continueText.transform;
             mainRt.anchorMin = new Vector2(0f, 1f);
             mainRt.anchorMax = new Vector2(1f, 1f);
             mainRt.pivot = new Vector2(0f, 1f);
-            mainRt.sizeDelta = new Vector2(0f, 34f);
-            mainRt.anchoredPosition = new Vector2(0f, -6f);
-            _continueSub = UiKit.Label(_continue.transform, "Sous-ligne", "", 17f, UiKit.Soft, TextAlignmentOptions.MidlineLeft,
+            UiKit.Resize(mainRt, new Vector2(0f, 34f));
+            UiKit.Move(mainRt, new Vector2(0f, -6f));
+            _continueSub = UiKit.Label(_continue.transform, "Sous-ligne", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
                                        TL, TL, new Vector2(12f, 0f), new Vector2(BtnW - 24f, 28f));
             _continueSub.rectTransform.anchorMin = new Vector2(0f, 0f);
             _continueSub.rectTransform.anchorMax = new Vector2(1f, 0f);
             _continueSub.rectTransform.pivot = new Vector2(0f, 0f);
-            _continueSub.rectTransform.sizeDelta = new Vector2(-24f, 28f);
-            _continueSub.rectTransform.anchoredPosition = new Vector2(12f, 8f);
+            UiKit.Resize(_continueSub.rectTransform, new Vector2(-24f, 28f));
+            UiKit.Move(_continueSub.rectTransform, new Vector2(12f, 8f));
             _continueSub.raycastTarget = false;
             UiKit.Shrinkable(_continueSub, 0.7f);   // se réduit jusqu'à 70 % pour tenir (noms et lieux longs, 150 %)
             y += ContH + BtnGap;
@@ -191,19 +196,23 @@ namespace ChMickair.Game.UI
             _settings = MenuButton(main, "TITLE_SETTINGS", y, () => ShowDialog(TitleDialog.Settings, _settings)); y += BtnH + BtnGap;
             _credits = MenuButton(main, "TITLE_CREDITS", y, () => ShowDialog(TitleDialog.Credits, _credits)); y += BtnH + BtnGap;
             _quit = MenuButton(main, "TITLE_QUIT", y, () => ShowDialog(TitleDialog.Quit, _quit));
-            UiKit.Tint(_quit, UiKit.DangerIdle, UiKit.DangerHigh, UiKit.DangerPress);
+            Widgets.Style(_quit, Role.Danger);
 
-            // Langue : trois boutons en haut à droite (FR, EN, ES) ; le choisi est en vert.
+            // Langue : trois boutons en haut à droite (FR, EN, ES) ; le choisi est doré.
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
-                _lang[i] = UiKit.Button(main, Loc.Names[i], 16f, new Vector2(1f, 1f), new Vector2(0f, 1f),
+                _lang[i] = UiKit.Button(main, Loc.Names[i], UiTheme.Size(TextSize.Caption), new Vector2(1f, 1f), new Vector2(0f, 1f),
                                         new Vector2(-520f + i * 130f, -40f), new Vector2(120f, 40f), () => GameSettings.SetLanguage(idx));
+                // V33-LISIBILITE : la langue choisie porte une coche (la couleur dorée n'est plus seule à le dire).
+                var tick = Widgets.Icon(_lang[i].transform, IconKind.Check, UiTheme.Ink, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(16f, 16f));
+                tick.name = "Coche";
+                tick.raycastTarget = false;
             }
 
-            _version = UiKit.Label(main, "Version", "", 15f, UiKit.Muted, TextAlignmentOptions.MidlineRight,
+            _version = UiKit.Label(main, "Version", "", UiTheme.Size(TextSize.Caption), UiTheme.TextMuted, TextAlignmentOptions.MidlineRight,
                                    new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-140f, 28f), new Vector2(600f, 24f));
-            _help = UiKit.Label(main, "Aide", "", 16f, UiKit.Muted, TextAlignmentOptions.MidlineLeft,
+            _help = UiKit.Label(main, "Aide", "", UiTheme.Size(TextSize.Caption), UiTheme.TextMuted, TextAlignmentOptions.MidlineLeft,
                                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(ColX, 28f), new Vector2(900f, 24f));
 
             BuildQuit();
@@ -224,6 +233,8 @@ namespace ChMickair.Game.UI
             Select(FirstColumn());
             GameSettings.Changed += OnSettingsChanged;
             Loc.LanguageChanged += OnLanguageChanged;
+            Loc.DeviceChanged += OnLanguageChanged;   // v33-2 : libellés de touches selon le dernier périphérique
+            UiKit.SnapTree(_root);
         }
 
         // ------------------------------------------------------------------
@@ -240,28 +251,21 @@ namespace ChMickair.Game.UI
             _continue.gameObject.SetActive(progress);
             // v24 : la colonne se recale sur la hauteur réelle de chaque ligne (« Continuer » est plus haut) ; le fond suit.
             float y = BtnY;
-            if (progress) { ((RectTransform)_continue.transform).anchoredPosition = V(ColX, y); y += ContH + BtnGap; }
+            if (progress) { UiKit.Move((RectTransform)_continue.transform, V(ColX, y)); y += ContH + BtnGap; }
             foreach (var b in new[] { _newGame, _settings, _credits, _quit })
             {
-                ((RectTransform)b.transform).anchoredPosition = V(ColX, y);
+                UiKit.Move(((RectTransform)b.transform), V(ColX, y));
                 y += BtnH + BtnGap;
             }
             float rows = (progress ? ContH + BtnGap : 0f) + 4f * BtnH + 3f * BtnGap;
-            _colBox.sizeDelta = new Vector2(BtnW + 48f, rows + 44f);
+            UiKit.Resize(_colBox, new Vector2(BtnW + 48f, rows + 44f));
             UiKit.SetText(_continueText, Loc.Get("TITLE_CONTINUE"));
             UiKit.SetText(_continueSub, progress ? ContinueSub() : "");
             // v21 : avec une progression, le bouton propose de recommencer (archivage) ; sans, c'est une nouvelle partie.
-            UiKit.SetText(_newGameText, Loc.Get(progress ? "TITLE_RESTART" : "TITLE_NEW"));
-            if (progress)
-            {
-                UiKit.Tint(_continue, UiKit.PrimaryIdle, UiKit.PrimaryHigh, UiKit.PrimaryPress);
-                UiKit.Tint(_newGame, UiKit.ButtonIdle, UiKit.ButtonHigh, UiKit.ButtonPress);
-            }
-            else
-            {
-                UiKit.Tint(_continue, UiKit.ButtonIdle, UiKit.ButtonHigh, UiKit.ButtonPress);
-                UiKit.Tint(_newGame, UiKit.PrimaryIdle, UiKit.PrimaryHigh, UiKit.PrimaryPress);
-            }
+            // Lot 10 : le bouton principal (Role.Primary) est « Continuer », ou « Jouer » sans progression ; les autres sont normaux.
+            UiKit.SetText(_newGameText, Loc.Get(progress ? "TITLE_RESTART" : "UI5_TITLE_PLAY"));
+            Widgets.Style(_continue, progress ? Role.Primary : Role.Normal);
+            Widgets.Style(_newGame, progress ? Role.Normal : Role.Primary);
             _column.Clear();
             if (progress) _column.Add(_continue);
             _column.Add(_newGame);
@@ -274,7 +278,11 @@ namespace ChMickair.Game.UI
             {
                 UiKit.Link(_lang[i], null, _column[0], i > 0 ? _lang[i - 1] : null, i < _lang.Length - 1 ? _lang[i + 1] : null);
                 bool on = i == li;
-                UiKit.Tint(_lang[i], on ? UiKit.PrimaryIdle : UiKit.ButtonIdle, on ? UiKit.PrimaryHigh : UiKit.ButtonHigh, UiKit.ButtonPress);
+                Widgets.ToggleStyle(_lang[i], on);
+                var tick = _lang[i].transform.Find("Coche");
+                if (tick != null) tick.gameObject.SetActive(on);
+                var label = _lang[i].GetComponentInChildren<TextMeshProUGUI>();
+                if (label != null) label.color = on ? UiTheme.Ink : UiTheme.TextPrimary;   // encre sur l'or (contraste), blanc sur l'ardoise
             }
             UiKit.SetText(_version, Loc.F("TITLE_VERSION", Application.version, BuildDate));
             RefreshHelp();
@@ -380,7 +388,7 @@ namespace ChMickair.Game.UI
             }
             var kb = Keyboard.current;
             var gp = Gamepad.current;
-            bool back = (kb != null && kb.escapeKey.wasPressedThisFrame) || (gp != null && gp.buttonEast.wasPressedThisFrame);
+            bool back = (kb != null && kb.escapeKey.wasPressedThisFrame) || (gp != null && gp.buttonEast.wasPressedThisFrame && !VirtualKeyboard.Busy);   // v33-2 : B efface au clavier à l'écran
             if (back)
             {
                 if (_open != TitleDialog.None) CloseDialog();
@@ -442,7 +450,7 @@ namespace ChMickair.Game.UI
         /// <summary>Écran « Ton pilote » (v22) : construit une fois, ouvert avec le nom et le sexe en cours.</summary>
         void BuildPilot()
         {
-            var root = MakeDialog("Dialogue pilote", 760f, 560f, out var p);
+            var root = MakeDialog("Dialogue pilote", null, 760f, 560f, out var p);
             _dialogs[(int)TitleDialog.Pilot] = root;
             _pilot = new PilotCreation(p, Loc.Get, () => CloseDialog());
             _pilot.Confirmed += OnPilotConfirmed;
@@ -473,6 +481,7 @@ namespace ChMickair.Game.UI
             _mainGroup.interactable = false;
             _mainGroup.blocksRaycasts = false;
             Select(FirstOf(d));
+            UiKit.SnapTree(_root);
         }
 
         /// <summary>Ferme le dialogue ouvert (Non, Fermer, Échap, B) et rend le focus au bouton d'origine.</summary>
@@ -512,9 +521,9 @@ namespace ChMickair.Game.UI
         /// <summary>Quitter : « Quitter le jeu ? », Non par défaut.</summary>
         void BuildQuit()
         {
-            var root = MakeDialog("Dialogue quitter", 520f, 210f, out var p);
+            var root = MakeDialog("Dialogue quitter", "TITLE_QUIT", 520f, 210f, out var p);
             _dialogs[(int)TitleDialog.Quit] = root;
-            var q = UiKit.Label(p, "Question", "", 24f, Head, TextAlignmentOptions.Center, TL, TL, V(0f, 40f), new Vector2(520f, 34f));
+            var q = UiKit.Label(p, "Question", "", UiTheme.Size(TextSize.Heading), UiTheme.TextPrimary, TextAlignmentOptions.Center, TL, TL, V(0f, 64f), new Vector2(520f, 32f));
             _texts.Add((q, "MENU_QUIT_ASK"));
             _quitNo = DialogButton(p, "MENU_NO", 40f, 130f, 200f, false, () => CloseDialog());
             _quitYes = DialogButton(p, "MENU_YES", 520f - 40f - 200f, 130f, 200f, true, () => Application.Quit());
@@ -524,9 +533,9 @@ namespace ChMickair.Game.UI
         /// <summary>Recommencer : ce qui sera archivé (pièces, articles, brevets) ; Non par défaut.</summary>
         void BuildRestart()
         {
-            var root = MakeDialog("Dialogue recommencer", 680f, 270f, out var p);
+            var root = MakeDialog("Dialogue recommencer", "TITLE_RESTART", 680f, 270f, out var p);
             _dialogs[(int)TitleDialog.Restart] = root;
-            _restartText = UiKit.Paragraph(p, "Question", 18f, UiKit.Soft, TL, TL, V(40f, 44f), 600f);
+            _restartText = Widgets.Paragraph(p, "Question", TextSize.Body, TL, TL, V(40f, 60f), 600f);
             _restartNo = DialogButton(p, "MENU_NO", 40f, 180f, 180f, false, () => CloseDialog());
             _restartYes = DialogButton(p, "SAVE_YES_RESTART", 680f - 40f - 340f, 180f, 340f, true, ConfirmRestart);
             UiKit.LinkSide(_restartNo, _restartYes);
@@ -535,10 +544,8 @@ namespace ChMickair.Game.UI
         /// <summary>Réglages : langue, qualité, volumes et sensibilité (mêmes réglages que le menu de jeu).</summary>
         void BuildSettings()
         {
-            var root = MakeDialog("Dialogue réglages", 700f, 600f, out var p);
+            var root = MakeDialog("Dialogue réglages", "TITLE_SETTINGS", 700f, 600f, out var p);
             _dialogs[(int)TitleDialog.Settings] = root;
-            var title = UiKit.Label(p, "Titre", "", 26f, Head, TextAlignmentOptions.Center, TL, TL, V(0f, 24f), new Vector2(700f, 36f));
-            _texts.Add((title, "TITLE_SETTINGS"));
 
             float y = 96f;
             Row(p, "MENU_LANGUAGE", y);
@@ -568,7 +575,7 @@ namespace ChMickair.Game.UI
             _setTextSize = new UiKit.Picker(p, TL, TL, V(300f, y + 10f), 360f, new[] { "100 %", "125 %", "150 %" }, GameSettings.TextScaleIndex, i => GameSettings.SetTextScaleIndex(i));
             y += RowH;
 
-            var note = UiKit.Paragraph(p, "Note", 15f, UiKit.Muted, TL, TL, V(40f, y + 8f), 620f);
+            var note = Widgets.Paragraph(p, "Note", TextSize.Caption, TL, TL, V(40f, y + 8f), 620f, UiTheme.TextMuted);
             _texts.Add((note, "TITLE_NOTE_SETTINGS"));
             _settingsClose = DialogButton(p, "TITLE_CLOSE", (700f - 200f) / 2f, 540f, 200f, false, () => CloseDialog());
             UiKit.Column(new List<Selectable> { _setLang.Button, _setQuality.Button, _setMaster, _setAmbience, _setSens, _setTextSize.Button, _settingsClose }, null);
@@ -578,10 +585,8 @@ namespace ChMickair.Game.UI
         /// <summary>Crédits : sources des assets et du moteur, équipe ; une ligne par rubrique.</summary>
         void BuildCredits()
         {
-            var root = MakeDialog("Dialogue crédits", 720f, 600f, out var p);
+            var root = MakeDialog("Dialogue crédits", "TITLE_CREDITS", 720f, 600f, out var p);
             _dialogs[(int)TitleDialog.Credits] = root;
-            var title = UiKit.Label(p, "Titre", "", 26f, Head, TextAlignmentOptions.Center, TL, TL, V(0f, 24f), new Vector2(720f, 36f));
-            _texts.Add((title, "TITLE_CREDITS"));
             string[][] rows =
             {
                 new[] { "CREDITS_H_TEAM", "CREDITS_V_TEAM" },
@@ -595,10 +600,10 @@ namespace ChMickair.Game.UI
             float y = 84f;
             foreach (var r in rows)
             {
-                UiKit.Box(p, "Carte", UiKit.CardFill, TL, TL, V(24f, y), new Vector2(672f, 54f));
-                var h = UiKit.Label(p, "Rubrique", "", 16f, UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(40f, y + 13f), new Vector2(230f, 26f));
+                UiKit.Box(p, "Carte", UiTheme.Inset, TL, TL, V(24f, y), new Vector2(672f, 54f));
+                var h = UiKit.Label(p, "Rubrique", "", UiTheme.Size(TextSize.Caption), UiTheme.TextMuted, TextAlignmentOptions.MidlineLeft, TL, TL, V(40f, y + 13f), new Vector2(230f, 26f));
                 _texts.Add((h, r[0]));
-                var v = UiKit.Paragraph(p, "Valeur", 17f, UiKit.Soft, TL, TL, V(290f, y + 10f), 390f);
+                var v = Widgets.Paragraph(p, "Valeur", TextSize.Body, TL, TL, V(290f, y + 8f), 390f);
                 _texts.Add((v, r[1]));
                 y += RowH;
             }
@@ -644,31 +649,37 @@ namespace ChMickair.Game.UI
 
         static Vector2 V(float x, float y) => new Vector2(x, -y);
 
-        /// <summary>Dialogue plein écran : voile, bordure et panneau centré (w × h). Les éléments se placent en haut à gauche du panneau.</summary>
-        RectTransform MakeDialog(string name, float w, float h, out RectTransform panel)
+        /// <summary>Dialogue plein écran au style du kit (v32) : voile, panneau sombre du thème (Widgets.Panel) et, si `titleKey`,
+        /// titre doré relu au changement de langue. Les éléments se placent en haut à gauche du panneau.</summary>
+        RectTransform MakeDialog(string name, string titleKey, float w, float h, out RectTransform panel)
         {
             var root = UiKit.Obj(_root, name, Mid, Mid, Vector2.zero, Vector2.zero);
             UiKit.Stretch(root);
             var scrim = UiKit.Box(root, "Voile", new Color(0.01f, 0.02f, 0.03f, 0.82f), TL, TL, Vector2.zero, Vector2.zero, UiKit.Pixel);
             UiKit.Stretch(scrim.rectTransform);
             scrim.raycastTarget = true;
-            UiKit.Box(root, "Bordure", UiKit.LineColor, Mid, Mid, Vector2.zero, new Vector2(w + 2f, h + 2f), UiKit.Pixel);
-            panel = UiKit.Box(root, "Dialogue", new Color(0.07f, 0.09f, 0.11f, 1f), Mid, Mid, Vector2.zero, new Vector2(w, h), UiKit.Pixel).rectTransform;
+            var img = Widgets.Panel(root, "Dialogue", Mid, Mid, Vector2.zero, new Vector2(w, h), null, titleKey != null ? Loc.Get(titleKey) : null);
+            panel = img.rectTransform;
+            if (titleKey != null)
+            {
+                var title = img.transform.Find("Titre");
+                if (title != null) _texts.Add((title.GetComponent<TextMeshProUGUI>(), titleKey));
+            }
             root.gameObject.SetActive(false);
             return root;
         }
 
         Button MenuButton(RectTransform parent, string key, float y, Action onClick)
         {
-            var b = UiKit.Button(parent, "", 22f, TL, TL, V(ColX, y), new Vector2(BtnW, BtnH), onClick, TextAlignmentOptions.MidlineLeft);
+            var b = UiKit.Button(parent, "", UiTheme.Size(TextSize.Body), TL, TL, V(ColX, y), new Vector2(BtnW, BtnH), onClick, TextAlignmentOptions.MidlineLeft);
+            Widgets.Style(b, Role.Normal);
             _texts.Add((b.GetComponentInChildren<TextMeshProUGUI>(), key));
             return b;
         }
 
         Button DialogButton(RectTransform parent, string key, float x, float y, float w, bool danger, Action onClick)
         {
-            var b = UiKit.Button(parent, "", 18f, TL, TL, V(x, y), new Vector2(w, 46f), onClick, TextAlignmentOptions.Center);
-            if (danger) UiKit.Tint(b, UiKit.DangerIdle, UiKit.DangerHigh, UiKit.DangerPress);
+            var b = Widgets.Button(parent, "", danger ? Role.Danger : Role.Normal, TL, TL, V(x, y), new Vector2(w, 46f), onClick, TextSize.Body);
             var dl = b.GetComponentInChildren<TextMeshProUGUI>();
             dl.margin = new Vector4(10f, 0f, 10f, 0f);
             UiKit.Shrinkable(dl, 0.7f);   // v24 : « Oui, archiver et recommencer » tient dans le bouton à 125-150 %
@@ -679,14 +690,14 @@ namespace ChMickair.Game.UI
         /// <summary>Ligne de réglage : fond de carte et libellé à gauche (la commande se pose à droite, x = 300).</summary>
         void Row(RectTransform p, string key, float y)
         {
-            UiKit.Box(p, "Carte", UiKit.CardFill, TL, TL, V(24f, y), new Vector2(652f, 52f));
-            var t = UiKit.Label(p, "Libellé", "", 17f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, V(40f, y + 13f), new Vector2(250f, 26f));
+            UiKit.Box(p, "Carte", UiTheme.Inset, TL, TL, V(24f, y), new Vector2(652f, 52f));
+            var t = UiKit.Label(p, "Libellé", "", UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft, TL, TL, V(40f, y + 13f), new Vector2(250f, 26f));
             UiKit.Shrinkable(t, 0.8f);   // v24 : libellé de réglage qui tient dans sa case (toutes langues)
             _texts.Add((t, key));
         }
 
         static TextMeshProUGUI ValueLabel(RectTransform p, float y) =>
-            UiKit.Label(p, "Valeur", "", 16f, UiKit.Soft, TextAlignmentOptions.MidlineRight, TL, TL, V(552f, y + 13f), new Vector2(100f, 26f));   // v24 : place pour « 100 % » à 150 %
+            UiKit.Label(p, "Valeur", "", UiTheme.Size(TextSize.Body), UiTheme.TextPrimary, TextAlignmentOptions.MidlineRight, TL, TL, V(552f, y + 13f), new Vector2(100f, 26f));   // v24 : place pour « 100 % » à 150 %
 
         // ------------------------------------------------------------------
         // Fond, focus, système d'événements

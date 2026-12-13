@@ -1,3 +1,4 @@
+using ChMickair.Game.UI.Kit;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,7 +32,7 @@ namespace ChMickair.Game.UI
             canvas.sortingOrder = 12;
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1600f, 900f);
+            scaler.referenceResolution = UiTheme.RefSize;
             scaler.matchWidthOrHeight = 0.5f;
             var flash = go.AddComponent<SaveFlash>();
             flash.Build(canvas.transform);
@@ -47,10 +48,14 @@ namespace ChMickair.Game.UI
             _group = row.gameObject.AddComponent<CanvasGroup>();
             _group.blocksRaycasts = false;
             _group.interactable = false;
-            UiKit.Box(row, "Point", new Color(0.55f, 1f, 0.7f, 1f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(8f, 8f), UiKit.Pixel);
-            _text = UiKit.Backed(row, "Texte", "", 16f, UiKit.Soft, TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                                new Vector2(0f, 0f), new Vector2(150f, 24f));
-            _text.rectTransform.anchoredPosition = new Vector2(-2f, 0f);
+            // Lot 10 : bulle du kit (fond de panneau, plein cadre, suit la largeur du texte), point vert, texte du corps.
+            var bg = UiKit.Box(row, "Fond", UiTheme.Panel, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, Vector2.zero, UiKit.Rounded);
+            UiKit.Stretch(bg.rectTransform);
+            bg.raycastTarget = false;
+            UiKit.Box(row, "Point", UiTheme.ToneSuccess, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(8f, 8f), UiKit.Pixel);
+            _text = UiKit.Label(row, "Texte", "", UiTheme.Size(TextSize.Body), UiTheme.TextPrimary, TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f),
+                                new Vector2(1f, 0.5f), new Vector2(0f, 0f), new Vector2(150f, 24f), false);
+            _text.rectTransform.anchoredPosition = new Vector2(-12f, 0f);
             _group.alpha = 0f;
             gameObject.SetActive(true);
         }
@@ -87,7 +92,7 @@ namespace ChMickair.Game.UI
             _text.ForceMeshUpdate();
             float w = Mathf.Ceil(_text.preferredWidth) + 4f;
             _text.rectTransform.sizeDelta = new Vector2(w, 24f);
-            _row.sizeDelta = new Vector2(w + 24f, 26f);
+            _row.sizeDelta = new Vector2(w + 44f, 28f);   // point (12 px à gauche) et marge du texte (12 px à droite)
             _show = Mathf.Max(seconds, Show);
             _t = 0f;
             _group.alpha = 1f;   // visible tout de suite ; le fondu suit dans Update

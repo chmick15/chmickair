@@ -221,11 +221,16 @@ namespace ChMickair.Game.World
                 }
                 yield return Run(1.0f, new PlayInput());
                 ZeroTiming();
-                var rec = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 1);
+                ChMickair.Game.Competition.CompetitionTiming.Reset();
+                GliderTiming.AllocCloth = GliderTiming.AllocPilot = GliderTiming.AllocLines = GliderTiming.AllocSync = GliderTiming.AllocPre = 0;
+                var rec =ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 1);
                 int gc0 = GC.CollectionCount(0);
+                // v28 : allocations managées, estimées par image : hausse du tas géré entre deux images (les ramasse-miettes
+                // retirent de la mémoire ; le compteur ProfilerRecorder n'est pas disponible dans ce build).
+                long memPrev = GC.GetTotalMemory(false);
                 var frames = new List<float>();
                 double sim = 0;
-                long allocSum = 0;
+                long allocSum = 0, frameAlloc = 0;
                 int n = 0;
                 float span = 0f;
                 long last = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -233,7 +238,9 @@ namespace ChMickair.Game.World
                 {
                     float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0.001f, 0.05f);
                     long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                    long fm0 = GC.GetTotalMemory(false);
                     _boot.Frame(dt, new PlayInput());
+                    frameAlloc += Math.Max(0L, GC.GetTotalMemory(false) - fm0);
                     sim += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
                     yield return null;
                     long now = System.Diagnostics.Stopwatch.GetTimestamp();
@@ -242,7 +249,9 @@ namespace ChMickair.Game.World
                     if (n > 0)
                     {
                         frames.Add(ms);
-                        if (rec.Valid) allocSum += rec.LastValue;
+                        long memNow = GC.GetTotalMemory(false);
+                        if (memNow > memPrev) allocSum += memNow - memPrev;
+                        memPrev = memNow;
                     }
                     span += ms / 1000f;
                     n++;
@@ -267,6 +276,18 @@ namespace ChMickair.Game.World
                         ai++;
                         if (e.Ai.IsFull) full++;
                     }
+                // v28 : part de la manche (physique des IA comprise) et des vues des IA, par image, dans la mesure.
+                double ctrlMs = ChMickair.Game.Competition.CompetitionTiming.Sim * 1000.0 / freq / Math.Max(1, n);
+                double viewsMs = ChMickair.Game.Competition.CompetitionTiming.Views * 1000.0 / freq / Math.Max(1, n);
+                double kb = 1024.0 * Math.Max(1, n);
+                Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                    "[Ch'Mickair] BancJeu {0} | IA : physique de la manche {1:F3} ms, vues des IA {2:F3} ms (par image, {3} images) | allocations par image : jeu (Frame) {4:F1} Ko, dont manche {5:F1} Ko, dont vues des IA {6:F1} Ko ; hors Frame (voiles, rendu) {7:F1} Ko",
+                    Situation, ctrlMs, viewsMs, n, frameAlloc / kb, ChMickair.Game.Competition.CompetitionTiming.SimAlloc / kb,
+                    ChMickair.Game.Competition.CompetitionTiming.ViewsAlloc / kb, allocSum / kb - frameAlloc / kb));
+                Debug.Log(string.Format(CultureInfo.InvariantCulture,
+                    "[Ch'Mickair] BancJeu {0} | allocations hors Frame par image : forêt (rendu) {1:F1} Ko, voiles (LateUpdate, toutes les voiles) {2:F1} Ko, dont tissu {3:F1} Ko, pilote {4:F1} Ko, suspentes {5:F1} Ko, synchro {6:F1} Ko, avant rafraîchissement {7:F1} Ko",
+                    Situation, ChMickair.Game.Competition.CompetitionTiming.ForestAlloc / kb, ChMickair.Game.Competition.CompetitionTiming.WingAlloc / kb,
+                    GliderTiming.AllocCloth / kb, GliderTiming.AllocPilot / kb, GliderTiming.AllocLines / kb, GliderTiming.AllocSync / kb, GliderTiming.AllocPre / kb));
                 int views = FindObjectsByType<ChMickair.Game.Glider.ParagliderView>(FindObjectsInactive.Exclude).Length;
                 int renderers = FindObjectsByType<Renderer>(FindObjectsInactive.Exclude).Length;
                 string situation = Situation == "defi" ? "défi" : "compétition";

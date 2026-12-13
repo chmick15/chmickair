@@ -219,7 +219,11 @@ namespace ChMickair.Sim
         {
             string best = null; float bestArea = 0f; bool windy = v >= StrongKmh;
             string near = null; float nearDist = float.PositiveInfinity;
-            foreach (var id in GearLoadout.OwnedOf(inv, ShopSlot.Wing))
+            // V33-LISIBILITE : la voile portée compte toujours, même hors boutique (voile Rufus du personnage spécial).
+            var owned = GearLoadout.OwnedOf(inv, ShopSlot.Wing);
+            string worn = inv.Worn(ShopSlot.Wing);
+            if (worn != null && ShopCatalog.Exists(worn) && !owned.Contains(worn)) owned.Insert(0, worn);
+            foreach (var id in owned)
             {
                 var a = ShopCatalog.Get(id);
                 float area = ShopCatalog.WingSpecOf(id).FlatArea;

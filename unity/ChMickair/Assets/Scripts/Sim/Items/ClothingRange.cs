@@ -12,7 +12,7 @@ namespace ChMickair.Sim
     /// <summary>Forme portée d'un modèle : le rendu du pilote (PilotRig) en construit la géométrie.</summary>
     public enum ClothingStyle
     {
-        HarnessStd, HarnessLight, HarnessAirbag, HarnessCocoon,
+        HarnessStd, HarnessLight, HarnessAirbag, HarnessCocoon, HarnessRace,
         JacketStd, JacketAlpine, JacketPro,
         HelmetBowl, HelmetFull,
         GlovesFine, GlovesLeather, GlovesThermal,
@@ -67,6 +67,13 @@ namespace ChMickair.Sim
             C("blanc", 0.92f, 0.92f, 0.89f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.80f, 0.12f, 0.10f),
             C("bleu", 0.30f, 0.62f, 0.92f), C("jaune", 0.96f, 0.80f, 0.12f),
         };
+        // Casque intégral NPB Pass Pro (v29) : mêmes coloris et MÊME ORDRE que l'ancienne palette (les sauvegardes gardent
+        // l'indice du coloris) ; « menthe » (vert menthe mat, coloris de référence) s'ajoute en fin de palette.
+        static readonly ClothingColour[] FullHelmetPalette =
+        {
+            C("blanc", 0.92f, 0.92f, 0.89f), C("noir", 0.07f, 0.07f, 0.08f), C("rouge", 0.80f, 0.12f, 0.10f),
+            C("bleu", 0.30f, 0.62f, 0.92f), C("jaune", 0.96f, 0.80f, 0.12f), C("menthe", 0.52f, 0.82f, 0.68f),
+        };
         static readonly ClothingColour[] GlovesPalette =
         {
             C("noir", 0.05f, 0.045f, 0.055f), C("marron", 0.40f, 0.25f, 0.14f), C("gris", 0.42f, 0.44f, 0.46f), C("orange", 0.95f, 0.45f, 0.10f),
@@ -97,18 +104,20 @@ namespace ChMickair.Sim
         /// emplacement, au coloris d'origine, est le matériel de départ (gratuit).</summary>
         public static readonly ClothingModel[] Models =
         {
-            // Sellettes : standard (départ), légère hike & fly, airbag confort, cocon (traînée de profil réduite).
+            // Sellettes (v30, quatre niveaux) : standard (départ, Basique), légère hike & fly (Intermédiaire), airbag confort
+            // et cocon cross (Avancé), compétition (Expert, ajoutée en v30). Effets : HarnessSpec.ForModel (clé du modèle).
             M("harness_std", ShopSlot.Harness, 0, 3.5f, ArticleEffect.None, ClothingStyle.HarnessStd, HarnessPalette),
             M("harness_light", ShopSlot.Harness, 45, 2.4f, ArticleEffect.None, ClothingStyle.HarnessLight, HarnessPalette),
             M("harness_airbag", ShopSlot.Harness, 60, 5.6f, ArticleEffect.None, ClothingStyle.HarnessAirbag, HarnessPalette),
             M("harness_cocoon", ShopSlot.Harness, 60, 4.4f, ArticleEffect.Cocoon, ClothingStyle.HarnessCocoon, HarnessPalette),
+            M("harness_race", ShopSlot.Harness, 100, 1.9f, ArticleEffect.None, ClothingStyle.HarnessRace, HarnessPalette),
             // Vestes de vol : standard (départ), alpine (longue, col haut), pro (deux poches de poitrine).
             M("jacket_std", ShopSlot.Jacket, 0, 0.4f, ArticleEffect.None, ClothingStyle.JacketStd, JacketPalette),
             M("jacket_alpin", ShopSlot.Jacket, 14, 0.6f, ArticleEffect.None, ClothingStyle.JacketAlpine, JacketPalette),
             M("jacket_pro", ShopSlot.Jacket, 28, 0.7f, ArticleEffect.None, ClothingStyle.JacketPro, JacketPalette),
             // Casques : bol (départ), intégral (menton et visière couvrant le visage).
             M("helmet_std", ShopSlot.Helmet, 0, 0.6f, ArticleEffect.None, ClothingStyle.HelmetBowl, HelmetPalette),
-            M("helmet_pro", ShopSlot.Helmet, 18, 0.9f, ArticleEffect.None, ClothingStyle.HelmetFull, HelmetPalette),
+            M("helmet_pro", ShopSlot.Helmet, 18, 0.9f, ArticleEffect.None, ClothingStyle.HelmetFull, FullHelmetPalette),
             // Gants : fins (départ), cuir à manchette, thermiques (doigts épais).
             M("gloves_std", ShopSlot.Gloves, 0, 0.1f, ArticleEffect.None, ClothingStyle.GlovesFine, GlovesPalette),
             M("gloves_cuir", ShopSlot.Gloves, 8, 0.2f, ArticleEffect.None, ClothingStyle.GlovesLeather, GlovesPalette),

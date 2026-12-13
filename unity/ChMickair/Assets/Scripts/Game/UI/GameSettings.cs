@@ -41,13 +41,16 @@ namespace ChMickair.Game.UI
         };
         /// <summary>Heures de départ proposées ; −1 = heure du préréglage.</summary>
         public static readonly float[] Hours = { -1f, 10f, 12f, 14f, 16f };
+        /// <summary>Vitesse du temps (v29) : figée, réelle (×1), ×10, ×30, ×60. L'index 1 (réel) est le défaut.</summary>
+        public static readonly float[] ClockMults = { 0f, 1f, 10f, 30f, 60f };
 
         /// <summary>Tout changement de réglage (sauf la langue, qui a son propre événement dans Loc).</summary>
         public static event Action Changed;
 
         static bool _loaded;
         static int _walk, _bag, _wxIndex = 1, _wxSeed = 1;
-        static bool _fatigue = true, _accessible, _incidents = true, _wxDynamic = true;
+        static bool _fatigue = true, _accessible, _incidents = true;
+        static int _clock = 1;                                        // vitesse du temps : index de ClockMults (v29)
         static float _vario = 0.8f, _wxHour = -1f, _sens = 1f;
         static int _textScale;                                        // taille du texte : 0 100 %, 1 125 %, 2 150 % (v20)
         static bool _reduceFx, _colorBlind;                           // réduire les effets, palette daltonienne (v20)
@@ -59,6 +62,8 @@ namespace ChMickair.Game.UI
         static bool _miniMap = true, _miniNorth;                     // v22 : mini-carte à pied (J) ; nord en haut (sinon : selon le regard)
         static bool _ips;                                             // ligne IPS / qualité en bas à gauche (masquée par défaut)
         static float _fpFov = 110f;                                   // champ de vision horizontal de la 1re personne (75 à 120°)
+        static int _brakeCap = KeyDosage.DefaultBrakePct, _speedbarCap = KeyDosage.DefaultSpeedbarPct;   // v33 : plafonds clavier (%)
+        static float _stickSens = 1f;                                 // v33 : sensibilité du regard au stick droit (0,5 à 2)
         static int _gfx, _autoPreset = -1;                            // préréglage graphique (0 auto … 4 ultra) ; auto résolu au premier besoin (v20)
         static int _res, _fps;                                        // taille de fenêtre (index WindowSizes), limite d'IPS (index FpsLimits)
         static bool _fullscreen, _vsync = true;                       // plein écran (fenêtre plein écran native), synchronisation verticale
@@ -69,6 +74,12 @@ namespace ChMickair.Game.UI
 
         /// <summary>Sensibilité du regard à la souris (multiplicateur, 0,5 à 2).</summary>
         public static float LookSensitivity { get { Load(); return _sens; } }
+        /// <summary>v33 : sensibilité du regard au stick droit (et au clavier de regard), 0,5 à 2 ; à côté de la souris.</summary>
+        public static float StickLookSensitivity { get { Load(); return _stickSens; } }
+        /// <summary>v33 : plafond du frein symétrique (S) au clavier, en % (20 à 100 par paliers de 10 ; 60 par défaut).</summary>
+        public static int BrakeCapPct { get { Load(); return _brakeCap; } }
+        /// <summary>v33 : plafond de l'accélérateur au clavier, en % (20 à 100 ; 100 par défaut, Alt + molette).</summary>
+        public static int SpeedbarCapPct { get { Load(); return _speedbarCap; } }
         /// <summary>Taille du texte de l'interface (index 0 à 2 : 100, 125, 150 %), v20.</summary>
         public static int TextScaleIndex { get { Load(); return _textScale; } }
         /// <summary>Facteur de taille du texte (1, 1,25 ou 1,5).</summary>
@@ -141,7 +152,11 @@ namespace ChMickair.Game.UI
         public static bool WindKmh { get { Load(); return _windKmh; } }
         public static int WeatherIndex { get { Load(); return _wxIndex; } }
         public static float WeatherHour { get { Load(); return _wxHour; } }
-        public static bool WeatherDynamic { get { Load(); return _wxDynamic; } }
+        /// <summary>Vitesse du temps (index de ClockMults) et sa valeur (0 = figé).</summary>
+        public static int ClockIndex { get { Load(); return _clock; } }
+        public static float ClockMult => ClockMults[ClockIndex];
+        /// <summary>L'heure avance-t-elle (vitesse non nulle) ? Remplace l'ancien réglage « Météo qui évolue » (v29).</summary>
+        public static bool WeatherDynamic => ClockIndex > 0;
         public static int WeatherSeed { get { Load(); return _wxSeed; } }
 
         /// <summary>Interface en vol (v17) : 0 complète, 1 réduite (vario et aide minimale), 2 immersion (alertes et invites seulement).</summary>
@@ -230,9 +245,14 @@ namespace ChMickair.Game.UI
             _sinkAlarm = ChMickair.Sim.Audio.VarioLaw.ClampSinkAlarm(PlayerPrefs.GetFloat("cm.sinkalarm", ChMickair.Sim.Audio.VarioLaw.SinkAlarmDefault));
             _wxIndex = Clamp(PlayerPrefs.GetInt("cm.wx", DefaultWeatherIndex()), 0, WeatherPreset.All().Count - 1);
             _wxHour = PlayerPrefs.GetFloat("cm.wxhour", -1f);
-            _wxDynamic = PlayerPrefs.GetInt("cm.wxdyn", 1) == 1;
+            // Vitesse du temps (v29) ; une ancienne option « météo qui évolue » éteinte donne « figé ».
+            _clock = Clamp(PlayerPrefs.HasKey("cm.clock") ? PlayerPrefs.GetInt("cm.clock", 1)
+                                                          : (PlayerPrefs.GetInt("cm.wxdyn", 1) == 1 ? 1 : 0), 0, ClockMults.Length - 1);
             _wxSeed = PlayerPrefs.GetInt("cm.wxseed", 1);
             _sens = Mathf.Clamp(PlayerPrefs.GetFloat("cm.sens", 1f), 0.5f, 2f);
+            _stickSens = Mathf.Clamp(PlayerPrefs.GetFloat("cm.stick_sens", 1f), 0.5f, 2f);
+            _brakeCap = KeyDosage.Snap(PlayerPrefs.GetInt("cm.brakecap", KeyDosage.DefaultBrakePct));
+            _speedbarCap = KeyDosage.Snap(PlayerPrefs.GetInt("cm.speedcap", KeyDosage.DefaultSpeedbarPct));
             _textScale = Clamp(PlayerPrefs.GetInt("cm.textscale", 0), 0, AccessRules.TextScales.Length - 1);
             _reduceFx = PlayerPrefs.GetInt("cm.reducefx", 0) == 1;
             _colorBlind = PlayerPrefs.GetInt("cm.colorblind", 0) == 1;
@@ -298,6 +318,38 @@ namespace ChMickair.Game.UI
             if (Mathf.Approximately(_sens, v)) return;
             _sens = v;
             PlayerPrefs.SetFloat("cm.sens", v);
+            Changed?.Invoke();
+        }
+
+        public static void SetStickLookSensitivity(float v)
+        {
+            Load();
+            v = Mathf.Clamp(v, 0.5f, 2f);
+            if (Mathf.Approximately(_stickSens, v)) return;
+            _stickSens = v;
+            PlayerPrefs.SetFloat("cm.stick_sens", v);
+            Changed?.Invoke();
+        }
+
+        /// <summary>v33 : règle le plafond du frein S (palier de 10 %, borné).</summary>
+        public static void SetBrakeCapPct(int pct)
+        {
+            Load();
+            int v = KeyDosage.Snap(pct);
+            if (v == _brakeCap) return;
+            _brakeCap = v;
+            PlayerPrefs.SetInt("cm.brakecap", v);
+            Changed?.Invoke();
+        }
+
+        /// <summary>v33 : règle le plafond de l'accélérateur au clavier (palier de 10 %, borné).</summary>
+        public static void SetSpeedbarCapPct(int pct)
+        {
+            Load();
+            int v = KeyDosage.Snap(pct);
+            if (v == _speedbarCap) return;
+            _speedbarCap = v;
+            PlayerPrefs.SetInt("cm.speedcap", v);
             Changed?.Invoke();
         }
 
@@ -439,20 +491,21 @@ namespace ChMickair.Game.UI
             Changed?.Invoke();
         }
 
-        /// <summary>Préréglage, heure, journée qui évolue, tirage (graine) : la météo est reconstruite.</summary>
-        public static void SetWeather(int index, float hour, bool dynamic, int seed)
+        /// <summary>Préréglage, heure, tirage (graine) : la météo est reconstruite.</summary>
+        public static void SetWeather(int index, float hour, int seed)
         {
             Load();
             _wxIndex = Clamp(index, 0, WeatherPreset.All().Count - 1);
             _wxHour = hour;
-            _wxDynamic = dynamic;
             _wxSeed = seed;
             PlayerPrefs.SetInt("cm.wx", _wxIndex);
             PlayerPrefs.SetFloat("cm.wxhour", hour);
-            PlayerPrefs.SetInt("cm.wxdyn", dynamic ? 1 : 0);
             PlayerPrefs.SetInt("cm.wxseed", seed);
             Changed?.Invoke();
         }
+
+        /// <summary>Vitesse du temps (index de ClockMults, v29) : appliquée tout de suite, l'heure reprend où elle est.</summary>
+        public static void SetClock(int i) { Load(); Store(ref _clock, Clamp(i, 0, ClockMults.Length - 1), "cm.clock"); }
 
         public static void SetLanguage(int i)
         {

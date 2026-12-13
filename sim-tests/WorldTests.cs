@@ -285,12 +285,12 @@ namespace ChMickair.Sim.Tests
             float wait = 0f;
             while (!cc.Riding && wait < 180f) { cc.Step(Dt); wait += Dt; }
             Assert.That(cc.Riding, Is.True, "une cabine finit par s'arrêter au quai");
-            float maxWait = cc.Spacing / CableCar.Speed + 2f * CableCar.DockDistance / CableCar.Speed + CableCar.BoardTime + 1f;
+            float maxWait = cc.Spacing / CableCar.CableSpeed + 2f * CableCar.DockDistance / CableCar.CableSpeed + CableCar.BoardTime + 1f;
             Assert.That(wait, Is.LessThanOrEqualTo(maxWait), "attente au plus d'un intervalle entre cabines, arrêt et embarquement compris");
             float t = 0f;
             while (!cc.Step(Dt) && t < 2000f) t += Dt;
             Assert.That(cc.Phase, Is.EqualTo(CablePhase.Alighting), "arrivée : la cabine s'arrête à la gare d'arrivée");
-            Assert.That(t, Is.GreaterThan(cc.Length / CableCar.Speed - 1f).And.LessThan(cc.Length / CableCar.Speed + 15f),
+            Assert.That(t, Is.GreaterThan(cc.Length / CableCar.CableSpeed - 1f).And.LessThan(cc.Length / CableCar.CableSpeed + 15f),
                 "trajet (accélération et ralentissement compris)");
             Assert.That(cc.Arrival(), Is.EqualTo(cc.Top));
         }
@@ -300,7 +300,7 @@ namespace ChMickair.Sim.Tests
         {
             var cc = new CableCar(Region);
             Assert.That(cc.Cabins % 2, Is.EqualTo(0), "une moitié de cabines par voie");
-            Assert.That(MathF.Abs(cc.Spacing - CableCar.CabinSpacing), Is.LessThan(0.3f * CableCar.CabinSpacing), "écart entre cabines");
+            Assert.That(MathF.Abs(cc.Spacing - CableCar.CableCabinSpacing), Is.LessThan(0.3f * CableCar.CableCabinSpacing), "écart entre cabines");
             cc.Board(false);
             for (int i = 0; i < 120 * 60 && !cc.Riding; i++) cc.Step(Dt);
             Assert.That(cc.Riding, Is.True);

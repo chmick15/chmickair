@@ -26,6 +26,7 @@
     <Compile Include="../sim-tests/LaunchLandingTests.cs" />
     <Compile Include="../sim-tests/WingRangeTests.cs" />
     <Compile Include="../sim-tests/RescueTests.cs" />
+    <Compile Include="../sim-tests/V29CobraTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

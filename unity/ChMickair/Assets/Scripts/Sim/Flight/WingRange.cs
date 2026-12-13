@@ -2,19 +2,23 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-// Gamme de voiles (boutique) : 4 marques fictives (Niko, Piej, Nanard, Ch'Mick), 6 modèles par marque (v25 : 24 au
-// total, dont 10 d'origine), 3 tailles (S, M, L).
+// Gamme de voiles (boutique) : 4 marques fictives (Niko, Piej, Nanard, Ch'Mick), 3 tailles (S, M, L). 12 modèles en
+// v25 (dont 10 d'origine) ; 4 de plus en v28 locale (Prado, Randa, Zéphyr, Cometa) ; 8 de plus venus de la branche
+// soufflerie (GitHub « v27 » : Zenith, Duo, Alizé, Borée, Sprint, Épure, Volta, Javelot) : 24 modèles (concordance).
 // Coloris : 3 propres à chaque modèle, chacun avec son motif, plus 6 communs à tous (le premier, « origine », est le
 // dessin d'origine ; les 6 communs sont les 6 coloris de l'ancienne Bios, pour que la migration garde la couleur).
 // Un exemplaire = un modèle × une taille × un coloris : c'est l'article acheté (ShopCatalog).
 // La physique de chaque taille vient de la fiche du modèle (WingSpec), mise à l'échelle (WingSpec.Resized).
 // Clés stables (sauvegarde) : modèles niko_bio, niko_ecole, niko_tranquila, piej_cross, piej_ruta, piej_vieja,
-// nanard_mini, nanard_soar, chmick_acro, chmick_pivot ; coloris communs origine, vert_sapin, jaune_soleil,
-// bleu_glacier, violet_alpin, gris_anthracite.
+// nanard_mini, nanard_soar, chmick_acro, chmick_pivot, niko_prado, piej_randa, nanard_zephyr, chmick_cometa,
+// niko_zenith, niko_duo, piej_alize, piej_boree, nanard_sprint, chmick_epure, nanard_volta, chmick_javelot ;
+// coloris communs origine, vert_sapin, jaune_soleil, bleu_glacier, violet_alpin, gris_anthracite.
 namespace ChMickair.Sim
 {
     /// <summary>Motif du dessin de la voile (rendu : WingMeshBuilder.DesignTexture, valeur = ordre de l'énumération).</summary>
-    public enum WingPattern { Classic = 0, Chevron = 1, Bands = 2, Checker = 3, Fade = 4, Diagonal = 5, Rainbow = 6 }
+    public enum WingPattern { Classic = 0, Chevron = 1, Bands = 2, Checker = 3, Fade = 4, Diagonal = 5, Rainbow = 6,
+        /// <summary>v30 : petit rat-taupe dessiné sur l'extrados (voile Rufus, personnage spécial, hors gamme).</summary>
+        Mole = 7 }
 
     /// <summary>Un coloris de voile : couleur principale, couleur du motif, motif et son nombre de répétitions.</summary>
     public sealed class WingColour
@@ -120,9 +124,21 @@ namespace ChMickair.Sim
                 ["chmick_pivot"] = (WingPattern.Checker, 6, new Vector3(0.98f, 0.98f, 0.96f)),
                 ["nanard_brisa"] = (WingPattern.Checker, 2, new Vector3(0.98f, 0.85f, 0.20f)),
                 ["chmick_vortex"] = (WingPattern.Diagonal, 1, new Vector3(0.98f, 0.98f, 0.96f)),
+                ["niko_prado"] = (WingPattern.Chevron, 3, new Vector3(0.96f, 0.94f, 0.85f)),
+                ["piej_randa"] = (WingPattern.Checker, 4, new Vector3(0.98f, 0.98f, 0.96f)),
+                ["nanard_zephyr"] = (WingPattern.Bands, 4, new Vector3(0.98f, 0.85f, 0.20f)),
+                ["chmick_cometa"] = (WingPattern.Diagonal, 5, new Vector3(0.98f, 0.98f, 0.96f)),
+                ["niko_zenith"] = (WingPattern.Chevron, 5, new Vector3(0.98f, 0.98f, 0.96f)),
+                ["niko_duo"] = (WingPattern.Bands, 6, new Vector3(0.98f, 0.92f, 0.80f)),
+                ["piej_alize"] = (WingPattern.Diagonal, 2, new Vector3(0.10f, 0.10f, 0.12f)),
+                ["piej_boree"] = (WingPattern.Fade, 2, new Vector3(0.98f, 0.98f, 0.96f)),
+                ["nanard_sprint"] = (WingPattern.Chevron, 4, new Vector3(0.10f, 0.10f, 0.40f)),
+                ["chmick_epure"] = (WingPattern.Bands, 5, new Vector3(0.10f, 0.10f, 0.40f)),
+                ["nanard_volta"] = (WingPattern.Checker, 3, new Vector3(0.98f, 0.85f, 0.20f)),
+                ["chmick_javelot"] = (WingPattern.Fade, 3, new Vector3(0.98f, 0.98f, 0.96f)),
             };
 
-        /// <summary>Les douze modèles, par marque (trois ou quatre par gamme). Une taille M de référence (fiche) ; S et L à −8 % et +8 % de surface.</summary>
+        /// <summary>Les vingt-quatre modèles, par marque (concordance v33 : seize locaux + huit de la soufflerie). Une taille M de référence (fiche) ; S et L à −8 % et +8 % de surface.</summary>
         public static readonly IReadOnlyList<WingModel> Models = WithOriginLooks(new List<WingModel>
         {
             Model("niko_bio", "Niko", 0, 4, 20, 6f, 30f, Bios,
@@ -137,6 +153,10 @@ namespace ChMickair.Sim
                 Col("ciel", 0.55f, 0.78f, 0.95f, 0.98f, 0.98f, 0.98f, WingPattern.Bands, 6),
                 Col("prune", 0.42f, 0.16f, 0.42f, 0.92f, 0.72f, 0.30f, WingPattern.Diagonal, 5),
                 Col("olivier", 0.40f, 0.45f, 0.18f, 0.94f, 0.90f, 0.70f, WingPattern.Checker, 4)),
+            Model("niko_prado", "Niko", 1, 4, 26, 5f, 30f, Scaled(WingSpec.Prado),
+                Col("sauge", 0.52f, 0.64f, 0.46f, 0.96f, 0.94f, 0.85f, WingPattern.Bands, 4),
+                Col("perle", 0.92f, 0.90f, 0.85f, 0.30f, 0.42f, 0.55f, WingPattern.Diagonal, 3),
+                Col("moka", 0.45f, 0.30f, 0.20f, 0.96f, 0.85f, 0.60f, WingPattern.Chevron, 3)),
             Model("piej_cross", "Piej", 2, 2, 65, 8f, 36f, Scaled(WingSpec.Cross),
                 Col("neon", 0.55f, 0.98f, 0.20f, 0.10f, 0.12f, 0.20f, WingPattern.Chevron, 7),
                 Col("nuit", 0.06f, 0.08f, 0.20f, 0.45f, 0.70f, 1.00f, WingPattern.Fade, 1),
@@ -149,6 +169,10 @@ namespace ChMickair.Sim
                 Col("vintage", 0.80f, 0.74f, 0.60f, 0.40f, 0.10f, 0.12f, WingPattern.Bands, 3),
                 Col("bordeaux", 0.42f, 0.08f, 0.14f, 0.92f, 0.88f, 0.80f, WingPattern.Checker, 3),
                 Col("emeraude", 0.05f, 0.45f, 0.32f, 0.85f, 0.95f, 0.80f, WingPattern.Diagonal, 2)),
+            Model("piej_randa", "Piej", 1, 3, 44, 7f, 34f, Scaled(WingSpec.Randa),
+                Col("azur", 0.10f, 0.45f, 0.85f, 0.98f, 0.98f, 0.96f, WingPattern.Checker, 5),
+                Col("charbon", 0.18f, 0.18f, 0.20f, 0.98f, 0.55f, 0.12f, WingPattern.Diagonal, 4),
+                Col("citron", 0.98f, 0.92f, 0.25f, 0.20f, 0.20f, 0.25f, WingPattern.Bands, 6)),
             Model("nanard_mini", "Nanard", 3, 1, 110, 14f, 46f, Scaled(WingSpec.Mini),
                 Col("pistache", 0.62f, 0.82f, 0.36f, 0.98f, 0.98f, 0.90f, WingPattern.Bands, 2),
                 Col("fuchsia", 0.92f, 0.18f, 0.62f, 0.12f, 0.06f, 0.20f, WingPattern.Chevron, 4),
@@ -161,6 +185,10 @@ namespace ChMickair.Sim
                 Col("brume", 0.78f, 0.84f, 0.88f, 0.30f, 0.40f, 0.52f, WingPattern.Diagonal, 2),
                 Col("aurore", 0.98f, 0.52f, 0.34f, 0.40f, 0.10f, 0.30f, WingPattern.Fade, 1),
                 Col("sel", 0.92f, 0.94f, 0.96f, 0.10f, 0.22f, 0.50f, WingPattern.Chevron, 5)),
+            Model("nanard_zephyr", "Nanard", 2, 3, 75, 5f, 20f, Scaled(WingSpec.Zephyr),
+                Col("aube", 0.98f, 0.80f, 0.70f, 0.45f, 0.55f, 0.85f, WingPattern.Fade, 1),
+                Col("saphir", 0.10f, 0.18f, 0.55f, 0.90f, 0.92f, 0.98f, WingPattern.Bands, 3),
+                Col("ocean", 0.05f, 0.40f, 0.50f, 0.98f, 0.98f, 0.96f, WingPattern.Diagonal, 2)),
             Model("chmick_acro", "Ch'Mick", 3, 1, 90, 12f, 40f, Scaled(WingSpec.Acro),
                 Col("tonnerre", 0.12f, 0.12f, 0.14f, 0.98f, 0.85f, 0.10f, WingPattern.Chevron, 2),
                 Col("flamme", 0.98f, 0.30f, 0.05f, 1.00f, 0.85f, 0.20f, WingPattern.Fade, 1),
@@ -173,6 +201,46 @@ namespace ChMickair.Sim
                 Col("pop", 1.00f, 0.40f, 0.75f, 0.12f, 0.12f, 0.14f, WingPattern.Chevron, 4),
                 Col("menthol", 0.60f, 0.98f, 0.86f, 0.10f, 0.30f, 0.26f, WingPattern.Bands, 5),
                 Col("tangerine", 1.00f, 0.56f, 0.12f, 0.20f, 0.20f, 0.24f, WingPattern.Diagonal, 4)),
+            Model("chmick_cometa", "Ch'Mick", 3, 1, 100, 14f, 36f, Scaled(WingSpec.Cometa),
+                Col("comete", 0.14f, 0.14f, 0.20f, 0.20f, 0.85f, 0.95f, WingPattern.Fade, 1),
+                Col("magma", 0.85f, 0.20f, 0.05f, 0.98f, 0.80f, 0.10f, WingPattern.Chevron, 3),
+                Col("neige", 0.96f, 0.97f, 1.00f, 0.20f, 0.25f, 0.35f, WingPattern.Checker, 6)),
+
+            // --- v27 : six nouveaux modèles, styles et physiques contrastés, calibrés en soufflerie ---
+            Model("niko_zenith", "Niko", 1, 4, 35, 5f, 30f, Scaled(WingSpec.Zenith),
+                Col("zephyr", 0.30f, 0.55f, 0.95f, 0.98f, 0.98f, 0.98f, WingPattern.Chevron, 3),
+                Col("lave", 0.15f, 0.14f, 0.16f, 1.00f, 0.55f, 0.10f, WingPattern.Checker, 5),
+                Col("prairie", 0.25f, 0.65f, 0.30f, 0.95f, 0.90f, 0.55f, WingPattern.Fade, 1)),
+            Model("niko_duo", "Niko", 1, 5, 140, 3f, 22f, Scaled(WingSpec.Duo),
+                Col("coucher", 0.95f, 0.45f, 0.20f, 0.98f, 0.92f, 0.80f, WingPattern.Bands, 4),
+                Col("nuage", 0.92f, 0.94f, 0.96f, 0.45f, 0.60f, 0.85f, WingPattern.Diagonal, 5),
+                Col("sapin", 0.10f, 0.35f, 0.20f, 0.85f, 0.75f, 0.30f, WingPattern.Checker, 6)),
+            Model("piej_alize", "Piej", 2, 3, 55, 6f, 30f, Scaled(WingSpec.Alize),
+                Col("brise", 0.55f, 0.85f, 0.90f, 0.10f, 0.10f, 0.12f, WingPattern.Diagonal, 2),
+                Col("sable_dore", 0.95f, 0.80f, 0.45f, 0.75f, 0.45f, 0.15f, WingPattern.Bands, 6),
+                Col("lagon2", 0.05f, 0.50f, 0.65f, 0.92f, 0.98f, 0.95f, WingPattern.Fade, 1)),
+            Model("piej_boree", "Piej", 3, 1, 130, 10f, 40f, Scaled(WingSpec.Boree),
+                Col("nord", 0.08f, 0.10f, 0.18f, 0.98f, 0.98f, 0.98f, WingPattern.Fade, 1),
+                Col("verglas", 0.65f, 0.80f, 0.95f, 0.15f, 0.20f, 0.35f, WingPattern.Chevron, 8),
+                Col("encre", 0.05f, 0.05f, 0.08f, 0.85f, 0.30f, 0.15f, WingPattern.Checker, 4)),
+            Model("nanard_sprint", "Nanard", 3, 1, 105, 18f, 46f, Scaled(WingSpec.Sprint),
+                Col("fusee", 0.95f, 0.20f, 0.10f, 0.10f, 0.10f, 0.40f, WingPattern.Chevron, 2),
+                Col("graphite", 0.12f, 0.12f, 0.14f, 0.90f, 0.90f, 0.92f, WingPattern.Diagonal, 7),
+                Col("guerre", 0.98f, 0.75f, 0.05f, 0.20f, 0.10f, 0.05f, WingPattern.Checker, 3)),
+            Model("chmick_epure", "Ch'Mick", 2, 3, 75, 6f, 30f, Scaled(WingSpec.Epure),
+                Col("plume", 0.92f, 0.90f, 0.85f, 0.10f, 0.10f, 0.40f, WingPattern.Bands, 2),
+                Col("outremer", 0.25f, 0.55f, 0.95f, 0.95f, 0.95f, 0.90f, WingPattern.Diagonal, 4),
+                Col("encre2", 0.10f, 0.10f, 0.12f, 0.98f, 0.85f, 0.10f, WingPattern.Chevron, 5)),
+
+            // --- v27 (suite) : deux modèles de plus, physiques inédites, calibrés en soufflerie ---
+            Model("nanard_volta", "Nanard", 3, 2, 115, 10f, 36f, Scaled(WingSpec.Volta),
+                Col("cible", 0.90f, 0.15f, 0.12f, 0.98f, 0.98f, 0.96f, WingPattern.Chevron, 5),
+                Col("melon", 0.98f, 0.55f, 0.10f, 0.12f, 0.10f, 0.14f, WingPattern.Bands, 6),
+                Col("cactus", 0.25f, 0.55f, 0.30f, 0.95f, 0.92f, 0.60f, WingPattern.Diagonal, 5)),
+            Model("chmick_javelot", "Ch'Mick", 3, 1, 130, 10f, 40f, Scaled(WingSpec.Javelot),
+                Col("fulgure", 0.08f, 0.10f, 0.20f, 0.95f, 0.75f, 0.10f, WingPattern.Fade, 1),
+                Col("mercure", 0.75f, 0.78f, 0.82f, 0.10f, 0.12f, 0.18f, WingPattern.Chevron, 7),
+                Col("abysses", 0.05f, 0.15f, 0.35f, 0.90f, 0.95f, 0.98f, WingPattern.Checker, 4)),
         });
 
         static List<WingModel> WithOriginLooks(List<WingModel> list)

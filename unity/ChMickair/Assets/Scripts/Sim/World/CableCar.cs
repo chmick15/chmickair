@@ -5,6 +5,10 @@ using System.Numerics;
 // Téléphérique Saint-Aile → Cumulus : un raccourci de ~1 360 m de dénivelé,
 // à débloquer avec le forfait (boutique de Lucie).
 //
+// v33 (lot V33-REFUGE) : la même classe sert aux télésièges (LiftSpec.Chair : sièges au lieu de cabines, vitesse de
+// 2,3 m/s, passage payé en pièces, plage d'ouverture). Une « ligne » = une boucle ; LiftNetwork réunit les lignes de la
+// vallée (téléphérique compris) pour que le jeu les pilote comme une seule.
+//
 // Explication
 // -----------
 // Les cabines forment UNE boucle : la voie montante et la voie descendante sont
@@ -31,18 +35,21 @@ namespace ChMickair.Sim
     /// <summary>Étape du téléphérique (voir l'explication ci-dessus).</summary>
     public enum CablePhase { Idle, Waiting, Docking, Boarding, Riding, Arriving, Alighting }
 
+    /// <summary>Raison pour laquelle on ne peut pas monter dans une ligne (v33) : None = on peut monter.</summary>
+    public enum LiftRefusal { None, Pass, Closed, Money }
+
     public sealed class CableCar
     {
-        /// <summary>m/s, vitesse réelle d'une grande télécabine.</summary>
-        public const float Speed = 8f;
+        /// <summary>Vitesse du téléphérique (m/s), vitesse réelle d'une grande télécabine. Les télésièges ont la leur (LiftSpec).</summary>
+        public const float CableSpeed = 8f;
+        /// <summary>Espacement des cabines du téléphérique (m) ; les autres lignes ont le leur (LiftSpec.CabinSpacing).</summary>
+        public const float CableCabinSpacing = 200f;
         public const float BoardRadius = 6f;
         public const float PylonSpacing = 700f;
         /// <summary>Hauteur minimale du câble au-dessus du relief.</summary>
         public const float Clearance = 25f;
         /// <summary>Deux câbles parallèles écartés de LineGap : montée à droite, descente à gauche.</summary>
         public const float LineGap = 3f;
-        /// <summary>Distance visée entre deux cabines sur la boucle (m) : une cabine passe à chaque gare toutes les ~25 s.</summary>
-        public const float CabinSpacing = 200f;
         /// <summary>Hauteur du quai au-dessus du sol de la gare (m) : on y monte par la rampe.</summary>
         public const float PlatformHeight = 0.5f;
         /// <summary>Hauteur (m) dont les cabines s'abaissent aux gares, et longueur de la portion concernée (m).
@@ -59,6 +66,10 @@ namespace ChMickair.Sim
         const float MinDockFraction = 0.12f;
 
         public readonly RegionData Region;
+        /// <summary>Description de la ligne (nom, gares, vitesse, prix, ouverture). Téléphérique : LiftSpec.Cable.</summary>
+        public readonly LiftSpec Spec;
+        /// <summary>Vitesse de la boucle (m/s, sans SpeedMult), selon la ligne.</summary>
+        public readonly float SpeedMs;
         /// <summary>Gare aval (sol).</summary>
         public Vector3 Bottom;
         /// <summary>Gare amont (sol).</summary>
@@ -113,14 +124,19 @@ namespace ChMickair.Sim
             return (new Vector2(a.X, a.Z) + d * 140f + new Vector2(-d.Y, d.X) * 60f, new Vector2(b.X, b.Z) - d * 90f);
         }
 
-        public CableCar(RegionData region)
+        /// <summary>Le téléphérique Saint-Aile → Cumulus (gares de StationSites).</summary>
+        public CableCar(RegionData region) : this(region, LiftSpec.Cable(StationSites(region))) { }
+
+        /// <summary>Une ligne quelconque (télésiège de v33) : gares aux positions de `spec`, sur le relief de `region`.</summary>
+        public CableCar(RegionData region, LiftSpec spec)
         {
             Region = region;
-            var (bottom, top) = StationSites(region);
-            Bottom = Ground(bottom);
-            Top = Ground(top);
+            Spec = spec;
+            SpeedMs = spec.SpeedMs;
+            Bottom = Ground(spec.Bottom);
+            Top = Ground(spec.Top);
             BuildPath();
-            int k = Math.Max(1, (int)Math.Round(Length / CabinSpacing));
+            int k = Math.Max(1, (int)Math.Round(Length / spec.CabinSpacing));
             Cabins = 2 * k;
             Spacing = 2f * Length / Cabins;
             // Quais : la gare aval reçoit le câble vers l'amont, la gare amont celui vers l'aval.
@@ -183,17 +199,33 @@ namespace ChMickair.Sim
             for (int i = 1; i < Path.Count; i++) Length += Vector3.Distance(Path[i], Path[i - 1]);
         }
 
-        /// <summary>"up" / "down" si on peut embarquer ici (forfait requis), "" sinon.</summary>
-        public string CanBoard(Vector3 pos, Inventory inv)
+        /// <summary>"up" / "down" si on peut embarquer ici, "" sinon (voir Refusal pour la raison).</summary>
+        public string CanBoard(Vector3 pos, Inventory inv, float hour = 12f)
         {
-            if (!inv.HasGear("cable_pass")) return "";
+            if (Refusal(inv, hour) != LiftRefusal.None) return "";
             if (Vector3.Distance(pos, BoardPoint(true)) < BoardRadius) return "up";
             if (Vector3.Distance(pos, BoardPoint(false)) < BoardRadius) return "down";
             return "";
         }
 
+        /// <summary>Pourquoi on ne peut pas monter maintenant (v33) : forfait absent (téléphérique), fermé (heure hors de la
+        /// plage d'ouverture), pièces insuffisantes (télésiège). None : on peut monter.</summary>
+        public LiftRefusal Refusal(Inventory inv, float hour)
+        {
+            if (Spec.Fare == 0) return inv.HasGear("cable_pass") ? LiftRefusal.None : LiftRefusal.Pass;
+            if (!Spec.IsOpen(hour)) return LiftRefusal.Closed;
+            return inv.Coins >= Spec.Fare ? LiftRefusal.None : LiftRefusal.Money;
+        }
+
+        /// <summary>Prend le prix du passage (télésiège : pièces). Vrai si payé ou gratuit ; faux si les pièces manquent.</summary>
+        public bool Charge(Inventory inv) => Spec.Fare == 0 || inv.Spend(Spec.Fare);
+
         public bool NearStation(Vector3 pos)
             => Vector3.Distance(pos, BoardPoint(true)) < BoardRadius || Vector3.Distance(pos, BoardPoint(false)) < BoardRadius;
+
+        /// <summary>Gare de la ligne la plus proche de pos (au sol) : Bottom ou Top, selon la distance (v33).</summary>
+        public Vector3 NearestStationPoint(Vector3 pos)
+            => Vector3.Distance(pos, BoardPoint(true)) <= Vector3.Distance(pos, BoardPoint(false)) ? BoardPoint(true) : BoardPoint(false);
 
         /// <summary>Point d'embarquement : centre du quai (au niveau du plancher des cabines).</summary>
         public Vector3 BoardPoint(bool bottom) => (bottom ? Bottom : Top) + new Vector3(0f, PlatformHeight, 0f);
@@ -219,7 +251,7 @@ namespace ChMickair.Sim
         /// Renvoie true à l'arrivée (une seule fois : la cabine est à quai, les portes s'ouvrent).</summary>
         public bool Step(float dt)
         {
-            float vmax = Speed * SpeedMult;
+            float vmax = SpeedMs * SpeedMult;
             bool arrived = false;
             // Approche : la cabine à embarquer est à DockDistance de la gare.
             if (Phase == CablePhase.Waiting && NextStation() - Ring <= DockDistance)
@@ -284,6 +316,17 @@ namespace ChMickair.Sim
             return arrived;
         }
 
+        /// <summary>Temps de jeu (s) restant à la cabine du joueur, à la vitesse de croisière de la boucle (0 hors trajet) (v29).</summary>
+        public float RideRemainingS
+        {
+            get
+            {
+                if (!Riding) return 0f;
+                double rem = Math.Max(0.0, _rideStart + Length - Ring);
+                return (float)(rem / Math.Max(SpeedMs * SpeedMult, 1e-3f));
+            }
+        }
+
         /// <summary>Avancement du trajet (m) depuis la gare de départ (0 hors trajet).</summary>
         public float Progress => Phase == CablePhase.Riding || Phase == CablePhase.Arriving || Phase == CablePhase.Alighting
             ? (float)Math.Min(Ring - _rideStart, Length) : 0f;
@@ -293,7 +336,7 @@ namespace ChMickair.Sim
         {
             if (Phase != CablePhase.Waiting && Phase != CablePhase.Docking) return 0.0;
             double crossing = Phase == CablePhase.Docking ? _stop : NextStation();
-            double t = (crossing - Ring) / Math.Max(Speed * SpeedMult, 1e-3f);
+            double t = (crossing - Ring) / Math.Max(SpeedMs * SpeedMult, 1e-3f);
             Ring = crossing;
             _rideStart = crossing;
             _v = 0f;
@@ -307,7 +350,7 @@ namespace ChMickair.Sim
         {
             if (Phase != CablePhase.Riding && Phase != CablePhase.Arriving) return 0.0;
             double end = _rideStart + Length;
-            double t = (end - Ring) / Math.Max(Speed * SpeedMult, 1e-3f);
+            double t = (end - Ring) / Math.Max(SpeedMs * SpeedMult, 1e-3f);
             Ring = end;
             _v = 0f;
             Phase = CablePhase.Idle;
@@ -408,27 +451,64 @@ namespace ChMickair.Sim
         /// (v20 : Entrée pendant le trajet posait le randonneur au quai de départ, PilotPosition renvoyant le quai de départ à l'arrêt).</summary>
         public Vector3 ArrivalPoint() => BoardPoint(!GoingUp);
 
+        /// <summary>Abaissement (m) des pieds du randonneur assis sur un siège de télésiège : le siège est à 0,35 m au-dessus du
+        /// plancher de référence, la hauteur de hanche d'un pilote est d'environ 0,9 m : les pieds pendent de 0,55 m.</summary>
+        public const float SeatedFeetDropM = 0.55f;
+
+        /// <summary>Position des pieds du randonneur dans la cabine ou sur le siège (télésiège : assis, pieds pendants).</summary>
+        Vector3 Aboard() => Spec.Chair ? CabinPosition() - new Vector3(0f, SeatedFeetDropM, 0f) : CabinPosition();
+
         /// <summary>Position du randonneur pendant son passage : sur le quai (attente, approche), qui marche jusqu'à la
-        /// cabine (embarquement), dans la cabine (trajet), puis sur le quai d'arrivée (débarquement).</summary>
+        /// cabine (embarquement), dans la cabine ou sur le siège (trajet), puis sur le quai d'arrivée (débarquement).</summary>
         public Vector3 PilotPosition()
         {
             switch (Phase)
             {
                 case CablePhase.Boarding:
                 {
+                    // v33 (V33-SIEGE) : au télésiège, on marche jusque devant le siège (au niveau du quai), puis on s'assoit.
                     float p = Clamp01((float)(_phaseT / BoardTime));
-                    return Vector3.Lerp(BoardPoint(GoingUp), CabinPosition(), Smooth(Clamp01((p - 0.25f) / 0.5f)));
+                    if (Spec.Chair)
+                        return Vector3.Lerp(Vector3.Lerp(BoardPoint(GoingUp), CabinPosition(), Smooth(Clamp01((p - 0.1f) / 0.45f))),
+                                            Aboard(), SeatedFraction);
+                    return Vector3.Lerp(BoardPoint(GoingUp), Aboard(), Smooth(Clamp01((p - 0.25f) / 0.5f)));
                 }
                 case CablePhase.Riding:
                 case CablePhase.Arriving:
-                    return CabinPosition();
+                    return Aboard();
                 case CablePhase.Alighting:
                 {
                     float p = Clamp01((float)(_phaseT / AlightTime));
-                    return Vector3.Lerp(CabinPosition(), BoardPoint(!GoingUp), Smooth(Clamp01((p - 0.3f) / 0.5f)));
+                    if (Spec.Chair)
+                        return Vector3.Lerp(Vector3.Lerp(Aboard(), CabinPosition(), 1f - SeatedFraction),
+                                            BoardPoint(!GoingUp), Smooth(Clamp01((p - 0.4f) / 0.45f)));
+                    return Vector3.Lerp(Aboard(), BoardPoint(!GoingUp), Smooth(Clamp01((p - 0.3f) / 0.5f)));
                 }
                 default:
                     return BoardPoint(GoingUp);
+            }
+        }
+
+        /// <summary>v33 (V33-SIEGE) : 0 debout … 1 assis sur le siège (télésiège seulement ; 0 pour le téléphérique).
+        /// Embarquement : on marche jusqu'au siège (jusqu'à 55 % de BoardTime), on se retourne et on s'assoit (55 → 100 %).
+        /// Trajet : assis. Débarquement : on se relève (0 → 35 % d'AlightTime), puis on marche sur le quai.</summary>
+        public float SeatedFraction
+        {
+            get
+            {
+                if (!Spec.Chair) return 0f;
+                switch (Phase)
+                {
+                    case CablePhase.Boarding:
+                        return Smooth(Clamp01(((float)(_phaseT / BoardTime) - 0.55f) / 0.45f));
+                    case CablePhase.Riding:
+                    case CablePhase.Arriving:
+                        return 1f;
+                    case CablePhase.Alighting:
+                        return 1f - Smooth(Clamp01((float)(_phaseT / AlightTime) / 0.35f));
+                    default:
+                        return 0f;
+                }
             }
         }
 

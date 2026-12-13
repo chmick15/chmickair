@@ -152,8 +152,25 @@ namespace ChMickair.Sim.Tests
             Assert.That(npcs.Apply("glove_done", inv, discovered).Ok, Is.True);
             Assert.That(inv.Count("lost_glove"), Is.EqualTo(0));
             Assert.That(inv.Items.ContainsKey("lost_glove"), Is.False, "le gant ne reste pas dans la vitrine");
-            Assert.That(inv.Coins, Is.EqualTo(5));
+            // v33 : la récompense est un équipement (gants en cuir, offerts), et non plus 5 pièces.
+            Assert.That(inv.OwnsModel("gloves_cuir"), Is.True, "les gants en cuir de Gaspard");
+            Assert.That(inv.Coins, Is.EqualTo(0));
             Assert.That(npcs.Greeting("gaspard", inv), Is.EqualTo("NPC_GASPARD_THANKS"));
+        }
+
+        [Test]
+        public void GaspardGivesCoinsIfThePilotAlreadyHasLeatherGloves()
+        {
+            var npcs = _npcs ?? (_npcs = new Npcs(Region));
+            var inv = Fresh();
+            var discovered = new HashSet<string>();
+            inv.GrantArticle(ShopCatalog.ArticleId("gloves_cuir", ClothingRange.Find("gloves_cuir").Colours[0].Key));
+            npcs.Apply("glove_accept", inv, discovered);
+            inv.Add("lost_glove");
+            var r = npcs.Apply("glove_done", inv, discovered);
+            Assert.That(r.Ok, Is.True);
+            Assert.That(r.MessageKey, Is.EqualTo("V33P_GASPARD_REWARD_COINS"));
+            Assert.That(inv.Coins, Is.EqualTo(10), "déjà équipé : 10 pièces à la place");
         }
 
         [Test]
@@ -173,17 +190,18 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void BrunoRentsPolesForTwoCoinsAndTakesOneBack()
+        public void LucieRentsPolesForTwoCoinsAndTakesOneBack()
         {
             var npcs = _npcs ?? (_npcs = new Npcs(Region));
             var inv = Fresh(coins: 5);
             var discovered = new HashSet<string>();
-            Assert.That(Offers(inv, "bruno", "rent_poles"), Is.True);
+            Assert.That(Offers(inv, "lucie", "rent_poles"), Is.True, "la location est chez Lucie (v33)");
+            Assert.That(Offers(inv, "bruno", "rent_poles"), Is.False, "Bruno ne loue plus (v33)");
             Assert.That(npcs.Apply("rent_poles", inv, discovered).Ok, Is.True);
             Assert.That(inv.HasGear("poles"), Is.True);
             Assert.That(inv.Coins, Is.EqualTo(3));
-            Assert.That(Offers(inv, "bruno", "rent_poles"), Is.False, "déjà équipé");
-            Assert.That(Offers(inv, "bruno", "return_poles"), Is.True);
+            Assert.That(Offers(inv, "lucie", "rent_poles"), Is.False, "déjà équipé");
+            Assert.That(Offers(inv, "lucie", "return_poles"), Is.True);
             Assert.That(npcs.Apply("return_poles", inv, discovered).Ok, Is.True);
             Assert.That(inv.HasGear("poles"), Is.False);
             Assert.That(inv.Coins, Is.EqualTo(4), "2 pièces payées, 1 rendue : -1 net");
@@ -191,13 +209,13 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void BrunoDoesNotRentToSomeoneWhoBoughtPoles()
+        public void LucieDoesNotRentToSomeoneWhoBoughtPoles()
         {
             var npcs = _npcs ?? (_npcs = new Npcs(Region));
             var inv = Fresh(coins: 20);
             inv.Add("poles");   // achetés chez Lucie
-            Assert.That(Offers(inv, "bruno", "rent_poles"), Is.False);
-            Assert.That(Offers(inv, "bruno", "return_poles"), Is.False, "on ne rend pas des bâtons achetés");
+            Assert.That(Offers(inv, "lucie", "rent_poles"), Is.False);
+            Assert.That(Offers(inv, "lucie", "return_poles"), Is.False, "on ne rend pas des bâtons achetés");
         }
 
         [Test]

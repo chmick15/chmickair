@@ -90,13 +90,13 @@ namespace ChMickair.Game.Glider
                 Yaw += d.x * k;
                 Pitch += d.y * k;   // souris vers le haut = regard vers le haut (Pitch > 0 = cabré)
             }
+            // v33 : stick droit et clavier de regard (pavé 2 4 6 8, Alt + flèches), à la sensibilité du stick (Réglages).
             var pad = Gamepad.current;
-            if (pad != null)
-            {
-                var s = pad.rightStick.ReadValue();
-                Yaw += s.x * StickSpeed * Time.deltaTime;
-                Pitch += s.y * StickSpeed * Time.deltaTime;
-            }
+            Vector2 turn = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
+            turn = Vector2.ClampMagnitude(turn + ChMickair.Game.Play.PlayInputReader.KeyLookRate(Keyboard.current), 1f);
+            float padK = StickSpeed * Time.deltaTime * ChMickair.Game.UI.GameSettings.StickLookSensitivity;
+            Yaw += turn.x * padK;
+            Pitch += turn.y * padK;
             Yaw = Mathf.Clamp(Yaw, -MaxYaw, MaxYaw);
             Pitch = Mathf.Clamp(Pitch, MinPitch, MaxPitch);
             if (Target != null)

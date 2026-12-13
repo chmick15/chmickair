@@ -104,6 +104,40 @@ Tous les sons du jeu sont calculés par le code (`Assets/Scripts/Sim/Audio/`, `A
 | TextMesh Pro (textes de l'interface) | Unity Technologies, paquet de l'éditeur | Licence Unity |
 | Police Liberation Sans (`TextMesh Pro/Fonts/LiberationSans.ttf`) | Red Hat / SIL — github.com/liberationfonts | SIL Open Font License 1.1 (texte : `TextMesh Pro/Fonts/LiberationSans - OFL.txt`) |
 | Icône du jeu (`Assets/Branding/icon.png`, `screenshots/00_icone.png`) | Procédural maison (voile rouge et orange, montagnes, script Python sans dépendance, hors projet) | Projet Ch'Mickair |
-| Musique d'accompagnement en vol (`Sim/Audio/LofiMusic.cs`) et musique du titre (`TitleMusic`) | Procédural maison (synthèse en code, aucun fichier audio) | Projet Ch'Mickair |
+| Logo, pochette itch et aperçu social (`branding/`) | Procéduraux maison — `tools/branding/generate_branding.py` (Pillow, hors projet) sur capture du jeu ; police : DejaVu Sans Bold si présente sur la machine (Bitstream Vera / OFL, fichier non commité), sinon fonte monoline maison tracée par code | Projet Ch'Mickair |
+| Musique d'accompagnement en vol (`Sim/Audio/LofiMusic.cs`), musiques d'ambiance « Ciel Bémol » et « Vallée » (`Sim/Audio/AmbienceMusic.cs`) et musique du titre (`TitleMusic`) | Procédural maison (synthèse en code, aucun fichier audio ; maquettes composées dans [Strudel](https://strudel.cc/workshop/getting-started/), voir `docs/fr/musique-ambiances.md`) | Projet Ch'Mickair |
 
 L'écran titre et sa musique (`TitleMusic`) n'utilisent aucun autre fichier. Son fond (`StreamingAssets/Titre/fond_vallee.jpg`) est une capture de la vallée rendue par le jeu.
+
+## Casque intégral NPB Pass Pro (v29, refait en v33) — forme inspirée d'un modèle existant
+
+Le casque intégral (`Assets/Scripts/Game/Paraglider/PilotRig.cs`, `FullHelmetKit` et `HelmetLogo`) est un modèle procédural maison. Il s'agit d'une pièce à part, `HelmetFull`, enfant de la tête. Sa **forme** s'inspire de la description publique des casques intégraux légers de descente (fiches TSG Pass 2.0 et Pass Pro sur ridetsg.com, page consultée en texte seulement). La v33 en reprend les traits généraux :
+- coque lisse, basse, allongée vers l'arrière ;
+- mentonnière fine projetée vers l'avant ;
+- grandes aérations ;
+- large ouverture des yeux pour un masque ou des lunettes ;
+- visière courte.
+
+Tout est dessiné pour Ch'Mickair :
+- **Géométrie** : courbes, profil de la mentonnière et bord de la coque sont nos propres fonctions.
+- **Inserts sombres** : ils figurent les aérations (front, dessus, arrière, joues, mentonnière).
+- **Finitions** : liseré noir, garnissage intérieur, autocollants unis rouge, jaune et bleu.
+- **Logo NPB** : lettres en traits, dessinées par nous.
+- **Coque** : couleur choisie par le joueur.
+
+**Rien n'est repris** : aucune image, aucun modèle 3D, aucun logo, nom, motif graphique ni texte TSG. Aucun fichier n'est téléchargé. Licence : Projet Ch'Mickair.
+
+## Personnage spécial Nell Varga et voile Rufus (v30, livrée v32) — hommage original
+
+Le personnage Nell Varga (cheveux roux, tenue de randonneuse, devise « rien n'est hors de portée »), sa voile « Rufus » et le petit rat-taupe dessiné sur l'extrados sont un **hommage original**, sans lien avec une œuvre existante. Aucun nom, logo, réplique, dessin ni élément protégé d'une œuvre existante n'est repris : tout est écrit et dessiné pour Ch'Mickair (modèle procédural, textes originaux). Aucun fichier externe n'est téléchargé pour ce personnage. Le code secret qui le débloque est un mot de passe du jeu.
+
+**v32 (lot NELL)** : le personnage garde son caractère, dessiné pour Ch'Mickair. Ajouts et choix : longue chevelure auburn en
+mèches (deux couches, frange balayée, pivot au vent en vol), yeux verts, casque ouvert et fin (calotte, sans visière), gants
+sans doigts gris foncé, pantalon cargo olive, ceinture brune avec un petit émetteur vert à écran (gadget dessiné pour le jeu,
+sans reprise). Tout reste modèle procédural : aucun visage, logo, vêtement exact, nom ni réplique d'une œuvre existante ; aucun
+fichier externe n'est téléchargé. La sellette de course (harness_race) est une coque profilée avec queue, dessinée pour le jeu
+(aucune forme reprise).
+
+**v32, passe 2** : le visage est obtenu par déformation d'une tête lisse (ovale fin, nez fin, pommettes hautes, lèvres en arc de Cupidon). La longue chevelure forme une coque continue avec des mèches en rubans, une frange balayée et des mèches autour du visage. Le casque ouvert est une coque fine, avec une petite visière et une jugulaire. La ceinture brune a son propre matériau, et la sellette garde la couleur de l'équipement. Tout reste procédural et dessiné pour le jeu : aucun visage, vêtement, nom ni fichier externe n'est repris.
+
+La livrée de la voile (v32) est elle aussi originale : rose principal, bord d'attaque et stabilos soutenus, bandes noire et olive, caissons de bord de fuite beiges, coutures de panneaux. Le rat-taupe (tête ronde, yeux, deux incisives, oreilles, pattes, queue, plis de peau) et le lettrage « RUFUS » (traits droits en italique, dessinés pour ce projet) sont tracés par procédure dans `Assets/Scripts/Game/Paraglider/WingMeshBuilder.cs` (`RufusPixel`, `MoleSdf`, `RufusWordMask`). Ils ne reprennent aucune police, aucun logo ni dessin existant.

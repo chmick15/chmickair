@@ -131,6 +131,27 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
+        public void FreinsAFondSeDisentSPlusMajAuClavier()
+        {
+            // v27 : Maj seule ne freine pas (il faut une touche de frein : S = les deux). Au clavier, le texte dit « S + Maj » ;
+            // à la manette, le jeton {c:brakesBoth|…} donne « LT + RT » et ne laisse aucun nom de touche clavier.
+            string[] langs = { "fr", "en", "es" };
+            string[] combo = { "S + Maj", "S + Shift", "S + Mayús" };
+            string[] bare = { "Maj", "Shift", "Mayús" };
+            Func<char, string> letter = ch => char.ToUpperInvariant(ch).ToString();
+            foreach (var key in new[] { "LS_GONFLAGE_KILL", "LS_GONFLAGE_BRIEF", "HELP_FLIGHT", "MENU_CONTROLS_FLIGHT" })
+                for (int c = 0; c < 3; c++)
+                {
+                    string kb = ControlLabels.Resolve(Table()[key][c], false, langs[c], letter);
+                    StringAssert.Contains(combo[c], kb, $"{key} ({langs[c]}) : clavier");
+                    string pad = ControlLabels.Resolve(Table()[key][c], true, langs[c], letter);
+                    StringAssert.Contains("LT + RT", pad, $"{key} ({langs[c]}) : manette");
+                    foreach (var word in bare)
+                        Assert.That(pad, Does.Not.Contain(word), $"{key} ({langs[c]}) garde « {word} » avec la manette");
+                }
+        }
+
+        [Test]
         public void PseudonymeNettoyeAvantRemplacement()
         {
             Assert.AreEqual("Salut Zoé !", PilotProfile.Fill("Salut {pilote} !", "  Zoé  "));

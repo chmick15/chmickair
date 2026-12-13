@@ -98,7 +98,7 @@ Après quelques minutes, la nouvelle version est sur https://chmick.itch.io/chmi
   - `World/` : la marche, le **vélo** (`Bicycle.cs`), la navette, le téléphérique, les **pièces** (réapparition, pièces spéciales, récompenses de trajet).
   - `Items/` : le **sac et l'argent du joueur** (`Inventory`), la **sauvegarde** (`SaveFile.cs`), les articles de la boutique, le profil du pilote (nom, homme/femme).
   - `Missions/` : l'**école** de Julien (leçons, objectifs), les défis.
-  - `Competition/` : les compétitions et les **pilotes IA** (Chus, Nieves, Inés…).
+  - `Competition/` : les compétitions et les **pilotes IA** (Chus, Nieves, Patricia…).
   - `Hud/` : les calculs de l'affichage (boussole du vent, placement sans chevauchement).
   - `Audio/` : la **musique lo-fi** générée par le code.
 - **`Assets/Scripts/Game/`** — **ce qu'on voit et entend** (la partie Unity) :

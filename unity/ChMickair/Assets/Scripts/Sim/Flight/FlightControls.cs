@@ -17,6 +17,10 @@ namespace ChMickair.Sim
         public float BrakeLeftAxis, BrakeRightAxis;   // gâchettes (0..1)
         public float ShiftLeft, ShiftRight;           // sellette / épaules (0..1)
         public float MoveForward;                     // course au sol (0..1)
+        /// <summary>v33 : plafond du frein symétrique (S) au clavier, 0,2 à 1 (molette par paliers). 0 : 60 % (défaut).</summary>
+        public float SymBrakeCap;
+        /// <summary>v33 : plafond de l'accélérateur au clavier, 0,2 à 1 (Alt + molette). 0 : 100 % (défaut).</summary>
+        public float SpeedbarCap;
     }
 
     public sealed class FlightControls
@@ -37,16 +41,22 @@ namespace ChMickair.Sim
         public void Apply(Paraglider pg, float delta, bool accessible, in FlightInput input)
         {
             bool both = input.BrakesBothKey;
-            float cap = input.BrakeFullKey ? 1f : KeyBrakeMax;
-            _kbLeft = Ramp(_kbLeft, input.BrakeLeftKey || both, cap, delta);
-            _kbRight = Ramp(_kbRight, input.BrakeRightKey || both, cap, delta);
+            // v33 : S (les deux freins) va jusqu'à son plafond réglé à la molette ; une touche seule garde le plafond de 60 %.
+            float capKey = input.BrakeFullKey ? 1f : KeyBrakeMax;
+            float capSym = input.BrakeFullKey ? 1f : (input.SymBrakeCap > 0f ? input.SymBrakeCap : KeyBrakeMax);
+            float targetL = System.MathF.Max(input.BrakeLeftKey ? capKey : 0f, both ? capSym : 0f);
+            float targetR = System.MathF.Max(input.BrakeRightKey ? capKey : 0f, both ? capSym : 0f);
+            _kbLeft = RampTo(_kbLeft, targetL, delta);
+            _kbRight = RampTo(_kbRight, targetR, delta);
             // Au sol = gonflage, voile au-dessus de la tête, ou pieds posés en vol (atterrissage) :
             // Z/Haut est alors la course, et non l'accélérateur.
             bool onGround = pg.CurrentState == Paraglider.State.Inflating || pg.CurrentState == Paraglider.State.Ground
                             || pg.CurrentState == Paraglider.State.Settling
                             || (pg.CurrentState == Paraglider.State.Flying && pg.FeetOnGround);
             bool barKey = input.SpeedbarKey && !onGround;
-            _kbBar = SimMath.MoveToward(_kbBar, barKey ? 1f : 0f, delta * (barKey ? 0.7f : 1.5f));
+            // v33 : l'accélérateur monte vers son plafond réglé (Alt + molette), 100 % par défaut.
+            float barCap = input.SpeedbarCap > 0f ? input.SpeedbarCap : 1f;
+            _kbBar = SimMath.MoveToward(_kbBar, barKey ? barCap : 0f, delta * (barKey ? 0.7f : 1.5f));
             // Sellette : la commande suit la touche en 0,6 s (éloignement de zéro) ou revient en 0,4 s.
             float shiftTarget = SimMath.Clamp(input.ShiftRight - input.ShiftLeft, -1f, 1f);
             bool shiftAway = System.MathF.Abs(shiftTarget) > System.MathF.Abs(_kbShift);
@@ -72,12 +82,10 @@ namespace ChMickair.Sim
             pg.SteerInput = onGround ? shift : 0f;
         }
 
-        /// <summary>Frein clavier : monte vers le plafond `cap` tant que la touche est tenue,
-        /// revient à 0 au relâché. Descendre vers un plafond plus bas (Maj relâchée) se fait au
-        /// rythme du relâché.</summary>
-        static float Ramp(float v, bool held, float cap, float delta)
+        /// <summary>Frein clavier : rampe vers `target` (le plafond tenu, ou 0 au relâché). Monter suit PullRate ;
+        /// descendre (Maj relâchée, ou touche lâchée) suit ReleaseRate.</summary>
+        static float RampTo(float v, float target, float delta)
         {
-            float target = held ? cap : 0f;
             return SimMath.MoveToward(v, target, delta * (target > v ? PullRate : ReleaseRate));
         }
     }

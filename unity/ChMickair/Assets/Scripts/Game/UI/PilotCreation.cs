@@ -1,6 +1,7 @@
 using System;
 using ChMickair.Game.Glider;
 using ChMickair.Game.Shop;
+using ChMickair.Game.UI.Kit;
 using ChMickair.Sim;
 using TMPro;
 using UnityEngine;
@@ -41,7 +42,10 @@ namespace ChMickair.Game.UI
         public PilotCreation(RectTransform panel, Func<string, string> tr, Action back)
         {
             _panel = panel;
-            Title = UiKit.Label(panel, "Titre", tr("TITLE_PILOT"), 26f, new Color(1f, 0.9f, 0.62f, 1f), TextAlignmentOptions.Center, TL, TL, new Vector2(0f, -22f), new Vector2(760f, 36f));
+            // Lot 10 : panneau du kit (fond sombre translucide), titre doré, libellés et boutons du kit.
+            var frame = panel.GetComponent<Image>();
+            if (frame != null) frame.color = UiTheme.Panel;
+            Title = UiKit.Label(panel, "Titre", tr("TITLE_PILOT"), UiTheme.Size(TextSize.Title), UiTheme.Accent, TextAlignmentOptions.Center, TL, TL, new Vector2(0f, -22f), new Vector2(760f, 36f));
 
             // Aperçu 3D à gauche (glisser pour tourner, molette pour zoomer).
             _stage = GearPreview.Get("pilote", StageOrigin, StageW, StageH, null);
@@ -51,26 +55,28 @@ namespace ChMickair.Game.UI
 
             // Colonne de droite : sexe, nom.
             float x = 384f;
-            SexLabel = UiKit.Label(panel, "Sexe", tr("PILOT_SEX"), 18f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, new Vector2(x, -86f), new Vector2(340f, 26f));
-            _man = UiKit.Button(panel, "", 18f, TL, TL, new Vector2(x, -124f), new Vector2(164f, 48f), () => SetSex(PilotSex.Man), TextAlignmentOptions.Center);
+            SexLabel = UiKit.Label(panel, "Sexe", tr("PILOT_SEX"), UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft, TL, TL, new Vector2(x, -86f), new Vector2(340f, 26f));
+            _man = UiKit.Button(panel, "", UiTheme.Size(TextSize.Body), TL, TL, new Vector2(x, -124f), new Vector2(164f, 48f), () => SetSex(PilotSex.Man), TextAlignmentOptions.Center);
             _manText = _man.GetComponentInChildren<TextMeshProUGUI>();
             _manText.text = tr("PILOT_MAN");
-            _woman = UiKit.Button(panel, "", 18f, TL, TL, new Vector2(x + 176f, -124f), new Vector2(164f, 48f), () => SetSex(PilotSex.Woman), TextAlignmentOptions.Center);
+            _woman = UiKit.Button(panel, "", UiTheme.Size(TextSize.Body), TL, TL, new Vector2(x + 176f, -124f), new Vector2(164f, 48f), () => SetSex(PilotSex.Woman), TextAlignmentOptions.Center);
             _womanText = _woman.GetComponentInChildren<TextMeshProUGUI>();
             _womanText.text = tr("PILOT_WOMAN");
 
-            NameLabel = UiKit.Label(panel, "NomLibelle", tr("PILOT_NAME"), 18f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, new Vector2(x, -206f), new Vector2(340f, 26f));
+            NameLabel = UiKit.Label(panel, "NomLibelle", tr("PILOT_NAME"), UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft, TL, TL, new Vector2(x, -206f), new Vector2(340f, 26f));
             _name = MakeNameField(panel, new Vector2(x, -240f), new Vector2(340f, 50f), tr("PILOT_NAME_PLACEHOLDER"));
-            _hint = UiKit.Paragraph(panel, "Conseil", 16f, UiKit.Muted, TL, TL, new Vector2(x, -302f), 340f);
+            _hint = UiKit.Paragraph(panel, "Conseil", UiTheme.Size(TextSize.Caption), UiTheme.TextMuted, TL, TL, new Vector2(x, -302f), 340f);
             _hint.text = tr("PILOT_NAME_HINT");
-            _error = UiKit.Paragraph(panel, "Erreur", 16f, UiKit.Warm, TL, TL, new Vector2(x, -372f), 340f);
+            _error = UiKit.Paragraph(panel, "Erreur", UiTheme.Size(TextSize.Caption), UiTheme.ToneAlert, TL, TL, new Vector2(x, -372f), 340f);
             _error.text = "";
 
             // Boutons du bas.
-            _back = UiKit.Button(panel, "", 18f, TL, TL, new Vector2(40f, -(560f - 40f - 46f)), new Vector2(180f, 46f), back ?? Cancel, TextAlignmentOptions.Center);
+            _back = UiKit.Button(panel, "", UiTheme.Size(TextSize.Body), TL, TL, new Vector2(40f, -(560f - 40f - 46f)), new Vector2(180f, 46f), back ?? Cancel, TextAlignmentOptions.Center);
+            Widgets.Style(_back, Role.Normal);
             _backText = _back.GetComponentInChildren<TextMeshProUGUI>();
             _backText.text = tr("PILOT_BACK");
-            _start = UiKit.PrimaryButton(panel, "", 18f, TL, TL, new Vector2(760f - 40f - 260f, -(560f - 40f - 46f)), new Vector2(260f, 46f), () => Confirmed?.Invoke());
+            _start = UiKit.Button(panel, "", UiTheme.Size(TextSize.Body), TL, TL, new Vector2(760f - 40f - 260f, -(560f - 40f - 46f)), new Vector2(260f, 46f), () => Confirmed?.Invoke(), TextAlignmentOptions.Center);
+            Widgets.Style(_start, Role.Primary);
             _startText = _start.GetComponentInChildren<TextMeshProUGUI>();
             _startText.text = tr("PILOT_START");
             UiKit.LinkSide(_back, _start);
@@ -81,7 +87,7 @@ namespace ChMickair.Game.UI
         /// <summary>Champ du nom (une ligne, 16 caractères au plus, indice en italique) : partagé avec les Réglages.</summary>
         public static TMP_InputField MakeNameField(RectTransform parent, Vector2 pos, Vector2 size, string placeholder)
         {
-            var go = new GameObject("Nom", typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
+            var go = new GameObject("Nom", typeof(RectTransform), typeof(Image), typeof(KitInputField));
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform;
             UiKit.Place(rt, TL, TL, pos, size);
@@ -103,7 +109,7 @@ namespace ChMickair.Game.UI
             ph.fontStyle = FontStyles.Italic;
             ph.enableWordWrapping = false;
             ph.raycastTarget = false;
-            var field = go.GetComponent<TMP_InputField>();
+            var field = go.GetComponent<KitInputField>();
             field.targetGraphic = bg;
             field.textViewport = zone;
             field.textComponent = text;
@@ -120,13 +126,13 @@ namespace ChMickair.Game.UI
             return field;
         }
 
-        /// <summary>Sexe choisi : le bouton choisi est en vert, l'aperçu est refait avec cette apparence.</summary>
+        /// <summary>Sexe choisi : le bouton choisi est doré (état « choisi » du kit), l'aperçu est refait avec cette apparence.</summary>
         void SetSex(PilotSex sex, bool refresh = true)
         {
             _sex = sex;
             bool man = sex == PilotSex.Man;
-            UiKit.Tint(_man, man ? UiKit.PrimaryIdle : UiKit.ButtonIdle, man ? UiKit.PrimaryHigh : UiKit.ButtonHigh, UiKit.ButtonPress);
-            UiKit.Tint(_woman, man ? UiKit.ButtonIdle : UiKit.PrimaryIdle, man ? UiKit.ButtonHigh : UiKit.PrimaryHigh, UiKit.ButtonPress);
+            Widgets.ToggleStyle(_man, man);
+            Widgets.ToggleStyle(_woman, !man);
             if (refresh) ShowPreview();
         }
 

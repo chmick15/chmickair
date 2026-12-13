@@ -109,12 +109,15 @@ namespace ChMickair.Game.UI
         public readonly bool Emphasis;
         /// <summary>Catégorie de la légende et des filtres (v25) : déduite de la forme et de la couleur, sauf indication.</summary>
         public readonly ChMickair.Sim.MapCategory Category;
+        /// <summary>Personnage avec une mission ou un défi à faire (v33) : anneau doré autour de la pastille.</summary>
+        public readonly bool Quest;
 
         public MapMarker(float x, float z, Color color, string label = "", MapIcon icon = MapIcon.Disc, bool emphasis = false,
-                         ChMickair.Sim.MapCategory? category = null)
+                         ChMickair.Sim.MapCategory? category = null, bool quest = false)
         {
             X = x; Z = z; Color = color; Label = label ?? ""; Icon = icon; Emphasis = emphasis;
             Category = category ?? CategoryOf(icon, color);
+            Quest = quest;
         }
 
         static ChMickair.Sim.MapCategory CategoryOf(MapIcon icon, Color color)
@@ -142,6 +145,8 @@ namespace ChMickair.Game.UI
         public static readonly Color School = new Color(0.62f, 0.36f, 0.95f);
         public static readonly Color Cable = new Color(0.85f, 0.15f, 0.12f);
         public static readonly Color Stop = new Color(1f, 0.8f, 0.1f);
+        /// <summary>Arrêt de hameau (v32) : crème, l'arrêt d'un hameau se lit comme un hameau sur la carte.</summary>
+        public static readonly Color Hamlet = new Color(0.95f, 0.9f, 0.75f);
         public static readonly Color Village = new Color(0.1f, 0.1f, 0.1f);
         public static readonly Color Landing = new Color(0.1f, 0.65f, 0.2f);
         public static readonly Color Summit = new Color(0.45f, 0.25f, 0.1f);
@@ -230,9 +235,26 @@ namespace ChMickair.Game.UI
         Vector2 _offset;
         bool _rotate;
 
-        /// <summary>Priorité la plus basse des étiquettes affichées (v26 : 2 = lieux et personnages ; 3 = aussi les sommets, en zoom).
-        /// Les étiquettes de priorité plus basse (plus grand nombre) sont masquées ; la sélection (0) reste toujours visible.</summary>
-        public int LabelLevel = 3;
+        /// <summary>Priorités des étiquettes (lot 5, carte ; v32 : niveaux par zoom) : l'élément choisi d'abord, puis les
+        /// décollages, les villages, les atterrissages, les personnages et repères majeurs (école, gare, pièces), les maisons
+        /// et hameaux, les arrêts de navette, enfin les sommets. Un nombre plus grand = moins prioritaire.
+        /// Quand deux étiquettes se touchent, la moins prioritaire n'est pas dessinée.</summary>
+        public const int PrioSel = 0, PrioTakeoff = 1, PrioVillage = 2, PrioLanding = 3, PrioPerson = 4, PrioHamlet = 5, PrioStop = 6, PrioSummit = 7;
+
+        /// <summary>Hameaux (v32) : identifiants des lieux qui sont des « villages » pour la carte (icône, filtre) mais dont le nom
+        /// suit le niveau des hameaux (zoom 2), et non celui des villages.</summary>
+        public readonly HashSet<string> HamletIds = new HashSet<string>();
+
+        /// <summary>Noms complets des atterrissages (v32, retouche) : à zoom ×1 un atterrissage prend son nom court (sans
+        /// « · manche à air ») ; la carte le remet en entier à partir du zoom ×2.</summary>
+        public bool FullLandingNames = true;
+
+        /// <summary>Priorité la plus basse des étiquettes affichées : les étiquettes de priorité plus grande sont masquées.
+        /// Par défaut, toutes ; la carte masque les sommets à faible zoom.</summary>
+        public int LabelLevel = PrioSummit;
+
+        /// <summary>Facteur de taille des étiquettes (1 = taille de base) : la carte les agrandit à mesure qu'on zoome.</summary>
+        public float LabelScale = 1f;
 
         public RegionMapView(Transform parent, RegionData region, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, bool clip)
         {
@@ -404,8 +426,10 @@ namespace ChMickair.Game.UI
                     if (labels)
                         _req.Add(new LabelReq
                         {
-                            Text = Loc.PlaceName(p.Id, p.Name), At = v, Col = sel ? new Color(1f, 0.95f, 0.5f) : Color.white,
-                            Prio = sel ? 0 : p.Type == "summit" ? 3 : 2, Order = order++, Bold = sel, Px = LabelPx,
+                            Text = PoiLabel(p), At = v, Col = sel ? new Color(1f, 0.95f, 0.5f) : Color.white,
+                            Prio = sel ? PrioSel : p.Type == "summit" ? PrioSummit : p.Type == "takeoff" ? PrioTakeoff
+                                 : p.Type == "landing" ? PrioLanding : HamletIds.Contains(p.Id) ? PrioHamlet : PrioVillage,
+                            Order = order++, Bold = sel, Px = LabelPx,
                         });
                 }
             // Repères du jeu : personnages (icône et nom en gras), maisons et boutiques, gare, arrêt de navette, pièces.
@@ -429,7 +453,7 @@ namespace ChMickair.Game.UI
                         {
                             Text = m.Label, At = v, Col = sel ? new Color(1f, 0.95f, 0.5f) : m.Emphasis ? new Color(0.9f, 0.8f, 1f) : Color.white,
                             Bold = m.Icon == MapIcon.Person || m.Emphasis || sel,
-                            Prio = sel || m.Emphasis ? 0 : PriorityOf(m.Icon), Order = order++, Px = px,
+                            Prio = sel || m.Emphasis ? PrioSel : PriorityOf(m), Order = order++, Px = px,
                         });
                     }
                 }
@@ -446,6 +470,12 @@ namespace ChMickair.Game.UI
                 if (selWaypoint && wpInside) _ov.Disk(ToWorld(waypoint.Value.x, waypoint.Value.y), 15f, new Color(1f, 1f, 1f, 0.5f));
                 if (labels && wpInside)
                     _req.Add(new LabelReq { Text = Loc.Get("GPS_WAYPOINT"), At = wpAt, Col = MapColors.Waypoint, Prio = 0, Order = order++, Px = LabelPx });
+            }
+            // Le pilote (flèche dessinée après les étiquettes) est réservé ici : aucun nom ne passe sur sa flèche.
+            if (showPlayer)
+            {
+                var pr = ToView(playerX, playerZ);
+                _icons.Add(new Rect(pr.x - 22f, pr.y - 22f, 44f, 44f));
             }
             PlaceLabels(viewSize * 0.5f);
             _ov.End();
@@ -499,6 +529,12 @@ namespace ChMickair.Game.UI
             switch (m.Icon)
             {
                 case MapIcon.Person:
+                    if (m.Quest)   // v33 : anneau doré épais cerclé de noir (quête à faire), plus grand que les pastilles de décollage
+                    {
+                        _ov.Disk(w, 16f, Color.black);
+                        _ov.Disk(w, 14f, new Color(1f, 0.8f, 0.22f));
+                        _ov.Disk(w, 10.5f, Color.black);
+                    }
                     _ov.Disk(w, 8.5f, Color.white);
                     _ov.Disk(w, 6.5f, m.Color);
                     break;
@@ -524,8 +560,22 @@ namespace ChMickair.Game.UI
             }
         }
 
-        /// <summary>Priorité d'étiquette d'un repère : personnages, maisons et gares d'abord.</summary>
-        static int PriorityOf(MapIcon icon) => icon == MapIcon.Disc || icon == MapIcon.Stop ? 2 : 1;
+        /// <summary>Nom d'un lieu sur la carte (v32) : un atterrissage n'écrit « · manche à air » qu'à partir du zoom ×2.</summary>
+        string PoiLabel(Poi p)
+        {
+            string name = Loc.PlaceName(p.Id, p.Name);
+            return p.Type == "landing" && !FullLandingNames ? Loc.ShortName(name) : name;
+        }
+
+        /// <summary>Priorité d'étiquette d'un repère du jeu (v32) : école, gare et pièces d'abord ; personnages, maisons et
+        /// hameaux ensuite (zoom 2, la pastille reste visible à ×1) ; arrêts de navette « Arrêt de … » en dernier (zoom 3).</summary>
+        static int PriorityOf(MapMarker m)
+        {
+            if (m.Icon == MapIcon.Person) return PrioHamlet;
+            if (m.Icon == MapIcon.House) return PrioHamlet;
+            if (m.Icon == MapIcon.Stop) return m.Color == MapColors.Hamlet ? PrioHamlet : PrioStop;
+            return PrioPerson;
+        }
 
         /// <summary>Place les étiquettes demandées, la plus prioritaire d'abord ; celles qui ne trouvent aucune place libre
         /// ne sont pas dessinées (jamais deux noms superposés).</summary>
@@ -536,11 +586,13 @@ namespace ChMickair.Game.UI
             _placed.AddRange(_icons);   // une étiquette ne passe pas sur une icône (v18, lot A)
             // v22 : au-delà de 100 %, les noms grandissent avec le texte du réglage, et leur largeur est celle du texte mesuré
             // (et non une estimation) : « Décollage des Alpages » reste dans le cadre, les noms voisins ne se chevauchent pas.
-            float k = Mathf.Max(1f, GameSettings.TextScale);
+            float k = Mathf.Max(1f, GameSettings.TextScale) * Mathf.Max(0.5f, LabelScale);
             int used = 0;
+            _shown.Clear();
             foreach (var r in _req)
             {
                 if (r.Prio > LabelLevel) continue;   // v26 : selon le zoom, les étiquettes les moins importantes ne sont pas posées
+                if (_shown.Contains(r.Text)) continue;   // v32 : un même nom (téléphérique aux deux gares) n'est écrit qu'une fois
                 float px = r.Px * k;
                 var t = LabelAt(used);
                 t.text = r.Text;
@@ -556,6 +608,7 @@ namespace ChMickair.Game.UI
                 var rt = (RectTransform)t.transform;
                 rt.anchoredPosition = pos;
                 rt.sizeDelta = new Vector2(w, px * 1.25f);
+                _shown.Add(r.Text);
                 used++;
             }
             for (int i = used; i < _labelPool.Count; i++) _labelPool[i].gameObject.SetActive(false);
@@ -583,11 +636,15 @@ namespace ChMickair.Game.UI
         // Étiquettes : à droite puis à gauche du repère, à plusieurs hauteurs ; une étiquette sans place libre n'est pas dessinée.
         static readonly float[] LabelSlots = { 4f, -14f, 22f, -32f, 40f, -50f, 58f, -68f };
         readonly List<Rect> _placed = new List<Rect>();
+        readonly HashSet<string> _shown = new HashSet<string>();
 
         bool TryPlace(float w, Vector2 at, float px, Vector2 half, out Vector2 pos)
         {
-            float h = px * 1.25f;
+            // Hauteur de boîte : interligne et contour (1,35 × corps) ; marge de 3 px entre deux étiquettes (test sur toutes les
+            // étiquettes déjà posées, quelle que soit leur priorité, et sur les repères et le pilote).
+            float h = px * 1.35f;
             const float edge = 4f;
+            const float gap = 3f;
             for (int side = 0; side < 2; side++)
                 foreach (float dy in LabelSlots)
                 {
@@ -597,9 +654,10 @@ namespace ChMickair.Game.UI
                     p.x = Mathf.Clamp(p.x, -half.x + edge, Mathf.Max(-half.x + edge, half.x - w - edge));
                     p.y = Mathf.Clamp(p.y, -half.y + h * 0.5f + edge, half.y - h * 0.5f - edge);
                     var r = new Rect(p.x, p.y - h * 0.5f, w, h);
+                    var room = new Rect(r.x - gap, r.y - gap, r.width + 2f * gap, r.height + 2f * gap);
                     bool clash = false;
                     foreach (var q in _placed)
-                        if (q.Overlaps(r)) { clash = true; break; }
+                        if (q.Overlaps(room)) { clash = true; break; }
                     if (clash) continue;
                     _placed.Add(r);
                     pos = p;

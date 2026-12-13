@@ -39,7 +39,7 @@ using System.Numerics;
 // puis lire Buildings, Props, Pylons, Cables, Forest (ForestField) et Obstacles (IObstacles).
 namespace ChMickair.Sim
 {
-    public enum BuildingKind { Chalet, Church, Hut, CableStation, Fountain }
+    public enum BuildingKind { Chalet, Church, Hut, CableStation, Fountain, ChairStation, Refuge }
 
     /// <summary>Bâtiment. Pos = pied (point le plus bas de l'emprise, un peu enterré) ;
     /// repère local : +z → (sin Yaw, 0, cos Yaw), +x → (cos Yaw, 0, −sin Yaw).</summary>
@@ -79,7 +79,7 @@ namespace ChMickair.Sim
     }
 
     /// <summary>Plaza : disque de pavés autour de la fontaine d'un hameau (décor, sans collision) ; Bench : banc (décor).</summary>
-    public enum PropKind { Windsock, SummitCross, BusStop, Signpost, Waymark, Person, Plaza, Bench }
+    public enum PropKind { Windsock, SummitCross, BusStop, Signpost, Waymark, Person, Plaza, Bench, Parking }
 
     /// <summary>Petit objet. Pos = pied, au sol.</summary>
     public sealed class Prop
@@ -90,6 +90,8 @@ namespace ChMickair.Sim
         public float Yaw;
         /// <summary>Texte ou référence : nom de l'arrêt, id du lieu, id du personnage…</summary>
         public string Ref = "";
+        /// <summary>Parking (v33) : quatre coins de la dalle, au sol (repère de la simulation) ; null sinon.</summary>
+        public Vector3[] Corners;
     }
 
     /// <summary>Pylône en treillis : pied au sol, sommet = point du câble.</summary>
@@ -100,6 +102,8 @@ namespace ChMickair.Sim
         /// <summary>Hauteur de la structure (m).</summary>
         public float Height;
         public float BaseHalfWidth, TopHalfWidth;
+        /// <summary>Pylône de télésiège (tube et balanciers) et non de téléphérique (treillis, v33).</summary>
+        public bool Chair;
     }
 
     /// <summary>Portée de câble (droite, sans flèche, comme cable_car_view.gd).</summary>
@@ -121,8 +125,14 @@ namespace ChMickair.Sim
         // --- Règles (m) ---
         /// <summary>Rien en dessous de 2,2 m ne doit approcher l'axe d'un sentier à moins de ça.</summary>
         public const float TrailClearance = 1.5f;
+        /// <summary>Arbres (v27) : contour du tronc ou de la couronne à au moins 2 m de l'axe d'un sentier, coudes compris.</summary>
+        public const float TreeTrailClearance = 2f;
         /// <summary>Les bâtiments laissent un peu plus de place (sentier + bas-côté).</summary>
         public const float BuildingTrailClearance = 2.5f;
+        /// <summary>Balises (v27) : piquet à au moins 3 m de l'axe du tracé, et jamais dans un coude (virage de plus de 20°
+        /// à moins de 10 m) : une balise dans un coude bloquait le passage au tournant.</summary>
+        public const float WaymarkTrailM = 3f;
+        public const float WaymarkBendM = 10f;
         /// <summary>Hauteur libre au-dessus d'un sentier (une couronne plus haute peut le surplomber).</summary>
         public const float HeadRoom = 2.2f;
         public const float HouseSpacing = 20f;
@@ -153,14 +163,42 @@ namespace ChMickair.Sim
         /// <summary>Clairières sans arbre (centre, rayon en m) : personnages et hameaux ajoutés en v26. Seule la forêt les respecte.</summary>
         readonly List<(Vector2 C, float R)> _clearings = new List<(Vector2 C, float R)>();
         /// <summary>Personnages (v26) dont l'abri et la place restent en prairie, et rayon de la clairière (m).</summary>
-        static readonly string[] ClearedNpcs = { "mathilde", "ramon", "gaspard", "elena", "bruno" };
+        static readonly string[] ClearedNpcs = { "mathilde", "ramon", "gaspard", "elena", "bruno", "chus", "nieves", "odile", "chusin", "elias", "adan", "julia", "flavie", "lima", "aubin" };
         static readonly string[] ClearedHamlets = { "hameau_crete", "hameau_pres", "hameau_cross" };
         const float ClearingNpcM = 20f, ClearingHamletM = 35f;
+        /// <summary>Couloir du Speedfly (v33) : bande sans arbre (segment A–B, demi-largeur W en m), suivie par la forêt.</summary>
+        /// <summary>V33-VALIDATION : bande sans arbre devant chaque décollage (longueur, demi-largeur, m).</summary>
+        public const float TakeoffRunClearM = 170f, TakeoffRunHalfM = 18f;
+        readonly List<(Vector2 A, Vector2 B, float W)> _strips = new List<(Vector2 A, Vector2 B, float W)>();
+        /// <summary>Couloir du Speedfly (v33, lot V33-SPEEDFLY-2) : lieu « deco_couloir_speedfly » (pente raide au-dessus du hameau
+        /// de la Brise), ligne de pente de −40 m (départ) à +1 135 m (au-delà du posé à 1 075 m), demi-largeur 60 m : 120 m garantis
+        /// sans arbre (la pente est déjà en prairie ; la bande protège le tracé si la forêt change). Plus large que la largeur utile
+        /// (60 m) : l'aile d'une Cometa 1 déborde de ±7 m, et le pilote vire en S jusqu'à 40-50 m de la ligne. L'ancien couloir
+        /// (deco_speedfly, devenu « Balcon des Prés », 12° de pente) n'a plus de bande : aucun défi n'y vole en rase-mottes.</summary>
+        public const string SpeedflySiteId = "deco_couloir_speedfly";
+        /// Lot V33-SPEEDFLY-DECO : le départ est descendu de 232 m dans la pente ; la bande garde la même emprise au sol
+        /// (−275 m à +903 m du nouveau départ, soit l'ancien −43 → +1 135 m), décalée de 12 m comme la ligne.
+        public const float SpeedflyCorridorHalfM = 60f, SpeedflyCorridorFromM = -275f, SpeedflyCorridorToM = 903f;
+        /// <summary>Posé du couloir (StageCatalog.SpeedflyTargetM, même valeur, test de cohérence) : clairière de 40 m de rayon.</summary>
+        public const float SpeedflyLandingM = 843f, SpeedflyLandingClearM = 40f;
+        /// <summary>Balises du slalom (StageCatalog : 200 m, 400 m, 600 m sur la ligne, à ±90 m) : chacune est dans une clairière
+        /// de 60 m de rayon, car l'aile déborde et le pilote vire au-delà de la bande. Mêmes valeurs que StageCatalog (test de cohérence).</summary>
+        public const float SpeedflyGateStepM = 200f, SpeedflyGateLatM = 90f, SpeedflyGateClearM = 60f;
         readonly FootGrid _reserved = new FootGrid(64f);
 
-        public WorldLayout(RegionData region, TrailNetwork trails, Npcs npcs, Hamlets hamlets, CableCar cable, Shuttle shuttle)
+        /// <summary>Télésièges (v33) : par défaut, ceux de ChairliftCatalog. Le téléphérique est `cable`.</summary>
+        public readonly List<CableCar> Chairs = new List<CableCar>();
+
+        public WorldLayout(RegionData region, TrailNetwork trails, Npcs npcs, Hamlets hamlets, CableCar cable, Shuttle shuttle,
+                           IList<CableCar> chairs = null)
         {
             Region = region;
+            if (chairs == null)
+            {
+                chairs = new List<CableCar>();
+                foreach (var spec in ChairliftCatalog.All()) chairs.Add(new CableCar(region, spec));
+            }
+            Chairs.AddRange(chairs);
             _trails = trails;
             _trailIndex = new TrailIndex(region);
             // Les itinéraires commencent / finissent hors du tracé : du nœud de sentier le
@@ -168,10 +206,13 @@ namespace ChMickair.Sim
             // comme des sentiers.
             foreach (var (a, b) in Connectors(region, trails, shuttle)) _trailIndex.Add(a, b);
             ReserveFreeZones(npcs, shuttle, cable);
+            foreach (var chair in Chairs) ReserveChairLine(chair);
             // Prairies (v26) : pas d'arbre autour des nouveaux personnages et des nouveaux hameaux (la forêt n'y entre pas).
             foreach (var h in hamlets.List)
                 if (Array.IndexOf(ClearedHamlets, h.Id) >= 0) _clearings.Add((SimMath.XZ(h.Pos), ClearingHamletM));
-            BuildCableCar(cable);
+            ClearSpeedflyCorridor();
+            BuildCableCar(cable, "", false);
+            foreach (var chair in Chairs) BuildCableCar(chair, "lift:" + chair.Spec.Id + ":", true);
             BuildNpcs(npcs);
             foreach (var p in region.Pois)
                 if (p.Type == "village")
@@ -182,7 +223,13 @@ namespace ChMickair.Sim
                 BuildFountain(h);
                 BuildHamletDecor(h);
             }
+            // v28 : le raccord hameau → sentier (gourde → nœud le plus proche) est protégé comme celui des arrêts :
+            // pas d'arbre sur le chemin de marche, sinon le suivi ne peut pas y mener (TrailNetwork.AddHamlets).
+            foreach (var h in hamlets.List)
+                if (FountainItems.TryGetValue(h.Id, out var arrival))
+                    _trailIndex.Add(SimMath.XZ(arrival), SimMath.XZ(trails.NodePosition(trails.NearestNode(arrival))));
             foreach (var s in shuttle.StopList) BuildBusStop(s);
+            foreach (var c in SummitChallenges.All()) BuildParking(c);
             BuildPoiProps();
             BuildSignposts();
             BuildWaymarks();
@@ -215,6 +262,36 @@ namespace ChMickair.Sim
         public float TrailDistance(Vector2 center, float yaw, Vector2 half)
             => _trailIndex.Distance(Foot.Rect(center, yaw, half), 60f);
 
+        // =============================================================== couloir du speedfly (v33)
+
+        /// <summary>Couloir du Speedfly : bande sans arbre le long de la ligne de pente du lieu (SpeedflySiteId). Seule la forêt
+        /// la respecte (comme les clairières) ; le tracé du relief ne change pas.</summary>
+        void ClearSpeedflyCorridor()
+        {
+            var site = Region.Poi(SpeedflySiteId);
+            if (site == null) return;
+            float h = site.HeadingDeg * SimMath.Deg2Rad;
+            var fwd = new Vector2(MathF.Sin(h), -MathF.Cos(h));
+            var o = new Vector2(site.X, site.Z);
+            _strips.Add((o + fwd * SpeedflyCorridorFromM, o + fwd * SpeedflyCorridorToM, SpeedflyCorridorHalfM));
+            var right = new Vector2(-fwd.Y, fwd.X);
+            for (int k = 0; k < 3; k++)
+            {
+                float lat = k % 2 == 0 ? SpeedflyGateLatM : -SpeedflyGateLatM;
+                _clearings.Add((o + fwd * (SpeedflyGateStepM * (k + 1)) + right * lat, SpeedflyGateClearM));
+            }
+            _clearings.Add((o + fwd * SpeedflyLandingM, SpeedflyLandingClearM));
+        }
+
+        /// <summary>Distance d'un point au segment [a, b] (m).</summary>
+        static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
+        {
+            var ab = b - a;
+            float len2 = Vector2.Dot(ab, ab);
+            float u = len2 > 1e-9f ? SimMath.Clamp(Vector2.Dot(p - a, ab) / len2, 0f, 1f) : 0f;
+            return Vector2.Distance(p, a + ab * u);
+        }
+
         // =============================================================== zones libres
 
         void ReserveFreeZones(Npcs npcs, Shuttle shuttle, CableCar cable)
@@ -231,6 +308,10 @@ namespace ChMickair.Sim
                         var down = new Vector2(MathF.Sin(h), -MathF.Cos(h));
                         _reserved.Add(Foot.Circle(c, 15f));
                         _reserved.Add(Foot.Rect(c + down * 25f, MathF.Atan2(down.X, down.Y), new Vector2(15f, 25f)));
+                        // V33-VALIDATION : course et montée sans arbre jusqu'à TakeoffRunClearM (forêt seulement). Sur les pentes douces
+                        // (Acro, Crête du Lac), la voile quitte le sol vers 60-70 m et passe 15 m vers 120 m : la forêt commençait à 50 m,
+                        // le pilote finissait dans un arbre à chaque décollage sans vent.
+                        _strips.Add((c, c + down * TakeoffRunClearM, TakeoffRunHalfM));
                         break;
                     }
                     case "landing":
@@ -252,6 +333,45 @@ namespace ChMickair.Sim
                 _reserved.Add(Foot.Rect(SimMath.XZ(st) + fwd * 1.5f, YawOf(fwd), new Vector2(9f, 12f)));
         }
 
+        /// <summary>Refuge du Cumulus (v33) : gîte en pierre et bois, bâtiment seul (le gardien le tient, à l'est, BuildNpcs).
+        /// Corps de 14 × 11 m, dégagé d'arbres sur 26 m (terrasse et accès).</summary>
+        void BuildRefuge(Vector2 xz, Vector3 pos)
+        {
+            const float yaw = 0f;
+            // Sur une pente, le pied est au point le plus bas de l'emprise : le soubassement descend jusqu'au sol partout
+            // (pas de vide côté aval). Le côté amont est enterré.
+            float low = float.MaxValue;
+            for (float dx = -7f; dx <= 7f; dx += 1f)
+                for (float dz = -5.5f; dz <= 5.5f; dz += 1f)
+                    low = MathF.Min(low, Region.Hf.HeightAt(xz.X + dx, xz.Y + dz));
+            pos = new Vector3(pos.X, low - 0.05f, pos.Z);
+            Buildings.Add(new Building
+            {
+                Id = "refuge", Group = RefugeRules.GuardianId, Kind = BuildingKind.Refuge, Pos = pos, Yaw = yaw,
+                HalfFootprint = new Vector2(7f, 5.5f), Height = 7.5f,
+            });
+            int o = Obstacles.AddOwner("refuge");
+            var L = new Local(pos, yaw);
+            Obstacles.AddBox(o, ObstacleKind.Building, L.P(0, 3.5f, 0), yaw, new Vector3(7f, 3.5f, 5.5f));
+            _clearings.Add((xz, 26f));
+            _reserved.Add(Foot.Rect(xz, yaw, new Vector2(7.6f, 6.1f)));
+        }
+
+        /// <summary>Télésiège (v33) : gares réservées (comme le téléphérique) et corridor de 6 m sans arbre sous la ligne.</summary>
+        void ReserveChairLine(CableCar chair)
+        {
+            foreach (var (st, fwd) in Stations(chair))
+                _reserved.Add(Foot.Rect(SimMath.XZ(st) + fwd * 1.5f, YawOf(fwd), new Vector2(9f, 12f)));
+            for (int i = 1; i < chair.Path.Count; i++)
+                _strips.Add((SimMath.XZ(chair.Path[i - 1]), SimMath.XZ(chair.Path[i]), ChairCorridorM));
+        }
+
+        /// <summary>Recul (m) du bâtiment du refuge par rapport à son lieu (la terrasse, en +z, reste face au sentier).</summary>
+        public const float RefugeSetbackM = 8f;
+
+        /// <summary>Demi-largeur (m) du corridor sans arbre sous un télésiège.</summary>
+        public const float ChairCorridorM = 6f;
+
         static (Vector3, Vector2)[] Stations(CableCar cable)
         {
             var d0 = cable.DirAt(0f);
@@ -269,16 +389,18 @@ namespace ChMickair.Sim
         /// praticable par sa rampe (CableCar.DeckLevel) et n'est pas un obstacle ; le
         /// bâtiment, les poteaux, la roue et l'auvent en sont. Pylônes : 4 montants + noyau en tronc de cône +
         /// traverse ; câbles : deux capsules par portée, écartées de LineGap.
-        void BuildCableCar(CableCar cable)
+        void BuildCableCar(CableCar cable, string prefix, bool chair)
         {
             int k = 0;
             foreach (var (st, fwd) in Stations(cable))
             {
                 float yaw = YawOf(fwd);
-                string id = k++ == 0 ? "station:bottom" : "station:top";
+                // Téléphérique : ids « station:bottom » / « station:top » (inchangés) ; télésièges : « lift:<id>:bottom ».
+                string id = (prefix == "" ? "station:" : prefix) + (k++ == 0 ? "bottom" : "top");
                 var b = new Building
                 {
-                    Id = id, Group = "cable", Kind = BuildingKind.CableStation, Pos = st, Yaw = yaw,
+                    Id = id, Group = chair ? "chair" : "cable", Kind = chair ? BuildingKind.ChairStation : BuildingKind.CableStation,
+                    Pos = st, Yaw = yaw,
                     HalfFootprint = new Vector2(8.5f, 10f), Height = 11.1f,
                 };
                 Buildings.Add(b);
@@ -305,8 +427,8 @@ namespace ChMickair.Sim
                 float bw = SimMath.Clamp(h * 0.11f, 1.4f, 3.6f);
                 const float tw = 0.7f;
                 var ground = new Vector3(top.X, g, top.Z);
-                Pylons.Add(new Pylon { Ground = ground, Top = top, Yaw = yaw, Height = h, BaseHalfWidth = bw, TopHalfWidth = tw });
-                int o = Obstacles.AddOwner("pylon:" + i);
+                Pylons.Add(new Pylon { Ground = ground, Top = top, Yaw = yaw, Height = h, BaseHalfWidth = bw, TopHalfWidth = tw, Chair = chair });
+                int o = Obstacles.AddOwner("pylon:" + prefix + i);
                 var L = new Local(ground, yaw);
                 foreach (var c in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) })
                 {
@@ -321,7 +443,7 @@ namespace ChMickair.Sim
                     Obstacles.AddBox(o, ObstacleKind.Pylon, L.P(sx * CableCar.LineGap * 0.5f, h + 0.3f, 0), yaw, new Vector3(0.175f, 0.15f, 1.6f));
                 _reserved.Add(Foot.Rect(new Vector2(top.X, top.Z), yaw, new Vector2(bw + 0.6f, bw + 0.6f)));
             }
-            int cableOwner = Obstacles.AddOwner("cable");
+            int cableOwner = Obstacles.AddOwner("cable:" + prefix);
             foreach (bool up in new[] { true, false })
             {
                 float off = CableCar.LineGap * 0.5f * (up ? 1f : -1f);
@@ -352,6 +474,15 @@ namespace ChMickair.Sim
                 Props.Add(new Prop { Id = "npc:" + id, Kind = PropKind.Person, Pos = p, Ref = id });
                 Obstacles.AddCylinder(o, ObstacleKind.Person, p, 0.3f, 0f, 1.8f);
                 // L'organisateur a le bâtiment des compétitions : abri plus grand, posé à l'écart du personnage.
+                // v33 : le gardien du refuge est dans le refuge (bâtiment propre, pas un abri).
+                if (id == RefugeRules.GuardianId)
+                {
+                    // Le lieu (POI) est sur la terrasse ; le bâtiment est 8 m en arrière (hors de l'accès du sentier).
+                    var rp = Region.PoiPosition(RefugeRules.PoiId);
+                    var rc = new Vector2(rp.X, rp.Z - RefugeSetbackM);
+                    BuildRefuge(rc, new Vector3(rc.X, Region.Hf.HeightAt(rc.X, rc.Y), rc.Y));
+                    continue;
+                }
                 bool hall = id == Npcs.Organiser;
                 float s = hall ? HallScale : 0.58f;
                 var half = new Vector2(5.7f * s, 7.45f * s);
@@ -559,6 +690,67 @@ namespace ChMickair.Sim
             _reserved.Add(Foot.Circle(pole, 0.6f));
         }
 
+        /// v33 (lot V33-SOMMETS, révisé) : parking de départ de sentier, au bout de la route ou de la piste du défi sommet.
+        /// Dalle de gravier 12 m × 7 m dont les coins suivent le relief (aucune collision), panneau de départ (poteau) au bord
+        /// du chemin. L'aire est réservée (pas d'arbre). Le long axe est parallèle au chemin le plus proche.
+        void BuildParking(SummitChallenge c)
+        {
+            var centre = new Vector2(c.StartX, c.StartZ);
+            var toward = SimMath.SafeNormalize(NearestOtherTrailPoint(centre) - centre);
+            if (toward == Vector2.Zero) toward = new Vector2(0f, 1f);
+            // Long axe : l'orientation la plus plate de la dalle (12 directions), sans terrassement.
+            var along = new Vector2(1f, 0f);
+            float best = float.MaxValue;
+            for (int k = 0; k < 12; k++)
+            {
+                float a = k * MathF.PI / 12f;
+                var d = new Vector2(MathF.Cos(a), MathF.Sin(a));
+                float range = PadRange(centre, d);
+                if (range < best) { best = range; along = d; }
+            }
+            var side = new Vector2(-along.Y, along.X);
+            var corners = new Vector3[4];
+            var offs = new[] { new Vector2(-6f, -3.5f), new Vector2(6f, -3.5f), new Vector2(6f, 3.5f), new Vector2(-6f, 3.5f) };
+            for (int i = 0; i < 4; i++)
+            {
+                var p = centre + along * offs[i].X + side * offs[i].Y;
+                corners[i] = new Vector3(p.X, Region.Hf.HeightAt(p.X, p.Y) + 0.04f, p.Y);
+            }
+            Props.Add(new Prop { Id = "parking:" + c.Start, Kind = PropKind.Parking, Pos = Ground(centre), Yaw = YawOf(along), Ref = c.StartName, Corners = corners });
+            var sign = centre + toward * 5.5f;
+            Props.Add(new Prop { Id = "depart:" + c.Start, Kind = PropKind.Signpost, Pos = Ground(sign), Yaw = YawOf(toward), Ref = c.StartName });
+            _reserved.Add(Foot.Circle(centre, 9f));
+            _reserved.Add(Foot.Circle(sign, 1f));
+        }
+
+        /// <summary>Dénivelé (m) d'une dalle 12 m × 7 m centrée en `c`, long axe `d` (unitaire).</summary>
+        float PadRange(Vector2 c, Vector2 d)
+        {
+            var n = new Vector2(-d.Y, d.X);
+            float mn = float.MaxValue, mx = float.MinValue;
+            for (float u = -6f; u <= 6f; u += 1f)
+                for (float v = -3.5f; v <= 3.5f; v += 1f)
+                {
+                    var p = c + d * u + n * v;
+                    float h = Region.Hf.HeightAt(p.X, p.Y);
+                    mn = MathF.Min(mn, h); mx = MathF.Max(mx, h);
+                }
+            return mx - mn;
+        }
+
+        /// <summary>Point du tracé le plus proche de `c` qui n'est pas `c` lui-même (un parking est au bout de sa piste).</summary>
+        Vector2 NearestOtherTrailPoint(Vector2 c)
+        {
+            var best = c; float bd = float.MaxValue;
+            foreach (var t in Region.Trails)
+                foreach (var q in t.Points)
+                {
+                    float d = Vector2.Distance(q, c);
+                    if (d > 3f && d < bd) { bd = d; best = q; }
+                }
+            return best;
+        }
+
         /// Manches à air (décollages : 15 m vers l'aval ; atterrissages : en bord de
         /// terrain, plus au centre où arrivent les sentiers) et croix des sommets
         /// (au point le plus haut libre près du sommet, l'arrivée du sentier restant libre).
@@ -640,8 +832,21 @@ namespace ChMickair.Sim
             }
         }
 
-        /// Balises (piquets rouge et blanc) tous les 150 m, à 1,3 m du bord gauche
-        /// du sentier (trails_view.gd) ; sautées si elles gênent un autre sentier.
+        /// v27 : vrai si `p` est à moins de `r` m d'un coude du tracé `pts` (sommet où le cap tourne de plus de 20°).
+        static bool NearBend(Vector2[] pts, Vector2 p, float r)
+        {
+            for (int i = 1; i + 1 < pts.Length; i++)
+            {
+                if (Vector2.Distance(p, pts[i]) >= r) continue;
+                var u = SimMath.SafeNormalize(pts[i] - pts[i - 1]);
+                var v = SimMath.SafeNormalize(pts[i + 1] - pts[i]);
+                if (Vector2.Dot(u, v) < MathF.Cos(20f * MathF.PI / 180f)) return true;
+            }
+            return false;
+        }
+
+        /// Balises (piquets rouge et blanc) tous les 150 m, à 3 m du bord gauche du sentier (v27 ; 1,3 m avant),
+        /// jamais dans un coude ; sautées si elles gênent un autre sentier.
         void BuildWaymarks()
         {
             int n = 0;
@@ -658,9 +863,10 @@ namespace ChMickair.Sim
                     var b = pts[Math.Min(k + 1, pts.Count - 1)];
                     var tangent = SimMath.SafeNormalize(b - a);
                     var side = new Vector2(-tangent.Y, tangent.X);
-                    var q = p + side * 1.3f;
-                    // Distance au sentier le plus proche (piquet 0,1 m + passage 0,3 m + marge).
-                    if (_trailIndex.Distance(Foot.Circle(q, 0.08f), 5f) < 0.9f) continue;
+                    var q = p + side * WaymarkTrailM;
+                    // v27 : pas dans un coude, et piquet à au moins WaymarkTrailM de tout sentier (Foot.Circle : rayon du piquet).
+                    if (NearBend(t.Points, p, WaymarkBendM)) continue;
+                    if (_trailIndex.Distance(Foot.Circle(q, 0.08f), WaymarkTrailM + 3f) < WaymarkTrailM - 0.08f) continue;
                     since = 0f;
                     var pos = Ground(q);
                     float yaw = MathF.Atan2(tangent.X, tangent.Y);
@@ -699,14 +905,16 @@ namespace ChMickair.Sim
             var c = new Vector2(t.Pos.X, t.Pos.Z);
             foreach (var (cc, cr) in _clearings)
                 if (Vector2.Distance(c, cc) < cr + t.CrownRadius) return false;
+            foreach (var (sa, sb, sw) in _strips)
+                if (SegmentDistance(c, sa, sb) < sw + t.CrownRadius) return false;
             // Couronne basse (le sol autour du tronc peut être plus bas que le sentier) : c'est
-            // la couronne entière qui doit rester à 1,5 m du sentier, pas seulement le tronc.
+            // la couronne entière qui doit rester à 2 m du sentier (v27, coudes compris), pas seulement le tronc.
             // « Basse » se mesure au sol du SENTIER, pas au pied de l'arbre : sur une pente, le sentier peut être
             // plus haut que le pied (v26 : un épicéa de couronne à 3,8 m au pied tenait à 1,4 m du corps sur le
             // sentier du Cross). On majore donc la montée du terrain sur la distance couronne + sentier.
-            float rise = Region.Hf.Gradient(c.X, c.Y).Length() * (t.CrownRadius + TrailClearance + 1f);
+            float rise = Region.Hf.Gradient(c.X, c.Y).Length() * (t.CrownRadius + TreeTrailClearance + 1f);
             float footR = t.CrownBase < TreeCrownClearance + rise ? t.CrownRadius : t.TrunkRadius;
-            if (_trailIndex.Distance(Foot.Circle(c, footR), TrailClearance + 1f) < TrailClearance) return false;
+            if (_trailIndex.Distance(Foot.Circle(c, footR), TreeTrailClearance + 1f) < TreeTrailClearance) return false;
             return _reserved.Free(Foot.Circle(c, t.CrownRadius), 0.5f, false);
         }
 

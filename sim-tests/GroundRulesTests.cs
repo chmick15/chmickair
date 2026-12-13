@@ -261,6 +261,17 @@ namespace ChMickair.Sim.Tests
             pg.Atmosphere = new UniformWindAtmosphere(new Vector3(0f, 0f, 8f));
             Assert.IsTrue(pg.RelaunchFromLanded(pg.PilotWorldPosition() - new Vector3(0f, 0.95f, 0f), 0f), "gonflage debout");
             pg.Atmosphere = new UniformWindAtmosphere(new Vector3(0f, 0f, 2.78f));   // 10 km/h de face
+            // V33-DECOLLAGE : la voile est d'abord MONTÉE au-dessus de la tête (traction des A, sur place, état « Ground »).
+            // Avant, rien ne la levait : le test passait grâce à la fermeture du posé précédent, gardée par erreur jusqu'à
+            // V33-RETRY-POSE, et ne vérifiait donc pas le cas décrit (voile au-dessus de la tête, freins à fond).
+            for (int i = 0; i < 8 * 120 && pg.CurrentState == Paraglider.State.Inflating; i++)
+            {
+                pg.RaiseInput = 1f;
+                pg.CmdBrakeLeft = pg.CmdBrakeRight = SimMath.Clamp((pg.InflationRate - 0.8f) / 0.6f, 0f, 1f);   // temporisation
+                pg.Step(Dt);
+            }
+            Assert.AreEqual(Paraglider.State.Ground, pg.CurrentState, "voile montée au-dessus de la tête");
+            pg.RaiseInput = 0f;
             float h0 = pg.HeightAboveGround(), maxLift = 0f;
             for (int i = 0; i < 2 * 120; i++)
             {
@@ -270,6 +281,7 @@ namespace ChMickair.Sim.Tests
             }
             TestContext.WriteLine($"freins à fond 2 s, voile au-dessus, vent 10 km/h : remontée max {maxLift:F2} m, état {pg.CurrentState}, affaissement {pg.CollapsedFraction:F2}");
             Assert.That(maxLift, Is.LessThan(0.1f), "le pilote ne décolle pas");
+            Assert.AreNotEqual(Paraglider.State.Flying, pg.CurrentState, "jamais en vol");
             Assert.That(pg.CollapsedFraction, Is.GreaterThan(0.5f), "voile affalée par les freins");
         }
 

@@ -37,14 +37,17 @@ namespace ChMickair.Sim
                 case 'n': return "Select + ←";
                 case 't': return "Select + →";
                 case 'i': return "Select + ↓";
-                case 'h': return "Select + ↑";
-                case 'f': return "Select + Y";
+                case 'h': return "Select + ↑";   // v33-2 : H = interface (Select + croix ↑, PlayInput) ; Start = menu
+                case 'f': return "Select + RS";   // v33 : F recentre la caméra partout (Select + stick droit, PlayInput)
+                case 'y': return "Select + Y";   // v33 : Y = avance rapide jusqu'à la fin (Select + Y)
                 case 'g': return "Select + X";
+                case 'o': return "Select + Start";   // v33 : O = appareil photo (Select + Start, PlayInput)
                 case 'x': return "Select + LB";
                 case 'c': return "Select + RB";
                 case 'r': return "Select + A";
                 case 'k': return "Select + B";   // v24 : le vélo (K, PlayInput)
                 case 'l': return "LS";          // v25.5 : recommencer la leçon (L ; clic du stick gauche, PlayInput)
+                case 'p': return "Select + LS"; // v29 : cobra (P ; Select + clic du stick gauche, PlayInput)
                 default: return null;
             }
         }
@@ -79,6 +82,7 @@ namespace ChMickair.Sim
             { "brakeR",     new[] { "RT", "RT", "RT" } },
             { "brakesBoth", new[] { "LT + RT", "LT + RT", "LT + RT" } },
             { "fullBrakes", new[] { "gâchettes à fond", "triggers fully", "gatillos a fondo" } },
+            { "killWing",   new[] { "LT+RT", "LT+RT", "LT+RT" } },   // V33-RETRY-POSE : tuer la voile (deux gâchettes à fond)
             { "speedbar",   new[] { "RB", "RB", "RB" } },
             { "ears",       new[] { "LB", "LB", "LB" } },
             // Actions et menus
@@ -102,6 +106,20 @@ namespace ChMickair.Sim
             {
                 char ch = text[i];
                 if (ch != '{') { sb.Append(ch); continue; }
+                // v33-2 : {kb:texte} n'existe qu'au clavier, {pad:texte} qu'à la manette (le texte de l'autre périphérique
+                // disparaît). Les accolades internes sont résolues comme le reste.
+                if (StartsWithAt(text, i, "{kb:") || StartsWithAt(text, i, "{pad:"))
+                {
+                    int end = MatchingBrace(text, i);
+                    if (end > 0)
+                    {
+                        bool isPad = text[i + 1] == 'p';
+                        int body = i + (isPad ? 5 : 4);
+                        if (isPad == pad) sb.Append(Resolve(text.Substring(body, end - body), pad, lang, keyLabel));
+                        i = end;
+                        continue;
+                    }
+                }
                 // {c:nom|clavier} : accolades équilibrées (le texte clavier peut contenir des {k:x}).
                 if (i + 3 < text.Length && text[i + 1] == 'c' && text[i + 2] == ':')
                 {
@@ -133,6 +151,9 @@ namespace ChMickair.Sim
             }
             return sb.ToString();
         }
+
+        static bool StartsWithAt(string s, int at, string prefix)
+            => at + prefix.Length <= s.Length && string.CompareOrdinal(s, at, prefix, 0, prefix.Length) == 0;
 
         /// <summary>Position de l'accolade fermante qui équilibre l'accolade ouvrante `open` ; -1 si absente.</summary>
         static int MatchingBrace(string s, int open)

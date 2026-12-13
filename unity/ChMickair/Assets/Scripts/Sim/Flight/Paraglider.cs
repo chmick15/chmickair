@@ -64,7 +64,7 @@ namespace ChMickair.Sim
         /// <summary>Vitesse d'affaissement des caissons (1/s) : l'air sort en ~0,7 s (calage 2-4 s, § 15.14).</summary>
         public const float DeflateRate = 1.5f;
         /// <summary>Traînée du tissu replié pendant l'affaissement (× CollapsedDrag) : bouts rabattus le long des suspentes.</summary>
-        public const float SettleFoldDrag = 2.5f;
+        public const float SettleFoldDrag = 2f;
         /// <summary>Part fermée à partir de laquelle la voile est couchée…</summary>
         public const float CanopyDownFraction = 0.85f;
         /// <summary>…et sa vitesse (m/s) sous laquelle elle est immobile.</summary>
@@ -81,6 +81,9 @@ namespace ChMickair.Sim
         public const float LayTimeS = 0.25f;
         /// <summary>Remise de la voile au sol : durée (s) de traction d'un frein pour la tourner dans le bon sens.</summary>
         public const float RightingS = 3f;
+        /// <summary>v27 : frein relâché en pleine remise, la progression redescend à 0 en RightingDecayS (s) au lieu de revenir
+        /// d'un coup ; reprendre le frein la fait remonter à partir de là (affichage de progression, PlayHud).</summary>
+        public const float RightingDecayS = 4f;
         /// <summary>Vent horizontal (m/s) en dessous duquel le sens de la voile au sol n'a pas de référence.</summary>
         public const float RightingWindMin = 1f;
         /// <summary>Pilote tombé au sol : décélération de la glissade (m/s²), roulé-boulé freiné.</summary>
@@ -118,9 +121,12 @@ namespace ChMickair.Sim
         public const float FlareCdA = 4f;
         /// <summary>Surcroît de coefficient de portance à plein frein pendant l'arrondi (§ 15.19).</summary>
         public const float FlareDeltaCl = 0.8f;
-        // Posé (retour client v14) : bon posé = pieds au sol, vitesse verticale ≤ 1,5 m/s, faible vitesse sol, face au
-        // vent. Posé raté (le pilote TOMBE, état Crashed) si vitesse verticale > 2,5 m/s, dérive latérale > 2 m/s ou
-        // vitesse sol > 5 m/s. Au-delà de 5,5 m/s vertical ou 12 m/s de glissade : crash violent (EVENT_CRASH).
+        /// <summary>Amortissement du balancement pilote–voile à l'arrondi (N/(m/s), perpendiculaire aux suspentes), sous FlareHeightM.</summary>
+        public const float FlarePendulumDamping = 225f;
+        // Posé (retour client v14, v26 « posé dur = réussi ») : bon posé = pieds au sol, vitesse verticale ≤ FallVz, dérive
+        // latérale ≤ FallLateral, vitesse sol alignée ≤ FallAlignedSpeed, face au vent. Au-delà de ces seuils, le posé est
+        // dur mais réussi (BeginSettling, conseil EVENT_HARD_LANDING), sauf au-delà de ViolentVz (5 m/s vertical) ou de
+        // ViolentHorizontal (12 m/s de glissade) : crash, le pilote tombe (EVENT_CRASH).
         /// <summary>Vitesse verticale (m/s) au toucher au-delà de laquelle le pilote tombe.</summary>
         public const float FallVz = 2.5f;
         /// <summary>Dérive latérale (m/s, perpendiculaire au cap du pilote) au toucher au-delà de laquelle il tombe.</summary>
@@ -132,7 +138,8 @@ namespace ChMickair.Sim
         public const float ViolentVz = 5f;
         // Approche finale (retour client v14, posé / crash) : sous ApproachHeightM, voile ouverte (CollapsedFraction <
         // ApproachMaxClosed), le pilote se redresse (jambes sorties) et l'approche est « détectée » si la descente, la
-        // dérive et la vitesse sol sont dans les limites du bon posé. Un toucher sans approche détectée est un crash.
+        // dérive et la vitesse sol sont dans les limites du bon posé. Un toucher sans approche détectée n'est plus un crash
+        // (v26) : posé réussi avec le conseil ; seul le toucher violent (ViolentVz) écrase le pilote.
         /// <summary>Hauteur (m) sous laquelle l'approche finale est évaluée et le pilote se redresse.</summary>
         public const float ApproachHeightM = 3f;
         /// <summary>Au-dessus de cette hauteur (m), l'approche précédente est oubliée.</summary>
@@ -246,6 +253,9 @@ namespace ChMickair.Sim
         public float WeightShift;       // commande −1 gauche … +1 droite
         public float WeightShiftActual; // position réelle de la sellette
         public float RunInput;          // course au sol (décollage), 0..1
+        /// <summary>Énergie du pilote (0..1, v29), posée par le contrôleur avant chaque pas (Walker.Energy). 1 = frais, sans effet.
+        /// Sous EnergyRules.LowLevel : commandes un peu retardées, freins moins forts.</summary>
+        public double PilotEnergy = 1.0;
         public float SteerInput;        // rotation au sol pendant le gonflage
         public bool BigEars;
         public bool BStall;
@@ -268,6 +278,11 @@ namespace ChMickair.Sim
         public float PilotMass = 80.8f;
         /// <summary>Surface de traînée du pilote en sellette (m²) : 0,55 m² × Cd 0,8 [E] (Heatwole 2022).</summary>
         public float PilotCdA = 0.44f;
+        /// <summary>Sellette portée (v30) : sensibilité à la bascule, amortissement de roulis, protection à l'impact. La
+        /// traînée de la sellette passe par WingSpec.Cd0 (ShopCatalog.SimulatedWing). Référence par défaut : sans effet.</summary>
+        public HarnessSpec Harness = HarnessSpec.Reference;
+        /// <summary>Bascule de sellette effective (m) : WeightShiftM × sensibilité de la sellette (Harness.ShiftGain).</summary>
+        public float ShiftM => WeightShiftM * Harness.ShiftGain;
 
         // --- État ---
         /// <summary>Parachute de secours (v19) : état isolé de la voile principale ; Step ne simule la voile que hors secours ouvert.</summary>
@@ -283,6 +298,26 @@ namespace ChMickair.Sim
         public float InflationAngle;
         public float InflationRate;
         public float InflationHeading;
+
+        // --- Décollage en cobra (v29, CobraLaunch) ---
+        // Choisi au sol avant l'étalage (CobraChosen) : la voile est étalée DEVANT le pilote (Style Face), le vent vient de son dos.
+        // Pendant le cobra (_cobraOn), CobraLaunch commande la levée, le recentrage et le demi-tour ; le gonflage à 1 ddl ne tourne pas.
+        readonly CobraLaunch _cobra = new CobraLaunch();
+        bool _cobraOn, _cobraRetry;
+        /// <summary>Côté de la voile au gonflage (−1 devant, +1 derrière) : bascule pendant le demi-tour du cobra.</summary>
+        float _cobraSide = -1f;
+        /// <summary>Inclinaison de l'aile levée d'un côté (rad) pendant le cobra ; 0 hors cobra.</summary>
+        float _cobraRoll;
+        /// <summary>Vitesse (m/s) du pilote à la sortie du demi-tour, au début de la course sous la voile (cobra).</summary>
+        public const float CobraExitMs = 2.5f;
+        /// <summary>Cap du pilote au début du demi-tour (rad).</summary>
+        float _cobraH0;
+        /// <summary>Cobra choisi au sol, avant l'étalage (touche P / Select + stick gauche) : la prochaine étalage le prépare.</summary>
+        public bool CobraChosen { get; private set; }
+        /// <summary>Cobra en cours (voile étalée devant le pilote, levée, recentrage ou demi-tour).</summary>
+        public bool CobraOn => _cobraOn;
+        /// <summary>État du cobra (lecture seule) : phase, côté, levée, motif d'échec.</summary>
+        public CobraLaunch Cobra => _cobra;
 
         // --- Géométrie (repère de la voile : x droite, y haut, −z avant) ---
         public readonly Vector3[] PanelPos = new Vector3[Panels];      // ¼ de corde (application des forces)
@@ -469,9 +504,10 @@ namespace ChMickair.Sim
         public float PilotAlignedMs => AlignedSpeed();
 
         /// <summary>Pilote couché après le crash : il peut se relever dès qu'il est immobile au sol et la voile affalée
-        /// (étape 1 : se relever, puis remettre la voile, puis repartir ou ranger). Le relevé mène à l'état posé.</summary>
+        /// (étape 1 : se relever, puis remettre la voile, puis repartir ou ranger). Le relevé mène à l'état posé.
+        /// v28 : pas de relevé pendant une remise demandée (la voile est remise d'abord, le relevé ensuite).</summary>
         public bool CanStandUp => CurrentState == State.Crashed && Stowage == WingStowage.Spread && !_standingUp
-                                  && PilotAtRest && CollapsedFraction >= CanopyDownFraction && RightingProgress <= 0f;
+                                  && PilotAtRest && CollapsedFraction >= CanopyDownFraction && RightingProgress <= 0f && !_rightingRequest;
 
         /// <summary>Phase de décollage : gonflage, course au sol, et premiers mètres (vol sous TakeoffClimbM depuis moins de
         /// TakeoffClimbS). Pendant ce temps, pas de fermeture spontanée (turbulence) et pas de message de fermeture.</summary>
@@ -875,6 +911,7 @@ namespace ChMickair.Sim
             RearRiserLeft = RearRiserRight = CmdRearRiserLeft = CmdRearRiserRight = 0f;
             BPull = 0f;
             BuildLines();
+            ClearGroundPose(true);   // V33-RETRY-POSE : rien du crash ni du relevé ne survit au départ
             for (int k = 0; k < 12; k++) _inflRest[k] = Lines[k].RestLength;
             for (int i = 0; i < Panels; i++) { PanelInflation[i] = 1f; _heldCollapse[i] = false; PanelAlphaLp[i] = 0.1f; PanelAlpha[i] = 0f; PanelStall[i] = 0f; }
             FoldProgress = 0f;
@@ -889,6 +926,13 @@ namespace ChMickair.Sim
             _touchedDown = false;
             ApproachDetected = false;
             ApproachFailKey = "";
+            // Cobra (v29) : voile étalée devant le pilote (Style Face), cobra armé en attente d'un frein tiré.
+            _cobraOn = CobraChosen;
+            _cobraRetry = false;
+            if (_cobraOn) Style = LaunchStyle.Face;
+            _cobraSide = -1f;
+            _cobraRoll = 0f;
+            _cobra.Reset();
             SetState(State.Inflating);
             return true;
         }
@@ -982,6 +1026,7 @@ namespace ChMickair.Sim
             SetOrigin(worldPos);
             ResetControlsState();
             BuildLines();
+            ClearGroundPose(false);   // V33-RETRY-POSE : pas de corps couché ni de voile fermée d'un crash précédent
             var yaw = Yaw(heading);
             var rest = RestCanopyTransform();
             Pilot.Position = Vector3.Zero;
@@ -1004,6 +1049,43 @@ namespace ChMickair.Sim
             _restS = 0f;
             SetState(State.Flying);
             _flightTime = 10f;
+        }
+
+        /// <summary>V33-RETRY-POSE (fonction de remise à zéro seulement, modèle de vol inchangé) : état du crash et du relevé
+        /// remis à zéro à chaque départ (PrepareLaunch : étalage, remise en place, téléportation via PackAway, relance ;
+        /// StartInFlight). Avant, la fraction couchée, la pose, la fermeture de la voile et les minuteries du crash survivaient
+        /// à « Recommencer » pendant le relevé : la vue couchait encore le corps et y attachait la voile (voile étirée).
+        /// `standing` : pose debout (départ au sol) ou assise (départ en vol).</summary>
+        void ClearGroundPose(bool standing)
+        {
+            CrashTimeS = 0f;
+            LyingFraction = 0f;
+            PilotAtRest = false;
+            _standingUp = false;
+            _restS = 0f;
+            _gatherS = 0f;
+            _gathered = false;
+            _slackTimer = 0f;
+            _couchedS = 0f;
+            _airTimer = 0f;
+            CollapsedFraction = 0f;
+            Stalled = false;
+            TouchdownVz = TouchdownSpeed = TouchdownLateral = TouchdownAligned = 0f;
+            TouchdownStalled = false;
+            LastImpactSpeed = 0f;
+            if (standing)
+            {
+                // Corps et voile immobiles (vitesses du crash ou de la glissade oubliées), sans pas précédent à interpoler.
+                Canopy.Velocity = Vector3.Zero;
+                Canopy.AngularVelocity = Vector3.Zero;
+                Pilot.AngularVelocity = Vector3.Zero;
+                Pilot.PrevPosition = Pilot.Position;
+                Pilot.PrevOrientation = Pilot.Orientation;
+                Canopy.PrevPosition = Canopy.Position;
+                Canopy.PrevOrientation = Canopy.Orientation;
+                _flightTime = 0f;
+            }
+            PilotState = new PilotPose { Hands = HandsTask.Brakes, KneeAngleDeg = 90f, LoadFactor = 1f, Standing = standing };
         }
 
         void ResetControlsState()
@@ -1084,7 +1166,26 @@ namespace ChMickair.Sim
             Stowage = WingStowage.Spreading;
             _spreadPos = worldPos;
             _spreadHeading = heading;
+            // Cobra (v29) : la voile s'étale devant le pilote (dès l'animation, pour ne pas sauter à la fin).
+            if (CobraChosen) Style = LaunchStyle.Face;
             return true;
+        }
+
+        /// <summary>Choisit (ou annule) le cobra avant l'étalage. Refusé hors sac : le cobra se choisit au sol, voile rangée.</summary>
+        public bool SetCobraChosen(bool on)
+        {
+            if (on && Stowage != WingStowage.Packed) return false;
+            CobraChosen = on;
+            return true;
+        }
+
+        /// <summary>Verdict du cobra pour un étalage au point `worldPos`, cap `heading` (rad) : le pilote fait face à la voile,
+        /// donc le vent doit venir de son dos (direction du regard = fwd(heading)).</summary>
+        public CobraVerdict CobraVerdictAt(Vector3 worldPos, float heading, out float headMs)
+        {
+            var w = Atmosphere.WindAt(worldPos, (float)TimeS);
+            var back = new Vector3(MathF.Sin(heading), 0f, -MathF.Cos(heading));
+            return CobraLaunch.Evaluate(w, back, out headMs, out _);
         }
 
         /// <summary>Étalage immédiat (v26, remise en place d'une leçon) : la voile, au sac, est posée étalée au point et au cap
@@ -1107,6 +1208,10 @@ namespace ChMickair.Sim
                 if (FoldProgress >= 1f)
                 {
                     Stowage = WingStowage.Packed;
+                    // Rangée : état propre (le cobra se rechoisit, la voile reprend le dos voile).
+                    CobraChosen = false;
+                    _cobraOn = false;
+                    Style = LaunchStyle.Back;
                     Raise("EVENT_WING_PACKED", 1);
                 }
             }
@@ -1206,20 +1311,28 @@ namespace ChMickair.Sim
         static bool FiniteVec(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
         static bool FiniteQuat(Quaternion q) => float.IsFinite(q.X) && float.IsFinite(q.Y) && float.IsFinite(q.Z) && float.IsFinite(q.W);
 
+        /// <summary>Activité des commandes du pilote (0..1, v29) : tenir les freins, l'accélérateur, la sellette ou les élévateurs.
+        /// Le vol est calme (récupération d'énergie) quand elle reste sous EnergyRules.CalmActivity.</summary>
+        public float CommandActivity()
+            => EnergyRules.Activity(CmdBrakeLeft, CmdBrakeRight, CmdSpeedbar, WeightShift, BigEars, CmdRearRiserLeft, CmdRearRiserRight);
+
         void UpdateControls(float dt)
         {
-            float bl = SimMath.Clamp(MathF.Max(CmdBrakeLeft, _assistBrake), 0f, 1f);
-            float br = SimMath.Clamp(MathF.Max(CmdBrakeRight, _assistBrake), 0f, 1f);
+            // Fatigue (v29) : freins un peu moins forts, réactions un peu retardées sous le seuil d'énergie.
+            float brakeMul = (float)EnergyRules.BrakeFactor(PilotEnergy);
+            float lag = (float)EnergyRules.ControlRateFactor(PilotEnergy);
+            float bl = SimMath.Clamp(MathF.Max(CmdBrakeLeft * brakeMul, _assistBrake), 0f, 1f);
+            float br = SimMath.Clamp(MathF.Max(CmdBrakeRight * brakeMul, _assistBrake), 0f, 1f);
             // Mains sur les B : elles ne freinent plus (poignées en main, bras hauts). Les oreilles (A') ne
             // bloquent PAS les freins : on peut freiner d'un côté ou des deux pendant les oreilles.
             if (BStall) { bl = 0f; br = 0f; }
-            BrakeLeft = SimMath.MoveToward(BrakeLeft, bl, dt * BrakeRate);
-            BrakeRight = SimMath.MoveToward(BrakeRight, br, dt * BrakeRate);
+            BrakeLeft = SimMath.MoveToward(BrakeLeft, bl, dt * BrakeRate * lag);
+            BrakeRight = SimMath.MoveToward(BrakeRight, br, dt * BrakeRate * lag);
             float bar = SimMath.Clamp(CmdSpeedbar, 0f, 1f);
-            Speedbar = SimMath.MoveToward(Speedbar, bar, dt * (bar > Speedbar ? SpeedbarRate : SpeedbarReleaseRate));
-            RearRiserLeft = SimMath.MoveToward(RearRiserLeft, SimMath.Clamp(CmdRearRiserLeft, 0f, 1f), dt * RiserRate);
-            RearRiserRight = SimMath.MoveToward(RearRiserRight, SimMath.Clamp(CmdRearRiserRight, 0f, 1f), dt * RiserRate);
-            WeightShiftActual = SimMath.MoveToward(WeightShiftActual, SimMath.Clamp(WeightShift, -1f, 1f), dt * ShiftRate * 2f);
+            Speedbar = SimMath.MoveToward(Speedbar, bar, dt * (bar > Speedbar ? SpeedbarRate : SpeedbarReleaseRate) * lag);
+            RearRiserLeft = SimMath.MoveToward(RearRiserLeft, SimMath.Clamp(CmdRearRiserLeft, 0f, 1f), dt * RiserRate * lag);
+            RearRiserRight = SimMath.MoveToward(RearRiserRight, SimMath.Clamp(CmdRearRiserRight, 0f, 1f), dt * RiserRate * lag);
+            WeightShiftActual = SimMath.MoveToward(WeightShiftActual, SimMath.Clamp(WeightShift, -1f, 1f), dt * ShiftRate * 2f * lag);
             bool air = CurrentState == State.Flying;
             EarsPull = SimMath.MoveToward(EarsPull, BigEars && air ? 1f : 0f, dt * EarsRate * (BigEars ? 1f : 2f));
             BPull = SimMath.MoveToward(BPull, BStall && air ? 1f : 0f, dt * (BStall ? BStallRate : 2.5f));
@@ -1393,12 +1506,14 @@ namespace ChMickair.Sim
             Stalled = stalledCount >= Panels / 2;
             // Amortissement structurel de la voile (WingSpec.AngularDamping) : couple −k·I·ω sur le roulis (axe
             // de corde, z) et le tangage (axe d'envergure, x) seulement ; le lacet (axe y) reste libre pour le virage.
-            if (Spec.AngularDamping != 0f)
+            // Amortissement de roulis transmis par la sellette (v30, Harness.RollDamping) : couple −k·Iz·ω sur l'axe de corde.
+            if (Spec.AngularDamping != 0f || Harness.RollDamping != 0f)
             {
                 var iv = Canopy.InertiaTotal;
                 var wb = Vector3.Transform(Canopy.AngularVelocity, Quaternion.Conjugate(Canopy.Orientation));
                 wb.Y = 0f;
                 var tb = wb * (-Spec.AngularDamping * (iv.X + iv.Y + iv.Z) / 3f);
+                tb.Z -= Harness.RollDamping * iv.Z * wb.Z;
                 Canopy.Torque += Vector3.Transform(tb, Canopy.Orientation);
             }
             // Stabilité de route (§ 15.20) : la voile se remet face à son vent relatif (stabilos, arc, pilote en dessous). Couple
@@ -1463,11 +1578,12 @@ namespace ChMickair.Sim
             // --- Pilote : traînée (pilote + sellette) ---
             var pw = _wind[Panels + 1] - Pilot.Velocity;
             float pv = pw.Length();
-            var pDrag = pw * (0.5f * _rhoPilot * pv * PilotCdA);
+            // La sellette agit ici (v30) : traînée du corps et de la sellette × Harness.DragFactor.
+            var pDrag = pw * (0.5f * _rhoPilot * pv * PilotCdA * Harness.DragFactor);
             Pilot.Force += pDrag;
             power += Vector3.Dot(pDrag, -pw);
             // --- Suspentes : traînée transverse (Cd ≈ 1 d'un cylindre), répartie aux deux bouts ---
-            var shift = new Vector3(-WeightShiftActual * WeightShiftM, 0f, 0f);
+            var shift = new Vector3(-WeightShiftActual * ShiftM, 0f, 0f);
             float lineCdA = Spec.LineCd * Spec.LineDiameter * Spec.TotalLineLength / 12f;
             var windMid = 0.5f * (_wind[Panels] + _wind[Panels + 1]);
             for (int k = 0; k < 12; k++)
@@ -1496,6 +1612,19 @@ namespace ChMickair.Sim
                 var vrel = Canopy.Velocity - Pilot.Velocity;
                 var vperp = vrel - lax * Vector3.Dot(vrel, lax);
                 var damper = -vperp * 225f;
+                Canopy.Force += damper;
+                Pilot.Force -= damper;
+            }
+            else if (CurrentState == State.Flying && FlareHeight() < FlareHeightM)
+            {
+                // v28 (QA, vitesse sol au toucher non monotone) : à l'arrondi, le pilote garde sa vitesse en avant quand la
+                // voile ralentit ; le balancement pilote–voile est alors non amorti et la vitesse sol au toucher dépend de sa
+                // phase. Même amortisseur que sur le sol, seulement près du sol.
+                var link = Canopy.Position - Pilot.Position;
+                var lax = SimMath.SafeNormalize(link);
+                var vrel = Canopy.Velocity - Pilot.Velocity;
+                var vperp = vrel - lax * Vector3.Dot(vrel, lax);
+                var damper = -vperp * FlarePendulumDamping;
                 Canopy.Force += damper;
                 Pilot.Force -= damper;
             }
@@ -1582,7 +1711,7 @@ namespace ChMickair.Sim
         /// <summary>Suspentes : contraintes de distance unilatérales (XPBD, quasi inextensibles).</summary>
         void SolveLines(float h)
         {
-            var shift = new Vector3(-WeightShiftActual * WeightShiftM, 0f, 0f);
+            var shift = new Vector3(-WeightShiftActual * ShiftM, 0f, 0f);
             float tension = 0f;
             float compliance = 2e-7f / (h * h);   // ~0,2 mm d'allongement par 1 000 N
             for (int k = 0; k < Lines.Length; k++)
@@ -1743,8 +1872,8 @@ namespace ChMickair.Sim
                         }
                         return;
                     }
-                    // Bâtiment / rocher : crash au-delà de 5,5 m/s, atterrissage dur entre 3 et 5,5 m/s.
-                    if (vn > 5.5f) Crash();
+                    // Bâtiment / rocher : crash au-delà de ViolentVz (la même limite que le sol, v27), atterrissage dur entre 3 et ViolentVz.
+                    if (vn > Harness.ImpactLimit(ViolentVz)) Crash();   // seuil corrigé par la sellette (v30)
                     else if (fresh && vn > 3f) Raise("EVENT_HARD_LANDING", 5);
                     else if (fresh && vn > 1f) Raise("EVENT_OBSTACLE_HIT", 2);
                     return;
@@ -1771,8 +1900,8 @@ namespace ChMickair.Sim
                 Raise(kind == ObstacleKind.Cable ? "EVENT_CABLE" : "EVENT_WING_STRIKE", kind == ObstacleKind.Cable ? 3 : 2);
         }
 
-        /// <summary>Le pilote tombe (crash violent, ou posé raté) : état Crashed, corps couché, voile qui s'affale.
-        /// `ev` : message (EVENT_CRASH, ou EVENT_FALL pour un posé raté).</summary>
+        /// <summary>Le pilote tombe (crash violent, voile décrochée près du sol, obstacle violent) : état Crashed, corps couché,
+        /// voile qui s'affale. `ev` : message (EVENT_CRASH par défaut, ou EVENT_CRASH_STALL).</summary>
         void Crash(string ev = "EVENT_CRASH")
         {
             if (CurrentState == State.Crashed) return;
@@ -2100,8 +2229,9 @@ namespace ChMickair.Sim
             var target = LyingPose(Canopy.DirToWorld(new Vector3(0f, 0f, -1f)), side);
             float damp = MathF.Exp(-dt / LayTimeS);
             TurnCanopyAbout(Quaternion.Normalize(Quaternion.Slerp(Canopy.Orientation, target, 1f - damp)));
-            Canopy.Velocity *= damp;
             Canopy.AngularVelocity *= damp;
+            // Chute verticale libre (la voile retombe sur le sol) ; seule la dérive horizontale est amortie.
+            Canopy.Velocity = new Vector3(Canopy.Velocity.X * damp, Canopy.Velocity.Y, Canopy.Velocity.Z * damp);
         }
 
         /// <summary>Remise, étape 1 : voile à l'envers → à l'endroit, en la retournant autour de son envergure (axe
@@ -2129,7 +2259,11 @@ namespace ChMickair.Sim
         /// frein tenu, et va au bout (elle ne s'annule pas au relâché). Sans effet si la voile n'est pas à remettre.</summary>
         public void RequestRighting()
         {
-            if (CanopyNeedsRighting && RightingProgress <= 0f) _rightingRequest = true;
+            if (CanopyNeedsRighting && RightingProgress <= 0f)
+            {
+                _rightingRequest = true;
+                _standingUp = false;   // v28 : un relevé déjà lancé attend la remise (le pilote reste couché jusqu'à la remise)
+            }
         }
 
         /// <summary>Remise en cours (0 hors remise), pour l'affichage du menu et de l'étape 1.</summary>
@@ -2137,7 +2271,27 @@ namespace ChMickair.Sim
         {
             bool pull = CmdBrakeLeft > 0.5f || CmdBrakeRight > 0.5f || _rightingRequest;
             if (!CanopyNeedsRighting && RightingProgress <= 0f) _rightingRequest = false;
-            if (_standingUp || Stowage != WingStowage.Spread || !pull || (RightingProgress <= 0f && !CanopyNeedsRighting))
+            bool stop = _standingUp || Stowage != WingStowage.Spread || (RightingProgress <= 0f && !CanopyNeedsRighting);
+            // v27 : frein relâché en pleine remise, la progression redescend en RightingDecayS (la voile suit cette pose) au
+            // lieu de revenir à 0 d'un coup. Reprendre le frein, et la remise repart de cette progression.
+            if (!stop && !pull && RightingProgress > 0f)
+            {
+                RightingProgress = MathF.Max(0f, RightingProgress - dt / RightingDecayS);
+                if (RightingProgress > 0f)
+                {
+                    Canopy.Velocity = Vector3.Zero;
+                    Canopy.AngularVelocity = Vector3.Zero;
+                    SetCanopyAbout(RightingPose(RightingProgress), _rightPivot, _rightPivotLocal);
+                    HoldLines();
+                    return;
+                }
+                // Tombée à 0 : la voile revient dans sa pose d'origine (bloc ci-dessous).
+                Canopy.Orientation = _rightFrom;
+                Canopy.Position = _rightFromPos;
+                HoldLines();
+                stop = true;
+            }
+            if (stop || !pull)
             {
                 if (RightingProgress > 0f)
                 {
@@ -2322,7 +2476,7 @@ namespace ChMickair.Sim
         bool LinesFitStanding(float h, Vector3 origin)
         {
             var yaw = Yaw(h);
-            var shift = new Vector3(-WeightShiftActual * WeightShiftM, 0f, 0f);
+            var shift = new Vector3(-WeightShiftActual * ShiftM, 0f, 0f);
             for (int k = 0; k < Lines.Length; k++)
             {
                 var ln = Lines[k];
@@ -2344,7 +2498,7 @@ namespace ChMickair.Sim
         void HoldLines(int maxIterations = 40)
         {
             UpdateLineLengths();   // les freins tenus raccourcissent les suspentes de frein (état posé : pas de pas physique)
-            var shift = new Vector3(-WeightShiftActual * WeightShiftM, 0f, 0f);
+            var shift = new Vector3(-WeightShiftActual * ShiftM, 0f, 0f);
             float worst, lift = 0f;
             for (int it = 0; it < maxIterations; it++)
             {
@@ -2370,7 +2524,7 @@ namespace ChMickair.Sim
         /// correction de fin de pas, quelques itérations.</summary>
         void ProjectLinesOnly(int iterations)
         {
-            var shift = new Vector3(-WeightShiftActual * WeightShiftM, 0f, 0f);
+            var shift = new Vector3(-WeightShiftActual * ShiftM, 0f, 0f);
             for (int it = 0; it < iterations; it++)
             {
                 bool any = false;
@@ -2433,7 +2587,7 @@ namespace ChMickair.Sim
         /// <summary>Vrai si toutes les suspentes sont à leur longueur au plus (tolérance 1 mm).</summary>
         bool LinesWithin()
         {
-            var shift = new Vector3(-WeightShiftActual * WeightShiftM, 0f, 0f);
+            var shift = new Vector3(-WeightShiftActual * ShiftM, 0f, 0f);
             for (int k = 0; k < Lines.Length; k++)
             {
                 var ln = Lines[k];
@@ -2533,7 +2687,7 @@ namespace ChMickair.Sim
                 {
                     if (_flightTime < 4f && TouchdownVz < 3f)
                         SetState(State.Ground);   // rebond juste après l'envol : on reprend la course
-                    else if (TouchdownVz > ViolentVz || TouchdownSpeed > ViolentHorizontal)
+                    else if (TouchdownVz > Harness.ImpactLimit(ViolentVz) || TouchdownSpeed > Harness.ImpactLimit(ViolentHorizontal))
                         Crash();                  // écrasé : impact violent du PILOTE (vertical > 5 m/s, ou glissade très rapide)
                     else if (TouchdownStalled)
                         Crash("EVENT_CRASH_STALL");   // voile décrochée près du sol : le pilote tombe
@@ -2616,6 +2770,14 @@ namespace ChMickair.Sim
 
         void StepInflation(float dt)
         {
+            // Cobra (v29) : sa propre séquence (StepCobra) ; après un échec, la voile tombe devant puis le cobra se réarme.
+            if (_cobraOn) { StepCobra(dt); return; }
+            if (_cobraRetry)
+            {
+                FallAfterCobra(dt);
+                return;
+            }
+            if (_cobraRoll != 0f) _cobraRoll = SimMath.MoveToward(_cobraRoll, 0f, dt * 0.5f);
             var fwd = new Vector3(MathF.Sin(InflationHeading), 0f, -MathF.Cos(InflationHeading));
             var right = new Vector3(MathF.Cos(InflationHeading), 0f, MathF.Sin(InflationHeading));
             // Dos voile : le pilote avance vers l'aval, la voile se lève derrière lui.
@@ -2676,6 +2838,115 @@ namespace ChMickair.Sim
             else if (InflationAngle >= OverheadAngle && InflationRate <= InflationZenithRate) EnterGroundPhysics();
         }
 
+        /// <summary>Décollage en cobra (v29) : CobraLaunch commande la levée de la voile (θ, inclinaison), le recentrage et le
+        /// demi-tour. Le pilote reste sur place, pieds au sol ; au demi-tour il pivote sous la voile, dont le côté bascule de
+        /// l'avant vers l'arrière (la posture de course du gonflage classique). Au-dessus de la tête et centrée, la voile passe à
+        /// l'état au sol (EnterGroundPhysics) : le pilote court (Z) et décolle. Un échec fait tomber la voile (FallAfterCobra).</summary>
+        void StepCobra(float dt)
+        {
+            var fwd = new Vector3(MathF.Sin(InflationHeading), 0f, -MathF.Cos(InflationHeading));
+            var wind = Atmosphere.WindAt(ToWorld(Pilot.Position), (float)TimeS);
+            float head = Vector3.Dot(wind, fwd);   // vent de dos (m/s) : il arrive sur la voile, devant le pilote
+            var before = _cobra.Phase;
+            _cobra.Step(dt, BrakeLeft, BrakeRight, head, RunInput > 0.5f);
+            var ph = _cobra.Phase;
+            if (ph != before)
+            {
+                if (ph == CobraPhase.Arc) Raise("COBRA_LIFT", 5);
+                else if (ph == CobraPhase.Centre) Raise("COBRA_CENTRE", 5);
+                else if (ph == CobraPhase.Turn) Raise("COBRA_TURN", 5);
+            }
+            if (ph == CobraPhase.Failed)
+            {
+                _cobraOn = false;
+                _cobraRetry = true;
+                _hintRaised = true;   // un seul message : celui du cobra
+                Raise(CobraFailKey(_cobra.Fail), 5);
+                return;
+            }
+            if (ph == CobraPhase.Done)
+            {
+                // Demi-tour fini : la voile est au-dessus du pilote, dos voile ; le gonflage normal est terminé.
+                _cobraOn = false;
+                CobraChosen = false;
+                Style = LaunchStyle.Back;
+                _cobraSide = 1f;
+                _cobraRoll = 0f;
+                InflationHeading = _cobraH0 + MathF.PI;
+                InflationAngle = OverheadAngle;
+                InflationRate = 0f;
+                CanopyDriftDeg = 0f;
+                HoldPilotAtLaunch();
+                // Le pilote enchaîne sa course sous la voile : petite vitesse de sortie (pilote et voile ensemble).
+                Pilot.Velocity = new Vector3(MathF.Sin(InflationHeading), 0f, -MathF.Cos(InflationHeading)) * CobraExitMs;
+                EnterGroundPhysics();
+                return;
+            }
+            float prevTheta = InflationAngle;
+            if (ph == CobraPhase.Turn)
+            {
+                // Pivot sous la voile : cap du pilote en 1,2 s ; le côté de la voile passe de devant (−1) à derrière (+1).
+                float s = _cobra.Turn * _cobra.Turn * (3f - 2f * _cobra.Turn);   // ease in-out
+                InflationHeading = _cobraH0 + MathF.PI * s;
+                _cobraSide = SimMath.Lerp(-1f, 1f, s);
+            }
+            else
+            {
+                if (_cobra.Phase == CobraPhase.Ready || _cobra.Phase == CobraPhase.Arc || _cobra.Phase == CobraPhase.Centre)
+                    _cobraH0 = InflationHeading;
+                _cobraSide = -1f;
+            }
+            InflationAngle = _cobra.Lift * OverheadAngle;
+            _cobraRoll = _cobra.Roll;
+            InflationRate = dt > 0f ? (InflationAngle - prevTheta) / dt : 0f;
+            for (int i = 0; i < Panels; i++) PanelInflation[i] = 1f;
+            HoldPilotAtLaunch();
+        }
+
+        /// <summary>Pilote posé sur place, face à sa voile (cap InflationHeading) : pieds sur le sol, sans vitesse.</summary>
+        void HoldPilotAtLaunch()
+        {
+            Pilot.Velocity = Vector3.Zero;
+            Pilot.AngularVelocity = Vector3.Zero;
+            var next = Pilot.Position;
+            next.Y = GroundAtLocal(next + Vector3.Transform(FeetLocal, Yaw(InflationHeading))) - FeetLocal.Y;
+            Pilot.Position = next;
+            Pilot.Orientation = Yaw(InflationHeading);
+        }
+
+        /// <summary>Après un échec du cobra, la voile retombe devant le pilote (θ → 0) ; une fois posée, le cobra se réarme
+        /// (même pilote, même voile : on peut retenter en tenant un frein).</summary>
+        void FallAfterCobra(float dt)
+        {
+            float prev = InflationAngle;
+            InflationAngle = MathF.Max(InflationAngle - dt * 0.9f, 0f);
+            InflationRate = dt > 0f ? (InflationAngle - prev) / dt : 0f;
+            _cobraRoll = SimMath.MoveToward(_cobraRoll, 0f, dt * 0.5f);
+            for (int i = 0; i < Panels; i++) PanelInflation[i] = 1f;
+            HoldPilotAtLaunch();
+            if (InflationAngle <= 0f)
+            {
+                _cobraRetry = false;
+                _cobraOn = true;
+                _cobra.Reset();
+                _cobraSide = -1f;
+                _cobraRoll = 0f;
+            }
+        }
+
+        static string CobraFailKey(CobraFail f)
+        {
+            switch (f)
+            {
+                case CobraFail.ArcTooShort: return "COBRA_FAIL_ARC";
+                case CobraFail.Overshoot: return "COBRA_FAIL_OVERSHOOT";
+                case CobraFail.Early: return "COBRA_FAIL_EARLY";
+                case CobraFail.Uncentred: return "COBRA_FAIL_CENTRE";
+                case CobraFail.WindLost: return "COBRA_FAIL_WIND";
+                default: return "COBRA_FAIL_ARC";
+            }
+        }
+
         /// <summary>La voile est passée devant le pilote (gonflage trop rapide, freins non tenus) : elle tombe sur le sol
         /// en avant, s'effondre (état Settling, pilote debout). Le posé et la remise suivent comme après un atterrissage.</summary>
         void PassInFront()
@@ -2701,9 +2972,11 @@ namespace ChMickair.Sim
             var back = Quaternion.CreateFromAxisAngle(Vector3.UnitX, StyleSide() * (MathF.PI * 0.5f - InflationAngle));
             var pivot = new Vector3(0f, 0.42f, 0f);
             origin = Pilot.Position + Vector3.Transform(pivot + Vector3.Transform(rest.Origin - pivot, back), yawC);
-            q = yawC * back * rest.Rotation;
+            // Cobra (v29) : l'aile levée d'un côté (inclinaison autour de son axe, avant l'arc de repos).
+            var roll = _cobraRoll != 0f ? Quaternion.CreateFromAxisAngle(Vector3.UnitZ, _cobraRoll) : Quaternion.Identity;
+            q = yawC * back * rest.Rotation * roll;
             if (Lines[0] == null) return;   // pas de suspentes (voile jamais préparée) : pose cinématique seule
-            var shift = new Vector3(-WeightShiftActual * WeightShiftM, 0f, 0f);
+            var shift = new Vector3(-WeightShiftActual * ShiftM, 0f, 0f);
             for (int it = 0; it < 40; it++)
             {
                 float worst = 0f;
@@ -2767,7 +3040,7 @@ namespace ChMickair.Sim
         }
 
         /// <summary>Sens de l'arc de la voile au gonflage : +1 dos voile (voile derrière), −1 face voile.</summary>
-        float StyleSide() => Style == LaunchStyle.Face ? -1f : 1f;
+        float StyleSide() => _cobraOn ? _cobraSide : (Style == LaunchStyle.Face ? -1f : 1f);
 
         /// <summary>Pose de la voile pendant le gonflage (repère MONDE).</summary>
         public Pose InflationCanopyTransform()
@@ -2795,7 +3068,7 @@ namespace ChMickair.Sim
         /// <summary>Axe pilote → voile : du milieu des mousquetons au centre de la voile.</summary>
         public Vector3 LineAxis()
         {
-            var mid = Pilot.ToWorld(new Vector3(-WeightShiftActual * WeightShiftM, 0.42f, 0f));
+            var mid = Pilot.ToWorld(new Vector3(-WeightShiftActual * ShiftM, 0.42f, 0f));
             return SimMath.SafeNormalize(Canopy.Position - mid);
         }
 
@@ -2836,7 +3109,7 @@ namespace ChMickair.Sim
             var right = new Vector3(-fh.Z, 0f, fh.X);
             BankDeg = MathF.Atan2(Vector3.Dot(axis, right), axis.Y) * SimMath.Rad2Deg;
             var load = Vector3.Zero;
-            var loadShift = new Vector3(-WeightShiftActual * WeightShiftM, 0f, 0f);
+            var loadShift = new Vector3(-WeightShiftActual * ShiftM, 0f, 0f);
             for (int k = 0; k < Lines.Length; k++)
             {
                 var ln = Lines[k];
@@ -2870,7 +3143,7 @@ namespace ChMickair.Sim
             PilotState = new PilotPose
             {
                 HarnessShift = WeightShiftActual,
-                HipShiftM = WeightShiftActual * WeightShiftM,
+                HipShiftM = WeightShiftActual * ShiftM,
                 TorsoLeanDeg = WeightShiftActual * 25f,
                 HandLeftCm = hands == HandsTask.Brakes ? BrakeLeftCm : hands == HandsTask.RearRisers ? RearRiserLeft * Spec.RearRiserMaxCm : 0f,
                 HandRightCm = hands == HandsTask.Brakes ? BrakeRightCm : hands == HandsTask.RearRisers ? RearRiserRight * Spec.RearRiserMaxCm : 0f,

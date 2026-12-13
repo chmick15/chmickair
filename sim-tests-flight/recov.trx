@@ -1,0 +1,1044 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="f2ae01c3-bed5-4ea1-837c-2de0a827a1c2" name="@Nicolass-MacBook-Pro 2026-11-14 00:36:41" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-14T00:36:41.7099560+01:00" queuing="2026-11-14T00:36:41.7099560+01:00" start="2026-11-14T00:36:41.2050960+01:00" finish="2026-11-14T00:36:48.4827540+01:00" />
+  <TestSettings name="default" id="26772045-3129-4daa-ac67-b7a5f408632a">
+    <Deployment runDeploymentRoot="_Nicolass-MacBook-Pro_2026-11-14_00_36_41" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="0e3599ee-e97e-474b-8e1b-1b04a1b293e0" testId="7bcc619d-c4bc-7fdd-1f67-26f965e0e355" testName="pente 0° vent 0/0 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6085380" startTime="2026-11-14T00:36:43.4836240+01:00" endTime="2026-11-14T00:36:44.0919300+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0e3599ee-e97e-474b-8e1b-1b04a1b293e0">
+      <Output>
+        <StdOut>rapport max 0,633, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="562ffe3a-b5d0-4a9f-8df2-12a315dc371d" testId="20b48e63-f567-c74a-b60c-10c0f6a8573a" testName="pente 30° vent 0/3 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1088820" startTime="2026-11-14T00:36:45.3937550+01:00" endTime="2026-11-14T00:36:45.5025980+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="562ffe3a-b5d0-4a9f-8df2-12a315dc371d">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="6b3397ec-a010-43dd-bd5d-09e0e5c51bf2" testId="20f59c2d-bc89-3ab8-59da-bac2e3e4c44d" testName="pente 15° vent 0/3 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5771370" startTime="2026-11-14T00:36:44.3955340+01:00" endTime="2026-11-14T00:36:44.9724640+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6b3397ec-a010-43dd-bd5d-09e0e5c51bf2">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="e4632ff2-d106-4088-a614-459445b632b3" testId="dc989c34-ed66-a591-a2b4-304dc499e593" testName="pente 15° vent 0/3 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5596820" startTime="2026-11-14T00:36:44.4424520+01:00" endTime="2026-11-14T00:36:45.0019340+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e4632ff2-d106-4088-a614-459445b632b3">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="aa86509f-501b-42c2-a114-525ae67cbe85" testId="5c9b3ef9-c277-aced-b836-f8ae93bfe7c1" testName="pente 15° vent 0/3 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0896870" startTime="2026-11-14T00:36:44.4853020+01:00" endTime="2026-11-14T00:36:44.5749560+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aa86509f-501b-42c2-a114-525ae67cbe85">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="5198ffe8-0a6f-41fa-8f49-ae4f9d37f26e" testId="a742ad2f-eac4-8970-c801-26737678cf32" testName="pente 0° vent 0/3 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0554180" startTime="2026-11-14T00:36:43.6359360+01:00" endTime="2026-11-14T00:36:43.6913330+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5198ffe8-0a6f-41fa-8f49-ae4f9d37f26e">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="e9f0f938-683e-49b6-bccb-5674e16f90f9" testId="dfb25e00-2136-784e-425c-0b2709648b87" testName="pente 30° vent 0/0 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0701980" startTime="2026-11-14T00:36:45.0176720+01:00" endTime="2026-11-14T00:36:45.0878450+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e9f0f938-683e-49b6-bccb-5674e16f90f9">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="cba73227-a00b-4e46-bcc4-81032951a7a3" testId="013a1127-a1a5-bf1d-c86f-e197f1d70aea" testName="pente 15° vent 0/-6 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5805479" startTime="2026-11-14T00:36:44.6649950+01:00" endTime="2026-11-14T00:36:45.2453380+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cba73227-a00b-4e46-bcc4-81032951a7a3">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="3696be7e-7457-4e24-af6c-6d57da0f9e21" testId="2af92f46-e3f9-6909-3481-bed1d8bfa18c" testName="pente 45° vent 0/0 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6003990" startTime="2026-11-14T00:36:43.0444810+01:00" endTime="2026-11-14T00:36:43.6446410+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3696be7e-7457-4e24-af6c-6d57da0f9e21" />
+    <UnitTestResult executionId="987d3960-c2c8-4252-830d-543e3ccb3876" testId="9742f47d-19f3-093b-f5be-c71d71f09f02" testName="ViolentPilotImpactCrashes" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0047999" startTime="2026-11-14T00:36:42.3506050+01:00" endTime="2026-11-14T00:36:42.3554030+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="987d3960-c2c8-4252-830d-543e3ccb3876">
+      <Output>
+        <StdOut>impact &lt;0  -9  0&gt;: vitesse verticale 8,2 m/s, glissade 0,1 m/s : état Crashed, événement EVENT_CRASH
+impact &lt;0  -4  -14&gt;: vitesse verticale 1,3 m/s, glissade 14,0 m/s : état Crashed, événement EVENT_CRASH</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="5d92ec65-2b0a-4bfb-801a-8c7cb7316f99" testId="6a867322-73d8-f0a9-b432-39723d5e37d2" testName="SteepSlopeCanopyLiesDownWithinFourSeconds" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0000100" startTime="2026-11-14T00:36:41.8612610+01:00" endTime="2026-11-14T00:36:41.8612710+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5d92ec65-2b0a-4bfb-801a-8c7cb7316f99">
+      <Output>
+        <StdOut>Pente 45° sans course : affaissement mesuré 5,4 s (40° : 5,3 s ; 55° : 5,1 s), critère ≤ 4 s du retour client non atteint (§ 15.15).</StdOut>
+        <ErrorInfo>
+          <Message>Pente 45° sans course : affaissement mesuré 5,4 s (40° : 5,3 s ; 55° : 5,1 s), critère ≤ 4 s du retour client non atteint (§ 15.15).</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="fff58383-a644-4e48-93d6-e988009e7855" testId="0d0e2b4d-1aec-c4fb-b6b1-f0c6fd8810ea" testName="pente 15° vent 0/3 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0842700" startTime="2026-11-14T00:36:44.5799440+01:00" endTime="2026-11-14T00:36:44.6641840+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fff58383-a644-4e48-93d6-e988009e7855">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="b35e139f-b451-419c-8b86-ed836634e0e7" testId="adb280c1-debe-190f-6ff0-70f265dcc92c" testName="pente 15° vent 0/3 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5552980" startTime="2026-11-14T00:36:42.7731920+01:00" endTime="2026-11-14T00:36:43.3282670+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b35e139f-b451-419c-8b86-ed836634e0e7" />
+    <UnitTestResult executionId="8f982b76-fa29-478e-b8ef-726b9df57251" testId="6db96483-e07c-1d89-92b9-e85de1b52d46" testName="pente 30° vent 0/-6 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5390850" startTime="2026-11-14T00:36:45.5836940+01:00" endTime="2026-11-14T00:36:46.1226010+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8f982b76-fa29-478e-b8ef-726b9df57251">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="4e1e3a3a-7413-4b95-9bfb-79aa065dc178" testId="9a18b4fe-306e-5ec6-95d7-e500863a989a" testName="pente 0° vent 0/0 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6058490" startTime="2026-11-14T00:36:42.3500170+01:00" endTime="2026-11-14T00:36:42.9556170+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4e1e3a3a-7413-4b95-9bfb-79aa065dc178" />
+    <UnitTestResult executionId="0eb67c56-6ab2-4a08-8ecc-590622447e09" testId="39b604d0-749f-96e0-f6b5-5cfa73c55c29" testName="pente 15° vent 0/-6 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1627970" startTime="2026-11-14T00:36:44.7765980+01:00" endTime="2026-11-14T00:36:44.9393380+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0eb67c56-6ab2-4a08-8ecc-590622447e09">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="aa6c4381-25b6-4268-9f5d-9e2038b11011" testId="76e03146-ea16-2222-2798-fe7387cbc61d" testName="pente 15° vent 0/3 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0508520" startTime="2026-11-14T00:36:42.8277980+01:00" endTime="2026-11-14T00:36:42.8786300+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aa6c4381-25b6-4268-9f5d-9e2038b11011" />
+    <UnitTestResult executionId="b0acf5a2-bc6a-4b0a-b0c5-95b0b21569bf" testId="95e6bb2e-54aa-15dd-c33e-2c344dba0142" testName="pente 30° vent 0/0 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5841170" startTime="2026-11-14T00:36:42.8997030+01:00" endTime="2026-11-14T00:36:43.4835840+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b0acf5a2-bc6a-4b0a-b0c5-95b0b21569bf" />
+    <UnitTestResult executionId="32027151-c131-4c39-8065-a74f9e944266" testId="b3818842-3284-f9da-4698-cb94021271f4" testName="pente 45° vent 0/3 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0526480" startTime="2026-11-14T00:36:43.2219410+01:00" endTime="2026-11-14T00:36:43.2745680+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="32027151-c131-4c39-8065-a74f9e944266" />
+    <UnitTestResult executionId="cdbbd2c7-7668-4ae9-8770-9b16094882ed" testId="4de2d4a6-3e50-396b-68a2-f02733d4f2d8" testName="pente 15° vent 0/-6 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.8341800" startTime="2026-11-14T00:36:44.9137290+01:00" endTime="2026-11-14T00:36:45.7476190+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cdbbd2c7-7668-4ae9-8770-9b16094882ed">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="780a7624-fdaf-4419-8251-ffdddf9e4f8d" testId="148869c3-6a1b-bb94-b8a2-5494985e545a" testName="LandedCanopyIsLyingNotStanding" computerName="Nicolass-MacBook-Pro" duration="00:00:01.2895589" startTime="2026-11-14T00:36:41.6088420+01:00" endTime="2026-11-14T00:36:42.8978570+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="780a7624-fdaf-4419-8251-ffdddf9e4f8d">
+      <Output>
+        <StdOut>vent 0 m/s : posé, normale verticale 1,00, à plat True
+vent 3 m/s : posé, normale verticale 0,99, à plat True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="58d3798e-d6a0-42d1-a486-61e737eba4f6" testId="6ed41dc9-a2c5-ca8d-564b-e893a5c171da" testName="pente 30° vent 0/3 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0671850" startTime="2026-11-14T00:36:45.1906790+01:00" endTime="2026-11-14T00:36:45.2578410+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="58d3798e-d6a0-42d1-a486-61e737eba4f6">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="64c86406-62ed-40cf-aa27-cba6075cc429" testId="47336457-1cf1-594f-d8ff-afd4bc9a8966" testName="pente 30° vent 0/3 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0426400" startTime="2026-11-14T00:36:43.0018530+01:00" endTime="2026-11-14T00:36:43.0444750+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="64c86406-62ed-40cf-aa27-cba6075cc429" />
+    <UnitTestResult executionId="c0bf39f7-2333-4239-b21d-c12652289070" testId="cba892ba-1457-bb73-9f61-a067ed8bfb00" testName="pente 0° vent 0/0 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0822240" startTime="2026-11-14T00:36:43.4880450+01:00" endTime="2026-11-14T00:36:43.5702370+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c0bf39f7-2333-4239-b21d-c12652289070">
+      <Output>
+        <StdOut>rapport max 0,998, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="812fb4fc-8b5e-418a-9262-475e2992bd07" testId="5aae1db6-7076-d712-8a2d-30ac98d8ba2d" testName="pente 0° vent 0/-6 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5868040" startTime="2026-11-14T00:36:43.8558620+01:00" endTime="2026-11-14T00:36:44.4424450+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="812fb4fc-8b5e-418a-9262-475e2992bd07">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="3eaf6033-b675-455b-b9bc-ebb16ecd017f" testId="bf1e97e3-4747-f37b-36b9-713fef11246a" testName="pente 15° vent 0/0 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0772630" startTime="2026-11-14T00:36:44.3178940+01:00" endTime="2026-11-14T00:36:44.3951280+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3eaf6033-b675-455b-b9bc-ebb16ecd017f">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="81e59499-0bc6-4ce7-a104-f504c0a1a5a8" testId="478bedcb-5719-15ae-b8df-dbfa1d0458d3" testName="pente 15° vent 0/-6 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1058810" startTime="2026-11-14T00:36:44.9139310+01:00" endTime="2026-11-14T00:36:45.0197740+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="81e59499-0bc6-4ce7-a104-f504c0a1a5a8">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="d9819490-cee0-476b-8028-84d2f6049df6" testId="7dc9ad28-4388-dba7-6153-94830712709c" testName="pente 0° vent 0/3 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6033880" startTime="2026-11-14T00:36:42.4029400+01:00" endTime="2026-11-14T00:36:43.0060810+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d9819490-cee0-476b-8028-84d2f6049df6" />
+    <UnitTestResult executionId="08933ec9-a3b1-4928-810d-93a4f2727567" testId="e4a6b8b2-0242-de80-e17c-a8e82a7deddc" testName="TouchAndGoInHeadwindKeepsTheWingUp" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6688250" startTime="2026-11-14T00:36:42.0283450+01:00" endTime="2026-11-14T00:36:42.6968860+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="08933ec9-a3b1-4928-810d-93a4f2727567" />
+    <UnitTestResult executionId="4a213b2c-4a87-4e2f-a83d-1b6936b553d4" testId="a8b80822-d782-62ac-282a-4feda7bf404d" testName="pente 30° vent 0/3 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5960910" startTime="2026-11-14T00:36:42.9712730+01:00" endTime="2026-11-14T00:36:43.5671250+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4a213b2c-4a87-4e2f-a83d-1b6936b553d4" />
+    <UnitTestResult executionId="b0ae1cc3-76e8-431c-9467-6c1fcc5bb95a" testId="a7d6dc5b-3ab4-314c-1855-fbe8eb7636a0" testName="pente 0° vent 0/-6 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0789700" startTime="2026-11-14T00:36:43.9463390+01:00" endTime="2026-11-14T00:36:44.0252790+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b0ae1cc3-76e8-431c-9467-6c1fcc5bb95a">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="c5b00a09-42bb-4d8f-9aa4-0e65736abc89" testId="f77f70c5-4bf0-e472-fe5b-3c415ca1c884" testName="pente 0° vent 0/-6 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.7207070" startTime="2026-11-14T00:36:44.0957520+01:00" endTime="2026-11-14T00:36:44.8161950+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c5b00a09-42bb-4d8f-9aa4-0e65736abc89">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="74b0aadf-f3db-4000-a62a-30805f11ae66" testId="51e1a54a-93bd-3669-ec7b-8f7599ce1ff0" testName="pente 30° vent 0/0 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5625470" startTime="2026-11-14T00:36:45.0211030+01:00" endTime="2026-11-14T00:36:45.5834530+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="74b0aadf-f3db-4000-a62a-30805f11ae66">
+      <Output>
+        <StdOut>rapport max 0,764, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2d220834-af85-4770-8585-14ea00d3f199" testId="898a219a-1c9b-d9fb-73a0-8c487245853c" testName="pente 15° vent 0/-6 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0916450" startTime="2026-11-14T00:36:44.8216920+01:00" endTime="2026-11-14T00:36:44.9133050+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2d220834-af85-4770-8585-14ea00d3f199">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="eb0a6001-543a-40a5-abe9-1b799bbf2267" testId="f775f5b1-7b2a-d187-dd45-3b3a43af7c1a" testName="RightingNeedsTheBrakeHeldAndUndoesIfReleased" computerName="Nicolass-MacBook-Pro" duration="00:00:00.7022740" startTime="2026-11-14T00:36:41.6112840+01:00" endTime="2026-11-14T00:36:42.3132560+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eb0a6001-543a-40a5-abe9-1b799bbf2267" />
+    <UnitTestResult executionId="e741a84f-3c33-4fb8-b168-0222a5d245ad" testId="185e779c-38b6-ebe1-3730-3ab7edc0f239" testName="pente 0° vent 0/-6 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5509500" startTime="2026-11-14T00:36:44.0258560+01:00" endTime="2026-11-14T00:36:44.5765990+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e741a84f-3c33-4fb8-b168-0222a5d245ad">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="e8549096-c380-4e40-b1f9-2c5c8db384fd" testId="ceabd2d2-1c19-a6b7-6323-2ee0d867f451" testName="pente 0° vent 0/3 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6722870" startTime="2026-11-14T00:36:43.6451310+01:00" endTime="2026-11-14T00:36:44.3171630+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e8549096-c380-4e40-b1f9-2c5c8db384fd">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2f691f0f-e615-4974-8aaa-f354b3eabbf3" testId="f654f766-6a6e-2cea-b83a-98d0a219045d" testName="pente 30° vent 0/0 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0460790" startTime="2026-11-14T00:36:42.9556420+01:00" endTime="2026-11-14T00:36:43.0017020+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2f691f0f-e615-4974-8aaa-f354b3eabbf3" />
+    <UnitTestResult executionId="e7f4c702-80bc-479a-8277-580acaca14e6" testId="6fcaaf63-8d37-7c21-ca27-fdaf5c376e8c" testName="pente 45° vent 0/3 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6477100" startTime="2026-11-14T00:36:43.1870880+01:00" endTime="2026-11-14T00:36:43.8345450+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e7f4c702-80bc-479a-8277-580acaca14e6" />
+    <UnitTestResult executionId="acf066cb-ba1a-479c-9178-4a210effcd05" testId="ff9d447a-1931-842d-4fce-e576055f25ba" testName="pente 15° vent 0/-6 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5479770" startTime="2026-11-14T00:36:42.8788780+01:00" endTime="2026-11-14T00:36:43.4266340+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="acf066cb-ba1a-479c-9178-4a210effcd05" />
+    <UnitTestResult executionId="90f1cb28-88d2-4a5b-9854-7e15656387ef" testId="1c7e7ad8-105e-9cc4-3f5f-b5dbe3a62cdb" testName="pente 45° vent 0/0 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0758440" startTime="2026-11-14T00:36:43.1459130+01:00" endTime="2026-11-14T00:36:43.2217260+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="90f1cb28-88d2-4a5b-9854-7e15656387ef" />
+    <UnitTestResult executionId="4590b17a-f58e-4c78-bd01-da6b7574acc8" testId="984cd5c4-27b3-5d7a-8a15-28fcbb832d96" testName="pente 30° vent 0/0 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6135550" startTime="2026-11-14T00:36:44.9393610+01:00" endTime="2026-11-14T00:36:45.5526990+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4590b17a-f58e-4c78-bd01-da6b7574acc8">
+      <Output>
+        <StdOut>rapport max 0,743, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="7ea2fbb2-0767-4568-b73f-8cb946f7f7c2" testId="794a7bc5-8e23-c2a9-75a2-5bfd249c7843" testName="TouchAndGoWithoutRunLetsTheWingFallToLanded" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1823060" startTime="2026-11-14T00:36:42.3179260+01:00" endTime="2026-11-14T00:36:42.5001540+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7ea2fbb2-0767-4568-b73f-8cb946f7f7c2">
+      <Output>
+        <StdOut>sans course : état Landed, rangement True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="a2ea0573-5993-41c9-a76c-3134e781e445" testId="6ae86ca5-6abc-06c1-c511-cfd04f363bc9" testName="pente 30° vent 0/-6 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5506990" startTime="2026-11-14T00:36:45.5226500+01:00" endTime="2026-11-14T00:36:46.0731670+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a2ea0573-5993-41c9-a76c-3134e781e445">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="4577944b-48c2-45c2-ada9-ee68e2dd1bd6" testId="99d41929-15e3-843d-7414-c4479d504450" testName="pente 45° vent 0/-6 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5814090" startTime="2026-11-14T00:36:43.2746040+01:00" endTime="2026-11-14T00:36:43.8557880+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4577944b-48c2-45c2-ada9-ee68e2dd1bd6" />
+    <UnitTestResult executionId="6b443876-8502-4007-8dc8-d65482ccaf40" testId="8210ce34-10b6-5c72-003b-238ffe192231" testName="pente 0° vent 0/0 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0461910" startTime="2026-11-14T00:36:43.5712000+01:00" endTime="2026-11-14T00:36:43.6173730+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6b443876-8502-4007-8dc8-d65482ccaf40">
+      <Output>
+        <StdOut>rapport max 0,924, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="4bd60773-5c1c-4686-9b7e-c2106dcdaa6d" testId="7ff9c265-ae4e-b13e-aaa2-dcadc4b7b28d" testName="LandingInWindLiesDownInTwoToFourSeconds" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0011990" startTime="2026-11-14T00:36:41.6088470+01:00" endTime="2026-11-14T00:36:41.6099880+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4bd60773-5c1c-4686-9b7e-c2106dcdaa6d">
+      <Output>
+        <StdOut>Affalement mesuré 6,0 s (vent de face 3 m/s), même chute que sans vent ; critère 2-4 s non atteint (§ 15.15).</StdOut>
+        <ErrorInfo>
+          <Message>Affalement mesuré 6,0 s (vent de face 3 m/s), même chute que sans vent ; critère 2-4 s non atteint (§ 15.15).</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="bb8ec870-2da2-4552-baa2-b5c55668fbf6" testId="704ab15c-96dd-5342-f484-b34bbeaa6edb" testName="pente 15° vent 0/-6 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0826390" startTime="2026-11-14T00:36:42.8884940+01:00" endTime="2026-11-14T00:36:42.9710990+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bb8ec870-2da2-4552-baa2-b5c55668fbf6" />
+    <UnitTestResult executionId="5eea8c8b-be0b-4838-bdcc-70192a161ff5" testId="0c425d3f-9170-48a1-838a-d9369f47ba60" testName="pente 30° vent 0/-6 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1095550" startTime="2026-11-14T00:36:45.5548700+01:00" endTime="2026-11-14T00:36:45.6643880+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5eea8c8b-be0b-4838-bdcc-70192a161ff5">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="afe45b3e-3589-4e92-a910-697d9fbeaa4a" testId="7f74e2b7-787d-d9e2-d041-5d1d285f0938" testName="pente 30° vent 0/-6 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5181040" startTime="2026-11-14T00:36:45.6644700+01:00" endTime="2026-11-14T00:36:46.1824020+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="afe45b3e-3589-4e92-a910-697d9fbeaa4a">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ceaebccc-e060-4766-a9b6-b7a560de8671" testId="89f95e58-0ee0-3aa4-4939-bee1d646badc" testName="pente 15° vent 0/3 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6067740" startTime="2026-11-14T00:36:44.5768930+01:00" endTime="2026-11-14T00:36:45.1834510+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ceaebccc-e060-4766-a9b6-b7a560de8671">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="3715890c-fef1-49c6-a7a8-67866c94b5a6" testId="06992e16-f828-f3e0-8cc9-c2d20a2e274d" testName="pente 15° vent 0/0 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0562560" startTime="2026-11-14T00:36:42.7069300+01:00" endTime="2026-11-14T00:36:42.7631640+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3715890c-fef1-49c6-a7a8-67866c94b5a6" />
+    <UnitTestResult executionId="6d872bee-2b1a-41f5-b6d0-0fef54d03ff0" testId="86ca862c-b499-4744-dfa6-870d9f7e9954" testName="pente 15° vent 0/0 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5677489" startTime="2026-11-14T00:36:44.2089600+01:00" endTime="2026-11-14T00:36:44.7765000+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6d872bee-2b1a-41f5-b6d0-0fef54d03ff0">
+      <Output>
+        <StdOut>rapport max 0,632, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ecb96c4b-2322-4d49-a734-1a8fb00175ad" testId="a917dafb-5d9c-cb95-9e92-76bdd203bdbf" testName="pente 30° vent 0/3 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5664410" startTime="2026-11-14T00:36:45.3454720+01:00" endTime="2026-11-14T00:36:45.9117220+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ecb96c4b-2322-4d49-a734-1a8fb00175ad">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="21e6b4ab-4ef1-49f3-b32a-94f11f0dd211" testId="79f4f39d-0a54-2db0-d2e9-8719a0a8a761" testName="pente 45° vent 0/-6 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0809090" startTime="2026-11-14T00:36:43.3282970+01:00" endTime="2026-11-14T00:36:43.4091730+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="21e6b4ab-4ef1-49f3-b32a-94f11f0dd211" />
+    <UnitTestResult executionId="ac857c51-e9e9-48d6-96e4-d0e87a27c61f" testId="b0e1e316-38dd-e7e2-ed08-ad09b1cf8560" testName="pente 0° vent 0/3 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1163040" startTime="2026-11-14T00:36:43.6913590+01:00" endTime="2026-11-14T00:36:43.8076190+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ac857c51-e9e9-48d6-96e4-d0e87a27c61f">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="fe69299d-d025-4281-8380-7254dd23a699" testId="45e5a813-a1a5-265e-9f63-e6c5077e3166" testName="RightedCanopyFacesTheWind" computerName="Nicolass-MacBook-Pro" duration="00:00:00.7319960" startTime="2026-11-14T00:36:41.6089010+01:00" endTime="2026-11-14T00:36:42.3405810+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fe69299d-d025-4281-8380-7254dd23a699">
+      <Output>
+        <StdOut>vent 3 m/s : après remise, face au vent True, normale 1,00</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="b468c9af-cc02-4821-8568-a7f250f50dbf" testId="249c3913-1007-4694-ab75-83833d9fcab5" testName="pente 15° vent 0/0 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5741950" startTime="2026-11-14T00:36:44.3399330+01:00" endTime="2026-11-14T00:36:44.9139210+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b468c9af-cc02-4821-8568-a7f250f50dbf">
+      <Output>
+        <StdOut>rapport max 0,655, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="9a4da0dc-7f28-42b9-a10d-45a25bc71563" testId="8244c492-03f3-88bf-061d-d2a3ae96b5c9" testName="pente 0° vent 0/-6 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5729580" startTime="2026-11-14T00:36:42.4640370+01:00" endTime="2026-11-14T00:36:43.0367630+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9a4da0dc-7f28-42b9-a10d-45a25bc71563" />
+    <UnitTestResult executionId="92b92dc1-3f56-45ce-9206-4502ab5dca0c" testId="28e54906-328c-d131-d81e-d71363454c99" testName="pente 30° vent 0/3 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5270610" startTime="2026-11-14T00:36:45.1834770+01:00" endTime="2026-11-14T00:36:45.7103550+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="92b92dc1-3f56-45ce-9206-4502ab5dca0c">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="15e92b59-8ae5-425a-b85f-c982f418a923" testId="3b996e59-b1ba-2298-45cc-9edf541f9261" testName="pente 0° vent 0/-6 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.2395070" startTime="2026-11-14T00:36:44.0389260+01:00" endTime="2026-11-14T00:36:44.2783430+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="15e92b59-8ae5-425a-b85f-c982f418a923">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="673b9758-bf56-45e3-bcb5-2a54b46ccca6" testId="ff60e95b-1d1f-d1a6-f9cb-44ed94059500" testName="UpsideDownCanopyIsRightedByHoldingABrake" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5636770" startTime="2026-11-14T00:36:42.3250170+01:00" endTime="2026-11-14T00:36:42.8884630+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="673b9758-bf56-45e3-bcb5-2a54b46ccca6">
+      <Output>
+        <StdOut>remise : normale 1,00, face au vent True, départ possible True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="02507b1e-62e9-4ef3-b5e3-759ebdbbf010" testId="39d4590f-033b-4498-442e-9ecac0a0995e" testName="LandingWithoutRelaunchLiesDownInTwoToFourSeconds" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0011570" startTime="2026-11-14T00:36:41.6088920+01:00" endTime="2026-11-14T00:36:41.6100010+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="02507b1e-62e9-4ef3-b5e3-759ebdbbf010">
+      <Output>
+        <StdOut>Affalement mesuré 6,0 s (plat) : la voile posée est encore à ~6,6 m au-dessus du pilote et tombe à ~2 m/s (traînée d'une surface plate de 25 m², § 15.15). Critère du retour client : ≤ 4 s.</StdOut>
+        <ErrorInfo>
+          <Message>Affalement mesuré 6,0 s (plat) : la voile posée est encore à ~6,6 m au-dessus du pilote et tombe à ~2 m/s (traînée d'une surface plate de 25 m², § 15.15). Critère du retour client : ≤ 4 s.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="50ed6b13-90bc-4398-bf72-8e323e142fff" testId="4e39609c-dfb0-2762-e694-fb3b5c659a27" testName="pente 0° vent 0/0 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0512770" startTime="2026-11-14T00:36:42.3554350+01:00" endTime="2026-11-14T00:36:42.4066900+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="50ed6b13-90bc-4398-bf72-8e323e142fff" />
+    <UnitTestResult executionId="df1906c9-8028-4acc-90b6-19886c6e23c7" testId="c32a3a4d-cf07-1c3d-ebda-7b1fcb2db3e9" testName="pente 30° vent 0/-6 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0965550" startTime="2026-11-14T00:36:45.6191080+01:00" endTime="2026-11-14T00:36:45.7156320+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="df1906c9-8028-4acc-90b6-19886c6e23c7">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="b8a38a0b-b48f-4b6d-aa0f-53083933c2ae" testId="3653085d-ac9b-4868-2634-7aeb56d8476b" testName="pente 30° vent 0/-6 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1057910" startTime="2026-11-14T00:36:43.0374120+01:00" endTime="2026-11-14T00:36:43.1431610+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b8a38a0b-b48f-4b6d-aa0f-53083933c2ae" />
+    <UnitTestResult executionId="4c1bf1c3-2b3f-4120-88eb-d1f048fd94d4" testId="0befa482-9cb5-e720-6c4f-99a5ebe274f3" testName="pente 15° vent 0/-6 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5773360" startTime="2026-11-14T00:36:44.8162190+01:00" endTime="2026-11-14T00:36:45.3933510+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4c1bf1c3-2b3f-4120-88eb-d1f048fd94d4">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="6c8561c9-7599-4b3b-863e-213ca1c2401d" testId="e2f01508-7340-9629-a644-4f27df6c5d97" testName="pente 0° vent 0/3 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0469759" startTime="2026-11-14T00:36:42.4168650+01:00" endTime="2026-11-14T00:36:42.4638210+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6c8561c9-7599-4b3b-863e-213ca1c2401d" />
+    <UnitTestResult executionId="8fe7a682-cfde-46e4-9d5c-32e833c14486" testId="c6b84ac2-c5fa-8264-cba5-368e834f3dd1" testName="CrashedPilotComesToRestWithinThreeSeconds" computerName="Nicolass-MacBook-Pro" duration="00:00:00.2517090" startTime="2026-11-14T00:36:41.6088340+01:00" endTime="2026-11-14T00:36:41.8604340+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8fe7a682-cfde-46e4-9d5c-32e833c14486">
+      <Output>
+        <StdOut>crash &lt;0  -9  0&gt; : corps immobile à 0,02 s, couché 1,00, voile à plat à 3,16 s
+crash &lt;0  -4  -14&gt; : corps immobile à 0,03 s, couché 1,00, voile à plat à 3,57 s</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="03439a26-590d-410d-bc6a-e67c9cc29060" testId="c852e2d0-edb0-7ccf-e9b1-934799861358" testName="pente 30° vent 0/-6 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6296680" startTime="2026-11-14T00:36:43.0062730+01:00" endTime="2026-11-14T00:36:43.6356910+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="03439a26-590d-410d-bc6a-e67c9cc29060" />
+    <UnitTestResult executionId="9b3a7f36-560e-45ca-9f38-79d99cb44630" testId="e0feb896-f94d-e62a-fb8b-65636f82b357" testName="SettlingKeepsWithinStepBudget" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6277030" startTime="2026-11-14T00:36:41.6112900+01:00" endTime="2026-11-14T00:36:42.2387220+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9b3a7f36-560e-45ca-9f38-79d99cb44630">
+      <Output>
+        <StdOut>4627 pas, 0,135 ms par pas en moyenne (Debug)</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="9fef5f32-c8ef-4020-b344-183492aa1bfb" testId="5fc1dcf5-09c5-a717-c627-a12f9bb634eb" testName="pente 30° vent 0/0 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0448080" startTime="2026-11-14T00:36:44.9728440+01:00" endTime="2026-11-14T00:36:45.0176360+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9fef5f32-c8ef-4020-b344-183492aa1bfb">
+      <Output>
+        <StdOut>rapport max 0,881, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="62895662-bc89-459f-a903-311017777886" testId="d314d699-b2a3-96aa-d709-479949b7f586" testName="pente 15° vent 0/0 posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6011170" startTime="2026-11-14T00:36:42.5857040+01:00" endTime="2026-11-14T00:36:43.1865790+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="62895662-bc89-459f-a903-311017777886" />
+    <UnitTestResult executionId="cdc1910b-3529-4ad9-a5cd-f5723b9337ef" testId="6ac54d0d-a581-557a-8056-337d020992c1" testName="SteepSlopeCanopyWithoutSpeedNeverStandsAndLiesDown" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1648170" startTime="2026-11-14T00:36:41.8620450+01:00" endTime="2026-11-14T00:36:42.0267900+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cdc1910b-3529-4ad9-a5cd-f5723b9337ef">
+      <Output>
+        <StdOut>pente 45° : au sol 16,9 s, posé 24,4 s, vitesse voile max 1,5 m/s, rotation pilote max 0,0 rad/s
+pente 55° : au sol 16,9 s, posé 24,4 s, vitesse voile max 1,5 m/s, rotation pilote max 0,0 rad/s</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="5a3c2a9f-5415-458b-beae-f987505f1c0f" testId="45fad5db-1f37-65ac-3303-851efc2f136f" testName="CanopyTurnedCrosswindIsRightedFacingTheWind" computerName="Nicolass-MacBook-Pro" duration="00:00:00.7413400" startTime="2026-11-14T00:36:41.6088270+01:00" endTime="2026-11-14T00:36:42.3498480+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5a3c2a9f-5415-458b-beae-f987505f1c0f" />
+    <UnitTestResult executionId="b512191d-6ab2-4e19-b069-9b05b8ce3917" testId="f7b6e769-363b-92f1-f9cc-1edc25f31093" testName="TouchAndGoOnSlope15RelaunchesWithinSixSeconds" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1637600" startTime="2026-11-14T00:36:42.2392300+01:00" endTime="2026-11-14T00:36:42.4029190+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b512191d-6ab2-4e19-b069-9b05b8ce3917">
+      <Output>
+        <StdOut>toucher à 10,12 s, état Ground, vitesse air 10,2 m/s
+redécollage après 0,41 s de course</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="bb417c4f-b439-4863-bfce-43b6c76b28ee" testId="231b4584-682b-7844-d2a7-9acbac067b46" testName="pente 0° vent 0/-6 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1099230" startTime="2026-11-14T00:36:44.1718630+01:00" endTime="2026-11-14T00:36:44.2817440+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bb417c4f-b439-4863-bfce-43b6c76b28ee">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="06130b54-35d0-4e99-a925-03100ebc4b5b" testId="b970ba38-7bd4-4032-9612-355225f48b63" testName="pente 30° vent 0/-6 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1013710" startTime="2026-11-14T00:36:45.7115270+01:00" endTime="2026-11-14T00:36:45.8128640+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="06130b54-35d0-4e99-a925-03100ebc4b5b">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0ec88238-ae23-4c1e-a3d0-6a20528e40aa" testId="83862590-1d48-601b-c47b-6d934937373a" testName="pente 0° vent 0/0 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6049250" startTime="2026-11-14T00:36:43.5671420+01:00" endTime="2026-11-14T00:36:44.1718380+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0ec88238-ae23-4c1e-a3d0-6a20528e40aa">
+      <Output>
+        <StdOut>rapport max 0,674, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="544b2500-e1e4-4299-8710-d372e1a9a11d" testId="04a19394-d686-ffc6-d1a2-5a3f5d43ff75" testName="pente 0° vent 0/3 en travers posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5694070" startTime="2026-11-14T00:36:43.8076440+01:00" endTime="2026-11-14T00:36:44.3768360+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="544b2500-e1e4-4299-8710-d372e1a9a11d">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="c3ac90d2-3e66-4ddf-b334-e5492c5f5b47" testId="adc0875d-2c3b-8869-624f-9af547ff9ed4" testName="pente 0° vent 0/3 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5899340" startTime="2026-11-14T00:36:43.6182480+01:00" endTime="2026-11-14T00:36:44.2079600+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c3ac90d2-3e66-4ddf-b334-e5492c5f5b47">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="bf7a3dc2-fd8f-449f-9647-b34fcaea5d4d" testId="ec995559-f337-1ccb-191c-ca6157230fc2" testName="pente 30° vent 0/3 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5776620" startTime="2026-11-14T00:36:45.2453940+01:00" endTime="2026-11-14T00:36:45.8228590+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bf7a3dc2-fd8f-449f-9647-b34fcaea5d4d">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="fb275dbd-5e0f-473e-83e5-f3b152e7042c" testId="51c1b2ce-6b6d-6c86-a1f2-61d17aeef2b5" testName="pente 0° vent 0/0 posée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6191140" startTime="2026-11-14T00:36:43.4195240+01:00" endTime="2026-11-14T00:36:44.0384020+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fb275dbd-5e0f-473e-83e5-f3b152e7042c">
+      <Output>
+        <StdOut>rapport max 0,633, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2a0ae080-5ee0-4e8a-859f-4db1d2b1577a" testId="cdd66999-c6e1-d3f6-d843-d1bd5a57d64c" testName="pente 30° vent 0/0 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1023700" startTime="2026-11-14T00:36:45.0881870+01:00" endTime="2026-11-14T00:36:45.1905210+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2a0ae080-5ee0-4e8a-859f-4db1d2b1577a">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="776e964f-6fbe-44c0-ab7a-62bc2664c11c" testId="2d71bb25-697c-89b6-a66b-c951a1a62f16" testName="pente 0° vent 0/3 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0917589" startTime="2026-11-14T00:36:43.8545890+01:00" endTime="2026-11-14T00:36:43.9463140+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="776e964f-6fbe-44c0-ab7a-62bc2664c11c">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2f4ed586-3293-4430-868b-c26c673ddc16" testId="d5e9b45c-19ec-30e6-5f5b-29a4b6b9230a" testName="ZProbeCase" computerName="Nicolass-MacBook-Pro" duration="00:00:02.6978350" startTime="2026-11-14T00:36:45.7485420+01:00" endTime="2026-11-14T00:36:48.4455430+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2f4ed586-3293-4430-868b-c26c673ddc16">
+      <Output>
+        <StdOut>ZL ok False ended False état Flying t=240,0 h 28,3 air 10,2 hd 264 vP &lt;-4,0187716  -1,1433095  1,0984495&gt;</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="dccfb793-8bef-4e64-978f-225bc8b72066" testId="c145a21d-7e9d-8335-51f8-1a7b4d43e9d2" testName="CanopyLyingOnTheGroundNeverCrashes" computerName="Nicolass-MacBook-Pro" duration="00:00:01.2180800" startTime="2026-11-14T00:36:41.6088210+01:00" endTime="2026-11-14T00:36:42.8263850+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dccfb793-8bef-4e64-978f-225bc8b72066">
+      <Output>
+        <StdOut>arrondi False : voile au sol True, posé à 38,6 s, état Landed
+arrondi True : voile au sol True, posé à 41,6 s, état Landed</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="f23057df-9b60-44c8-b48c-e0e66fc26ced" testId="277d0243-6c1a-701b-0e3b-1e9bb43b847a" testName="pente 15° vent 0/3 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0500050" startTime="2026-11-14T00:36:44.4352790+01:00" endTime="2026-11-14T00:36:44.4852650+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f23057df-9b60-44c8-b48c-e0e66fc26ced">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2673f528-cef5-4006-841a-e90557d9c199" testId="83174388-159f-345a-6117-9ceb76a8d80a" testName="pente 30° vent 0/3 retournée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0861920" startTime="2026-11-14T00:36:45.2592610+01:00" endTime="2026-11-14T00:36:45.3454220+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2673f528-cef5-4006-841a-e90557d9c199">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="87f4db2f-842e-4a2a-ad1c-b9f56f078fce" testId="ded92c27-ab9e-13ab-0786-fa46c3b9ceb0" testName="pente 15° vent 0/0 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0594430" startTime="2026-11-14T00:36:44.2783870+01:00" endTime="2026-11-14T00:36:44.3378070+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="87f4db2f-842e-4a2a-ad1c-b9f56f078fce">
+      <Output>
+        <StdOut>rapport max 0,877, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="12c3fe68-db09-4e84-b495-755363bb8d19" testId="0b2b1542-d6e7-5d46-195c-a39f2a470336" testName="RightingInEastWindConvergesFacingTheWind" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6992510" startTime="2026-11-14T00:36:41.6089420+01:00" endTime="2026-11-14T00:36:42.3078910+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="12c3fe68-db09-4e84-b495-755363bb8d19">
+      <Output>
+        <StdOut>vent d'est : face au vent True, normale 1,00</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0b5f82bc-ab17-45a7-953f-89791b57ac22" testId="187d409c-faeb-37ac-4083-62bfaa63391c" testName="StandingUpWaitsForTheCanopyToBeRighted" computerName="Nicolass-MacBook-Pro" duration="00:00:00.1539980" startTime="2026-11-14T00:36:45.7156370+01:00" endTime="2026-11-14T00:36:45.8695840+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0b5f82bc-ab17-45a7-953f-89791b57ac22" />
+    <UnitTestResult executionId="0d24c379-d1b6-4a7d-a6cf-de80971d0808" testId="4266d1b6-8cbd-dd9e-7ad0-6a603cabb16d" testName="pente 15° vent 0/0 en travers crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0573760" startTime="2026-11-14T00:36:44.3778860+01:00" endTime="2026-11-14T00:36:44.4352400+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0d24c379-d1b6-4a7d-a6cf-de80971d0808">
+      <Output>
+        <StdOut>rapport max 1,000, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="91e21e63-624d-4f08-8d7c-f7861e12b298" testId="4c865b0b-267c-f84a-af0f-75650d4be9f3" testName="pente 15° vent 0/0 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.5396390" startTime="2026-11-14T00:36:44.2820620+01:00" endTime="2026-11-14T00:36:44.8215050+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="91e21e63-624d-4f08-8d7c-f7861e12b298">
+      <Output>
+        <StdOut>rapport max 0,693, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="85b9b823-31f9-4fd2-9f41-817ba246d27d" testId="2508ab99-d40b-88ae-6f4b-d95a09cc2ebe" testName="pente 30° vent 0/0 retournée posé" computerName="Nicolass-MacBook-Pro" duration="00:00:00.6168870" startTime="2026-11-14T00:36:45.0021850+01:00" endTime="2026-11-14T00:36:45.6188570+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="85b9b823-31f9-4fd2-9f41-817ba246d27d">
+      <Output>
+        <StdOut>rapport max 0,913, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="518a97ca-aaaf-46bc-a5be-34d0c6f0d188" testId="0dc88ec6-ac66-9f7a-83f5-3c8c5c83a3e4" testName="pente 0° vent 0/0 posée crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0600080" startTime="2026-11-14T00:36:43.4280490+01:00" endTime="2026-11-14T00:36:43.4880330+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="518a97ca-aaaf-46bc-a5be-34d0c6f0d188">
+      <Output>
+        <StdOut>rapport max 0,880, état Landed, remise faite True, face au vent True</StdOut>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="28fcce43-1783-4902-9f05-b7bd0cc32695" testId="69097719-2dda-3d8d-9ed5-d2a112452b9a" testName="pente 0° vent 0/-6 crash" computerName="Nicolass-MacBook-Pro" duration="00:00:00.0842099" startTime="2026-11-14T00:36:42.5012690+01:00" endTime="2026-11-14T00:36:42.5854450+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="28fcce43-1783-4902-9f05-b7bd0cc32695" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="RightedCanopyFacesTheWind" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="45e5a813-a1a5-265e-9f63-e6c5077e3166">
+      <Execution id="fe69299d-d025-4281-8380-7254dd23a699" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="RightedCanopyFacesTheWind" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/0 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="2508ab99-d40b-88ae-6f4b-d95a09cc2ebe">
+      <Execution id="85b9b823-31f9-4fd2-9f41-817ba246d27d" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/0 retournée posé" />
+    </UnitTest>
+    <UnitTest name="RightingNeedsTheBrakeHeldAndUndoesIfReleased" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="f775f5b1-7b2a-d187-dd45-3b3a43af7c1a">
+      <Execution id="eb0a6001-543a-40a5-abe9-1b799bbf2267" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="RightingNeedsTheBrakeHeldAndUndoesIfReleased" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/-6 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="3b996e59-b1ba-2298-45cc-9edf541f9261">
+      <Execution id="15e92b59-8ae5-425a-b85f-c982f418a923" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/-6 retournée crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/-6 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="6db96483-e07c-1d89-92b9-e85de1b52d46">
+      <Execution id="8f982b76-fa29-478e-b8ef-726b9df57251" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/-6 retournée posé" />
+    </UnitTest>
+    <UnitTest name="SteepSlopeCanopyLiesDownWithinFourSeconds" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="6a867322-73d8-f0a9-b432-39723d5e37d2">
+      <Execution id="5d92ec65-2b0a-4bfb-801a-8c7cb7316f99" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="SteepSlopeCanopyLiesDownWithinFourSeconds" />
+    </UnitTest>
+    <UnitTest name="CanopyTurnedCrosswindIsRightedFacingTheWind" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="45fad5db-1f37-65ac-3303-851efc2f136f">
+      <Execution id="5a3c2a9f-5415-458b-beae-f987505f1c0f" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="CanopyTurnedCrosswindIsRightedFacingTheWind" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/3 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="76e03146-ea16-2222-2798-fe7387cbc61d">
+      <Execution id="aa6c4381-25b6-4268-9f5d-9e2038b11011" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/3 crash" />
+    </UnitTest>
+    <UnitTest name="pente 45° vent 0/3 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="b3818842-3284-f9da-4698-cb94021271f4">
+      <Execution id="32027151-c131-4c39-8065-a74f9e944266" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 45° vent 0/3 crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/0 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="984cd5c4-27b3-5d7a-8a15-28fcbb832d96">
+      <Execution id="4590b17a-f58e-4c78-bd01-da6b7574acc8" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/0 posée posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/0 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="83862590-1d48-601b-c47b-6d934937373a">
+      <Execution id="0ec88238-ae23-4c1e-a3d0-6a20528e40aa" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/0 en travers posé" />
+    </UnitTest>
+    <UnitTest name="pente 45° vent 0/3 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="6fcaaf63-8d37-7c21-ca27-fdaf5c376e8c">
+      <Execution id="e7f4c702-80bc-479a-8277-580acaca14e6" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 45° vent 0/3 posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/0 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="7bcc619d-c4bc-7fdd-1f67-26f965e0e355">
+      <Execution id="0e3599ee-e97e-474b-8e1b-1b04a1b293e0" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/0 retournée posé" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/-6 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="6ae86ca5-6abc-06c1-c511-cfd04f363bc9">
+      <Execution id="a2ea0573-5993-41c9-a76c-3134e781e445" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/-6 posée posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/-6 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="ff9d447a-1931-842d-4fce-e576055f25ba">
+      <Execution id="acf066cb-ba1a-479c-9178-4a210effcd05" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/-6 posé" />
+    </UnitTest>
+    <UnitTest name="CrashedPilotComesToRestWithinThreeSeconds" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="c6b84ac2-c5fa-8264-cba5-368e834f3dd1">
+      <Execution id="8fe7a682-cfde-46e4-9d5c-32e833c14486" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="CrashedPilotComesToRestWithinThreeSeconds" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/0 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="51e1a54a-93bd-3669-ec7b-8f7599ce1ff0">
+      <Execution id="74b0aadf-f3db-4000-a62a-30805f11ae66" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/0 en travers posé" />
+    </UnitTest>
+    <UnitTest name="pente 45° vent 0/0 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="1c7e7ad8-105e-9cc4-3f5f-b5dbe3a62cdb">
+      <Execution id="90f1cb28-88d2-4a5b-9854-7e15656387ef" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 45° vent 0/0 crash" />
+    </UnitTest>
+    <UnitTest name="RightingInEastWindConvergesFacingTheWind" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="0b2b1542-d6e7-5d46-195c-a39f2a470336">
+      <Execution id="12c3fe68-db09-4e84-b495-755363bb8d19" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="RightingInEastWindConvergesFacingTheWind" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/0 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="dfb25e00-2136-784e-425c-0b2709648b87">
+      <Execution id="e9f0f938-683e-49b6-bccb-5674e16f90f9" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/0 retournée crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/-6 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="898a219a-1c9b-d9fb-73a0-8c487245853c">
+      <Execution id="2d220834-af85-4770-8585-14ea00d3f199" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/-6 retournée crash" />
+    </UnitTest>
+    <UnitTest name="LandingInWindLiesDownInTwoToFourSeconds" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="7ff9c265-ae4e-b13e-aaa2-dcadc4b7b28d">
+      <Execution id="4bd60773-5c1c-4686-9b7e-c2106dcdaa6d" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="LandingInWindLiesDownInTwoToFourSeconds" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/0 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="249c3913-1007-4694-ab75-83833d9fcab5">
+      <Execution id="b468c9af-cc02-4821-8568-a7f250f50dbf" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/0 en travers posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/3 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="b0e1e316-38dd-e7e2-ed08-ad09b1cf8560">
+      <Execution id="ac857c51-e9e9-48d6-96e4-d0e87a27c61f" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/3 retournée crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/3 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="89f95e58-0ee0-3aa4-4939-bee1d646badc">
+      <Execution id="ceaebccc-e060-4766-a9b6-b7a560de8671" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/3 en travers posé" />
+    </UnitTest>
+    <UnitTest name="StandingUpWaitsForTheCanopyToBeRighted" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="187d409c-faeb-37ac-4083-62bfaa63391c">
+      <Execution id="0b5f82bc-ab17-45a7-953f-89791b57ac22" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="StandingUpWaitsForTheCanopyToBeRighted" />
+    </UnitTest>
+    <UnitTest name="pente 45° vent 0/-6 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="99d41929-15e3-843d-7414-c4479d504450">
+      <Execution id="4577944b-48c2-45c2-ada9-ee68e2dd1bd6" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 45° vent 0/-6 posé" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/3 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="6ed41dc9-a2c5-ca8d-564b-e893a5c171da">
+      <Execution id="58d3798e-d6a0-42d1-a486-61e737eba4f6" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/3 posée crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/3 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="adb280c1-debe-190f-6ff0-70f265dcc92c">
+      <Execution id="b35e139f-b451-419c-8b86-ed836634e0e7" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/3 posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/0 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="06992e16-f828-f3e0-8cc9-c2d20a2e274d">
+      <Execution id="3715890c-fef1-49c6-a7a8-67866c94b5a6" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/0 crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/-6 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="0befa482-9cb5-e720-6c4f-99a5ebe274f3">
+      <Execution id="4c1bf1c3-2b3f-4120-88eb-d1f048fd94d4" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/-6 retournée posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/-6 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="4de2d4a6-3e50-396b-68a2-f02733d4f2d8">
+      <Execution id="cdbbd2c7-7668-4ae9-8770-9b16094882ed" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/-6 en travers posé" />
+    </UnitTest>
+    <UnitTest name="TouchAndGoInHeadwindKeepsTheWingUp" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="e4a6b8b2-0242-de80-e17c-a8e82a7deddc">
+      <Execution id="08933ec9-a3b1-4928-810d-93a4f2727567" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="TouchAndGoInHeadwindKeepsTheWingUp" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/3 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="5c9b3ef9-c277-aced-b836-f8ae93bfe7c1">
+      <Execution id="aa86509f-501b-42c2-a114-525ae67cbe85" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/3 retournée crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/3 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="7dc9ad28-4388-dba7-6153-94830712709c">
+      <Execution id="d9819490-cee0-476b-8028-84d2f6049df6" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/3 posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/-6 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="013a1127-a1a5-bf1d-c86f-e197f1d70aea">
+      <Execution id="cba73227-a00b-4e46-bcc4-81032951a7a3" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/-6 posée posé" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/-6 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="c32a3a4d-cf07-1c3d-ebda-7b1fcb2db3e9">
+      <Execution id="df1906c9-8028-4acc-90b6-19886c6e23c7" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/-6 retournée crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/3 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="20b48e63-f567-c74a-b60c-10c0f6a8573a">
+      <Execution id="562ffe3a-b5d0-4a9f-8df2-12a315dc371d" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/3 en travers crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/3 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="277d0243-6c1a-701b-0e3b-1e9bb43b847a">
+      <Execution id="f23057df-9b60-44c8-b48c-e0e66fc26ced" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/3 posée crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/-6 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="3653085d-ac9b-4868-2634-7aeb56d8476b">
+      <Execution id="b8a38a0b-b48f-4b6d-aa0f-53083933c2ae" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/-6 crash" />
+    </UnitTest>
+    <UnitTest name="LandedCanopyIsLyingNotStanding" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="148869c3-6a1b-bb94-b8a2-5494985e545a">
+      <Execution id="780a7624-fdaf-4419-8251-ffdddf9e4f8d" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="LandedCanopyIsLyingNotStanding" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/-6 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="704ab15c-96dd-5342-f484-b34bbeaa6edb">
+      <Execution id="bb8ec870-2da2-4552-baa2-b5c55668fbf6" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/-6 crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/0 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="86ca862c-b499-4744-dfa6-870d9f7e9954">
+      <Execution id="6d872bee-2b1a-41f5-b6d0-0fef54d03ff0" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/0 posée posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/3 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="2d71bb25-697c-89b6-a66b-c951a1a62f16">
+      <Execution id="776e964f-6fbe-44c0-ab7a-62bc2664c11c" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/3 en travers crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/-6 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="69097719-2dda-3d8d-9ed5-d2a112452b9a">
+      <Execution id="28fcce43-1783-4902-9f05-b7bd0cc32695" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/-6 crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/-6 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="b970ba38-7bd4-4032-9612-355225f48b63">
+      <Execution id="06130b54-35d0-4e99-a925-03100ebc4b5b" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/-6 en travers crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/-6 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="f77f70c5-4bf0-e472-fe5b-3c415ca1c884">
+      <Execution id="c5b00a09-42bb-4d8f-9aa4-0e65736abc89" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/-6 en travers posé" />
+    </UnitTest>
+    <UnitTest name="TouchAndGoOnSlope15RelaunchesWithinSixSeconds" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="f7b6e769-363b-92f1-f9cc-1edc25f31093">
+      <Execution id="b512191d-6ab2-4e19-b069-9b05b8ce3917" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="TouchAndGoOnSlope15RelaunchesWithinSixSeconds" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/0 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="4c865b0b-267c-f84a-af0f-75650d4be9f3">
+      <Execution id="91e21e63-624d-4f08-8d7c-f7861e12b298" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/0 retournée posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/0 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="0dc88ec6-ac66-9f7a-83f5-3c8c5c83a3e4">
+      <Execution id="518a97ca-aaaf-46bc-a5be-34d0c6f0d188" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/0 posée crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/0 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="d314d699-b2a3-96aa-d709-479949b7f586">
+      <Execution id="62895662-bc89-459f-a903-311017777886" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/0 posé" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/-6 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="0c425d3f-9170-48a1-838a-d9369f47ba60">
+      <Execution id="5eea8c8b-be0b-4838-bdcc-70192a161ff5" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/-6 posée crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/0 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="cba892ba-1457-bb73-9f61-a067ed8bfb00">
+      <Execution id="c0bf39f7-2333-4239-b21d-c12652289070" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/0 retournée crash" />
+    </UnitTest>
+    <UnitTest name="pente 45° vent 0/-6 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="79f4f39d-0a54-2db0-d2e9-8719a0a8a761">
+      <Execution id="21e6b4ab-4ef1-49f3-b32a-94f11f0dd211" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 45° vent 0/-6 crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/-6 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="478bedcb-5719-15ae-b8df-dbfa1d0458d3">
+      <Execution id="81e59499-0bc6-4ce7-a104-f504c0a1a5a8" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/-6 en travers crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/-6 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="185e779c-38b6-ebe1-3730-3ab7edc0f239">
+      <Execution id="e741a84f-3c33-4fb8-b168-0222a5d245ad" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/-6 retournée posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/0 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="ded92c27-ab9e-13ab-0786-fa46c3b9ceb0">
+      <Execution id="87f4db2f-842e-4a2a-ad1c-b9f56f078fce" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/0 posée crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/3 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="ec995559-f337-1ccb-191c-ca6157230fc2">
+      <Execution id="bf7a3dc2-fd8f-449f-9647-b34fcaea5d4d" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/3 retournée posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/3 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="a742ad2f-eac4-8970-c801-26737678cf32">
+      <Execution id="5198ffe8-0a6f-41fa-8f49-ae4f9d37f26e" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/3 posée crash" />
+    </UnitTest>
+    <UnitTest name="ZProbeCase" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="d5e9b45c-19ec-30e6-5f5b-29a4b6b9230a">
+      <Execution id="2f4ed586-3293-4430-868b-c26c673ddc16" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="ZProbeCase" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/-6 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="c852e2d0-edb0-7ccf-e9b1-934799861358">
+      <Execution id="03439a26-590d-410d-bc6a-e67c9cc29060" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/-6 posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/-6 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="a7d6dc5b-3ab4-314c-1855-fbe8eb7636a0">
+      <Execution id="b0ae1cc3-76e8-431c-9467-6c1fcc5bb95a" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/-6 posée crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/3 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="47336457-1cf1-594f-d8ff-afd4bc9a8966">
+      <Execution id="64c86406-62ed-40cf-aa27-cba6075cc429" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/3 crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/0 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="95e6bb2e-54aa-15dd-c33e-2c344dba0142">
+      <Execution id="b0acf5a2-bc6a-4b0a-b0c5-95b0b21569bf" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/0 posé" />
+    </UnitTest>
+    <UnitTest name="UpsideDownCanopyIsRightedByHoldingABrake" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="ff60e95b-1d1f-d1a6-f9cb-44ed94059500">
+      <Execution id="673b9758-bf56-45e3-bcb5-2a54b46ccca6" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="UpsideDownCanopyIsRightedByHoldingABrake" />
+    </UnitTest>
+    <UnitTest name="ViolentPilotImpactCrashes" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="9742f47d-19f3-093b-f5be-c71d71f09f02">
+      <Execution id="987d3960-c2c8-4252-830d-543e3ccb3876" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="ViolentPilotImpactCrashes" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/3 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="a8b80822-d782-62ac-282a-4feda7bf404d">
+      <Execution id="4a213b2c-4a87-4e2f-a83d-1b6936b553d4" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/3 posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/0 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="bf1e97e3-4747-f37b-36b9-713fef11246a">
+      <Execution id="3eaf6033-b675-455b-b9bc-ebb16ecd017f" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/0 retournée crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/3 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="ceabd2d2-1c19-a6b7-6323-2ee0d867f451">
+      <Execution id="e8549096-c380-4e40-b1f9-2c5c8db384fd" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/3 retournée posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/3 retournée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="dc989c34-ed66-a591-a2b4-304dc499e593">
+      <Execution id="e4632ff2-d106-4088-a614-459445b632b3" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/3 retournée posé" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/0 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="5fc1dcf5-09c5-a717-c627-a12f9bb634eb">
+      <Execution id="9fef5f32-c8ef-4020-b344-183492aa1bfb" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/0 posée crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/3 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="a917dafb-5d9c-cb95-9e92-76bdd203bdbf">
+      <Execution id="ecb96c4b-2322-4d49-a734-1a8fb00175ad" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/3 en travers posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/0 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="9a18b4fe-306e-5ec6-95d7-e500863a989a">
+      <Execution id="4e1e3a3a-7413-4b95-9bfb-79aa065dc178" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/0 posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/3 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="04a19394-d686-ffc6-d1a2-5a3f5d43ff75">
+      <Execution id="544b2500-e1e4-4299-8710-d372e1a9a11d" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/3 en travers posé" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/-6 en travers posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="7f74e2b7-787d-d9e2-d041-5d1d285f0938">
+      <Execution id="afe45b3e-3589-4e92-a910-697d9fbeaa4a" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/-6 en travers posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/3 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="20f59c2d-bc89-3ab8-59da-bac2e3e4c44d">
+      <Execution id="6b3397ec-a010-43dd-bd5d-09e0e5c51bf2" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/3 posée posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/0 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="4e39609c-dfb0-2762-e694-fb3b5c659a27">
+      <Execution id="50ed6b13-90bc-4398-bf72-8e323e142fff" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/0 crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/3 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="e2f01508-7340-9629-a644-4f27df6c5d97">
+      <Execution id="6c8561c9-7599-4b3b-863e-213ca1c2401d" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/3 crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/-6 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="8244c492-03f3-88bf-061d-d2a3ae96b5c9">
+      <Execution id="9a4da0dc-7f28-42b9-a10d-45a25bc71563" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/-6 posé" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/0 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="51c1b2ce-6b6d-6c86-a1f2-61d17aeef2b5">
+      <Execution id="fb275dbd-5e0f-473e-83e5-f3b152e7042c" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/0 posée posé" />
+    </UnitTest>
+    <UnitTest name="CanopyLyingOnTheGroundNeverCrashes" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="c145a21d-7e9d-8335-51f8-1a7b4d43e9d2">
+      <Execution id="dccfb793-8bef-4e64-978f-225bc8b72066" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="CanopyLyingOnTheGroundNeverCrashes" />
+    </UnitTest>
+    <UnitTest name="SettlingKeepsWithinStepBudget" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="e0feb896-f94d-e62a-fb8b-65636f82b357">
+      <Execution id="9b3a7f36-560e-45ca-9f38-79d99cb44630" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="SettlingKeepsWithinStepBudget" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/0 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="cdd66999-c6e1-d3f6-d843-d1bd5a57d64c">
+      <Execution id="2a0ae080-5ee0-4e8a-859f-4db1d2b1577a" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/0 en travers crash" />
+    </UnitTest>
+    <UnitTest name="SteepSlopeCanopyWithoutSpeedNeverStandsAndLiesDown" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="6ac54d0d-a581-557a-8056-337d020992c1">
+      <Execution id="cdc1910b-3529-4ad9-a5cd-f5723b9337ef" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="SteepSlopeCanopyWithoutSpeedNeverStandsAndLiesDown" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/-6 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="231b4584-682b-7844-d2a7-9acbac067b46">
+      <Execution id="bb417c4f-b439-4863-bfce-43b6c76b28ee" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/-6 en travers crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/-6 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="5aae1db6-7076-d712-8a2d-30ac98d8ba2d">
+      <Execution id="812fb4fc-8b5e-418a-9262-475e2992bd07" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/-6 posée posé" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/3 retournée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="83174388-159f-345a-6117-9ceb76a8d80a">
+      <Execution id="2673f528-cef5-4006-841a-e90557d9c199" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/3 retournée crash" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/3 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="adc0875d-2c3b-8869-624f-9af547ff9ed4">
+      <Execution id="c3ac90d2-3e66-4ddf-b334-e5492c5f5b47" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/3 posée posé" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/3 posée posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="28e54906-328c-d131-d81e-d71363454c99">
+      <Execution id="92b92dc1-3f56-45ce-9206-4502ab5dca0c" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/3 posée posé" />
+    </UnitTest>
+    <UnitTest name="pente 45° vent 0/0 posé" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="2af92f46-e3f9-6909-3481-bed1d8bfa18c">
+      <Execution id="3696be7e-7457-4e24-af6c-6d57da0f9e21" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 45° vent 0/0 posé" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/-6 posée crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="39b604d0-749f-96e0-f6b5-5cfa73c55c29">
+      <Execution id="0eb67c56-6ab2-4a08-8ecc-590622447e09" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/-6 posée crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/3 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="0d0e2b4d-1aec-c4fb-b6b1-f0c6fd8810ea">
+      <Execution id="fff58383-a644-4e48-93d6-e988009e7855" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/3 en travers crash" />
+    </UnitTest>
+    <UnitTest name="pente 15° vent 0/0 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="4266d1b6-8cbd-dd9e-7ad0-6a603cabb16d">
+      <Execution id="0d24c379-d1b6-4a7d-a6cf-de80971d0808" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 15° vent 0/0 en travers crash" />
+    </UnitTest>
+    <UnitTest name="TouchAndGoWithoutRunLetsTheWingFallToLanded" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="794a7bc5-8e23-c2a9-75a2-5bfd249c7843">
+      <Execution id="7ea2fbb2-0767-4568-b73f-8cb946f7f7c2" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="TouchAndGoWithoutRunLetsTheWingFallToLanded" />
+    </UnitTest>
+    <UnitTest name="LandingWithoutRelaunchLiesDownInTwoToFourSeconds" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="39d4590f-033b-4498-442e-9ecac0a0995e">
+      <Execution id="02507b1e-62e9-4ef3-b5e3-759ebdbbf010" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightGroundTests" name="LandingWithoutRelaunchLiesDownInTwoToFourSeconds" />
+    </UnitTest>
+    <UnitTest name="pente 0° vent 0/0 en travers crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="8210ce34-10b6-5c72-003b-238ffe192231">
+      <Execution id="6b443876-8502-4007-8dc8-d65482ccaf40" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 0° vent 0/0 en travers crash" />
+    </UnitTest>
+    <UnitTest name="pente 30° vent 0/0 crash" storage="/users/chmick/documents/chmickair/sim-tests-flight/bin/debug/net10.0/flighttests.dll" id="f654f766-6a6e-2cea-b83a-98d0a219045d">
+      <Execution id="2f691f0f-e615-4974-8aaa-f354b3eabbf3" />
+      <TestMethod codeBase="/Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll" adapterTypeName="executor://nunit3testexecutor/" className="ChMickair.Sim.Tests.FlightRecoveryTests" name="pente 30° vent 0/0 crash" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="7bcc619d-c4bc-7fdd-1f67-26f965e0e355" executionId="0e3599ee-e97e-474b-8e1b-1b04a1b293e0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="20b48e63-f567-c74a-b60c-10c0f6a8573a" executionId="562ffe3a-b5d0-4a9f-8df2-12a315dc371d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="20f59c2d-bc89-3ab8-59da-bac2e3e4c44d" executionId="6b3397ec-a010-43dd-bd5d-09e0e5c51bf2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dc989c34-ed66-a591-a2b4-304dc499e593" executionId="e4632ff2-d106-4088-a614-459445b632b3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5c9b3ef9-c277-aced-b836-f8ae93bfe7c1" executionId="aa86509f-501b-42c2-a114-525ae67cbe85" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a742ad2f-eac4-8970-c801-26737678cf32" executionId="5198ffe8-0a6f-41fa-8f49-ae4f9d37f26e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dfb25e00-2136-784e-425c-0b2709648b87" executionId="e9f0f938-683e-49b6-bccb-5674e16f90f9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="013a1127-a1a5-bf1d-c86f-e197f1d70aea" executionId="cba73227-a00b-4e46-bcc4-81032951a7a3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2af92f46-e3f9-6909-3481-bed1d8bfa18c" executionId="3696be7e-7457-4e24-af6c-6d57da0f9e21" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9742f47d-19f3-093b-f5be-c71d71f09f02" executionId="987d3960-c2c8-4252-830d-543e3ccb3876" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6a867322-73d8-f0a9-b432-39723d5e37d2" executionId="5d92ec65-2b0a-4bfb-801a-8c7cb7316f99" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d0e2b4d-1aec-c4fb-b6b1-f0c6fd8810ea" executionId="fff58383-a644-4e48-93d6-e988009e7855" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="adb280c1-debe-190f-6ff0-70f265dcc92c" executionId="b35e139f-b451-419c-8b86-ed836634e0e7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6db96483-e07c-1d89-92b9-e85de1b52d46" executionId="8f982b76-fa29-478e-b8ef-726b9df57251" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9a18b4fe-306e-5ec6-95d7-e500863a989a" executionId="4e1e3a3a-7413-4b95-9bfb-79aa065dc178" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="39b604d0-749f-96e0-f6b5-5cfa73c55c29" executionId="0eb67c56-6ab2-4a08-8ecc-590622447e09" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="76e03146-ea16-2222-2798-fe7387cbc61d" executionId="aa6c4381-25b6-4268-9f5d-9e2038b11011" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="95e6bb2e-54aa-15dd-c33e-2c344dba0142" executionId="b0acf5a2-bc6a-4b0a-b0c5-95b0b21569bf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b3818842-3284-f9da-4698-cb94021271f4" executionId="32027151-c131-4c39-8065-a74f9e944266" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4de2d4a6-3e50-396b-68a2-f02733d4f2d8" executionId="cdbbd2c7-7668-4ae9-8770-9b16094882ed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="148869c3-6a1b-bb94-b8a2-5494985e545a" executionId="780a7624-fdaf-4419-8251-ffdddf9e4f8d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ed41dc9-a2c5-ca8d-564b-e893a5c171da" executionId="58d3798e-d6a0-42d1-a486-61e737eba4f6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="47336457-1cf1-594f-d8ff-afd4bc9a8966" executionId="64c86406-62ed-40cf-aa27-cba6075cc429" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cba892ba-1457-bb73-9f61-a067ed8bfb00" executionId="c0bf39f7-2333-4239-b21d-c12652289070" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5aae1db6-7076-d712-8a2d-30ac98d8ba2d" executionId="812fb4fc-8b5e-418a-9262-475e2992bd07" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bf1e97e3-4747-f37b-36b9-713fef11246a" executionId="3eaf6033-b675-455b-b9bc-ebb16ecd017f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="478bedcb-5719-15ae-b8df-dbfa1d0458d3" executionId="81e59499-0bc6-4ce7-a104-f504c0a1a5a8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7dc9ad28-4388-dba7-6153-94830712709c" executionId="d9819490-cee0-476b-8028-84d2f6049df6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e4a6b8b2-0242-de80-e17c-a8e82a7deddc" executionId="08933ec9-a3b1-4928-810d-93a4f2727567" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a8b80822-d782-62ac-282a-4feda7bf404d" executionId="4a213b2c-4a87-4e2f-a83d-1b6936b553d4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a7d6dc5b-3ab4-314c-1855-fbe8eb7636a0" executionId="b0ae1cc3-76e8-431c-9467-6c1fcc5bb95a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f77f70c5-4bf0-e472-fe5b-3c415ca1c884" executionId="c5b00a09-42bb-4d8f-9aa4-0e65736abc89" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="51e1a54a-93bd-3669-ec7b-8f7599ce1ff0" executionId="74b0aadf-f3db-4000-a62a-30805f11ae66" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="898a219a-1c9b-d9fb-73a0-8c487245853c" executionId="2d220834-af85-4770-8585-14ea00d3f199" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f775f5b1-7b2a-d187-dd45-3b3a43af7c1a" executionId="eb0a6001-543a-40a5-abe9-1b799bbf2267" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="185e779c-38b6-ebe1-3730-3ab7edc0f239" executionId="e741a84f-3c33-4fb8-b168-0222a5d245ad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ceabd2d2-1c19-a6b7-6323-2ee0d867f451" executionId="e8549096-c380-4e40-b1f9-2c5c8db384fd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f654f766-6a6e-2cea-b83a-98d0a219045d" executionId="2f691f0f-e615-4974-8aaa-f354b3eabbf3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6fcaaf63-8d37-7c21-ca27-fdaf5c376e8c" executionId="e7f4c702-80bc-479a-8277-580acaca14e6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ff9d447a-1931-842d-4fce-e576055f25ba" executionId="acf066cb-ba1a-479c-9178-4a210effcd05" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1c7e7ad8-105e-9cc4-3f5f-b5dbe3a62cdb" executionId="90f1cb28-88d2-4a5b-9854-7e15656387ef" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="984cd5c4-27b3-5d7a-8a15-28fcbb832d96" executionId="4590b17a-f58e-4c78-bd01-da6b7574acc8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="794a7bc5-8e23-c2a9-75a2-5bfd249c7843" executionId="7ea2fbb2-0767-4568-b73f-8cb946f7f7c2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ae86ca5-6abc-06c1-c511-cfd04f363bc9" executionId="a2ea0573-5993-41c9-a76c-3134e781e445" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="99d41929-15e3-843d-7414-c4479d504450" executionId="4577944b-48c2-45c2-ada9-ee68e2dd1bd6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8210ce34-10b6-5c72-003b-238ffe192231" executionId="6b443876-8502-4007-8dc8-d65482ccaf40" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7ff9c265-ae4e-b13e-aaa2-dcadc4b7b28d" executionId="4bd60773-5c1c-4686-9b7e-c2106dcdaa6d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="704ab15c-96dd-5342-f484-b34bbeaa6edb" executionId="bb8ec870-2da2-4552-baa2-b5c55668fbf6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0c425d3f-9170-48a1-838a-d9369f47ba60" executionId="5eea8c8b-be0b-4838-bdcc-70192a161ff5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7f74e2b7-787d-d9e2-d041-5d1d285f0938" executionId="afe45b3e-3589-4e92-a910-697d9fbeaa4a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="89f95e58-0ee0-3aa4-4939-bee1d646badc" executionId="ceaebccc-e060-4766-a9b6-b7a560de8671" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="06992e16-f828-f3e0-8cc9-c2d20a2e274d" executionId="3715890c-fef1-49c6-a7a8-67866c94b5a6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="86ca862c-b499-4744-dfa6-870d9f7e9954" executionId="6d872bee-2b1a-41f5-b6d0-0fef54d03ff0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a917dafb-5d9c-cb95-9e92-76bdd203bdbf" executionId="ecb96c4b-2322-4d49-a734-1a8fb00175ad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="79f4f39d-0a54-2db0-d2e9-8719a0a8a761" executionId="21e6b4ab-4ef1-49f3-b32a-94f11f0dd211" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b0e1e316-38dd-e7e2-ed08-ad09b1cf8560" executionId="ac857c51-e9e9-48d6-96e4-d0e87a27c61f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="45e5a813-a1a5-265e-9f63-e6c5077e3166" executionId="fe69299d-d025-4281-8380-7254dd23a699" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="249c3913-1007-4694-ab75-83833d9fcab5" executionId="b468c9af-cc02-4821-8568-a7f250f50dbf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8244c492-03f3-88bf-061d-d2a3ae96b5c9" executionId="9a4da0dc-7f28-42b9-a10d-45a25bc71563" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="28e54906-328c-d131-d81e-d71363454c99" executionId="92b92dc1-3f56-45ce-9206-4502ab5dca0c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3b996e59-b1ba-2298-45cc-9edf541f9261" executionId="15e92b59-8ae5-425a-b85f-c982f418a923" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ff60e95b-1d1f-d1a6-f9cb-44ed94059500" executionId="673b9758-bf56-45e3-bcb5-2a54b46ccca6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="39d4590f-033b-4498-442e-9ecac0a0995e" executionId="02507b1e-62e9-4ef3-b5e3-759ebdbbf010" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4e39609c-dfb0-2762-e694-fb3b5c659a27" executionId="50ed6b13-90bc-4398-bf72-8e323e142fff" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c32a3a4d-cf07-1c3d-ebda-7b1fcb2db3e9" executionId="df1906c9-8028-4acc-90b6-19886c6e23c7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3653085d-ac9b-4868-2634-7aeb56d8476b" executionId="b8a38a0b-b48f-4b6d-aa0f-53083933c2ae" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0befa482-9cb5-e720-6c4f-99a5ebe274f3" executionId="4c1bf1c3-2b3f-4120-88eb-d1f048fd94d4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e2f01508-7340-9629-a644-4f27df6c5d97" executionId="6c8561c9-7599-4b3b-863e-213ca1c2401d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c6b84ac2-c5fa-8264-cba5-368e834f3dd1" executionId="8fe7a682-cfde-46e4-9d5c-32e833c14486" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c852e2d0-edb0-7ccf-e9b1-934799861358" executionId="03439a26-590d-410d-bc6a-e67c9cc29060" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e0feb896-f94d-e62a-fb8b-65636f82b357" executionId="9b3a7f36-560e-45ca-9f38-79d99cb44630" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5fc1dcf5-09c5-a717-c627-a12f9bb634eb" executionId="9fef5f32-c8ef-4020-b344-183492aa1bfb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d314d699-b2a3-96aa-d709-479949b7f586" executionId="62895662-bc89-459f-a903-311017777886" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6ac54d0d-a581-557a-8056-337d020992c1" executionId="cdc1910b-3529-4ad9-a5cd-f5723b9337ef" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="45fad5db-1f37-65ac-3303-851efc2f136f" executionId="5a3c2a9f-5415-458b-beae-f987505f1c0f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f7b6e769-363b-92f1-f9cc-1edc25f31093" executionId="b512191d-6ab2-4e19-b069-9b05b8ce3917" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="231b4584-682b-7844-d2a7-9acbac067b46" executionId="bb417c4f-b439-4863-bfce-43b6c76b28ee" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b970ba38-7bd4-4032-9612-355225f48b63" executionId="06130b54-35d0-4e99-a925-03100ebc4b5b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="83862590-1d48-601b-c47b-6d934937373a" executionId="0ec88238-ae23-4c1e-a3d0-6a20528e40aa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="04a19394-d686-ffc6-d1a2-5a3f5d43ff75" executionId="544b2500-e1e4-4299-8710-d372e1a9a11d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="adc0875d-2c3b-8869-624f-9af547ff9ed4" executionId="c3ac90d2-3e66-4ddf-b334-e5492c5f5b47" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ec995559-f337-1ccb-191c-ca6157230fc2" executionId="bf7a3dc2-fd8f-449f-9647-b34fcaea5d4d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="51c1b2ce-6b6d-6c86-a1f2-61d17aeef2b5" executionId="fb275dbd-5e0f-473e-83e5-f3b152e7042c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cdd66999-c6e1-d3f6-d843-d1bd5a57d64c" executionId="2a0ae080-5ee0-4e8a-859f-4db1d2b1577a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2d71bb25-697c-89b6-a66b-c951a1a62f16" executionId="776e964f-6fbe-44c0-ab7a-62bc2664c11c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d5e9b45c-19ec-30e6-5f5b-29a4b6b9230a" executionId="2f4ed586-3293-4430-868b-c26c673ddc16" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c145a21d-7e9d-8335-51f8-1a7b4d43e9d2" executionId="dccfb793-8bef-4e64-978f-225bc8b72066" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="277d0243-6c1a-701b-0e3b-1e9bb43b847a" executionId="f23057df-9b60-44c8-b48c-e0e66fc26ced" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="83174388-159f-345a-6117-9ceb76a8d80a" executionId="2673f528-cef5-4006-841a-e90557d9c199" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ded92c27-ab9e-13ab-0786-fa46c3b9ceb0" executionId="87f4db2f-842e-4a2a-ad1c-b9f56f078fce" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0b2b1542-d6e7-5d46-195c-a39f2a470336" executionId="12c3fe68-db09-4e84-b495-755363bb8d19" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="187d409c-faeb-37ac-4083-62bfaa63391c" executionId="0b5f82bc-ab17-45a7-953f-89791b57ac22" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4266d1b6-8cbd-dd9e-7ad0-6a603cabb16d" executionId="0d24c379-d1b6-4a7d-a6cf-de80971d0808" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4c865b0b-267c-f84a-af0f-75650d4be9f3" executionId="91e21e63-624d-4f08-8d7c-f7861e12b298" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2508ab99-d40b-88ae-6f4b-d95a09cc2ebe" executionId="85b9b823-31f9-4fd2-9f41-817ba246d27d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0dc88ec6-ac66-9f7a-83f5-3c8c5c83a3e4" executionId="518a97ca-aaaf-46bc-a5be-34d0c6f0d188" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69097719-2dda-3d8d-9ed5-d2a112452b9a" executionId="28fcce43-1783-4902-9f05-b7bd0cc32695" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Les résultats ne figurent pas dans une liste" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="Tous les résultats chargés" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="97" executed="94" passed="94" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>NUnit Adapter 4.6.0.0: Test execution started
+Running selected tests in /Users/chmick/Documents/Chmickair/sim-tests-flight/bin/Debug/net10.0/FlightTests.dll
+   NUnit3TestExecutor discovered 97 of 97 NUnit test cases using Current Discovery mode, Non-Explicit run
+LandingInWindLiesDownInTwoToFourSeconds: Affalement mesuré 6,0 s (vent de face 3 m/s), même chute que sans vent ; critère 2-4 s non atteint (§ 15.15).
+LandingWithoutRelaunchLiesDownInTwoToFourSeconds: Affalement mesuré 6,0 s (plat) : la voile posée est encore à ~6,6 m au-dessus du pilote et tombe à ~2 m/s (traînée d'une surface plate de 25 m², § 15.15). Critère du retour client : ≤ 4 s.
+Le test 'LandingInWindLiesDownInTwoToFourSeconds' a été ignoré dans la série de tests.
+Le test 'LandingWithoutRelaunchLiesDownInTwoToFourSeconds' a été ignoré dans la série de tests.
+crash &lt;0  -9  0&gt; : corps immobile à 0,02 s, couché 1,00, voile à plat à 3,16 s
+crash &lt;0  -4  -14&gt; : corps immobile à 0,03 s, couché 1,00, voile à plat à 3,57 s
+
+SteepSlopeCanopyLiesDownWithinFourSeconds: Pente 45° sans course : affaissement mesuré 5,4 s (40° : 5,3 s ; 55° : 5,1 s), critère ≤ 4 s du retour client non atteint (§ 15.15).
+pente 45° : au sol 16,9 s, posé 24,4 s, vitesse voile max 1,5 m/s, rotation pilote max 0,0 rad/s
+pente 55° : au sol 16,9 s, posé 24,4 s, vitesse voile max 1,5 m/s, rotation pilote max 0,0 rad/s
+
+4627 pas, 0,135 ms par pas en moyenne (Debug)
+
+vent d'est : face au vent True, normale 1,00
+
+Le test 'SteepSlopeCanopyLiesDownWithinFourSeconds' a été ignoré dans la série de tests.
+vent 3 m/s : après remise, face au vent True, normale 1,00
+
+impact &lt;0  -9  0&gt;: vitesse verticale 8,2 m/s, glissade 0,1 m/s : état Crashed, événement EVENT_CRASH
+impact &lt;0  -4  -14&gt;: vitesse verticale 1,3 m/s, glissade 14,0 m/s : état Crashed, événement EVENT_CRASH
+
+toucher à 10,12 s, état Ground, vitesse air 10,2 m/s
+redécollage après 0,41 s de course
+
+sans course : état Landed, rangement True
+
+arrondi False : voile au sol True, posé à 38,6 s, état Landed
+arrondi True : voile au sol True, posé à 41,6 s, état Landed
+
+remise : normale 1,00, face au vent True, départ possible True
+
+vent 0 m/s : posé, normale verticale 1,00, à plat True
+vent 3 m/s : posé, normale verticale 0,99, à plat True
+
+rapport max 0,880, état Landed, remise faite True, face au vent True
+
+rapport max 0,998, état Landed, remise faite True, face au vent True
+
+rapport max 0,924, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 0,633, état Landed, remise faite True, face au vent True
+
+rapport max 0,633, état Landed, remise faite True, face au vent True
+
+rapport max 0,674, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 0,877, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 0,632, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 0,693, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 0,655, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 0,881, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 0,743, état Landed, remise faite True, face au vent True
+
+rapport max 0,764, état Landed, remise faite True, face au vent True
+
+rapport max 0,913, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+rapport max 1,000, état Landed, remise faite True, face au vent True
+
+ZL ok False ended False état Flying t=240,0 h 28,3 air 10,2 hd 264 vP &lt;-4,0187716  -1,1433095  1,0984495&gt;
+
+NUnit Adapter 4.6.0.0: Test execution complete
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

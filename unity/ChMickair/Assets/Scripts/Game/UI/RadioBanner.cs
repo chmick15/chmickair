@@ -1,4 +1,5 @@
 using System.Globalization;
+using ChMickair.Game.UI.Kit;
 using ChMickair.Game.World;
 using ChMickair.Sim;
 using TMPro;
@@ -14,7 +15,9 @@ namespace ChMickair.Game.UI
     {
         public const float ShowS = 7f;
         const float FadeInS = 0.25f, FadeOutS = 0.8f;
-        static readonly Color Back = new Color(0.04f, 0.07f, 0.09f, 1f);
+        // Lot UI-2 : fond du panneau du kit (UiTheme.Panel), texte cyan (objectif, ton de la radio), taille « Texte ».
+        static readonly Color Back = new Color(UiTheme.Panel.r, UiTheme.Panel.g, UiTheme.Panel.b, 1f);
+        static readonly Color Ink = UiTheme.ToneObjective;
 
         readonly RadioFeed _feed = new RadioFeed();
         readonly Image _panel;
@@ -29,7 +32,7 @@ namespace ChMickair.Game.UI
             _panel = UiKit.Panel(canvas, "Radio", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -164f), new Vector2(960f, 40f), 0.85f);   // v25 : sous la ligne d'aide, dans la colonne centrale (x 320 à 1280)
             _panel.color = Back;
             // Taille fixe, centrée dans le panneau (pas d'étirement : la largeur reste connue dès la création).
-            _text = UiKit.Label(_panel.rectTransform, "Texte", "", 20f, new Color(0.85f, 0.97f, 1f), TextAlignmentOptions.Center,
+            _text = UiKit.Label(_panel.rectTransform, "Texte", "", UiTheme.Size(TextSize.Body), Ink, TextAlignmentOptions.Center,
                                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 30f), false);
             _text.overflowMode = TextOverflowModes.Ellipsis;
             // Masqué par les composants (pas par SetActive) : TextMesh Pro ne recalcule pas le texte d'un objet
@@ -53,8 +56,8 @@ namespace ChMickair.Game.UI
             _text.enabled = show;
             if (!show) return;
             float fade = Mathf.Clamp01(_left / FadeOutS) * Mathf.Clamp01((ShowS - _left) / FadeInS);
-            _panel.color = new Color(Back.r, Back.g, Back.b, 0.85f * fade);
-            _text.color = new Color(0.85f, 0.97f, 1f, fade);
+            _panel.color = new Color(Back.r, Back.g, Back.b, UiTheme.Panel.a * fade);
+            _text.color = new Color(Ink.r, Ink.g, Ink.b, fade);
         }
 
         void Show(string text)

@@ -1,5 +1,6 @@
 using System;
 using ChMickair.Game.UI;
+using ChMickair.Game.UI.Kit;
 using ChMickair.Sim;
 using TMPro;
 using UnityEngine;
@@ -20,8 +21,9 @@ namespace ChMickair.Game.Play
     public sealed class GroundActions
     {
         const int Slots = 4;
-        const float PanelW = 520f, PanelH = 452f;
-        const float RowH = 46f, RowGap = 10f, ReasonLineH = 19f, ReasonCharsPerLine = 56f;
+        const float PanelW = 540f, PanelH = 452f;
+        // Lot UI-2 : lignes en cartes du kit (icône, libellé), raison d'un choix impossible en Légende sous la ligne.
+        const float RowH = 48f, RowGap = 8f, ReasonLineH = 24f, ReasonCharsPerLine = 52f;
 
         /// <summary>Déclenché quand le joueur valide une ligne : l'action est exécutée par ValleyBootstrap.</summary>
         readonly Action<GroundAction> _choose;
@@ -55,30 +57,35 @@ namespace ChMickair.Game.Play
             canvas.sortingOrder = 12;
             var scaler = _canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1600f, 900f);
+            scaler.referenceResolution = UiTheme.RefSize;
             scaler.matchWidthOrHeight = 0.5f;
             _canvasGo.AddComponent<GraphicRaycaster>();
             var root = (RectTransform)_canvasGo.transform;
 
             // Bas de l'écran, au centre : la voile (au-dessus du pilote) reste visible. Hauteur selon le nombre de lignes (Refresh).
-            _panel = UiKit.Panel(root, "Panneau", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f), new Vector2(PanelW, PanelH), 0.95f).rectTransform;
-            UiKit.Label(_panel, "Titre", Loc.Get("GA_TITLE"), 24f, UiKit.Gold, TextAlignmentOptions.Center,
-                        new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -22f), new Vector2(PanelW - 32f, 32f));
+            // Panneau du kit, titré (or) ; chaque ligne est une carte avec une icône selon le geste.
+            // Sans le filet de Widgets.Panel : la hauteur change avec les lignes (le filet resterait à l'ancienne taille).
+            _panel = UiKit.Box(root, "Panneau", UiTheme.Panel, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 24f),
+                               new Vector2(PanelW, PanelH)).rectTransform;
+            Widgets.Text(_panel, "Titre", Loc.Get("GA_TITLE"), TextSize.Heading, UiKit.TopLeft, UiKit.TopLeft, new Vector2(UiTheme.Space.Default, -UiTheme.Space.Default),
+                         new Vector2(PanelW - 2f * UiTheme.Space.Default, 32f), TextAlignmentOptions.MidlineLeft, UiTheme.Accent);
+            UiKit.Box(_panel, "Filet d'accent", UiTheme.Accent, UiKit.TopLeft, UiKit.TopLeft, new Vector2(UiTheme.Space.Default, -(UiTheme.Space.Default + 32f + UiTheme.Space.Tight)),
+                      new Vector2(PanelW - 2f * UiTheme.Space.Default, 2f), UiKit.Pixel);
             for (int i = 0; i < Slots; i++)
             {
                 int slot = i;
-                var b = UiKit.Button(_panel, "", 20f, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                                     new Vector2(0f, -72f - 56f * i), new Vector2(PanelW - 48f, RowH), () => Choose(slot));
+                var b = Widgets.ListCard(_panel, "", null, null, IconKind.Arrow, UiTheme.Accent, false, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                         new Vector2(0f, -86f - 58f * i), new Vector2(PanelW - 48f, RowH), () => Choose(slot));
                 _buttons[i] = b;
                 _labels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
-                _reasons[i] = UiKit.Paragraph(_panel, "Raison" + i, 16f, UiKit.Soft, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                                              new Vector2(0f, -72f - 56f * i), PanelW - 64f);
+                _reasons[i] = Widgets.Paragraph(_panel, "Raison" + i, TextSize.Caption, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                                new Vector2(0f, -86f - 58f * i), PanelW - 64f, UiTheme.TextSecondary);
                 _reasons[i].gameObject.SetActive(false);
             }
-            UiKit.Label(_panel, "Aide", Loc.Get("GA_HINT"), 14f, UiKit.Muted, TextAlignmentOptions.Center,
-                        new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 62f), new Vector2(PanelW - 32f, 22f));
-            _close = UiKit.Button(_panel, Loc.Get("GA_CLOSE"), 18f, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                         new Vector2(0f, 18f), new Vector2(PanelW - 48f, 38f), () => Close());
+            Widgets.Text(_panel, "Aide", Loc.Get("GA_HINT"), TextSize.Caption, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 62f),
+                         new Vector2(PanelW - 32f, 22f), TextAlignmentOptions.Center);
+            _close = Widgets.Button(_panel, Loc.Get("GA_CLOSE"), Role.Ghost, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                                    new Vector2(0f, 18f), new Vector2(PanelW - 48f, 40f), () => Close());
             _canvasGo.SetActive(false);
         }
 
@@ -140,7 +147,7 @@ namespace ChMickair.Game.Play
             var items = GroundMenu.Items(pg);
             _count = Math.Min(items.Count, Slots);
             // Lignes empilées ; sous une ligne grisée, sa raison (v21) : la hauteur suit le texte.
-            float y = 72f;
+            float y = 86f;
             for (int i = 0; i < Slots; i++)
             {
                 bool shown = i < _count;
@@ -152,7 +159,7 @@ namespace ChMickair.Game.Play
                 _buttons[i].interactable = items[i].Enabled;
                 // Couleur du texte : pas pendant le focus (le texte y est sombre sur fond doré, v23).
                 var fl = _buttons[i].GetComponent<UiKit.FocusLabel>();
-                if (fl == null || !fl.IsOn) _labels[i].color = items[i].Enabled ? Color.white : new Color(0.78f, 0.8f, 0.82f, 1f);
+                if (fl == null || !fl.IsOn) _labels[i].color = items[i].Enabled ? UiTheme.TextPrimary : UiTheme.TextMuted;
                 ((RectTransform)_buttons[i].transform).anchoredPosition = new Vector2(0f, -y);
                 y += RowH + RowGap;
                 if (items[i].Enabled) continue;
@@ -166,7 +173,7 @@ namespace ChMickair.Game.Play
                 y += lines * ReasonLineH + 6f;
             }
             // Hauteur du panneau selon les lignes et les raisons (pas de vide) ; aide et bouton Fermer en bas.
-            float rowsEnd = Mathf.Max(y, 72f + RowH + RowGap);
+            float rowsEnd = Mathf.Max(y, 86f + RowH + RowGap);
             _panel.sizeDelta = new Vector2(PanelW, rowsEnd + 116f);
             if (_count == 0) return;
             // Sélection : la première ligne possible si la sélection courante n'est plus valable (_count = « Fermer »).

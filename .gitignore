@@ -1,3 +1,9 @@
+# Cache d'import Godot (régénéré automatiquement)
+.godot/
+game/.godot/
+# Traductions compilées depuis i18n/strings.csv
+*.translation
+# Exports
 # Unity
 unity/ChMickair/[Ll]ibrary/
 unity/ChMickair/[Tt]emp/
@@ -6,13 +12,29 @@ unity/ChMickair/[Ll]ogs/
 unity/ChMickair/[Uu]ser[Ss]ettings/
 unity/ChMickair/[Bb]uilds/
 unity/ChMickair/Captures/
+# AppId Photon : jamais commité (voir docs/fr/multijoueur-branchage.md, étape 1)
+unity/ChMickair/Assets/PhotonAppId.txt
 *.csproj.user
 # dotnet
 **/bin/
 **/obj/
 # Sorties
 build/
-docs/captures/
-tools/butler/
+*.tpz
+# macOS
 .DS_Store
+# Python
+__pycache__/
+
+# Unity — assets tiers (récupérés par tools/fetch_assets.sh, non versionnés)
+unity/ChMickair/Assets/ThirdParty/
+unity/ChMickair/Assets/ThirdParty.meta
+unity/ChMickair/Assets/Generated/
+unity/ChMickair/Assets/Generated.meta
+unity/ChMickair/Assets/StreamingAssets/Regions/*/heights_hi.f32*
+tools/terrain_bake/bin/
+tools/terrain_bake/obj/
+tools/butler/
+export/
+unity/ChMickair/Captures/
 *.trx

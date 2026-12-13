@@ -38,6 +38,11 @@ namespace ChMickair.Sim
         public int PrizeScale = 1;
         /// <summary>Voiles imposées aux IA (cinq, même pour tous les niveaux) ; null = catalogue par niveau.</summary>
         public string[] WingsOverride;
+        /// <summary>v30 : noms des cinq IA de la compétition ; null = noms du circuit (PilotNames).</summary>
+        public string[] NamesOverride;
+        /// <summary>v30 (hike & fly) : lieu bas où le joueur part à pied ; il marche jusqu'au décollage `Launch`, puis vole
+        /// par `GatePois`. Vide = course classique (départ en l'air).</summary>
+        public string WalkFrom = "";
     }
 
     /// <summary>Parcours d'une manche, en repère de la simulation.</summary>
@@ -52,6 +57,11 @@ namespace ChMickair.Sim
         public float StartHeadingDeg;
         /// <summary>Plafond d'enroulement (m) : au-delà, les IA ne s'enroulent plus (course : au-dessus du départ).</summary>
         public float CeilingM = float.MaxValue;
+        /// <summary>v30 (hike & fly) : départ à pied au décollage (WalkX/Z, rayon WalkRadiusM) ; WalkEstimateS = marche estimée
+        /// (s) de ce décollage, base du temps de montée des IA (CompetitionRun).</summary>
+        public bool HasWalk;
+        public float WalkX, WalkZ, WalkRadiusM;
+        public double WalkEstimateS;
     }
 
     public static class CompetitionCatalog
@@ -63,7 +73,9 @@ namespace ChMickair.Sim
         public const float SeriesPenaltyM = 100f;
 
         // v25.2 : Théo (le vendeur) n'est plus un pilote IA ; Chus et Nieves entrent au circuit, Sana devient Inés.
-        public static readonly string[] PilotNames = { "Mireille", "Chus", "Inés", "Gaspard", "Nieves" };
+        // v29 : noms du client. Mireille → Patricia, Inés → Cesar, Gaspard → Luis (Gaspard reste un PNJ). Noms seulement
+        // affichés : la graine et la voile de chaque IA dépendent de son rang, pas de son nom.
+        public static readonly string[] PilotNames = { "Patricia", "Chus", "Cesar", "Luis", "Nieves" };
 
         /// <summary>Voiles des cinq IA, par niveau (du catalogue Niko, Piej, Nanard, Ch'Mick).</summary>
         static readonly string[][] Wings =
@@ -94,9 +106,13 @@ namespace ChMickair.Sim
                 new CompetitionDef
                 {
                     Id = "course_longue", Kind = CompetitionKind.Race, Launch = "deco_cumulus",
-                    GatePois = new[] { "pic_cumulus", "atterro_soaring", "saint_aile" }, StartAltM = 300f, TimeLimitS = 3000f,
+                    // v29 : balises à la portée d'un départ à 2 350 m (le Pic du Cumulus, à 3 091 m, était injouable) ; ~12 km.
+                    // v33 : l'arrivée passe de Saint-Aile (le village, 0,9 km plus loin) à l'atterrissage de Saint-Aile : ~11 km,
+                    // finesse requise sans ascendance 8,1 au lieu de 8,8 (MissionFeasibility), à la portée d'une voile intermédiaire
+                    // (Prado 8,9) ; docs/fr/audit-defis-v33.md.
+                    GatePois = new[] { "atterro_soaring", "atterro_ecole", "atterro_saint_aile" }, StartAltM = 300f, TimeLimitS = 3000f,
                     Preset = "cross_day", Hour = 13f, Licence = "siv", PrizeScale = 2,
-                    NameKey = "CP_RACE_LONGUE_NAME", BriefKey = "CP_RACE_LONGUE_BRIEF",
+                    NameKey = "CP_RACE_LONGUE_NAME", BriefKey = "V33M_RACE_LONGUE_BRIEF",
                 },
                 new CompetitionDef
                 {
@@ -126,6 +142,41 @@ namespace ChMickair.Sim
                     WingsOverride = new[] { "nanard_mini", "nanard_soar", "nanard_soar", "nanard_mini", "nanard_soar" },
                     NameKey = "CP_ENDURANCE_NAME", BriefKey = "CP_ENDURANCE_BRIEF",
                 },
+                // v30 : trois compétitions de plus, sur des sites différents. Les IA portent les noms des nouveaux personnages.
+                new CompetitionDef
+                {
+                    Id = "tour_des_pres", Kind = CompetitionKind.Race, Launch = "deco_speedfly",
+                    GatePois = new[] { "deco_ecole", "atterro_ecole" }, StartAltM = 80f, TimeLimitS = 900f,
+                    Preset = "cross_day", Hour = 13f, Licence = "decollage",
+                    NamesOverride = new[] { "Chusín", "Lima", "Elias", "Flavie", "Julia" },
+                    NameKey = "CP_RACE_PRES_NAME", BriefKey = "CP_RACE_PRES_BRIEF",
+                },
+                new CompetitionDef
+                {
+                    Id = "precision_acro_serie", Kind = CompetitionKind.Precision, Launch = "deco_acro",
+                    Target = "atterro_acro", StartAltM = 120f, TimeLimitS = 420f, Rounds = 3,
+                    Preset = "blue_morning", Hour = 11f, Licence = "decollage",
+                    NamesOverride = new[] { "Adan", "Julia", "Lima", "Chusín", "Flavie" },
+                    NameKey = "CP_SERIE_ACRO_NAME", BriefKey = "CP_SERIE_ACRO_BRIEF",
+                },
+                new CompetitionDef
+                {
+                    Id = "tour_des_cretes", Kind = CompetitionKind.Race, Launch = "deco_mont_venturi",
+                    GatePois = new[] { "deco_soaring", "atterro_soaring" }, StartAltM = 150f, TimeLimitS = 2400f,
+                    Preset = "blue_morning", Hour = 12f, Licence = "siv", PrizeScale = 2,
+                    NamesOverride = new[] { "Elias", "Adan", "Flavie", "Chusín", "Lima" },
+                    NameKey = "CP_RACE_CRETES_NAME", BriefKey = "CP_RACE_CRETES_BRIEF",
+                },
+                // v30 : hike & fly en course. Départ à pied à Saint-Aile ; première balise = la crête du Soaring (à pied), puis
+                // l'atterrissage du Soaring en vol. Le temps compte la marche et le vol ; les IA marchent aussi (PaceFactor).
+                new CompetitionDef
+                {
+                    Id = "montee_soaring", Kind = CompetitionKind.Race, Launch = "deco_soaring", WalkFrom = "saint_aile",
+                    GatePois = new[] { "atterro_soaring" }, StartAltM = 20f, TimeLimitS = 7200f,
+                    Preset = "cross_day", Hour = 13f, Licence = "decollage",
+                    NamesOverride = new[] { "Lima", "Julia", "Adan", "Elias", "Flavie" },
+                    NameKey = "CP_RACE_MONTEE_NAME", BriefKey = "CP_RACE_MONTEE_BRIEF",
+                },
             };
         }
 
@@ -141,6 +192,7 @@ namespace ChMickair.Sim
             var launch = region.Poi(d.Launch);
             if (launch == null || launch.Type != "takeoff") return d.Id + " : décollage inconnu " + d.Launch;
             if (d.Rounds < 1) return d.Id + " : manches < 1";
+            if (!string.IsNullOrEmpty(d.WalkFrom) && region.Poi(d.WalkFrom) == null) return d.Id + " : départ à pied inconnu " + d.WalkFrom;
             switch (d.Kind)
             {
                 case CompetitionKind.Race:
@@ -199,6 +251,14 @@ namespace ChMickair.Sim
             float startY = MathF.Max(launch.Y + d.StartAltM, region.GroundAt(launch.X, launch.Z) + 20f);
             c.Start = new Vector3(launch.X, startY, launch.Z);
             c.StartHeadingDeg = AiPilot.Bearing(launch.X, launch.Z, fx, fz);
+            if (!string.IsNullOrEmpty(d.WalkFrom))
+            {
+                c.HasWalk = true;
+                c.WalkX = launch.X;
+                c.WalkZ = launch.Z;
+                c.WalkRadiusM = WalkPace.WalkRadiusM;
+                c.WalkEstimateS = WalkPace.EstimateS(region, d.WalkFrom, d.Launch);
+            }
             switch (d.Kind)
             {
                 case CompetitionKind.Race: c.CeilingM = startY + 300f; break;
@@ -223,21 +283,36 @@ namespace ChMickair.Sim
         public static List<AiEntry> Roster(AiLevel level, ulong seed) => Roster(level, seed, null);
 
         /// <summary>Plateau d'une compétition : voiles imposées si la compétition en fixe (parakites Nanard, durée).</summary>
-        public static List<AiEntry> Roster(CompetitionDef d, AiLevel level, ulong seed) => Roster(level, seed, d?.WingsOverride);
+        public static List<AiEntry> Roster(CompetitionDef d, AiLevel level, ulong seed) => Roster(level, seed, d?.WingsOverride, d?.NamesOverride);
 
-        static List<AiEntry> Roster(AiLevel level, ulong seed, string[] wingsOverride)
+        static List<AiEntry> Roster(AiLevel level, ulong seed, string[] wingsOverride, string[] namesOverride = null)
         {
             var list = new List<AiEntry>();
             var wings = wingsOverride ?? Wings[(int)level];
+            var names = namesOverride ?? PilotNames;
             for (int i = 0; i < PilotNames.Length; i++)
             {
                 list.Add(new AiEntry
                 {
-                    Name = PilotNames[i], WingModel = wings[i], Size = "M", Level = level,
+                    Name = names[i], WingModel = wings[i], Size = "M", Level = level,
                     Seed = seed * 97UL + (ulong)(i + 1),
                 });
             }
             return list;
+        }
+
+        /// <summary>Allure de marche d'une IA (v30, hike & fly) : facteur sur le temps de marche estimé. Débutant 1,10, confirmé
+        /// 1,00, expert 0,92 ; ±6 % selon la graine et le rang de l'IA (déterministe). Les IA ne marchent pas à l'écran : leur
+        /// temps de montée est simulé ainsi, puis elles volent depuis le décollage (CompetitionRun).</summary>
+        public static double PaceFactor(AiLevel level, ulong seed, int index)
+        {
+            double f = level == AiLevel.Beginner ? 1.10 : level == AiLevel.Expert ? 0.92 : 1.00;
+            ulong h = seed * 0x9E3779B97F4A7C15UL + (ulong)(index + 1) * 0xC2B2AE3D27D4EB4FUL;
+            h ^= h >> 31;
+            h *= 0xBF58476D1CE4E5B9UL;
+            h ^= h >> 29;
+            double u = (h % 1000UL) / 999.0;
+            return f * (0.94 + 0.12 * u);
         }
 
         /// <summary>Pièces d'un rang (0 = hors classement, rien).</summary>

@@ -1,13 +1,20 @@
 using System;
+using System.Collections.Generic;
+using ChMickair.Game.UI.Kit;
+using ChMickair.Sim.Hud;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Instruments complémentaires du vol (références client, 3.webp) :
-//  - compas en perspective (disque incliné, N/E/S/W qui tournent avec le cap) : le cap seulement (v17, le vent est au GPS) ;
-//  - indicateur de G (cadran, valeur et maximum) ;
-//  - jauges de frein gauche et droite en arcs (pourcentage), accélérateur et sellette en barres ;
-//  - ligne d'état (fermeture, oreilles, décrochage), sous l'aide.
+// Instruments complémentaires du vol (références client, 3.webp), lot 1 (décision « essentiel + détails à la demande ») :
+//  - compas en perspective (disque incliné, N/E/S/W qui tournent avec le cap) : le cap, et le VENT fusionné sur le même
+//    disque (repère doré sur l'anneau, à la direction d'où il vient, et vitesse en bas du bloc) ;
+//  - indicateur de G (cadran, valeur et maximum) : apparaît au-dessus de 1,5 G ;
+//  - jauges de frein gauche et droite en arcs : apparaissent au-delà de 10 % de frein ;
+//  - accélérateur et sellette en barres : apparaissent quand on les utilise ;
+//  - ligne d'état (fermeture, oreilles, décrochage) : toujours là, c'est une alerte.
+// Essentiel (mode 0) : les instruments « à la demande » apparaissent quand ils servent, puis s'éteignent en fondu 3 s après.
+// Complet (mode 1) : tout reste affiché. Masqué (mode 2) : seul le compas se cache aussi, seule l'alerte reste.
 // Valeurs à largeur fixe (chiffres complétés, signe toujours présent) et écrites 5 fois par seconde au plus.
 namespace ChMickair.Game.UI
 {
@@ -19,16 +26,29 @@ namespace ChMickair.Game.UI
         static readonly Color Soft = new Color(1f, 1f, 1f, 0.92f);
         static readonly Color Muted = new Color(1f, 1f, 1f, 0.7f);
         static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
+        const float DiskRadius = 96f;   // rayon des graduations du compas (px de référence)
+        const float CompassW = 250f, CompassH = 204f;   // bloc du compas (px de référence), panneau du kit
+        // Compas (v32) : couleurs du kit. Les calques translucides se composent en espace linéaire : un blanc à 30 % paraît
+        // bien plus clair qu'à l'écran (d'où des valeurs basses). Liseré à 10 %, fond intérieur presque opaque.
+        static readonly Color CompassRing = new Color(1f, 1f, 1f, 0.10f);
+        static readonly Color CompassMajor = new Color(1f, 1f, 1f, 0.90f);
+        static readonly Color CompassMinor = new Color(1f, 1f, 1f, 0.25f);
+        static readonly Color CompassInner = new Color(0f, 0f, 0f, 0.85f);
 
         RectTransform _rose;
-        TextMeshProUGUI _heading, _gValue, _gMax, _brakeLPct, _brakeRPct, _accelLabel, _shiftLabel, _status;
+        Image _windMark;
+        TextMeshProUGUI _heading, _windTxt, _gValue, _gMax, _brakeLPct, _brakeRPct, _accelLabel, _shiftLabel, _status;
         Image _brakeL, _brakeR, _speed, _shiftMark, _gDot, _bars;
-        // Ensembles masqués selon l'interface en vol (SetMode) : compas, cadran G, freins, accélérateur et sellette.
-        GameObject _compassGo, _dialGo;
-        readonly System.Collections.Generic.List<GameObject> _brakeGos = new System.Collections.Generic.List<GameObject>();
-        readonly System.Collections.Generic.List<GameObject> _barGos = new System.Collections.Generic.List<GameObject>();
+        // Ensembles affichés ou fondus selon le mode et les seuils (ApplyDetail) : compas, cadran G, freins, barres.
+        GameObject _compassGo;
+        readonly List<GameObject> _dialGos = new List<GameObject>();
+        readonly List<GameObject> _brakeGos = new List<GameObject>();
+        readonly List<GameObject> _barGos = new List<GameObject>();
+        readonly RevealTimer _brakeReveal = new RevealTimer(), _barReveal = new RevealTimer(), _gReveal = new RevealTimer();
         float _maxG = 1f;
-        string _lastHeading = "", _lastG = "", _lastGMax = "", _lastBL = "", _lastBR = "", _lastAccel = "", _lastShift = "", _lastStatus = "";
+        string _windSpeed = "";
+        bool _windKnown;
+        string _lastHeading = "", _lastG = "", _lastGMax = "", _lastBL = "", _lastBR = "", _lastAccel = "", _lastShift = "", _lastStatus = "", _lastWind = "";
         float _uiTimer;
 
         public void Build(Transform parent)
@@ -41,23 +61,31 @@ namespace ChMickair.Game.UI
 
         void BuildCompass(Transform parent)
         {
-            // Bloc du compas (sans fond : le disque se dessine sur le ciel).
-            var block = UiKit.Obj(parent, "Compas", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-20f, 436f), new Vector2(250f, 190f));
+            // v32 (lot V32-UI) : compas au style du kit. Panneau sombre translucide, cap en or dans une bande titrée (filet
+            // dessous, pas de libellé qui flotte), anneau et graduations en blanc sourd, N en or. Vent en bas du bloc.
+            var block = UiKit.Obj(parent, "Compas", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-20f, 436f), new Vector2(CompassW, CompassH));
             _compassGo = block.gameObject;
-            _heading = UiKit.Label(block, "Cap", "CAP 000°", 16f, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(4f, -2f), new Vector2(200f, 22f));
+            Widgets.Panel(block, "Panneau", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(CompassW, CompassH)).raycastTarget = false;
+            _heading = UiKit.Label(block, "Cap", "CAP 000°", UiTheme.Size(TextSize.Body), UiTheme.Accent, TextAlignmentOptions.Center,
+                                   new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(CompassW - 32f, 24f));
+            _heading.raycastTarget = false;
+            UiKit.Box(block, "Filet du cap", UiTheme.Rule, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -40f),
+                      new Vector2(CompassW - 40f, 1f), UiKit.Pixel).raycastTarget = false;
 
             // Disque : anneau aplati (perspective), la rose tourne dedans.
-            var disk = UiKit.Obj(block, "Disque", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 4f), new Vector2(206f, 206f));
+            var disk = UiKit.Obj(block, "Disque", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -2f), new Vector2(206f, 206f));
             disk.localScale = new Vector3(1f, 0.5f, 1f);
-            UiKit.Box(disk, "Anneau", new Color(Cyan.r, Cyan.g, Cyan.b, 0.8f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(206f, 206f), UiKit.RingOf(0.018f)).raycastTarget = false;
-            UiKit.Box(disk, "Fond", new Color(0.02f, 0.05f, 0.07f, 0.28f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(196f, 196f), UiKit.Circle).raycastTarget = false;
+            // Liseré : un disque clair (206 px) sous le fond sombre (196 px). Pas de RingOf ici : le sprite d'anneau du kit
+            // remplit son intérieur (bornes du sprite), ce qui faisait un disque gris.
+            UiKit.Box(disk, "Anneau", CompassRing, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(206f, 206f), UiKit.Circle).raycastTarget = false;
+            UiKit.Box(disk, "Fond", CompassInner, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(196f, 196f), UiKit.Circle).raycastTarget = false;
             _rose = UiKit.Obj(disk, "Rose", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(206f, 206f));
             for (int k = 0; k < 36; k++)
             {
                 float a = k * 10f;
                 bool major = k % 9 == 0;
-                var tick = UiKit.Box(_rose, "Trait" + k, new Color(Cyan.r, Cyan.g, Cyan.b, major ? 0.95f : 0.55f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                                     new Vector2(Mathf.Sin(a * Mathf.Deg2Rad) * 96f, Mathf.Cos(a * Mathf.Deg2Rad) * 96f), new Vector2(major ? 3f : 1.6f, major ? 12f : 7f));
+                var tick = UiKit.Box(_rose, "Trait" + k, major ? CompassMajor : CompassMinor, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                     new Vector2(Mathf.Sin(a * Mathf.Deg2Rad) * DiskRadius, Mathf.Cos(a * Mathf.Deg2Rad) * DiskRadius), new Vector2(major ? 3f : 1.6f, major ? 12f : 7f));
                 tick.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -a);
                 tick.raycastTarget = false;
             }
@@ -65,19 +93,27 @@ namespace ChMickair.Game.UI
             for (int k = 0; k < 4; k++)
             {
                 float a = k * 90f;
-                var t = UiKit.Label(_rose, "Point" + names[k], names[k], 24f, UiKit.Cyan, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                // Le nord en or (accent du kit), les autres points en blanc.
+                var t = UiKit.Label(_rose, "Point" + names[k], names[k], UiTheme.Size(TextSize.Heading), k == 0 ? UiTheme.Accent : UiTheme.TextPrimary,
+                                    TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                                     new Vector2(Mathf.Sin(a * Mathf.Deg2Rad) * 72f, Mathf.Cos(a * Mathf.Deg2Rad) * 72f), new Vector2(40f, 34f), false);
                 t.fontStyle = FontStyles.Bold;
             }
-            // Repère du pilote : triangle blanc fixe au centre (cap en haut).
-            UiKit.Label(disk, "Repere", UiKit.Symbol("▲"), 26f, Soft, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(40f, 30f), true).rectTransform.localScale = new Vector3(1f, 2f, 1f);
+            // Vent (lot 1) : repère doré sur l'anneau, dans la rose (il tourne avec le cap, comme les graduations).
+            _windMark = UiKit.Box(_rose, "Vent", UiTheme.Accent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(13f, 13f), UiKit.Circle);
+            _windMark.raycastTarget = false;
+            _windMark.gameObject.SetActive(false);
+            // Repère du pilote : triangle doré fixe au centre (cap en haut).
+            UiKit.Label(disk, "Repere", UiKit.Symbol("▲"), 26f, UiTheme.Accent, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 6f), new Vector2(40f, 30f), true).rectTransform.localScale = new Vector3(1f, 2f, 1f);
+            // Vitesse du vent, sous le disque (le disque occupe la hauteur 50 à 154 px du bas du bloc).
+            _windTxt = UiKit.Label(block, "VentTexte", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.Center, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(CompassW - 32f, 22f), true);
         }
 
         void BuildGDial(Transform parent)
         {
             // v21 : décalé vers la gauche, pour ne pas toucher la rose du compas (« 1,0 G » et « G max » s'élargissent à 150 %).
             var dial = UiKit.Obj(parent, "Cadran G", new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-370f, 500f), new Vector2(96f, 96f));
-            _dialGo = dial.gameObject;
+            _dialGos.Add(dial.gameObject);
             UiKit.Box(dial, "Anneau", new Color(Cyan.r, Cyan.g, Cyan.b, 0.55f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f), UiKit.RingOf(0.05f)).raycastTarget = false;
             _gDot = UiKit.Box(dial, "Aiguille", Soft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(9f, 9f), UiKit.Circle);
             _gDot.raycastTarget = false;
@@ -147,9 +183,22 @@ namespace ChMickair.Game.UI
         public TMP_Text GMax => _gMax;
         public TMP_Text Status => _status;
 
-        /// <summary>Met à jour les instruments (formes à chaque image, texte 5 fois par seconde au plus).</summary>
+        /// <summary>Vent fusionné au compas (lot 1) : direction d'où il vient (degrés vrais), vitesse déjà formatée.
+        /// `known` faux (pas d'anémomètre, pas de vent lisible) : ni repère ni texte.</summary>
+        public void SetWind(float fromDeg, bool known, string speedText)
+        {
+            _windKnown = known;
+            _windSpeed = known ? speedText : "";
+            if (!known) { _windMark.gameObject.SetActive(false); return; }
+            // Repère sur l'anneau, dans le repère de la rose (qui tourne avec le cap) : même convention que les graduations.
+            float r = fromDeg * Mathf.Deg2Rad;
+            _windMark.rectTransform.anchoredPosition = new Vector2(Mathf.Sin(r) * DiskRadius, Mathf.Cos(r) * DiskRadius);
+            _windMark.gameObject.SetActive(true);
+        }
+
+        /// <summary>Met à jour les instruments. `hud` : mode (HudModes). Formes et fondus à chaque image, texte 5 fois par seconde au plus.</summary>
         public void Set(float dt, float headingDeg, float brakeL, float brakeR, float speedbar, float shift,
-                        float gLoad, string status)
+                        float gLoad, string status, int hud)
         {
             _maxG = Mathf.Max(_maxG, gLoad);
             // Cap : le disque tourne (N en haut quand le cap est au nord).
@@ -164,6 +213,8 @@ namespace ChMickair.Game.UI
             float ang = (225f - g / 3f * 270f) * Mathf.Deg2Rad;
             _gDot.rectTransform.anchoredPosition = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * 42f;
 
+            ApplyDetail(dt, hud, brakeL, brakeR, speedbar, shift, gLoad);
+
             _uiTimer += dt;
             if (_uiTimer < 0.2f) return;
             _uiTimer = 0f;
@@ -175,6 +226,45 @@ namespace ChMickair.Game.UI
             SetIfChanged(_accelLabel, ref _lastAccel, Loc.Get("FH_BAR").ToUpperInvariant() + " " + UiKit.Num(Mathf.RoundToInt(speedbar * 100f).ToString(), 3) + " %");
             SetIfChanged(_shiftLabel, ref _lastShift, Loc.Get("FH_SHIFT").ToUpperInvariant() + " " + SignedPct(shift));
             SetIfChanged(_status, ref _lastStatus, status);
+            SetIfChanged(_windTxt, ref _lastWind, _windKnown ? Loc.Get("GPS_WIND").ToUpperInvariant() + (_windSpeed == "" ? "" : " " + _windSpeed) : "");
+        }
+
+        /// <summary>Quels instruments à la demande sont visibles (lot 1). Complet : tout. Essentiel : chacun quand son seuil est
+        /// franchi (FlightReveal), avec 3 s de maintien puis fondu. Masqué : rien (le compas aussi), seule l'alerte reste.</summary>
+        void ApplyDetail(float dt, int hud, float brakeL, float brakeR, float speedbar, float shift, float gLoad)
+        {
+            bool masked = hud == HudModes.Masked;
+            bool complete = hud == HudModes.Complete;
+            _compassGo.SetActive(!masked);
+            if (masked)
+            {
+                _brakeReveal.Hide();
+                _barReveal.Hide();
+                _gReveal.Hide();
+            }
+            else
+            {
+                _brakeReveal.Update(dt, complete || FlightReveal.Brakes(brakeL, brakeR));
+                _barReveal.Update(dt, complete || FlightReveal.Bars(speedbar, shift));
+                _gReveal.Update(dt, complete || FlightReveal.GLoad(gLoad));
+            }
+            Fade(_brakeGos, _brakeReveal.Alpha);
+            Fade(_barGos, _barReveal.Alpha);
+            Fade(_dialGos, _gReveal.Alpha);
+        }
+
+        /// <summary>Opacité d'un ensemble (CanvasGroup) ; éteint (désactivé) quand l'opacité est nulle, pour qu'il ne compte plus
+        /// dans le contrôle des chevauchements.</summary>
+        static void Fade(List<GameObject> gos, float alpha)
+        {
+            foreach (var go in gos)
+            {
+                var cg = go.GetComponent<CanvasGroup>();
+                if (cg == null) cg = go.AddComponent<CanvasGroup>();
+                cg.alpha = alpha;
+                bool on = alpha > 0.001f;
+                if (go.activeSelf != on) go.SetActive(on);
+            }
         }
 
         /// <summary>« +45 % » ou « −30 % » : signe et chiffres à largeur fixe.</summary>
@@ -185,18 +275,6 @@ namespace ChMickair.Game.UI
         }
 
         public void ResetMaxG() => _maxG = 1f;
-
-        /// <summary>Interface en vol (v17) : complète = tout ; réduite = ni compas, ni cadran G, ni freins ni barres (vario
-        /// et aide restent) ; immersion = ni compas, ni cadran, ni freins, ni barres. L'état (fermeture, décrochage) reste
-        /// dans tous les modes : c'est une alerte.</summary>
-        public void SetMode(int hud)
-        {
-            bool full = hud == GameSettings.HudFull;
-            _compassGo.SetActive(full);
-            _dialGo.SetActive(full);
-            foreach (var g in _brakeGos) g.SetActive(full);
-            foreach (var g in _barGos) g.SetActive(full);
-        }
 
         static void SetIfChanged(TMP_Text t, ref string last, string now)
         {

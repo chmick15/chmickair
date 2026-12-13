@@ -24,6 +24,7 @@ namespace ChMickair.Sim.Tests
         [TestCase("  bicicleta  ")]
         [TestCase("bicícletà")]
         [TestCase("BICICLÉTA")]
+        [TestCase("bicicleta!")]   // v27 : la ponctuation en bordure ne compte pas
         public void TheBikeCodeIgnoresCaseAndAccents(string typed)
         {
             Assert.That(SecretCode.Check(typed), Is.EqualTo(SecretCodeResult.Bicycle), $"« {typed} » débloque le vélo");
@@ -34,7 +35,7 @@ namespace ChMickair.Sim.Tests
         [TestCase("bicycle")]
         [TestCase("bicicletas")]
         [TestCase("bici cleta")]
-        [TestCase("bicicleta!")]
+        [TestCase("bici-cleta")]
         [TestCase("vélo")]
         [TestCase("e")]
         public void AnyOtherTextIsAnUnknownCode(string typed)

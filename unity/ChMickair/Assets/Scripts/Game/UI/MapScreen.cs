@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ChMickair.Game;
+using ChMickair.Game.UI.Kit;
 using ChMickair.Sim;
 using TMPro;
 using UnityEngine;
@@ -9,17 +10,14 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using SN = System.Numerics;
 
-// Carte topographique (touche M, game/src/ui/map_screen.gd) : relief ombré, sentiers, lieux (les
-// décollages secrets n'apparaissent qu'une fois découverts), position et cap, itinéraire en cours.
-// v25 : filtres par catégorie (cases de la légende, à gauche de la carte, mémorisées), liste des éléments
-// affichés triée par distance (à droite), surbrillance sur la carte. Clic ou Entrée sur un lieu → fiche (distance,
-// dénivelé, itinéraire), puis « Suivre le sentier » ou « S’y rendre ». Entrée sur un personnage, une maison, une gare…
-// pose un repère. Clavier : flèches (choisir), Tab (zone : légende, liste, fiche, carte), Entrée. Manette : croix,
-// A, LB / RB (zones), B ferme. Un clic ailleurs que sur un élément pose le repère ; un re-clic dessus l'efface.
-// En vol, la carte se consulte sans itinéraire ni téléportation.
-// v26 : zoom (molette, + / −, gâchettes LT / RT, Origine ou Y : vue entière) et déplacement (glisser à la souris, flèches
-// ↑ ↓ ou Maj + ← →, stick droit) ; ← / → (ou croix gauche / droite) choisissent l'élément précédent / suivant et centrent
-// la carte dessus. Les étiquettes se masquent selon le zoom (les moins importantes d'abord) et ne se chevauchent jamais.
+// Carte topographique (touche M, game/src/ui/map_screen.gd) : relief ombré, sentiers, lieux (les décollages secrets
+// n'apparaissent qu'une fois découverts), position et cap, itinéraire en cours.
+// v25 : filtres par catégorie, liste des éléments affichés triée par distance, surbrillance sur la carte. Clic ou Entrée
+// sur un lieu → fiche, puis « Suivre le sentier » ou « S’y rendre ». Entrée sur un personnage, une maison, une gare…
+// pose un repère. Clavier : flèches, Tab (zone), Entrée. Manette : croix, A, LB / RB (zones), B ferme.
+// v26 : zoom (molette, + / −, gâchettes LT / RT, Origine ou Y : vue entière) et déplacement (glisser, flèches, stick droit).
+// Lot 5 de la refonte UI (docs/fr/ui-guide.md) : carte à 65 % de la largeur ; une seule colonne à droite : la fiche de
+// l'élément choisi, les filtres en icônes, la liste « par distance » en cartes compactes ; l'aide repliée (H, Start).
 namespace ChMickair.Game.UI
 {
     /// <summary>Déplacements de la carte : flèches ou croix, Tab et LB / RB (zones), Entrée ou A (valider).</summary>
@@ -30,15 +28,24 @@ namespace ChMickair.Game.UI
         const float PoiPickRadius = 22f, TargetPickRadius = 16f, CursorSpeed = 520f;
         // v26 : zoom (1 = région entière, 8 = le plus près) et déplacement (fractions de la vue par seconde).
         const float MinZoom = 1f, MaxZoom = 8f, ZoomStep = 1.25f, DragPx = 6f, PanRate = 0.6f, PadPanRate = 0.9f, ZoomRepeatS = 0.3f;
-        // Étiquettes : à zoom 2 et plus, les sommets (les moins prioritaires) s'ajoutent aux lieux et aux personnages.
-        const float LabelsAllZoom = 2f;
-        // Carré de carte (centre x = -360 : bord gauche à 20 px du bord de l'écran) ; colonnes de droite.
-        const float MapSide = 840f, MapCenterX = -360f;
-        const float ColLegendX = 880f, ColLegendW = 300f, ColSideX = 1200f, ColSideW = 380f, BottomY = 880f;
+        // Étiquettes (v32) : à zoom 1, seuls les lieux principaux (décollages, villages, atterrissages, personnages, gare) ;
+        // à zoom 2 et plus, les maisons et les hameaux ; à zoom 3 et plus, les arrêts de navette et les sommets.
+        const float LabelsHamletZoom = 2f, LabelsAllZoom = 3f;
+
+        // Mise en page (px de référence 1600 × 900). Carte : 65 % de la largeur, à gauche ; une colonne de 500 px à droite.
+        static readonly Vector2 MapSize = new Vector2(1040f, 860f);
+        const float MapCenterX = -260f;                  // bord gauche de la carte à 20 px du bord de l'écran
+        const float ColX = 1080f, ColW = 504f, Inner = 472f, Gap = 16f, FicheTop = 24f;
+        const float BottomY = 836f, BottomH = 44f;       // rangée du bas : aide (KeyHint) et Fermer
+        const float FilterH = 120f;                      // filtres : deux rangées de six puces ; Tout / Rien et le nom de la puce à droite (V33-LISIBILITE)
+        const float ChipW = 40f, ChipGap = 8f, ChipIcon = 24f;
+        const float ActH = 40f, DetailTop = 104f;        // boutons d'action et haut du détail de la fiche
+        const float RowH = 36f, RowPitch = 40f, ListHead = 52f;
+        const float HelpW = 560f, HelpH = 390f;
         const int ZoneLegend = 0, ZoneList = 1, ZoneFiche = 2, ZoneMap = 3, ZoneCount = 4;
-        const int LegendButtons = 14;   // 12 catégories, puis Tout et Rien
+        const int ChipCount = 12;                        // une puce par catégorie de la légende
+        const int LegendButtons = 14;                    // les 12 puces, puis Tout et Rien
         const int ListPool = 14;
-        const float ListRowPitch = 34f, ListRowH = 30f, ListHeadH = 30f;
         const string MaskKey = "cm.mapfilter", WpKey = "WP";
 
         static readonly IList<MapMarker> NoMarkers = new List<MapMarker>();
@@ -57,17 +64,17 @@ namespace ChMickair.Game.UI
             }
         }
 
-        /// <summary>Ordre de la légende : le même que MapFilter.Legend (douze lignes).</summary>
+        /// <summary>Ordre de la légende et des puces de filtre : le même que MapFilter.Legend (douze catégories).</summary>
         static readonly LegendRowDef[] Rows =
         {
-            new LegendRowDef(MapCategory.Player, MapColors.Pilot, false, "LEGEND_PILOT"),   // la flèche (▲) : même forme que sur la carte
+            new LegendRowDef(MapCategory.Player, MapColors.Pilot, false, "LEGEND_PILOT"),
             new LegendRowDef(MapCategory.Takeoff, MapColors.Takeoff, false, "LEGEND_TAKEOFF"),
             new LegendRowDef(MapCategory.Landing, MapColors.Landing, true, "LEGEND_LANDING"),
             new LegendRowDef(MapCategory.Summit, MapColors.Summit, false, "LEGEND_SUMMIT"),
             new LegendRowDef(MapCategory.Village, MapColors.Village, false, "LEGEND_VILLAGE"),
             new LegendRowDef(MapCategory.Cable, MapColors.Cable, true, "LEGEND_CABLE"),
             new LegendRowDef(MapCategory.Stop, MapColors.Stop, false, "LEGEND_STOP"),
-            new LegendRowDef(MapCategory.Person, MapColors.Person, false, "LEGEND_PERSON"),
+            new LegendRowDef(MapCategory.Person, MapColors.Person, false, "V33P_LEGEND_PERSON"),
             new LegendRowDef(MapCategory.House, MapColors.House, true, "LEGEND_HOUSE"),
             new LegendRowDef(MapCategory.School, MapColors.School, true, "LEGEND_SCHOOL"),
             new LegendRowDef(MapCategory.Waypoint, MapColors.Waypoint, false, "LEGEND_WAYPOINT"),
@@ -89,15 +96,17 @@ namespace ChMickair.Game.UI
         readonly Func<Poi, bool> _visible;
         readonly Func<Poi, bool> _poiShown;
         readonly Func<MapMarker, bool> _markerShown;
-        RectTransform _root, _fichePanel, _listArea;
+        RectTransform _root, _listArea;
         RegionMapView _map;
-        TextMeshProUGUI _info, _listTitle, _listEmpty;
-        Button _follow, _go, _target, _close;
-        readonly Button[] _legendBtns = new Button[LegendButtons];
-        readonly Image[] _legendBoxes = new Image[12];
+        Image _fichePanel, _filterPanel, _listPanel, _helpPanel, _ficheIcon;
+        TextMeshProUGUI _helpText;
+        TextMeshProUGUI _ficheName, _ficheType, _ficheDist, _info, _listTitle, _listEmpty, _filterCaption, _closeText;
+        Button _follow, _go, _target, _close, _helpBtn;
+        readonly Button[] _legendBtns = new Button[LegendButtons];   // 12 puces, Tout, Rien
         readonly Button[] _rowBtns = new Button[ListPool];
         readonly TextMeshProUGUI[] _rowText = new TextMeshProUGUI[ListPool], _rowDist = new TextMeshProUGUI[ListPool];
-        readonly Image[] _rowSwatch = new Image[ListPool], _rowMark = new Image[ListPool];
+        readonly Image[] _rowIcon = new Image[ListPool];
+        readonly string[] _rowSig = new string[ListPool];
         Image _cursor;
         Vector2 _cursorPos;
         bool _padUsed, _readOnly;
@@ -115,6 +124,8 @@ namespace ChMickair.Game.UI
         readonly List<Entry> _cand = new List<Entry>();
         readonly List<MapPick> _picks = new List<MapPick>();
         readonly List<Entry> _entries = new List<Entry>();
+        /// <summary>Lieux de la carte : ceux de la région, puis les hameaux (v28). Construits à la première utilisation.</summary>
+        List<Poi> _sitePois;
 
         public bool IsOpen { get; private set; }
 
@@ -128,14 +139,14 @@ namespace ChMickair.Game.UI
             _poiShown = p => _visible(p) && MapFilter.Shown(_mask, MapFilter.OfPoi(p.Type));
             _markerShown = m => MapFilter.Shown(_mask, m.Category);
             _mask = MapFilter.Clean(PlayerPrefs.GetInt(MaskKey, MapFilter.AllMask));
-            _root = UiKit.Obj(canvas, "Carte plein écran", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1600f, 900f));
+            _root = UiKit.Obj(canvas, "Carte plein écran", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, UiTheme.RefSize);
             UiKit.Stretch(_root);
             var bg = UiKit.Box(_root, "Fond", new Color(0.02f, 0.03f, 0.05f, 0.97f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, null);
             UiKit.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
 
-            // Carré de carte à gauche, nord en haut (même cadrage que la version Godot).
-            _map = new RegionMapView(_root, owner.Region, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(MapCenterX, 0f), new Vector2(MapSide, MapSide), true);
+            // Carte à gauche, nord en haut (même cadrage que la version Godot). Non carrée : 1040 × 860 px.
+            _map = new RegionMapView(_root, owner.Region, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(MapCenterX, 0f), MapSize, true);
             // v26 : clic, glisser et molette sont lus dans Tick (un glisser ne valide pas l'élément sous le pointeur).
             // Curseur de manette : anneau au centre de la carte, caché tant que la manette n'a pas servi.
             _cursor = UiKit.Box(_map.Viewport, "Curseur", new Color(0.6f, 1f, 0.97f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -145,15 +156,16 @@ namespace ChMickair.Game.UI
             // Échelle (v26) : barre et longueur, en bas à gauche de la carte (suit le zoom).
             _scaleBar = UiKit.Box(_map.Viewport, "Echelle", new Color(1f, 1f, 1f, 0.9f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 40f), new Vector2(100f, 4f));
             _scaleBar.raycastTarget = false;
-            _scaleTxt = UiKit.Label(_map.Viewport, "EchelleTexte", "", 14f, UiKit.Soft, TextAlignmentOptions.MidlineLeft,
+            _scaleTxt = UiKit.Label(_map.Viewport, "EchelleTexte", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
                                     new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(300f, 22f));
             _scaleTxt.raycastTarget = false;
 
-            BuildLegend(_root);
+            BuildFiche(_root);
+            BuildFilter(_root);
+            BuildList(_root);
+            BuildBottom(_root);
             BuildHelp(_root);
-            BuildSide(_root);
-            _close = UiKit.Button(_root, "", 16f, UiKit.TopLeft, UiKit.TopLeft, P(ColLegendX, 812f), new Vector2(ColLegendW, 40f), Close);
-            NoNav(_close);
+            RefreshFilterRows();
             _root.gameObject.SetActive(false);
         }
 
@@ -162,116 +174,202 @@ namespace ChMickair.Game.UI
         /// <summary>Pas de navigation automatique de l'EventSystem : les touches passent par cet écran.</summary>
         static void NoNav(Selectable s) => s.navigation = new Navigation { mode = Navigation.Mode.None };
 
-        /// <summary>Légende (colonne de gauche) : une case par catégorie, « Tout » et « Rien », mémorisés.</summary>
-        void BuildLegend(RectTransform root)
-        {
-            var panel = UiKit.Panel(root, "Légende", UiKit.TopLeft, UiKit.TopLeft, P(ColLegendX, 20f), new Vector2(ColLegendW, 484f), 0.9f).rectTransform;
-            UiKit.Label(panel, "Titre", Loc.Get("LEGEND_TITLE"), 16f, UiKit.Soft, TextAlignmentOptions.MidlineLeft,
-                        UiKit.TopLeft, UiKit.TopLeft, P(16f, 12f), new Vector2(268f, 22f));
-            var hint = UiKit.Paragraph(panel, "Conseil", 13f, UiKit.Muted, UiKit.TopLeft, UiKit.TopLeft, P(16f, 38f), 268f);
-            UiKit.SetText(hint, Loc.Get("MAP_FILTER_HINT"));
-            var all = UiKit.Button(panel, "", 15f, UiKit.TopLeft, UiKit.TopLeft, P(16f, 78f), new Vector2(134f, 28f), () => SetMask(MapFilter.AllMask));
-            var none = UiKit.Button(panel, "", 15f, UiKit.TopLeft, UiKit.TopLeft, P(158f, 78f), new Vector2(126f, 28f), () => SetMask(0));
-            UiKit.SetText(all.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("MAP_FILTER_ALL"));
-            UiKit.SetText(none.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("MAP_FILTER_NONE"));
-            NoNav(all);
-            NoNav(none);
-            _legendBtns[12] = all;
-            _legendBtns[13] = none;
-            for (int i = 0; i < Rows.Length; i++)
-                _legendBtns[i] = LegendRow(panel, Rows[i], P(16f, 116f + i * 30f), i);
-        }
+        // ------------------------------------------------------------------ mise en page de la colonne de droite
 
-        /// <summary>Une ligne de filtre : case (pleine = affichée), forme et couleur du repère, nom. Clic ou Entrée la bascule.</summary>
-        Button LegendRow(Transform parent, LegendRowDef r, Vector2 pos, int index)
+        /// <summary>Fiche de l'élément choisi (haut de colonne) : icône, nom, type, distance, détail, actions.</summary>
+        void BuildFiche(RectTransform root)
         {
-            var b = UiKit.Button(parent, "", 14f, UiKit.TopLeft, UiKit.TopLeft, pos, new Vector2(268f, 27f), null, TextAlignmentOptions.MidlineLeft);
-            UiKit.Tint(b, UiKit.CardFill, new Color(1f, 1f, 1f, 0.13f), new Color(1f, 1f, 1f, 0.2f));
-            NoNav(b);
-            var name = b.GetComponentInChildren<TextMeshProUGUI>();
-            name.margin = new Vector4(54f, 0f, 6f, 0f);
-            SetFitText(name, Loc.Get(r.Key), ColLegendW - 60f, 14f);
-            var box = UiKit.Box(b.transform, "Case", UiKit.SwitchOff, UiKit.TopLeft, UiKit.TopLeft, P(8f, 6.5f), new Vector2(14f, 14f), UiKit.Rounded);
-            box.raycastTarget = false;
-            _legendBoxes[index] = box;
-            if (r.Cat == MapCategory.Player)
-            {
-                var arrow = UiKit.Label(b.transform, "Forme", UiKit.Symbol("▲"), 18f, r.Col, TextAlignmentOptions.Center,
-                                        UiKit.TopLeft, UiKit.TopLeft, P(28f, 4f), new Vector2(20f, 20f), false);
-                arrow.raycastTarget = false;
-            }
-            else
-            {
-                var shape = UiKit.Box(b.transform, "Forme", r.Col, UiKit.TopLeft, UiKit.TopLeft, P(28f, 6.5f), new Vector2(14f, 14f), r.Square ? null : UiKit.Circle);
-                shape.raycastTarget = false;
-            }
-            var cat = r.Cat;
-            b.onClick.AddListener(() => ToggleCat(cat));
-            return b;
-        }
-
-        /// <summary>Aide des commandes (bas de la colonne de gauche) : clavier, manette, souris.</summary>
-        void BuildHelp(RectTransform root)
-        {
-            var panel = UiKit.Panel(root, "Aide de la carte", UiKit.TopLeft, UiKit.TopLeft, P(ColLegendX, 520f), new Vector2(ColLegendW, 276f), 0.9f).rectTransform;
-            var t = UiKit.Paragraph(panel, "Texte", 13f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, P(14f, 14f), ColLegendW - 28f);
-            UiKit.SetText(t, Loc.Get("MAP_KEYS_KB") + "\n\n" + Loc.Get("MAP_KEYS_PAD") + "\n\n" + Loc.Get("MAP_KEYS_MOUSE"));
-        }
-
-        /// <summary>Colonne de droite : fiche de l'élément ouvert (en haut), puis la liste des éléments affichés, par distance.</summary>
-        void BuildSide(RectTransform root)
-        {
-            _fichePanel = UiKit.Panel(root, "Fiche", UiKit.TopLeft, UiKit.TopLeft, P(ColSideX, 20f), new Vector2(ColSideW, 300f), 0.9f).rectTransform;
-            _info = UiKit.Paragraph(_fichePanel, "Texte", 15f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, P(16f, 14f), ColSideW - 32f);
-            _follow = UiKit.Button(_fichePanel, "", 16f, UiKit.TopLeft, UiKit.TopLeft, P(16f, 0f), new Vector2(ColSideW - 32f, 36f), FollowRoute);
-            _go = UiKit.PrimaryButton(_fichePanel, "", 16f, UiKit.TopLeft, UiKit.TopLeft, P(16f, 0f), new Vector2(ColSideW - 32f, 36f), Teleport);
-            _target = UiKit.Button(_fichePanel, "", 16f, UiKit.TopLeft, UiKit.TopLeft, P(16f, 0f), new Vector2(ColSideW - 32f, 36f), ToggleTarget);
+            _fichePanel = Widgets.Panel(root, "Fiche", UiKit.TopLeft, UiKit.TopLeft, P(ColX, FicheTop), new Vector2(ColW, 200f));
+            var fr = (RectTransform)_fichePanel.transform;
+            _ficheIcon = UiKit.Box(fr, "Icone", UiTheme.TextPrimary, UiKit.TopLeft, UiKit.TopLeft, P(16f, 16f), new Vector2(36f, 36f), UiKit.Pixel);
+            _ficheIcon.raycastTarget = false;
+            _ficheName = Widgets.Text(fr, "Nom", "", TextSize.Heading, UiKit.TopLeft, UiKit.TopLeft, P(64f, 14f), new Vector2(Inner - 48f, 30f),
+                                      TextAlignmentOptions.MidlineLeft, UiTheme.TextPrimary);
+            _ficheType = Widgets.Text(fr, "Type", "", TextSize.Caption, UiKit.TopLeft, UiKit.TopLeft, P(64f, 44f), new Vector2(Inner - 48f, 22f));
+            _ficheDist = Widgets.Text(fr, "Distance", "", TextSize.Body, UiKit.TopLeft, UiKit.TopLeft, P(64f, 66f), new Vector2(Inner - 48f, 26f),
+                                      TextAlignmentOptions.MidlineLeft, UiTheme.TextSecondary);
+            _info = Widgets.Paragraph(fr, "Detail", TextSize.Caption, UiKit.TopLeft, UiKit.TopLeft, P(16f, DetailTop), Inner, UiTheme.TextSecondary);
+            _go = Widgets.Button(fr, "", Role.Primary, UiKit.TopLeft, UiKit.TopLeft, P(16f, 0f), new Vector2(Inner, ActH), Teleport);
+            _follow = Widgets.Button(fr, "", Role.Normal, UiKit.TopLeft, UiKit.TopLeft, P(16f, 0f), new Vector2(Inner, ActH), FollowRoute);
+            _target = Widgets.Button(fr, "", Role.Normal, UiKit.TopLeft, UiKit.TopLeft, P(16f, 0f), new Vector2(Inner, ActH), ToggleTarget);
             NoNav(_follow);
             NoNav(_go);
             NoNav(_target);
-            _listTitle = UiKit.Label(root, "Titre de la liste", "", 15f, UiKit.Cyan, TextAlignmentOptions.MidlineLeft,
-                                     UiKit.TopLeft, UiKit.TopLeft, P(ColSideX, 300f), new Vector2(ColSideW, 24f));
-            _listEmpty = UiKit.Paragraph(root, "Liste vide", 15f, UiKit.Muted, UiKit.TopLeft, UiKit.TopLeft, P(ColSideX, 340f), ColSideW);
-            UiKit.SetText(_listEmpty, Loc.Get("MAP_LIST_EMPTY"));
-            _listArea = UiKit.Obj(root, "Zone de la liste", UiKit.TopLeft, UiKit.TopLeft, P(ColSideX, 400f), new Vector2(ColSideW, 100f));
-            for (int i = 0; i < ListPool; i++) BuildRow(root, i);
         }
 
-        /// <summary>Une ligne de la liste : repère choisi (barre dorée), forme, nom, distance. Réutilisée au défilement.</summary>
-        void BuildRow(RectTransform root, int i)
+        /// <summary>Filtres par catégorie : une puce à icône par catégorie (dorée = affichée), Tout et Rien, et le nom de la puce choisie.</summary>
+        void BuildFilter(RectTransform root)
+        {
+            _filterPanel = Widgets.Panel(root, "Filtres", UiKit.TopLeft, UiKit.TopLeft, P(ColX, 0f), new Vector2(ColW, FilterH));
+            var fr = (RectTransform)_filterPanel.transform;
+            for (int i = 0; i < ChipCount; i++)
+            {
+                int idx = i;
+                var cat = Rows[i].Cat;
+                var b = UiKit.Button(fr, "", UiTheme.Size(TextSize.Body), UiKit.TopLeft, UiKit.TopLeft,
+                                    P(16f + (i % 6) * (ChipW + ChipGap), 16f + (i / 6) * (ChipW + ChipGap)), new Vector2(ChipW, ChipW), () => ToggleCat(cat));
+                NoNav(b);
+                var icon = UiKit.Box(b.transform, "Icone", UiTheme.TextPrimary, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                                     new Vector2(ChipIcon, ChipIcon), UiKit.Pixel);
+                icon.raycastTarget = false;
+                SetCatIcon(icon, cat, UiTheme.TextPrimary);
+                Widgets.FollowFocus(b, icon);
+                // V33-LISIBILITE : une catégorie affichée porte une coche (la couleur dorée n'est plus seule à le dire).
+                var tick = Widgets.Icon(b.transform, IconKind.Check, UiTheme.Ink, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-2f, -2f), new Vector2(14f, 14f));
+                tick.name = "Coche";
+                tick.raycastTarget = false;
+                _legendBtns[i] = b;
+            }
+            _legendBtns[12] = Widgets.Button(fr, Loc.Get("MAP_FILTER_ALL"), Role.Ghost, UiKit.TopLeft, UiKit.TopLeft,
+                                             P(ColInnerRight(72f * 2f + 8f), 16f), new Vector2(72f, 40f), () => SetMask(MapFilter.AllMask), TextSize.Caption);
+            _legendBtns[13] = Widgets.Button(fr, Loc.Get("MAP_FILTER_NONE"), Role.Ghost, UiKit.TopLeft, UiKit.TopLeft,
+                                             P(ColInnerRight(72f), 16f), new Vector2(72f, 40f), () => SetMask(0), TextSize.Caption);
+            NoNav(_legendBtns[12]);
+            NoNav(_legendBtns[13]);
+            _filterCaption = Widgets.Text(fr, "Aide des filtres", "", TextSize.Caption, UiKit.TopLeft, UiKit.TopLeft, P(16f + 6f * (ChipW + ChipGap), 64f),
+                                          new Vector2(Inner - 6f * (ChipW + ChipGap), 40f));
+        }
+
+        /// <summary>Position x (px de la fiche) d'un élément de `w` px aligné à droite du panneau des filtres et de la liste.</summary>
+        static float ColInnerRight(float w) => 16f + Inner - w;
+
+        /// <summary>Liste « Éléments par distance » : cartes compactes (icône par type, nom, distance), défilement à la molette.</summary>
+        void BuildList(RectTransform root)
+        {
+            _listPanel = Widgets.Panel(root, "Éléments", UiKit.TopLeft, UiKit.TopLeft, P(ColX, 0f), new Vector2(ColW, 200f), null,
+                                       Loc.F("MAP_LIST_TITLE", 0));
+            var lr = (RectTransform)_listPanel.transform;
+            _listTitle = _listPanel.transform.Find("Titre").GetComponent<TextMeshProUGUI>();
+            _listArea = lr;
+            _listEmpty = Widgets.Paragraph(lr, "Liste vide", TextSize.Body, UiKit.TopLeft, UiKit.TopLeft, P(16f, ListHead + 8f), Inner,
+                                           UiTheme.TextMuted);
+            UiKit.SetText(_listEmpty, Loc.Get("MAP_LIST_EMPTY"));
+            for (int i = 0; i < ListPool; i++) BuildRow(lr, i);
+        }
+
+        /// <summary>Une ligne de la liste : icône du type, nom, distance. Réutilisée au défilement.</summary>
+        void BuildRow(RectTransform parent, int i)
         {
             int idx = i;
-            var b = UiKit.Button(root, "", 14f, UiKit.TopLeft, UiKit.TopLeft, P(ColSideX, 0f), new Vector2(ColSideW, ListRowH), () => OnRowClick(idx), TextAlignmentOptions.MidlineLeft);
-            UiKit.Tint(b, UiKit.CardFill, new Color(1f, 1f, 1f, 0.13f), new Color(1f, 1f, 1f, 0.2f));
+            var b = UiKit.Button(parent, "", UiTheme.Size(TextSize.Body), UiKit.TopLeft, UiKit.TopLeft, P(16f, 0f), new Vector2(Inner, RowH),
+                                 () => OnRowClick(idx), TextAlignmentOptions.MidlineLeft);
+            Widgets.Style(b, Role.Normal);
             NoNav(b);
-            _rowText[i] = b.GetComponentInChildren<TextMeshProUGUI>();
-            _rowText[i].margin = new Vector4(34f, 0f, 96f, 0f);
-            _rowMark[i] = UiKit.Box(b.transform, "Choisi", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, Vector2.zero, new Vector2(4f, ListRowH), null);
-            _rowMark[i].raycastTarget = false;
-            _rowMark[i].gameObject.SetActive(false);
-            _rowSwatch[i] = UiKit.Box(b.transform, "Forme", Color.white, UiKit.TopLeft, UiKit.TopLeft, P(12f, 9f), new Vector2(12f, 12f), null);
-            _rowSwatch[i].raycastTarget = false;
-            _rowDist[i] = UiKit.Label(b.transform, "Distance", "", 13f, UiKit.Muted, TextAlignmentOptions.MidlineRight,
-                                      new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(86f, 26f));
+            var t = b.GetComponentInChildren<TextMeshProUGUI>();
+            t.margin = new Vector4(42f, 0f, 92f, 0f);
+            _rowText[i] = t;
+            var icon = UiKit.Box(b.transform, "Icone", UiTheme.TextPrimary, UiKit.TopLeft, UiKit.TopLeft, P(10f, 7f), new Vector2(22f, 22f), UiKit.Pixel);
+            icon.raycastTarget = false;
+            _rowIcon[i] = icon;
+            Widgets.FollowFocus(b, icon);
+            _rowDist[i] = UiKit.Label(b.transform, "Distance", "", UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineRight,
+                                      new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(84f, 26f));
             _rowDist[i].raycastTarget = false;
             _rowBtns[i] = b;
             b.gameObject.SetActive(false);
         }
 
-        /// <summary>Texte sur une seule ligne, police réduite pour tenir dans `width` (jamais sous 60 %). Retiré du suivi
-        /// automatique de UiKit (qui renvoie à la ligne), pour que le réglage du texte ne le casse pas.</summary>
-        static void SetFitText(TextMeshProUGUI t, string text, float width, float baseSize)
+        /// <summary>Rangée du bas : aide (KeyHint, H) à gauche, Fermer à droite.</summary>
+        void BuildBottom(RectTransform root)
         {
-            if (t == null || t.text == text) return;   // inchangé : rien à refaire (la liste se relit à chaque image)
-            UiKit.Fixed(t, baseSize);
-            t.textWrappingMode = TextWrappingModes.NoWrap;
-            t.enableAutoSizing = false;
-            UiKit.SetText(t, text);
-            float full = UiKit.Fs(baseSize);
-            t.fontSize = full;
-            float pw = t.GetPreferredValues(text).x;
-            if (pw > width && pw > 0f) t.fontSize = Mathf.Max(full * 0.6f, full * width / pw);
+            float helpW = ColW - 150f - Gap;   // à gauche de Fermer
+            _helpBtn = Widgets.Button(root, "", Role.Ghost, UiKit.TopLeft, UiKit.TopLeft, P(ColX, BottomY), new Vector2(helpW, BottomH), ToggleHelp);
+            NoNav(_helpBtn);
+            KeyHint.Create(_helpBtn.transform, "Touche aide", 'h', "UI5_MAP_HELP", UiKit.TopLeft, UiKit.TopLeft, new Vector2(12f, -4f),
+                           helpW - 24f);
+            _close = Widgets.Button(root, "", Role.Normal, UiKit.TopLeft, UiKit.TopLeft, P(ColX + ColW - 150f, BottomY), new Vector2(150f, BottomH), Close);
+            _closeText = _close.GetComponentInChildren<TextMeshProUGUI>();
+            NoNav(_close);
         }
+
+        /// <summary>Aide des commandes (repliée par défaut) : posée sur la carte, en haut à gauche. H ou Start la déplie.</summary>
+        void BuildHelp(RectTransform root)
+        {
+            _helpPanel = Widgets.Panel(root, "Aide des commandes", UiKit.TopLeft, UiKit.TopLeft, P(36f, 36f), new Vector2(HelpW, HelpH), null,
+                                       Loc.Get("UI5_MAP_HELP"));
+            var t = Widgets.Paragraph(_helpPanel.transform, "Texte", TextSize.Body, UiKit.TopLeft, UiKit.TopLeft, P(16f, 52f), HelpW - 32f,
+                                      UiTheme.TextSecondary);
+            _helpText = t;
+            RefreshHelpText();
+            SetPanelActive(_helpPanel, false);
+        }
+
+        /// <summary>v33-2 : l'aide ne montre que les commandes du dernier périphérique : la manette, ou le clavier et la souris.</summary>
+        void RefreshHelpText()
+        {
+            if (_helpText == null) return;
+            UiKit.SetText(_helpText, Loc.PadMode
+                ? Loc.Get("MAP_KEYS_PAD")
+                : Loc.Get("MAP_KEYS_KB") + "\n\n" + Loc.Get("MAP_KEYS_MOUSE"));
+        }
+
+        /// <summary>Un panneau du kit et son filet (frère, dans la racine) : affiché ou non ensemble.</summary>
+        static void SetPanelActive(Image panel, bool on)
+        {
+            panel.gameObject.SetActive(on);
+            var f = panel.transform.parent.Find(panel.name + " filet");
+            if (f != null) f.gameObject.SetActive(on);
+        }
+
+        /// <summary>Place un panneau du kit (et son filet) : coin haut gauche (px de référence) et taille.</summary>
+        static void MoveTo(Image panel, Vector2 pos, Vector2 size)
+        {
+            var rt = panel.rectTransform;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var f = panel.transform.parent.Find(panel.name + " filet") as RectTransform;
+            if (f != null)
+            {
+                f.anchoredPosition = pos;
+                f.sizeDelta = size + new Vector2(2f, 2f);
+            }
+        }
+
+        /// <summary>Place un bouton de la colonne (coin haut gauche et taille, px de référence).</summary>
+        static void PlaceBtn(Button b, Vector2 topLeft, Vector2 size)
+        {
+            var rt = (RectTransform)b.transform;
+            rt.anchoredPosition = new Vector2(topLeft.x, -topLeft.y);
+            rt.sizeDelta = size;
+        }
+
+        /// <summary>Icône d'une catégorie : pictogramme du kit quand il existe, sinon la forme du repère (disque ou carré) en sa couleur.</summary>
+        static void SetCatIcon(Image img, MapCategory cat, Color kitColor)
+        {
+            var kind = IconOf(cat);
+            if (kind.HasValue)
+            {
+                img.sprite = Icons.Get(kind.Value);
+                img.color = kitColor;
+                return;
+            }
+            var row = RowOf(cat);
+            img.sprite = row.Square ? UiKit.Pixel : UiKit.Circle;
+            img.color = row.Col;
+        }
+
+        /// <summary>Pictogramme du kit pour une catégorie ; null pour les catégories sans pictogramme (autres).</summary>
+        static IconKind? IconOf(MapCategory c)
+        {
+            switch (c)
+            {
+                case MapCategory.Player: return IconKind.Arrow;
+                case MapCategory.Takeoff: return IconKind.Takeoff;
+                case MapCategory.Landing: return IconKind.Landing;
+                case MapCategory.Summit: return IconKind.Mountain;
+                case MapCategory.Village: return IconKind.Village;
+                case MapCategory.Person: return IconKind.Npc;
+                case MapCategory.House: return IconKind.Shop;
+                case MapCategory.School: return IconKind.School;
+                case MapCategory.SpecialCoin: return IconKind.Coin;
+                case MapCategory.Cable: return IconKind.CableCar;
+                case MapCategory.Stop: return IconKind.ShuttleStop;
+                case MapCategory.Waypoint: return IconKind.Marker;
+            }
+            return null;
+        }
+
+        // ------------------------------------------------------------------ lecture des entrées
 
         static LegendRowDef RowOf(MapCategory c)
         {
@@ -304,11 +402,13 @@ namespace ChMickair.Game.UI
             _padUsed = false;
             _cursorPos = Vector2.zero;
             _cursor.gameObject.SetActive(false);
+            SetPanelActive(_helpPanel, false);
             ResetView();
             _root.gameObject.SetActive(true);
             _root.SetAsLastSibling();
             RefreshFilterRows();
             Refresh();
+            UiKit.SnapTree(_root);
         }
 
         /// <summary>Règle la vue (zoom 1 à 8, centre en mètres) : captures et tests. Le zoom est borné comme à la souris.</summary>
@@ -329,8 +429,8 @@ namespace ChMickair.Game.UI
             _pressing = _dragging = false;
         }
 
-        /// <summary>Mètres par pixel de la vue : la région entière tient dans le carré, le zoom divise.</summary>
-        float ViewMpp(float side) => _o.Region.Hf.SizeM / side / _zoom;
+        /// <summary>Mètres par pixel de la vue : la région entière tient dans la plus petite dimension de la carte, le zoom divise.</summary>
+        float ViewMpp() => _o.Region.Hf.SizeM / Mathf.Min(MapSize.x, MapSize.y) / _zoom;
 
         /// <summary>Centre la vue sur un point (sélection au clavier, à la manette, dans la liste) ; sans changer le zoom.</summary>
         void CenterOn(float x, float z)
@@ -339,27 +439,27 @@ namespace ChMickair.Game.UI
             _cz = z;
         }
 
-        /// <summary>Garde la vue dans la région (quand elle tient dans la région ; sinon, centrée).</summary>
-        void ClampView(float side, float mpp)
+        /// <summary>Garde la vue dans la région, axe par axe (quand elle tient dans la région ; sinon, centrée).</summary>
+        void ClampView(float mpp)
         {
             var r = _o.Region.Hf;
-            float half = side * mpp * 0.5f;
+            float halfX = MapSize.x * mpp * 0.5f, halfZ = MapSize.y * mpp * 0.5f;
             float x0 = r.OriginX, z0 = r.OriginZ, size = r.SizeM;
-            if (2f * half >= size) { _cx = x0 + size * 0.5f; _cz = z0 + size * 0.5f; return; }
-            _cx = Mathf.Clamp(_cx, x0 + half, x0 + size - half);
-            _cz = Mathf.Clamp(_cz, z0 + half, z0 + size - half);
+            if (2f * halfX >= size) _cx = x0 + size * 0.5f;
+            else _cx = Mathf.Clamp(_cx, x0 + halfX, x0 + size - halfX);
+            if (2f * halfZ >= size) _cz = z0 + size * 0.5f;
+            else _cz = Mathf.Clamp(_cz, z0 + halfZ, z0 + size - halfZ);
         }
 
         /// <summary>Zoom par `factor` autour du point `p` (coordonnées de la vue, centre à 0) : le point reste sous le pointeur.</summary>
         void ZoomAt(float factor, Vector2 p)
         {
-            float side = _map.Viewport.rect.width;
-            float oldMpp = ViewMpp(side);
+            float oldMpp = ViewMpp();
             float z = Mathf.Clamp(_zoom * factor, MinZoom, MaxZoom);
             if (Mathf.Approximately(z, _zoom)) return;
             float wx = _cx + p.x * oldMpp, wz = _cz - p.y * oldMpp;
             _zoom = z;
-            float mpp = ViewMpp(side);
+            float mpp = ViewMpp();
             _cx = wx - p.x * mpp;
             _cz = wz + p.y * mpp;
         }
@@ -367,10 +467,9 @@ namespace ChMickair.Game.UI
         /// <summary>Déplace la vue : (dx, dy) dans le sens de l'écran (dy > 0 : vers le nord), en fractions de la vue × `k`.</summary>
         void Pan(float dx, float dy, float k)
         {
-            float side = _map.Viewport.rect.width;
-            float mpp = ViewMpp(side);
-            _cx += dx * k * side * mpp;
-            _cz -= dy * k * side * mpp;
+            float mpp = ViewMpp();
+            _cx += dx * k * MapSize.x * mpp;
+            _cz -= dy * k * MapSize.y * mpp;
         }
 
         public void Close()
@@ -398,10 +497,16 @@ namespace ChMickair.Game.UI
 
         void ToggleCat(MapCategory c) => SetMask(MapFilter.Toggle(_mask, c));
 
+        /// <summary>Puces : choisie (dorée) si la catégorie est affichée, discrète sinon.</summary>
         void RefreshFilterRows()
         {
-            for (int i = 0; i < _legendBoxes.Length; i++)
-                _legendBoxes[i].color = MapFilter.Has(_mask, Rows[i].Cat) ? UiKit.SwitchOn : UiKit.SwitchOff;
+            for (int i = 0; i < ChipCount; i++)
+            {
+                bool on = MapFilter.Has(_mask, Rows[i].Cat);
+                Widgets.ToggleStyle(_legendBtns[i], on);
+                var tick = _legendBtns[i].transform.Find("Coche");
+                if (tick != null) tick.gameObject.SetActive(on);
+            }
         }
 
         /// <summary>Redessine la carte (à chaque image tant qu'elle est ouverte) et lit clavier, souris et manette.</summary>
@@ -420,35 +525,38 @@ namespace ChMickair.Game.UI
             // La fiche d'un décollage suit le vent du site (ligne « Vent au site ») : relue à chaque image.
             if (fe != null && fe.Poi != null && fe.Poi.Type == "takeoff") Refresh();
             var w = _o.Walker;
-            var r = _o.Region.Hf;
-            float viewSide = _map.Viewport.rect.width;
-            float mpp = ViewMpp(viewSide);
             if (!_viewReady) ResetView();
-            ClampView(viewSide, mpp);
+            float mpp = ViewMpp();
+            ClampView(mpp);
             _map.Frame(_cx, _cz, mpp, false, 0f, Vector2.zero);
-            _map.LabelLevel = _zoom >= LabelsAllZoom ? 3 : 2;   // v26 : sommets seulement en zoom (les étiquettes restent sans chevauchement)
-            UpdateScale(viewSide, mpp);
+            _map.LabelLevel = _zoom >= LabelsAllZoom ? RegionMapView.PrioSummit
+                            : _zoom >= LabelsHamletZoom ? RegionMapView.PrioHamlet : RegionMapView.PrioPerson;
+            _map.FullLandingNames = _zoom >= LabelsHamletZoom;   // v32 : « manche à air » seulement à partir du zoom ×2
+            // Étiquettes : un peu plus grandes à mesure qu'on zoome (à faible zoom, elles sont serrées et l'on en masque).
+            _map.LabelScale = 1f + 0.2f * Mathf.Clamp01((_zoom - MinZoom) / (MaxZoom - MinZoom));
+            UpdateScale(mpp);
             Vector2? wp = _o.Target.IsSet ? new Vector2(_o.Target.X, _o.Target.Z) : (Vector2?)null;
             var sel = Find(_selKey);
             string selPoi = sel != null && sel.Poi != null ? sel.Key : "";
             int selMarker = sel != null ? sel.MarkerIndex : -1;
             bool selWp = sel != null && sel.Waypoint;
             _map.Draw(w.Position.X, w.Position.Z, w.Heading, _o.Region.Trails, w.IsFollowing ? w.Route : null, w.IsFollowing ? w.RouteIndex : 0,
-                      null, _o.Region.Pois, _poiShown, selPoi, true, false, true, new Vector2(viewSide, viewSide), _markers, wp,
+                      null, SitePois(), _poiShown, selPoi, true, false, true, MapSize, _markers, wp,
                       _markerShown, MapFilter.Has(_mask, MapCategory.Player), MapFilter.Has(_mask, MapCategory.Waypoint), selMarker, selWp);
             RefreshList();
+            UpdateFilterCaption();
             UpdateFocus();
         }
 
         /// <summary>Clavier, souris et manette, lus à chaque image : le dernier périphérique utilisé affiche le cadre de focus.
-        /// v26 : ↑ ↓ (et Maj + ← →) déplacent la carte, ← → choisissent ; + / − et la molette zooment ; le glisser déplace.</summary>
+        /// v26 : ↑ ↓ (et Maj + ← →) déplacent la carte, ← → choisissent ; + / − et la molette zooment ; le glisser déplace.
+        /// Lot 5 : H (clavier) ou Start (manette) déplie l'aide des commandes.</summary>
         void ReadDevices(float dt)
         {
             var kb = Keyboard.current;
             var mouse = Mouse.current;
             var pad = Gamepad.current;
-            float side = _map.Viewport.rect.width;
-            float mpp = ViewMpp(side);
+            float mpp = ViewMpp();
             if (kb != null)
             {
                 if (kb.anyKey.wasPressedThisFrame) UiKit.KeyboardNav = true;
@@ -469,6 +577,7 @@ namespace ChMickair.Game.UI
                 if (kb.equalsKey.wasPressedThisFrame || kb.numpadPlusKey.wasPressedThisFrame) ZoomAt(ZoomStep, Vector2.zero);
                 if (kb.minusKey.wasPressedThisFrame || kb.numpadMinusKey.wasPressedThisFrame) ZoomAt(1f / ZoomStep, Vector2.zero);
                 if (kb.homeKey.wasPressedThisFrame) ResetView();
+                if (kb.hKey.wasPressedThisFrame) ToggleHelp();
             }
             if (mouse != null)
             {
@@ -520,8 +629,8 @@ namespace ChMickair.Game.UI
                 if (_padUsed)
                 {
                     _cursorPos += s * (CursorSpeed * Time.unscaledDeltaTime);
-                    _cursorPos.x = Mathf.Clamp(_cursorPos.x, -side * 0.5f, side * 0.5f);
-                    _cursorPos.y = Mathf.Clamp(_cursorPos.y, -side * 0.5f, side * 0.5f);
+                    _cursorPos.x = Mathf.Clamp(_cursorPos.x, -MapSize.x * 0.5f, MapSize.x * 0.5f);
+                    _cursorPos.y = Mathf.Clamp(_cursorPos.y, -MapSize.y * 0.5f, MapSize.y * 0.5f);
                     _cursor.rectTransform.anchoredPosition = _cursorPos;
                 }
                 _cursor.gameObject.SetActive(_padUsed && _zone == ZoneMap);
@@ -543,6 +652,7 @@ namespace ChMickair.Game.UI
                 _rtHeld = rt;
                 _ltHeld = lt;
                 if (pad.buttonNorth.wasPressedThisFrame) ResetView();   // Y : vue entière
+                if (pad.startButton.wasPressedThisFrame) ToggleHelp();  // Start : aide des commandes
                 if (pad.dpad.up.wasPressedThisFrame && _zone != ZoneMap) Nav(MapNav.Up);
                 if (pad.dpad.down.wasPressedThisFrame && _zone != ZoneMap) Nav(MapNav.Down);
                 if (pad.dpad.up.isPressed && _zone == ZoneMap) Pan(0f, 1f, PanRate * dt);
@@ -564,8 +674,15 @@ namespace ChMickair.Game.UI
             }
         }
 
+        /// <summary>Déplie ou replie l'aide des commandes (H, Start, ou un clic sur la rangée du bas).</summary>
+        void ToggleHelp()
+        {
+            RefreshHelpText();
+            SetPanelActive(_helpPanel, !_helpPanel.gameObject.activeSelf);
+        }
+
         /// <summary>Échelle : longueur ronde (100 m à 10 km) qui tient dans 60 à 150 px, en bas à gauche de la carte.</summary>
-        void UpdateScale(float side, float mpp)
+        void UpdateScale(float mpp)
         {
             float[] steps = { 100f, 200f, 500f, 1000f, 2000f, 5000f, 10000f };
             float len = steps[0];
@@ -576,8 +693,8 @@ namespace ChMickair.Game.UI
             UiKit.SetText(_scaleTxt, zoomTxt + "   " + UiKit.Km(len));
         }
 
-        /// <summary>Une commande de navigation. Tab et LB / RB changent de zone ; les flèches déplacent le focus dans la
-        /// zone (légende, fiche) ou le repère en surbrillance (liste, carte) ; Entrée ou A valide.</summary>
+        /// <summary>Une commande de navigation. Tab et LB / RB changent de zone ; dans la légende, ← → ↑ ↓ passent d'une puce à
+        /// l'autre ; dans la liste, ↑ ↓ (et ← →) choisissent ; sur la carte, les flèches déplacent la vue. Entrée ou A valide.</summary>
         public void Nav(MapNav n)
         {
             switch (n)
@@ -589,7 +706,8 @@ namespace ChMickair.Game.UI
             bool up = n == MapNav.Up, down = n == MapNav.Down;
             if (_zone == ZoneLegend)
             {
-                if (up || down) _fi = Wrap(_fi + (down ? 1 : -1), LegendButtons);
+                if (up || down || n == MapNav.Left || n == MapNav.Right)
+                    _fi = Wrap(_fi + (down || n == MapNav.Right ? 1 : -1), LegendButtons);
             }
             else if (_zone == ZoneFiche)
             {
@@ -624,7 +742,7 @@ namespace ChMickair.Game.UI
             CenterOn(_entries[j].X, _entries[j].Z);   // v26 : la carte se centre sur l'élément choisi
         }
 
-        /// <summary>Entrée (ou A) : sur la légende, bascule la case ; dans la fiche, lance le bouton ; sur un lieu, ouvre
+        /// <summary>Entrée (ou A) : sur la légende, bascule la puce ; dans la fiche, lance le bouton ; sur un lieu, ouvre
         /// sa fiche et son itinéraire ; sur un personnage, une maison, une gare ou un point marqué, pose un repère.</summary>
         void Accept()
         {
@@ -726,7 +844,7 @@ namespace ChMickair.Game.UI
             _picks.Clear();
             _entries.Clear();
             var pos = _o.Walker.Position;
-            foreach (var p in _o.Region.Pois)
+            foreach (var p in SitePois())
             {
                 if (!_poiShown(p)) continue;
                 AddCandidate(new Entry { Key = p.Id, Name = Loc.PlaceName(p.Id, p.Name), Cat = MapFilter.OfPoi(p.Type), X = p.X, Z = p.Z, Poi = p });
@@ -756,6 +874,33 @@ namespace ChMickair.Game.UI
 
         static string KeyOfText(MapCategory c) => Loc.Get(KeyOf(c));
 
+        /// <summary>Lieux de la carte (v28) : ceux de la région, puis un lieu par hameau (même catégorie que les villages).</summary>
+        List<Poi> SitePois()
+        {
+            if (_sitePois != null) return _sitePois;
+            _sitePois = new List<Poi>(_o.Region.Pois);
+            if (_o.Hamlets != null)
+                foreach (var h in _o.Hamlets.List)
+                {
+                    var hp = HamletSheet.PoiOf(h);
+                    _sitePois.Add(hp);
+                    if (_map != null) _map.HamletIds.Add(hp.Id);   // v32 : nom de hameau, affiché à partir du zoom 2
+                }
+            return _sitePois;
+        }
+
+        /// <summary>Hameau (v28) : personnes présentes (Npcs à moins de 100 m) et services (fontaine, arrêt de navette).</summary>
+        string HamletLines(Hamlet h)
+        {
+            var names = new List<string>();
+            foreach (var id in HamletSheet.Residents(h, _o.Npcs)) names.Add(ChMickair.Game.HikeFly.HikeFlyGame.NpcName(id));
+            string people = names.Count > 0 ? Loc.F("HAMLET_PEOPLE", string.Join(", ", names)) : Loc.Get("HAMLET_NOBODY");
+            var svc = new List<string>();
+            foreach (var s in HamletSheet.Services(h, _o.Shuttle))
+                svc.Add(Loc.Get(s == HamletSheet.ServiceFountain ? "HAMLET_SVC_FOUNTAIN" : "HAMLET_SVC_SHUTTLE"));
+            return people + "\n" + Loc.F("HAMLET_SERVICES", string.Join(", ", svc));
+        }
+
         void AddCandidate(Entry e)
         {
             _cand.Add(e);
@@ -777,7 +922,7 @@ namespace ChMickair.Game.UI
             _listTop = Mathf.Clamp(_listTop, 0, Mathf.Max(0, _entries.Count - _rowCount));
         }
 
-        /// <summary>Lignes visibles de la liste (titre, nombre, nom, distance, repère choisi).</summary>
+        /// <summary>Lignes visibles de la liste (titre, nombre, nom, distance, icône du type, élément choisi).</summary>
         void RefreshList()
         {
             int count = _entries.Count;
@@ -791,14 +936,49 @@ namespace ChMickair.Game.UI
                 if (_rowBtns[i].gameObject.activeSelf != on) _rowBtns[i].gameObject.SetActive(on);
                 if (!on) continue;
                 var e = _entries[k];
-                SetFitText(_rowText[i], e.Name, ColSideW - 130f, 14f);
-                UiKit.SetText(_rowDist[i], UiKit.Km(e.Dist));
-                var row = RowOf(e.Cat);
-                _rowSwatch[i].color = row.Col;
-                _rowSwatch[i].sprite = row.Square ? null : UiKit.Circle;
                 bool chosen = e.Key == _selKey;
-                if (_rowMark[i].gameObject.activeSelf != chosen) _rowMark[i].gameObject.SetActive(chosen);
+                // Icône et couleur de la ligne : seulement quand l'élément ou son choix change (le reste se relit à chaque image).
+                string sig = e.Key + "|" + e.Cat + "|" + chosen;
+                if (_rowSig[i] != sig)
+                {
+                    _rowSig[i] = sig;
+                    SetCatIcon(_rowIcon[i], e.Cat, UiTheme.TextPrimary);
+                    var fo = _rowBtns[i].GetComponent<Widgets.IconFocus>();
+                    if (fo != null) fo.Idle = _rowIcon[i].color;
+                    if (chosen) Widgets.ToggleStyle(_rowBtns[i], true);
+                    else Widgets.Style(_rowBtns[i], Role.Normal);
+                }
+                SetFitText(_rowText[i], e.Name, Inner - 42f - 92f, UiTheme.Size(TextSize.Body));
+                UiKit.SetText(_rowDist[i], UiKit.Km(e.Dist));
             }
+        }
+
+        /// <summary>Légende de la liste de filtres : nom de la puce choisie au clavier, sinon l'aide des filtres.</summary>
+        void UpdateFilterCaption()
+        {
+            string txt = Loc.Get("V33L_MAP_FILTER_HINT");
+            if (_zone == ZoneLegend && _fi >= 0)
+            {
+                if (_fi < ChipCount) txt = Loc.Get(Rows[_fi].Key);
+                else if (_fi == ChipCount) txt = Loc.Get("MAP_FILTER_ALL");
+                else txt = Loc.Get("MAP_FILTER_NONE");
+            }
+            SetFitText(_filterCaption, txt, Inner - 6f * (ChipW + ChipGap), UiTheme.Size(TextSize.Caption));
+        }
+
+        /// <summary>Texte sur une seule ligne, police réduite pour tenir dans `width` (jamais sous 60 %). Retiré du suivi
+        /// automatique de UiKit (qui renvoie à la ligne), pour que le réglage du texte ne le casse pas.</summary>
+        static void SetFitText(TextMeshProUGUI t, string text, float width, float baseSize)
+        {
+            if (t == null || t.text == text) return;   // inchangé : rien à refaire (la liste se relit à chaque image)
+            UiKit.Fixed(t, baseSize);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
+            t.enableAutoSizing = false;
+            UiKit.SetText(t, text);
+            float full = UiKit.Fs(baseSize);
+            t.fontSize = full;
+            float pw = t.GetPreferredValues(text).x;
+            if (pw > width && pw > 0f) t.fontSize = Mathf.Max(full * 0.6f, full * width / pw);
         }
 
         /// <summary>Cadre de focus : une seule commande à la fois, dans la zone active (clavier ou manette seulement).</summary>
@@ -839,16 +1019,17 @@ namespace ChMickair.Game.UI
             return l;
         }
 
-        /// <summary>Fiche (haut de la colonne de droite) : aide, lieu (distance, dénivelé, itinéraire) ou repère.</summary>
+        /// <summary>Fiche (haut de la colonne de droite) : entête (icône, nom, type, distance), détail, actions.</summary>
         void Refresh()
         {
-            UiKit.SetText(_close.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("MAP_CLOSE"));
+            UiKit.SetText(_closeText, Loc.Get("MAP_CLOSE"));
             var e = FicheEntry();
             string wpLine = WaypointLine();
             if (e == null)
             {
-                string hint = Loc.Get("MAP_HINT") + "\n\n" + Loc.Get("MAP_WP_HINT");
-                UiKit.SetText(_info, string.IsNullOrEmpty(wpLine) ? hint : wpLine + "\n\n" + Loc.Get("MAP_WP_HINT"));
+                SetHeader(null, Loc.Get("UI5_MAP_HEAD"), "", "");
+                string hint = Loc.Get("MAP_HINT") + "\n" + Loc.Get("MAP_WP_HINT") + "\n" + Loc.Get("V33L_MAP_QUEST_LEGEND");
+                UiKit.SetText(_info, string.IsNullOrEmpty(wpLine) ? hint : wpLine + "\n" + Loc.Get("MAP_WP_HINT"));
                 _follow.gameObject.SetActive(false);
                 _go.gameObject.SetActive(false);
                 _target.gameObject.SetActive(_o.Target.IsSet);
@@ -859,9 +1040,8 @@ namespace ChMickair.Game.UI
             if (e.Poi == null)
             {
                 // Personnage, maison, gare, arrêt, pièce spéciale, point marqué : pas de sentier, un repère.
-                string txt = e.Name + "\n" + KeyOfText(e.Cat) + "\n" + Loc.F("MAP_DIST_LINE", UiKit.Km(e.Dist));
-                if (!string.IsNullOrEmpty(wpLine)) txt += "\n\n" + wpLine;
-                UiKit.SetText(_info, txt);
+                SetHeader(e.Cat, e.Name, KeyOfText(e.Cat), Loc.F("MAP_DIST_LINE", UiKit.Km(e.Dist)));
+                UiKit.SetText(_info, wpLine);
                 _follow.gameObject.SetActive(false);
                 _go.gameObject.SetActive(false);
                 bool onThis = _o.Target.IsSet && IsWaypointAt(e.X, e.Z);
@@ -871,18 +1051,27 @@ namespace ChMickair.Game.UI
                 return;
             }
             var p = e.Poi;
-            string txt2 = Loc.PlaceName(p.Id, p.Name) + "\n" + Loc.Get("POI_" + p.Type.ToUpperInvariant()) + " · " + Math.Round(p.Y).ToString("0") + " m";
-            // v26 : distance à vol d'oiseau depuis toi, et dénivelé (D+ à monter, D− à descendre).
+            // Entête : type et altitude ; distance à vol d'oiseau depuis toi, et dénivelé (D+ à monter, D− à descendre).
             float dh = p.Y - _o.Walker.Position.Y;
-            txt2 += "\n" + Loc.F("MAP_DIST_LINE", UiKit.Km(e.Dist)) + "  ·  " + Loc.Get(dh >= 0f ? "ELEV_UP" : "ELEV_DOWN") + " " +
-                    Math.Round(Math.Abs(dh)).ToString("0") + " m";
+            string dist = Loc.F("MAP_DIST_LINE", UiKit.Km(e.Dist)) + "  ·  " + Loc.Get(dh >= 0f ? "ELEV_UP" : "ELEV_DOWN") + " " +
+                          Math.Round(Math.Abs(dh)).ToString("0") + " m";
+            SetHeader(e.Cat, Loc.PlaceName(p.Id, p.Name), Loc.Get("POI_" + p.Type.ToUpperInvariant()) + " · " + Math.Round(p.Y).ToString("0") + " m", dist);
+            // Détail : décollage (orientation, vent, caractère), hameau, sentiers, repère.
+            var parts = new List<string>();
             if (p.Type == "takeoff")
             {
-                txt2 += "\n" + Loc.F("MAP_ORIENTATION") + " " + Math.Round(p.HeadingDeg).ToString("000") + "° · " + Loc.Get("MAP_SLOPE") + " " + Math.Round(p.SlopeDeg).ToString("0") + "°";
+                // v28 : pente mesurée sur le terrain (la ligne de plus grande pente), non celle du fichier.
+                float slopeMeasured = _o.Weather.Site(p.Id)?.SlopeMeasuredDeg ?? p.SlopeDeg;
+                parts.Add(Loc.Get("MAP_ORIENTATION") + " " + Math.Round(p.HeadingDeg).ToString("000") + "° · " + Loc.Get("MAP_SLOPE") + " " +
+                          Math.Round(slopeMeasured).ToString("0") + "°");
                 // Vent idéal : celui qui vient de face (d'où le pilote regarde). Vent au site : au capteur, ou la manche à air.
-                txt2 += "\n" + Loc.F("MAP_IDEAL_WIND", Loc.Get("COMPASS_" + Anemometer.Point(p.HeadingDeg)), Math.Round(p.HeadingDeg).ToString("0"));
-                txt2 += "\n" + SiteWindLine(p);
+                parts.Add(Loc.F("MAP_IDEAL_WIND", Loc.Get("COMPASS_" + Anemometer.Point(p.HeadingDeg)), Math.Round(p.HeadingDeg).ToString("0")));
+                parts.Add(SiteWindLine(p));
+                parts.Add(SiteCharacterLines(p));
             }
+            // v28 : fiche d'un hameau (personnes, services) ; le reste de la fiche est celui d'un village.
+            var hamlet = HamletSheet.Find(_o.Hamlets, p.Id);
+            if (hamlet != null) parts.Add(HamletLines(hamlet));
             bool hasRoute = _o.Trails.HasRoute(p.Id);
             if (hasRoute)
             {
@@ -890,12 +1079,12 @@ namespace ChMickair.Game.UI
                 path.Insert(0, _o.Walker.Position);
                 var st = TrailNetwork.GetPathStats(path);
                 float hours = _o.Trails.RouteHours(path);   // hors sentier : ×0,75 (v20)
-                txt2 += "\n\n" + Loc.Get("MAP_BY_TRAIL") + " : " + UiKit.Km(st.LengthM) + "\nD+ " + Math.Round(st.AscentM) + " m   D− " + Math.Round(st.DescentM) +
-                        " m\n" + Loc.Get("MAP_SIGN_TIME") + " : " + TrailNetwork.FormatDuration(hours);
+                parts.Add(Loc.Get("MAP_BY_TRAIL") + " : " + UiKit.Km(st.LengthM) + "  ·  D+ " + Math.Round(st.AscentM) + " m   D− " +
+                          Math.Round(st.DescentM) + " m  ·  " + Loc.Get("MAP_SIGN_TIME") + " : " + TrailNetwork.FormatDuration(hours));
             }
-            else txt2 += "\n\n" + Loc.Get("MAP_NO_TRAIL");
-            if (!string.IsNullOrEmpty(wpLine)) txt2 += "\n\n" + wpLine;
-            UiKit.SetText(_info, txt2);
+            else parts.Add(Loc.Get("MAP_NO_TRAIL"));
+            if (!string.IsNullOrEmpty(wpLine)) parts.Add(wpLine);
+            UiKit.SetText(_info, string.Join("\n", parts));
             _follow.gameObject.SetActive(!_readOnly && hasRoute);
             _go.gameObject.SetActive(!_readOnly);
             UiKit.SetText(_follow.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("MAP_FOLLOW"));
@@ -907,27 +1096,51 @@ namespace ChMickair.Game.UI
             LayoutSide();
         }
 
-        /// <summary>Mise en page de la colonne de droite : la fiche s'adapte à son texte, la liste prend la place restante.</summary>
+        /// <summary>Entête de la fiche : pictogramme (ou icône « carte » sans élément), nom, type et distance.</summary>
+        void SetHeader(MapCategory? cat, string name, string type, string dist)
+        {
+            if (cat.HasValue) SetCatIcon(_ficheIcon, cat.Value, UiTheme.TextPrimary);
+            else
+            {
+                _ficheIcon.sprite = Icons.Get(IconKind.Map);
+                _ficheIcon.color = UiTheme.TextPrimary;
+            }
+            SetFitText(_ficheName, name ?? "", Inner - 48f, UiTheme.Size(TextSize.Heading));
+            UiKit.SetText(_ficheType, type ?? "");
+            UiKit.SetText(_ficheDist, dist ?? "");
+        }
+
+        /// <summary>Mise en page de la colonne de droite : la fiche prend la hauteur de son contenu, puis les filtres,
+        /// puis la liste qui occupe le reste (ses lignes sont recalculées selon la hauteur disponible).</summary>
         void LayoutSide()
         {
             float textH = Mathf.Ceil(Mathf.Max(_info.preferredHeight, 20f));
-            _info.rectTransform.sizeDelta = new Vector2(ColSideW - 32f, textH);
-            float y = 14f + textH + 14f;
-            foreach (var b in new[] { _follow, _go, _target })
+            _info.rectTransform.sizeDelta = new Vector2(Inner, textH);
+            float y = DetailTop + textH + Gap;
+            var acts = new List<Button>(2);
+            if (_go.gameObject.activeSelf) acts.Add(_go);
+            if (_follow.gameObject.activeSelf) acts.Add(_follow);
+            if (acts.Count > 0)
             {
-                ((RectTransform)b.transform).anchoredPosition = new Vector2(16f, -y);
-                if (b.gameObject.activeSelf) y += 44f;
+                float w = acts.Count == 2 ? (Inner - Gap) / 2f : Inner;
+                for (int i = 0; i < acts.Count; i++) PlaceBtn(acts[i], new Vector2(16f + i * (w + Gap), y), new Vector2(w, ActH));
+                y += ActH + Gap;
             }
-            _fichePanel.sizeDelta = new Vector2(ColSideW, y + 4f);
-            float listY = 20f + y + 4f + 18f;
-            float rowsTop = listY + ListHeadH;
-            _listTitle.rectTransform.anchoredPosition = new Vector2(ColSideX, -listY);
-            _listEmpty.rectTransform.anchoredPosition = new Vector2(ColSideX, -rowsTop);
-            _rowCount = Mathf.Clamp(Mathf.FloorToInt((BottomY - rowsTop) / ListRowPitch), 1, ListPool);
-            _listArea.anchoredPosition = new Vector2(ColSideX, -rowsTop);
-            _listArea.sizeDelta = new Vector2(ColSideW, Mathf.Max(0f, BottomY - rowsTop));
+            if (_target.gameObject.activeSelf)
+            {
+                PlaceBtn(_target, new Vector2(16f, y), new Vector2(Inner, ActH));
+                y += ActH + Gap;
+            }
+            float ficheH = y + 4f;
+            MoveTo(_fichePanel, P(ColX, FicheTop), new Vector2(ColW, ficheH));
+            float filterTop = FicheTop + ficheH + Gap;
+            MoveTo(_filterPanel, P(ColX, filterTop), new Vector2(ColW, FilterH));
+            float listTop = filterTop + FilterH + Gap;
+            float listH = Mathf.Max(160f, BottomY - Gap - listTop);
+            MoveTo(_listPanel, P(ColX, listTop), new Vector2(ColW, listH));
+            _rowCount = Mathf.Clamp(Mathf.FloorToInt((listH - ListHead - 8f) / RowPitch), 1, ListPool);
             for (int i = 0; i < ListPool; i++)
-                ((RectTransform)_rowBtns[i].transform).anchoredPosition = new Vector2(ColSideX, -(rowsTop + i * ListRowPitch));
+                PlaceBtn(_rowBtns[i], new Vector2(16f, ListHead + i * RowPitch), new Vector2(Inner, RowH));
         }
 
         /// <summary>Vent actuel au sol du décollage (même calcul que le bulletin) : vitesse et secteur si l'anémomètre est
@@ -942,6 +1155,23 @@ namespace ChMickair.Game.UI
             float bearing = (float)(Math.Atan2(-w.X, w.Z) * 180.0 / Math.PI);
             bearing = (bearing % 360f + 360f) % 360f;
             return Loc.F("MAP_SITE_WIND_NOW", GameSettings.SpeedText(ms), Loc.Get("COMPASS_" + Anemometer.Point(bearing)));
+        }
+
+        /// <summary>Caractère du décollage (v28) : traits du microclimat, vent typique de l'après-midi (préréglage du jour),
+        /// meilleure heure et niveau, sur deux lignes. Lu dans la simulation (SiteClimate, Weather.SiteMeanWind).</summary>
+        string SiteCharacterLines(Poi p)
+        {
+            var site = _o.Weather.Site(p.Id);
+            if (site == null) return "";
+            var traits = new List<string>();
+            foreach (var key in site.TraitKeys()) traits.Add(Loc.Get(key));
+            var typical = _o.Weather.SiteMeanWind(site.X, site.Z, 14f);
+            int dir = WeatherBulletin.DirIndex(typical);
+            string typLine = dir < 0
+                ? Loc.Get("MAP_SITE_TYPICAL_CALM")
+                : Loc.F("MAP_SITE_TYPICAL", WeatherBulletin.DirAbbrev(dir, Loc.Code), Math.Round(typical.Length() * 3.6f).ToString("0"));
+            return Loc.F("MAP_SITE_CHARACTER", string.Join(" · ", traits)) + "\n" + typLine + "\n" +
+                   Loc.F("MAP_SITE_BEST", Loc.Get(site.BestHourKey())) + "  ·  " + Loc.F("MAP_SITE_LEVEL", Loc.Get(site.LevelKey()));
         }
 
         /// <summary>Distance du repère à un point de la carte (m) : sert à savoir si le repère est déjà sur le lieu.</summary>

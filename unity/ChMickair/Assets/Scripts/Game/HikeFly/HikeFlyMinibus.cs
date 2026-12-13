@@ -50,18 +50,25 @@ namespace ChMickair.Game.HikeFly
         readonly Transform _root;
         readonly Func<float, float, float> _ground;   // relief (monde Unity, x et z)
         readonly Transform[] _wheels = new Transform[4];
+        readonly bool _magic;                         // v30 : bus magique (violet et or, bande « MAGIQUE »)
+        Transform _door;                              // v33 : porte avant droite, pivotant sur son charnière
         bool _ready;
         float _yaw, _pitch, _roll, _height, _spin;
 
         /// <param name="ground">Hauteur du relief au point (x, z) du monde Unity.</param>
-        public HikeFlyMinibus(Func<float, float, float> ground)
+        /// <param name="magic">v30 : coloris du bus magique (code « bus_magique ») au lieu de la navette des pilotes.</param>
+        public HikeFlyMinibus(Func<float, float, float> ground, bool magic = false)
         {
             _ground = ground;
-            _root = new GameObject("Minibus").transform;
+            _magic = magic;
+            _root = new GameObject(magic ? "BusMagique" : "Minibus").transform;
             BuildBody();
             BuildWheels();
             _root.gameObject.SetActive(false);
         }
+
+        /// <summary>v33 : ouverture de la porte avant droite (0 fermée, 1 ouverte, au quai).</summary>
+        public float DoorOpen { get; set; }
 
         /// <summary>Place le minibus sur le relief (position interpolée entre deux pas) et fait rouler les roues à `speed` m/s.
         /// Caché hors trajet.</summary>
@@ -107,6 +114,7 @@ namespace ChMickair.Game.HikeFly
                 _height = Mathf.Lerp(_height, heightT, kH);
             }
 
+            if (_door != null) _door.localRotation = Quaternion.Euler(0f, -75f * Mathf.Clamp01(DoorOpen), 0f);
             var q = Quaternion.Euler(0f, _yaw, 0f) * Quaternion.Euler(-_pitch, 0f, _roll);
             var o = new Vector3(c.x, _height, c.z);
             _root.SetPositionAndRotation(o, q);
@@ -153,7 +161,7 @@ namespace ChMickair.Game.HikeFly
             }
 
             // Caisse : une seule maille, trois sous-maillages (blanc, bande bleue, bande jaune « NAVETTE »).
-            Add(BuildShell().ToMesh(), new[] { Mat("body"), Mat("blue"), Mat("band") }, "Caisse");
+            Add(BuildShell().ToMesh(), new[] { Mat("body", _magic), Mat("blue", _magic), Mat("band", _magic) }, "Caisse");
 
             // Vitres teintées (transparentes) : côtés, pare-brise, lunette arrière.
             var glass = K("glass");
@@ -213,8 +221,49 @@ namespace ChMickair.Game.HikeFly
             K("bag_dark").RoundBox(new Vector3(0.4f, 2.8f, -1.85f), new Vector3(0.28f, 0.22f, 0.4f), Quaternion.identity);
 
             foreach (var kv in parts)
-                Add(kv.Value.ToMesh(), new[] { Mat(kv.Key) }, kv.Key);
+                Add(kv.Value.ToMesh(), new[] { Mat(kv.Key, _magic) }, kv.Key);
+
+            // Porte avant droite (V33-BUS) : panneau sur charnière à l'avant (z = 1,75), qui pivote vers l'extérieur à l'arrêt.
+            // Le panneau suit la courbure de la caisse (ShellHalfWidth) : il ne flotte ni ne traverse, et reste sous le toit.
+            // Ancien code : MeshKit.Box prend des demi-dimensions, la porte était donc deux fois trop grande (3,6 m de haut,
+            // au-dessus du toit). Vitre dans le haut de la porte.
+            var tole = new MeshKit();
+            var vitre = new MeshKit();
+            for (int i = 0; i < DoorCols; i++)
+                for (int j = 0; j < DoorRows; j++)
+                {
+                    float z0 = DoorRearZ + i * DoorStep, z1 = z0 + DoorStep;
+                    float y0 = DoorLoY + j * DoorStep, y1 = y0 + DoorStep;
+                    bool inWindow = i >= 1 && i <= DoorCols - 3 && j >= 7 && j <= 12;   // vitre : z 1,05 à 1,65, y 1,32 à 1,92
+                    var k = inWindow ? vitre : tole;
+                    float lift = inWindow ? DoorLift * 1.5f : DoorLift;
+                    Quad(k, DoorPoint(z0, y0, lift), DoorPoint(z1, y0, lift), DoorPoint(z1, y1, lift), DoorPoint(z0, y1, lift), Vector3.right);
+                }
+            var doorGo = new GameObject("PorteAvant");
+            doorGo.transform.SetParent(_root, false);
+            doorGo.transform.localPosition = new Vector3(DoorPivotX, 0f, DoorPivotZ);
+            AddTo(doorGo.transform, tole.ToMesh(), Mat("door", _magic));
+            AddTo(doorGo.transform, vitre.ToMesh(), Mat("glass", _magic));
+            _door = doorGo.transform;
         }
+
+        // Porte (V33-BUS) : charnière à l'avant de la porte (x = droite de la caisse, z = 1,75), panneau de z 0,95 à 1,75,
+        // de y 0,62 à 2,32 ; 8 × 17 cases, vitre sur 5 × 6 cases.
+        const float DoorPivotX = 0.975f, DoorPivotZ = 1.75f, DoorRearZ = 0.95f, DoorLoY = 0.62f, DoorStep = 0.1f, DoorLift = 0.012f;
+        const int DoorCols = 8, DoorRows = 17;
+
+        /// <summary>Demi-largeur de la caisse à la hauteur `y` et à l'avant `z` (la super-ellipse de BuildShell, exposant 6).</summary>
+        static float ShellHalfWidth(float z, float y)
+        {
+            ProfileAt(z, out float hw, out float yb, out float yt);
+            float hh = (yt - yb) * 0.5f, cy = (yb + yt) * 0.5f;
+            float t = Mathf.Abs(y - cy) / hh;
+            return t >= 1f ? 0f : hw * Mathf.Pow(1f - Mathf.Pow(t, 6f), 1f / 6f);
+        }
+
+        /// <summary>Point de la porte (z, y) sur la face extérieure de la caisse, décalé de `lift` ; coordonnées locales au pivot.</summary>
+        static Vector3 DoorPoint(float z, float y, float lift)
+            => new Vector3(ShellHalfWidth(z, y) + lift - DoorPivotX, y, z - DoorPivotZ);
 
         /// <summary>Caisse arrondie (super-ellipses le long de z, exposant 6) : fenêtres latérales laissées ouvertes
         /// (la vitre et l'intérieur sombre se voient), bandes peintes en sous-maillages.</summary>
@@ -379,8 +428,13 @@ namespace ChMickair.Game.HikeFly
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
 
-        static Material Mat(string key)
+        static Material Mat(string key, bool magic = false)
         {
+            if (magic)
+            {
+                var mg = MagicMat(key);
+                if (mg != null) return mg;
+            }
             switch (key)
             {
                 case "body": return GliderMaterials.Lit("hf_bus_body", new Color(0.93f, 0.94f, 0.96f), 0.5f);
@@ -388,7 +442,7 @@ namespace ChMickair.Game.HikeFly
                 case "band":
                 {
                     var m = GliderMaterials.Lit("hf_bus_band", Color.white, 0.35f);
-                    m.mainTexture = BandTexture();
+                    m.mainTexture = BandTexture(false);
                     return m;
                 }
                 case "glass": return Glass("hf_bus_glass", new Color(0.12f, 0.16f, 0.2f, 0.35f));
@@ -403,12 +457,33 @@ namespace ChMickair.Game.HikeFly
                 case "sign": return Emissive("hf_bus_sign", new Color(1f, 0.6f, 0.1f), new Color(1f, 0.45f, 0.05f) * 0.8f);
                 case "plate": return GliderMaterials.Lit("hf_bus_plate", new Color(0.95f, 0.95f, 0.92f), 0.4f);
                 case "tyre": return GliderMaterials.Lit("hf_bus_tyre", new Color(0.07f, 0.07f, 0.08f), 0.15f);
+                case "door": return GliderMaterials.Lit("hf_bus_door", new Color(0.9f, 0.91f, 0.93f), 0.5f);
                 case "rim": return GliderMaterials.Lit("hf_bus_rim", new Color(0.72f, 0.74f, 0.78f), 0.7f, 0.8f);
                 case "bag_orange": return GliderMaterials.Lit("hf_bus_bag_o", new Color(0.95f, 0.4f, 0.1f), 0.3f);
                 case "bag_green": return GliderMaterials.Lit("hf_bus_bag_g", new Color(0.15f, 0.5f, 0.25f), 0.3f);
                 case "bag_red": return GliderMaterials.Lit("hf_bus_bag_r", new Color(0.8f, 0.15f, 0.15f), 0.3f);
                 case "bag_dark": return GliderMaterials.Lit("hf_bus_bag_d", new Color(0.2f, 0.25f, 0.3f), 0.3f);
                 default: return GliderMaterials.Lit("hf_bus_" + key, Color.magenta, 0.3f);
+            }
+        }
+
+        /// <summary>Coloris du bus magique (v30) : carrosserie lilas, bande or, bande violette « MAGIQUE », enseigne dorée.
+        /// null : pièce inchangée (vitres, roues, phares, bagages).</summary>
+        static Material MagicMat(string key)
+        {
+            switch (key)
+            {
+                case "body": return GliderMaterials.Lit("hf_magic_body", new Color(0.78f, 0.62f, 0.96f), 0.55f);
+                case "blue": return GliderMaterials.Lit("hf_magic_stripe", new Color(1f, 0.8f, 0.3f), 0.45f);
+                case "band":
+                {
+                    var m = GliderMaterials.Lit("hf_magic_band", Color.white, 0.35f);
+                    m.mainTexture = BandTexture(true);
+                    return m;
+                }
+                case "sign": return Emissive("hf_magic_sign", new Color(1f, 0.85f, 0.4f), new Color(1f, 0.75f, 0.3f) * 0.9f);
+                case "door": return GliderMaterials.Lit("hf_magic_door", new Color(0.78f, 0.62f, 0.96f), 0.55f);
+                default: return null;
             }
         }
 
@@ -435,18 +510,28 @@ namespace ChMickair.Game.HikeFly
             return m;
         }
 
-        static Texture2D _band;
+        static Texture2D _band, _magicBand;
 
-        /// <summary>Bande jaune : « NAVETTE » en capitales noires (police de 5 × 7 points, procédurale).</summary>
-        static Texture2D BandTexture()
+        /// <summary>Bande peinte (police de 5 × 7 points, procédurale) : « NAVETTE », noir sur jaune ; v30 : « MAGIQUE »,
+        /// or sur violet (le bus magique).</summary>
+        static Texture2D BandTexture(bool magic)
         {
-            if (_band != null) return _band;
+            if (magic)
+            {
+                if (_magicBand == null) _magicBand = MakeBand("MAGIQUE", new Color32(110, 60, 190, 255), new Color32(255, 205, 70, 255));
+                return _magicBand;
+            }
+            if (_band == null) _band = MakeBand("NAVETTE", new Color32(255, 200, 25, 255), new Color32(25, 25, 25, 255));
+            return _band;
+        }
+
+        static Texture2D MakeBand(string word, Color32 bg, Color32 fg)
+        {
             const int W = 1024, H = 128, s = 10;
             var px = new Color32[W * H];
-            var yellow = new Color32(255, 200, 25, 255);
-            var black = new Color32(25, 25, 25, 255);
+            var yellow = bg;
+            var black = fg;
             for (int i = 0; i < px.Length; i++) px[i] = yellow;
-            const string word = "NAVETTE";
             int width = (word.Length * 6 - 1) * s;
             int x0 = (W - width) / 2, y0 = (H - 7 * s) / 2;
             for (int li = 0; li < word.Length; li++)
@@ -462,15 +547,15 @@ namespace ChMickair.Game.HikeFly
                                 px[(py0 + y) * W + px0 + x] = black;
                     }
             }
-            _band = new Texture2D(W, H, TextureFormat.RGBA32, false)
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false)
             {
-                name = "hf_bus_band_tex",
+                name = "hf_band_" + word,
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear,
             };
-            _band.SetPixels32(px);
-            _band.Apply();
-            return _band;
+            tex.SetPixels32(px);
+            tex.Apply();
+            return tex;
         }
 
         static string[] Glyph(char ch)
@@ -482,6 +567,11 @@ namespace ChMickair.Game.HikeFly
                 case 'V': return new[] { "10001", "10001", "10001", "10001", "10001", "01010", "00100" };
                 case 'E': return new[] { "11111", "10000", "10000", "11110", "10000", "10000", "11111" };
                 case 'T': return new[] { "11111", "00100", "00100", "00100", "00100", "00100", "00100" };
+                case 'M': return new[] { "10001", "11011", "10101", "10101", "10001", "10001", "10001" };
+                case 'G': return new[] { "01110", "10001", "10000", "10111", "10001", "10001", "01110" };
+                case 'I': return new[] { "01110", "00100", "00100", "00100", "00100", "00100", "01110" };
+                case 'Q': return new[] { "01110", "10001", "10001", "10001", "10101", "10010", "01101" };
+                case 'U': return new[] { "10001", "10001", "10001", "10001", "10001", "10001", "01110" };
                 default: return new[] { "00000", "00000", "00000", "00000", "00000", "00000", "00000" };
             }
         }

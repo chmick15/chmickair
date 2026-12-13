@@ -117,7 +117,7 @@ namespace ChMickair.EditorTools
             PlayerInventory.UseForTests(inv);
             boot = Open(inv, "deco_alpages");
             boot.Hud.Message(Loc.Get("TOAST_WELCOME"), 20f);
-            boot.Hud.Pickup(Loc.Get("TOAST_FOUND").Replace("%s", ""), PickupKind.Item, 20f);
+            boot.Hud.Pickup(Loc.F("TOAST_FOUND", Loc.Get("ITEM_WATER")), PickupKind.Item, 20f);   // v27 : avec le nom de l'objet (et non « Trouvé : » vide)
             boot.Hud.Advice(Loc.Get("TIP_POLES"), 20f);
             Frames(boot, 0.8f);
             Shot(boot.Cam, _dirJeu, "v26_hud_messages_pied");

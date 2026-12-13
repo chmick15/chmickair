@@ -4,42 +4,64 @@ using System.Globalization;
 using System.Linq;
 using ChMickair.Game.HikeFly;
 using ChMickair.Game.UI;
+using ChMickair.Game.UI.Kit;
 using ChMickair.Sim;
+using ChMickair.Sim.Hud;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// La boutique de vol libre (fenêtre modale, style du sac et de la navette). Groupes (onglets) : Voiles, Sellettes,
-// Vêtements (vol), Marche (pantalon, chaussures, veste de marche), Accessoires, Vendre.
-// Voiles : deux niveaux, la GAMME (Niko, Piej, Nanard, Ch'Mick) puis ses MODÈLES ; la taille et le coloris se choisissent
-// dans la fiche. Vêtements : une ligne par MODÈLE (forme propre sur le pilote), les coloris dans la fiche ; chaque coloris
-// s'achète à part. Chaque article a sa vignette 3D (GearThumbs). L'aperçu 3D (GearPreview : glisser, molette) montre
-// l'article SÉLECTIONNÉ, sans rien acheter ni équiper ; « Essayer » le garde à l'écran pendant qu'on parcourt la liste.
-// Achat, équipement (« S'équiper », explicite), vente : par la souris, le clavier (flèches, Entrée) ou la manette.
-// Changer de voile se fait à pied, voile rangée (ValleyBootstrap.CanChangeWing) ; le reste est immédiat.
+// La boutique de vol libre (fenêtre modale), v31 : style du kit « sombre épuré » (lot 6 de docs/fr/ui-guide.md).
+// Trois zones : en haut, des onglets à icône (voiles, sellettes, vêtements, marche, accessoires, vente) ; à gauche, la
+// grille de cartes (vignette, nom, niveau en badge, prix avec pièce ou « Possédé ») ; à droite, la fiche de l'article choisi
+// (effets en clair, niveau requis et avertissement, défilante) avec, en bas, « Acheter », « Équiper » et « Vendre » toujours
+// visibles. Au milieu, l'aperçu 3D (GearPreview : glisser, molette) montre l'article SÉLECTIONNÉ, sans rien acheter ni équiper ;
+// « Essayer » le garde à l'écran pendant qu'on parcourt la grille. Voiles : gamme puis modèle ; la taille et le coloris se
+// choisissent dans la fiche. Vêtements : une carte par MODÈLE, les coloris dans la fiche (chacun s'achète à part).
+// Achat, équipement (« Équiper », explicite), vente : souris, clavier (flèches, Entrée) ou manette. Changer de voile se fait à
+// pied, voile rangée (ValleyBootstrap.CanChangeWing) ; le reste est immédiat.
 namespace ChMickair.Game.Shop
 {
     public sealed class ShopWindow
     {
+        static TextMeshProUGUI Fit(TextMeshProUGUI t) { t.textWrappingMode = TextWrappingModes.NoWrap; UiKit.Shrinkable(t, 0.8f); return t; }
+
         /// <summary>Groupes d'onglets : une catégorie de la boutique, ou la vente (objets et articles possédés).</summary>
         public enum Group { Wing, Harness, Clothes, Walk, Accessory, Sell }
 
-        static readonly Color Head = new Color(1f, 0.9f, 0.6f);
-        static readonly Color Good = new Color(0.6f, 1f, 0.7f);
-        static readonly Color Warn = new Color(1f, 0.75f, 0.45f);
-        static readonly Color Muted = new Color(1f, 1f, 1f, 0.55f);
         static readonly Group[] Groups = { Group.Wing, Group.Harness, Group.Clothes, Group.Walk, Group.Accessory, Group.Sell };
         static readonly string[] GroupKeys = { "SHOP_GROUP_WING", "SHOP_GROUP_HARNESS", "SHOP_GROUP_CLOTHES", "SHOP_GROUP_WALK", "SHOP_GROUP_ACC", "SHOP_GROUP_SELL" };
+        static readonly IconKind[] GroupIcons = { IconKind.Takeoff, IconKind.Harness, IconKind.Clothing, IconKind.Mountain, IconKind.Settings, IconKind.Coin };
+        static readonly GearShot[] ViewShots = { GearShot.Pilot, GearShot.Outfit, GearShot.Wing, GearShot.Accessories };
+        static readonly string[] ViewKeys = { "GEAR_VIEW_WHOLE", "GEAR_VIEW_OUTFIT", "GEAR_VIEW_WING", "GEAR_VIEW_ACC" };
+
+        // Repère : pixels de référence (1600 × 900). Fenêtre 1300 × 640 : tient en 1280 × 720 (échelle 0,8).
+        const float PanelW = 1304f, PanelH = 640f, Pad = 16f, Gap = 16f;
+        const float TabsY = -120f, TabsH = 44f, BodyTop = 180f, BodyH = 384f;   // titre 16 ; phrase 8 sous le titre ; onglets 16 sous la phrase ; corps 16 sous les onglets, 16 au-dessus du pied
+        const float GridW = 560f, PreviewW = 280f, FicheW = 392f;
+        const float CardW = 240f, CardH = 112f, CardGap = 16f, ThumbSize = 80f;   // V33-LISIBILITE : 240 (la barre de défilement chevauchait la carte de droite)
+        const float PreviewH = 210f;
+
+        /// <summary>Fond d'une carte de la grille (opaque, sombre) ; choisie : TabOn ; focus : doré.</summary>
+        static readonly Color CardIdle = new Color(0.12f, 0.15f, 0.17f, 1f);
+        static readonly Color Good = UiTheme.ToneSuccess;
+        static readonly Color Warn = UiTheme.ToneAlert;
+        static readonly Color Muted = UiTheme.TextMuted;
+        static readonly Vector2 TL = new Vector2(0f, 1f);
+        static readonly Vector2 TR = new Vector2(1f, 1f);
 
         readonly Inventory _inv;
         readonly Func<bool> _canChangeWing;
         readonly Action _changed;
         readonly Camera _cam;
-        readonly RectTransform _dim, _panel, _tabs, _list, _card, _views, _viewsMore;
-        readonly TextMeshProUGUI _title, _greet, _msg, _hint;
-        readonly Button _close, _try;
+        readonly RectTransform _dim, _panel, _tabs, _grid, _fiche, _ficheC, _gridHeadRt;
+        readonly TextMeshProUGUI _title, _greet, _msg, _gridHead, _name, _spec, _hint;
+        TextMeshProUGUI _colourLine;
+        readonly Button _close, _try, _buy, _equip, _sell, _under;
+        readonly Button[] _views = new Button[4];
         readonly GearPreview _stage;
+        readonly List<Button> _cards = new List<Button>();
         Group _group = Group.Wing;
         string _article = ShopCatalog.DefaultWing;
         /// <summary>Gamme ouverte dans la liste des voiles (null : la liste des gammes).</summary>
@@ -55,15 +77,9 @@ namespace ChMickair.Game.Shop
         GearShot? _viewPick;
         /// <summary>Voile hors PTV dont l'achat a été signalé : un second « Acheter » sur le même article l'achète.</summary>
         string _buyConfirm;
-        /// <summary>Ligne du coloris affiché (nom, possédé) : le survol d'une pastille la remplace le temps du survol.</summary>
-        TextMeshProUGUI _colourLine;
 
-        const float PreviewSize = 300f, RowHeight = 54f, ThumbSize = 46f;
-        /// <summary>Hauteur du corps (liste, aperçu, fiche) : la fenêtre tient en 1280×720 ; liste et fiche défilent (v20).</summary>
-        const float BodyHeight = 500f;
-        /// <summary>Largeurs du corps (v20) : liste, aperçu, puis la fiche prend le reste du panneau (1120 − 2 × 20 − 360 − 300 − 2 × 22).</summary>
-        const float PanelWidth = 1120f, PanelPad = 20f, BodySpacing = 22f, ListWidth = 360f, PreviewWidth = 300f;
-        const float CardWidth = PanelWidth - 2f * PanelPad - ListWidth - PreviewWidth - 2f * BodySpacing;
+        /// <summary>Retrait du texte d'une carte, à droite de la vignette.</summary>
+        const float CardTextX = 104f;
 
         /// <param name="changed">Appelé après un achat, un équipement ou une vente : appliquer et sauvegarder.</param>
         /// <param name="cam">Caméra principale (la couche de l'aperçu lui est retirée).</param>
@@ -75,31 +91,56 @@ namespace ChMickair.Game.Shop
             _changed = changed;
             _stage = GearPreview.Get("boutique", new Vector3(0f, -4000f, 0f), 512, 512, cam);
             _dim = HikeFlyUi.Dim(ui.Root, "Fond boutique");
-            _panel = ui.Panel("Boutique", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, PanelWidth, 10f, (int)PanelPad);
-            _title = HikeFlyUi.Text(_panel, "", 22f, Head);
-            _greet = HikeFlyUi.Paragraph(_panel, "", 15f, UiKit.Soft);
-            _tabs = HikeFlyUi.Row(_panel, "Groupes", 6f);
-            var body = HikeFlyUi.Row(_panel, "Corps", BodySpacing);
-            // v20 : largeurs fixes (la somme fait la largeur du corps) : la fiche n'est plus écrasée (titre tronqué « Piej … »).
-            body.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-            _list = HikeFlyUi.ScrollArea(body, "Articles", ListWidth, BodyHeight, 4f);
-            var preview = HikeFlyUi.Column(body, "Apercu", 6f);
-            var pl = preview.gameObject.AddComponent<LayoutElement>();
-            pl.preferredWidth = PreviewWidth;
-            pl.minWidth = PreviewWidth;
-            pl.flexibleWidth = 0f;
-            var raw = GearPreviewInput.Create(preview, _stage);
-            var le = raw.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = PreviewSize;
-            le.preferredHeight = PreviewSize;
-            _views = HikeFlyUi.Row(preview, "Vues", 4f);
-            _viewsMore = HikeFlyUi.Row(preview, "Vues suite", 4f);   // v20 : « Dessous » (voile seulement)
-            _hint = HikeFlyUi.Paragraph(preview, "", 13f, Muted);
-            _try = HikeFlyUi.MakeButton(preview, "", ToggleTry, 16f, 36f, TextAlignmentOptions.Center, PreviewSize);
-            // Fiche (v20) : zone défilante ; le titre et « Fermer » restent dans le cadre même si le détail est long.
-            _card = HikeFlyUi.ScrollArea(body, "Fiche", CardWidth, BodyHeight, 6f);
-            _msg = HikeFlyUi.Paragraph(_panel, "", 15f, Warn);
-            _close = HikeFlyUi.MakeButton(_panel, "", close, 16f, 38f, TextAlignmentOptions.Center);
+            _panel = UiKit.Obj(ui.Root, "Boutique", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PanelW, PanelH));
+            Frame(_panel, "Fond boutique fenetre", new Vector2(PanelW, PanelH), Vector2.zero);
+
+            _title = Widgets.Text(_panel, "Titre", "", TextSize.Heading, TL, TL, new Vector2(Pad, -16f), new Vector2(PanelW - 2f * Pad, 32f));
+            _greet = Widgets.Paragraph(_panel, "Accueil du vendeur", TextSize.Caption, TL, TL, new Vector2(Pad, -56f), PanelW - 2f * Pad, UiTheme.TextSecondary);
+
+            _tabs = HikeFlyUi.Row(_panel, "Onglets", 6f);
+            _tabs.anchorMin = _tabs.anchorMax = _tabs.pivot = TL;
+            UiKit.Move(_tabs, new Vector2(Pad, TabsY));
+            UiKit.Resize(_tabs, new Vector2(PanelW - 2f * Pad, TabsH));
+            _tabs.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+
+            // Zone 1 : la grille de cartes (gauche).
+            var gridC = Frame(_panel, "Grille", new Vector2(GridW, BodyH), new Vector2(Pad, -BodyTop));
+            _gridHeadRt = Widgets.Text(gridC, "Compteur", "", TextSize.Caption, TL, TL, new Vector2(12f, -10f), new Vector2(GridW - 24f, 22f),
+                                       TextAlignmentOptions.MidlineLeft, UiTheme.TextSecondary).rectTransform;
+            _gridHead = _gridHeadRt.GetComponent<TextMeshProUGUI>();
+            _grid = HikeFlyUi.ScrollArea(gridC, "Articles", GridW - 2f * Pad, BodyH - 56f, 10f);
+            ((RectTransform)_grid.GetComponentInParent<ScrollRect>().transform).anchoredPosition = new Vector2(Pad, -40f);
+
+            // Zone 2 : l'aperçu 3D et ses vues (au milieu).
+            var previewC = Frame(_panel, "Apercu", new Vector2(PreviewW, BodyH), new Vector2(Pad + GridW + Gap, -BodyTop));
+            var raw = GearPreviewInput.Create(previewC, _stage);
+            UiKit.Place(raw.rectTransform, TL, TL, new Vector2(0f, -4f), new Vector2(PreviewW, PreviewH));
+            for (int i = 0; i < ViewKeys.Length; i++)
+            {
+                int idx = i;
+                _views[i] = Widgets.Button(previewC, "", Role.Normal, TL, TL, new Vector2((i % 2) * (PreviewW / 2f + 4f), -(PreviewH + 12f + (i / 2) * 36f)),
+                                           new Vector2(PreviewW / 2f - 4f, 30f), () => PickView(ViewShots[idx]), TextSize.Caption);
+            }
+            _under = Widgets.Button(previewC, "", Role.Normal, TL, TL, new Vector2(0f, -(PreviewH + 12f + 72f)), new Vector2(PreviewW, 30f), ToggleUnder, TextSize.Caption);
+            _try = Widgets.Button(previewC, "", Role.Normal, TL, TL, new Vector2(0f, -(PreviewH + 12f + 110f)), new Vector2(PreviewW, 40f), ToggleTry, TextSize.Body);
+            _hint = Widgets.Paragraph(previewC, "Commandes de l'aperçu", TextSize.Caption, TL, TL, new Vector2(0f, -(PreviewH + 12f + 162f)),
+                                      PreviewW, Muted);
+
+            // Zone 3 : la fiche de l'article (droite) ; le texte défile, les actions restent en bas.
+            _ficheC = Frame(_panel, "Fiche", new Vector2(FicheW, BodyH), new Vector2(Pad + GridW + Gap + PreviewW + Gap, -BodyTop));
+            _name = Widgets.Paragraph(_ficheC, "Nom de l'article", TextSize.Heading, TL, TL, new Vector2(16f, -16f), FicheW - 32f, UiTheme.Accent);
+            _spec = Widgets.Paragraph(_ficheC, "Norme", TextSize.Caption, TL, TL, new Vector2(16f, -64f), FicheW - 32f, UiTheme.TextSecondary);
+            _fiche = HikeFlyUi.ScrollArea(_ficheC, "Fiche contenu", FicheW - 22f, BodyH - 96f - 112f, 8f);   // zone 360 + barre 10 : sur la grille
+            ((RectTransform)_fiche.GetComponentInParent<ScrollRect>().transform).anchoredPosition = new Vector2(16f, -96f);
+            _buy = Widgets.Button(_ficheC, "", Role.Primary, TL, TL, new Vector2(16f, -(BodyH - 104f)), new Vector2(176f, 40f), Buy, TextSize.Body);
+            _equip = Widgets.Button(_ficheC, "", Role.Primary, TL, TL, new Vector2(200f, -(BodyH - 104f)), new Vector2(176f, 40f), Equip, TextSize.Body);
+            _sell = Widgets.Button(_ficheC, "", Role.Normal, TL, TL, new Vector2(16f, -(BodyH - 52f)), new Vector2(FicheW - 32f, 40f), Sell, TextSize.Body);
+
+            // Pied : message à gauche, « Fermer » à droite.
+            _msg = Widgets.Text(_panel, "Message", "", TextSize.Body, TL, TL, new Vector2(Pad, -(PanelH - 60f)), new Vector2(PanelW - 2f * Pad - 240f, 52f),
+                                TextAlignmentOptions.MidlineLeft, Warn);
+            _close = Widgets.Button(_panel, "", Role.Normal, TR, TR, new Vector2(-Pad, -(PanelH - 60f)), new Vector2(220f, 44f), close, TextSize.Body);
+
             SetVisible(false);
         }
 
@@ -115,6 +156,7 @@ namespace ChMickair.Game.Shop
             if (!ShopCatalog.Exists(_article)) _article = ShopCatalog.DefaultWing;
             Select(_article);
             SetVisible(true);
+            UiKit.SnapTree(_panel);
         }
 
         /// <summary>Panneau de la fenêtre (v23 : garde du focus clavier dans HikeFlyGame).</summary>
@@ -131,7 +173,7 @@ namespace ChMickair.Game.Shop
                 _stage.SetVisible(true);
                 UpdatePreview();
                 Refresh();
-                if (!HikeFlyUi.FocusFirst(_list)) HikeFlyUi.FocusFirst(_tabs);
+                if (!HikeFlyUi.FocusFirst(_grid)) HikeFlyUi.FocusFirst(_tabs);
             }
             else
             {
@@ -151,66 +193,66 @@ namespace ChMickair.Game.Shop
             HikeFlyUi.SetLabel(_try, Loc.Get(_trialOn ? "SHOP_TRY_STOP" : "SHOP_TRY"));
             _hint.text = Loc.Get("PREVIEW_HINT") + (_stage.WingSpan > 0f ? "\n" + Loc.F("GEAR_SPAN", N(_stage.WingSpan, 1)) : "");
 
+            BuildTabs();
+            _gridHead.text = CollectionLine();
+            HikeFlyUi.Clear(_grid);
+            _cards.Clear();
+            if (_group == Group.Wing) WingCards();
+            else ArticleCards();
+            LinkGrid();
+
+            HikeFlyUi.Clear(_fiche);
+            BuildCard();
+            RebuildViews();
+            UpdateActions();
+            UpdateNavigation();
+            // Les vignettes rendent aussi le pilote : l'aperçu reprend ses formes et couleurs en dernier.
+            UpdatePreview();
+            ScrollBarFit.SyncAll(_panel);
+            UiKit.SnapTree(_fiche);   // lot V33 : la fiche est reconstruite à chaque changement : recalage sur la grille
+        }
+
+        // ------------------------------------------------------------------ onglets
+
+        /// <summary>Onglets : icône et libellé, choisi = accent doré ; largeurs d'après le texte (rien ne se coupe).</summary>
+        void BuildTabs()
+        {
             HikeFlyUi.Clear(_tabs);
             var tabButtons = new List<Button>();
             for (int i = 0; i < Groups.Length; i++)
             {
                 var g = Groups[i];
-                string label = (g == _group ? "• " : "") + Loc.Get(GroupKeys[i]);
-                tabButtons.Add(HikeFlyUi.MakeButton(_tabs, label, () => SelectGroup(g), 14f, 34f, TextAlignmentOptions.Center, 170f));
+                var b = Widgets.Button(_tabs, Loc.Get(GroupKeys[i]), Role.Normal, TL, TL, Vector2.zero, new Vector2(170f, TabsH), () => SelectGroup(g), TextSize.Body);
+                Widgets.ToggleStyle(b, g == _group);
+                var t = b.GetComponentInChildren<TextMeshProUGUI>();
+                t.margin = new Vector4(34f, 0f, 6f, 0f);
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+                var icon = Widgets.Icon(b.transform, GroupIcons[i], UiTheme.TextPrimary, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(22f, 22f));
+                Widgets.FollowFocus(b, icon);
+                tabButtons.Add(b);
             }
-            FitRow(tabButtons, PanelWidth - 2f * PanelPad, 6f);
-
-            HikeFlyUi.Clear(_list);
-            HikeFlyUi.Paragraph(_list, CollectionLine(), 13f, Muted);
-            if (_group == Group.Wing) WingList();
-            else ArticleList();
-
-            HikeFlyUi.Clear(_card);
-            BuildCard();
-            RebuildViews();
-            UpdateNavigation();
-            // Les vignettes rendent aussi le pilote : l'aperçu reprend ses formes et couleurs en dernier.
-            UpdatePreview();
-            // v22 : barres de défilement recalculées après la mise en page (seulement si le contenu dépasse).
-            ScrollBarFit.SyncAll(_panel);
+            // Largeur par texte (mesurée), puis mise à l'échelle pour tenir dans la rangée.
+            var widths = new float[tabButtons.Count];
+            float total = 0f;
+            for (int i = 0; i < tabButtons.Count; i++)
+            {
+                var t = tabButtons[i].GetComponentInChildren<TextMeshProUGUI>();
+                widths[i] = Mathf.Ceil(t.GetPreferredValues(t.text).x) + 34f + 26f;
+                total += widths[i];
+            }
+            float room = PanelW - 2f * Pad - 6f * (tabButtons.Count - 1);
+            float k = total > room ? room / total : 1f;
+            for (int i = 0; i < tabButtons.Count; i++)
+                Size(tabButtons[i].gameObject, widths[i] * k, TabsH);
         }
 
-        /// <summary>Focus clavier : l'article affiché (ou le premier de la liste) reste sélectionné après une reconstruction.</summary>
-        void UpdateNavigation()
-        {
-            // v24 : d'abord l'article affiché (acheté, équipé, sélectionné), puis la ligne marquée « • », sinon rien.
-            string shown = "art:" + _article;
-            for (int i = 0; i < _list.childCount; i++)
-            {
-                var go = _list.GetChild(i).gameObject;
-                if (go.name == shown && go.GetComponent<Button>() != null && go.activeInHierarchy)
-                {
-                    HikeFlyUi.Focus(go);
-                    return;
-                }
-            }
-            for (int i = 0; i < _list.childCount; i++)
-            {
-                var go = _list.GetChild(i).gameObject;
-                var b = go.GetComponent<Button>();
-                if (b != null && go.GetComponentInChildren<TextMeshProUGUI>().text.Contains("• "))
-                {
-                    HikeFlyUi.Focus(go);
-                    return;
-                }
-            }
-        }
+        // ------------------------------------------------------------------ grille de cartes
 
-        // ------------------------------------------------------------------ listes
-
-        /// <summary>Voiles, niveau 1 : les gammes (Niko, Piej, Nanard, Ch'Mick), avec le nombre de modèles possédés ;
-        /// niveau 2 : les modèles de la gamme ouverte, avec retour aux gammes.</summary>
-        void WingList()
+        /// <summary>Voiles, niveau 1 : les gammes ; niveau 2 : les modèles de la gamme ouverte, avec retour aux gammes.</summary>
+        void WingCards()
         {
             if (_gamme == null)
             {
-                HikeFlyUi.Text(_list, Loc.Get("SHOP_GAMME_TITLE"), 15f, Head);
                 foreach (var g in Gammes())
                 {
                     string gamme = g;
@@ -221,66 +263,52 @@ namespace ChMickair.Game.Shop
                         total++;
                         if (_inv.OwnsModel(m.Key)) owned++;
                     }
-                    var b = HikeFlyUi.MakeButton(_list, gamme + "\n<size=80%>" + Loc.F("SHOP_GAMME_COUNT", total, owned) + "</size>",
-                                                 () => OpenGamme(gamme), 15f, RowHeight, TextAlignmentOptions.MidlineLeft, 360f);
-                    b.GetComponentInChildren<TextMeshProUGUI>().richText = true;
+                    AddGammeCard(gamme, Loc.F("SHOP_GAMME_COUNT", total, owned), () => OpenGamme(gamme));
                 }
                 return;
             }
-            HikeFlyUi.MakeButton(_list, "‹ " + Loc.Get("SHOP_GAMME_BACK") + "\n<size=80%>" + Loc.Get("SHOP_GAMME_OPEN") + " " + _gamme + "</size>",
-                                 () => { _gamme = null; Refresh(); }, 15f, RowHeight, TextAlignmentOptions.MidlineLeft, 360f)
-                .GetComponentInChildren<TextMeshProUGUI>().richText = true;
-            // v25 : ce qu'est la gamme, en tête de liste (à qui elle s'adresse et ses pratiques : sur la fiche).
-            HikeFlyUi.Paragraph(_list, Loc.Get("SHOP_INFO_GAMME_WHAT"), 14f, Head);
-            HikeFlyUi.Paragraph(_list, Loc.Get("SHOP_GAMME_" + GammeCodeOf(_gamme) + "_WHAT"), 13f, UiKit.Soft);
+            AddGammeCard(Loc.Get("SHOP_GAMME_BACK") + " · " + _gamme, Loc.Get("SHOP_GAMME_OPEN") + " " + _gamme, () => { _gamme = null; Refresh(); }, true);
             foreach (var m in WingRange.Models)
             {
                 if (m.Gamme != _gamme) continue;
                 string id = PickOfWing(m);
                 var a = ShopCatalog.Get(id);
-                bool selected = IsWing(_article) && a.WingKey == m.Key;
-                string state = _inv.OwnsModel(m.Key) ? Loc.Get("SHOP_OWNED") : ListPrice(m.Price);
-                if (IsWornWingModel(m.Key)) state = Loc.Get("SHOP_WORN") + " · " + state;
-                var b = HikeFlyUi.MakeButton(_list, (selected ? "• " : "   ") + Loc.Get(m.NameKey) + "\n<size=80%>" + state + "</size>",
-                                             () => SelectWingModel(m), 15f, RowHeight, TextAlignmentOptions.MidlineLeft, 360f);
-                b.name = "art:" + id;   // v24 : le focus revient sur cet article après un achat ou un équipement
-                Highlight(b, selected);
-                var label = b.GetComponentInChildren<TextMeshProUGUI>();
-                label.richText = true;
-                label.margin = new Vector4(ThumbSize + 14f, 0f, 4f, 0f);
-                AddThumb(b.transform, id);
+                bool selected = IsWing(_article) && ModelKeyOf(_article) == m.Key;   // le modèle de l'article affiché (et non un test toujours vrai)
+                // V33-LISIBILITE : état de la carte = pastille (équipé, possédé, trop cher) ; sinon le prix.
+                bool ownsWing = _inv.OwnsModel(m.Key);
+                var wst = IsWornWingModel(m.Key) ? ItemStatus.Equipped : ownsWing ? ItemStatus.Owned : m.Price > _inv.Coins ? ItemStatus.Locked : (ItemStatus?)null;
+                string state = wst == ItemStatus.Locked ? Loc.F("V33L_SHOP_MISSING", m.Price - _inv.Coins) : wst.HasValue ? UiTheme.StatusLabel(wst.Value) : ListPrice(m.Price);
+                AddCard(id, Loc.Get(m.NameKey), a, state, wst, selected, () => SelectWingModel(m));
             }
         }
 
-        /// <summary>Sellettes, vêtements, marche, accessoires : une ligne par modèle (accessoires : par article) ; la vente :
+        /// <summary>Sellettes, vêtements, marche, accessoires : une carte par modèle (accessoires : par article) ; la vente :
         /// les articles possédés et rachetables.</summary>
-        void ArticleList()
+        void ArticleCards()
         {
             if (_group == Group.Sell)
             {
                 foreach (var a in ShopCatalog.All)
                 {
                     if (!_inv.Owns(a.Id) || _inv.SellValue(a.Id) <= 0) continue;
-                    bool selected = a.Id == _article;
-                    var b = HikeFlyUi.MakeButton(_list, (selected ? "• " : "   ") + GearLook.ArticleName(a.Id) + "\n<size=80%>" +
-                                                 Loc.F("SHOP_SELL_VALUE", ChMickair.Sim.TextFormat.Coins(_inv.SellPriceOf(a.Id), Loc.Get)) + "</size>", () => Select(a.Id), 15f, RowHeight,
-                                                 TextAlignmentOptions.MidlineLeft, 360f);
-                    b.name = "art:" + a.Id;
-                    Highlight(b, selected);
-                    var label = b.GetComponentInChildren<TextMeshProUGUI>();
-                    label.richText = true;
-                    label.margin = new Vector4(ThumbSize + 14f, 0f, 4f, 0f);
-                    AddThumb(b.transform, a.Id);
+                    string id = a.Id;
+                    AddCard(id, GearLook.ArticleName(id), a, Loc.F("SHOP_SELL_VALUE", ChMickair.Sim.TextFormat.Coins(_inv.SellPriceOf(id), Loc.Get)),
+                            null, id == _article, () => Select(id), true);
                 }
-                if (_list.childCount == 0) HikeFlyUi.Text(_list, Loc.Get("SHOP_SELL_NONE"), 14f, Muted);
+                if (_cards.Count == 0) Widgets.Paragraph(_grid, "Vide", TextSize.Caption, TL, TL, Vector2.zero, GridW - 40f, Muted).text = Loc.Get("SHOP_SELL_NONE");
                 return;
             }
             foreach (var slot in SlotsOf(_group))
             {
                 if (slot == ShopSlot.Accessory)
                 {
-                    foreach (var a in ShopCatalog.Of(slot)) AddArticleRow(a.Id, a.Id == _article, GearLook.ArticleName(a.Id),
-                        _inv.Owns(a.Id) ? Loc.Get("SHOP_ACTIVE") : ListPrice(a.Price));
+                    foreach (var a in ShopCatalog.Of(slot))
+                    {
+                        // Accessoire possédé = actif (porté) ; trop cher = verrouillé, avec ce qui manque.
+                        var ast = _inv.Owns(a.Id) ? ItemStatus.Equipped : a.Price > _inv.Coins ? ItemStatus.Locked : (ItemStatus?)null;
+                        string astate = ast == ItemStatus.Equipped ? Loc.Get("V33L_SHOP_ACTIVE") : ast == ItemStatus.Locked ? Loc.F("V33L_SHOP_MISSING", a.Price - _inv.Coins) : ListPrice(a.Price);
+                        AddCard(a.Id, GearLook.ArticleName(a.Id), a, astate, ast, a.Id == _article, () => Select(a.Id));
+                    }
                     continue;
                 }
                 foreach (var m in ClothingRange.Models)
@@ -289,26 +317,14 @@ namespace ChMickair.Game.Shop
                     string id = PickOfGarment(m);
                     var a = ShopCatalog.Get(id);
                     int owned = ShopCatalog.ArticlesOfModel(m.Key).Count(x => _inv.Owns(x));
-                    string state = _inv.Worn(slot) != null && _inv.Worn(slot).StartsWith(m.Key + "_", StringComparison.Ordinal)
-                        ? Loc.Get("SHOP_WORN") + " · " + Loc.F("SHOP_OWNED_COUNT", owned, m.Colours.Length)
-                        : owned > 0 ? Loc.F("SHOP_OWNED_COUNT", owned, m.Colours.Length) : ListPrice(m.Price);
-                    AddArticleRow(id, ModelKeyOf(_article) == m.Key, Loc.Get(m.NameKey), state, id);
+                    bool wornModel = _inv.Worn(slot) != null && _inv.Worn(slot).StartsWith(m.Key + "_", StringComparison.Ordinal);
+                    var gst = wornModel ? ItemStatus.Equipped : owned > 0 ? ItemStatus.Owned : m.Price > _inv.Coins ? ItemStatus.Locked : (ItemStatus?)null;
+                    string state = gst == ItemStatus.Equipped || gst == ItemStatus.Owned
+                        ? UiTheme.StatusLabel(gst.Value) + " " + owned + "/" + m.Colours.Length
+                        : gst == ItemStatus.Locked ? Loc.F("V33L_SHOP_MISSING", m.Price - _inv.Coins) : ListPrice(m.Price);
+                    AddCard(id, Loc.Get(m.NameKey), a, state, gst, ModelKeyOf(_article) == m.Key, () => Select(id));
                 }
             }
-        }
-
-        /// <summary>Une ligne de la liste (texte, état, vignette de l'article affiché pour ce modèle).</summary>
-        void AddArticleRow(string id, bool selected, string title, string state, string thumbArticle = null)
-        {
-            string article = id;
-            var b = HikeFlyUi.MakeButton(_list, (selected ? "• " : "   ") + title + "\n<size=80%>" + state + "</size>",
-                                         () => Select(article), 15f, RowHeight, TextAlignmentOptions.MidlineLeft, 360f);
-            b.name = "art:" + article;
-            Highlight(b, selected);
-            var label = b.GetComponentInChildren<TextMeshProUGUI>();
-            label.richText = true;
-            label.margin = new Vector4(ThumbSize + 14f, 0f, 4f, 0f);
-            AddThumb(b.transform, thumbArticle ?? id);
         }
 
         static IEnumerable<string> Gammes()
@@ -316,6 +332,140 @@ namespace ChMickair.Game.Shop
             var seen = new List<string>();
             foreach (var m in WingRange.Models) if (!seen.Contains(m.Gamme)) seen.Add(m.Gamme);
             return seen;
+        }
+
+        /// <summary>Carte d'une gamme (ou du retour) : pas de vignette 3D, une icône sur fond sombre.</summary>
+        void AddGammeCard(string title, string sub, Action click, bool back = false)
+        {
+            var b = AddCardFrame(false, click);
+            b.name = back ? "back" : "gamme:" + title;
+            var box = UiKit.Box(b.transform, "Icone fond", UiTheme.Inset, TL, TL, new Vector2(8f, -14f), new Vector2(ThumbSize, ThumbSize));
+            box.raycastTarget = false;
+            Widgets.Icon(box.transform, back ? IconKind.Arrow : IconKind.Takeoff, UiTheme.Accent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                         Vector2.zero, new Vector2(44f, 44f));
+            CardText(b, title, sub, null, Tone.Neutral, CardPlain);
+        }
+
+        /// <summary>Carte d'article : vignette 3D, nom, niveau en badge, prix avec pièce ou « Possédé ».</summary>
+        /// <param name="status">V33-LISIBILITE : équipé, possédé ou verrouillé (trop cher) : pastille d'état ; null : le prix.</param>
+        void AddCard(string id, string title, ShopArticle a, string state, ItemStatus? status, bool selected, Action click, bool plain = false)
+        {
+            var b = AddCardFrame(selected, click);
+            b.name = "art:" + id;   // le focus revient sur cet article après un achat ou un équipement
+            AddThumb(b.transform, id);
+            int lv = (int)GearLevels.LevelOf(a);
+            string level = Loc.Get(GearLevels.LevelKey(GearLevels.LevelOf(a)));
+            if (status.HasValue)
+            {
+                CardText(b, title, null, level, LevelTone(lv), CardPlain);
+                Widgets.StatusChip(b.transform, status.Value, state, TL, TL, new Vector2(CardTextX, -84f), CardW - CardTextX - 8f);
+            }
+            else CardText(b, title, state, level, LevelTone(lv), plain ? CardPlain : CardPrice);
+        }
+
+        /// <summary>Cadre d'une carte : fond sombre, bordure dorée quand elle est choisie, dans la rangée de la grille.</summary>
+        Button AddCardFrame(bool selected, Action click)
+        {
+            if (_grid.childCount == 0 || _grid.GetChild(_grid.childCount - 1).name != "Rangee" || _grid.GetChild(_grid.childCount - 1).childCount >= 2)
+                FixedRow(_grid, "Rangee", CardGap);
+            var row = (RectTransform)_grid.GetChild(_grid.childCount - 1);
+            var b = UiKit.Button(row, "", UiTheme.Size(TextSize.Caption), TL, TL, Vector2.zero, new Vector2(CardW, CardH), click);
+            Size(b.gameObject, CardW, CardH);
+            // Fond de la carte : une image enfant opaque (l'image du bouton ne s'affichait pas à sa couleur en capture).
+            // Choisie : accent sourd ; le focus la rend dorée (CardFocus) ; le texte passe en encre par le kit (FocusLabel).
+            Color idle = selected ? UiTheme.TabOn : CardIdle;
+            var bg = UiKit.Box(b.transform, "Fond carte", idle, TL, TL, Vector2.zero, new Vector2(CardW, CardH));
+            UiKit.Stretch(bg.rectTransform);
+            bg.raycastTarget = false;
+            bg.transform.SetAsFirstSibling();
+            var focus = b.gameObject.AddComponent<CardFocus>();
+            focus.Bg = bg;
+            focus.Idle = idle;
+            _cards.Add(b);
+            UiKit.AddScrollFollow(b, _grid.GetComponentInParent<ScrollRect>());
+            return b;
+        }
+
+        /// <summary>Textes d'une carte : titre (deux lignes au plus), badge de niveau, prix ou « Possédé ».</summary>
+        const int CardPlain = 0, CardOwned = 1, CardPrice = 2;
+
+        void CardText(Button b, string title, string state, string level, Tone tone, int kind)
+        {
+            var t = UiKit.Paragraph(b.transform, "Titre", UiTheme.Size(TextSize.Body), UiTheme.TextPrimary, TL, TL,
+                                    new Vector2(CardTextX, -10f), CardW - CardTextX - 8f);
+            UiKit.SetText(t, title);
+            t.overflowMode = TextOverflowModes.Ellipsis;
+            t.maxVisibleLines = 2;
+            if (!string.IsNullOrEmpty(level))
+                Widgets.Badge(b.transform, "Niveau", level, tone, TL, TL, new Vector2(CardTextX, -62f), Mathf.Min(CardW - CardTextX - 8f, 150f));
+            if (string.IsNullOrEmpty(state)) return;
+            if (kind == CardOwned)
+            {
+                Fit(UiKit.Label(b.transform, "Possede", "● " + state, UiTheme.Size(TextSize.Caption), UiTheme.Accent, TextAlignmentOptions.MidlineLeft,
+                            TL, TL, new Vector2(CardTextX, -88f), new Vector2(CardW - CardTextX - 8f, 20f), false));
+                return;
+            }
+            if (kind == CardPlain)
+            {
+                Fit(UiKit.Label(b.transform, "Sous-titre", state, UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
+                            TL, TL, new Vector2(CardTextX, -88f), new Vector2(CardW - CardTextX - 8f, 20f), false));
+                return;
+            }
+            // Prix : pièce puis montant (« 30 pièces »).
+            Fit(UiKit.Label(b.transform, "Prix", state, UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
+                        TL, TL, new Vector2(CardTextX + 24f, -88f), new Vector2(CardW - CardTextX - 32f, 20f), false));
+            Widgets.Icon(b.transform, IconKind.Coin, UiTheme.Accent, TL, TL, new Vector2(CardTextX, -87f), new Vector2(18f, 18f));
+        }
+
+        /// <summary>Couleur du badge de niveau : neutre, cyan, doré, orangé (jamais de vert saturé).</summary>
+        static Tone LevelTone(int level)
+        {
+            switch (level)
+            {
+                case 0: return Tone.Neutral;
+                case 1: return Tone.Objective;
+                case 2: return Tone.Info;
+                default: return Tone.Alert;
+            }
+        }
+
+        /// <summary>Relie les cartes en grille de deux colonnes (flèches) ; la carte de droite ouvre la fiche (Acheter).</summary>
+        void LinkGrid()
+        {
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                int col = i % 2, row = i / 2;
+                Selectable up = row > 0 ? _cards[i - 2] : (Selectable)_tabs.GetChild(Mathf.Clamp(IndexOfGroup(), 0, _tabs.childCount - 1)).GetComponent<Button>();
+                Selectable down = i + 2 < _cards.Count ? _cards[i + 2] : null;
+                Selectable left = col == 1 ? _cards[i - 1] : null;
+                Selectable right = col == 0 && i + 1 < _cards.Count ? _cards[i + 1] : null;
+                Nav(_cards[i], up: up, down: down, left: left, right: right);
+            }
+        }
+
+        int IndexOfGroup() => Array.IndexOf(Groups, _group);
+
+        // ------------------------------------------------------------------ navigation
+
+        /// <summary>Focus clavier : l'article affiché (ou le premier de la grille) reste sélectionné après une reconstruction.</summary>
+        void UpdateNavigation()
+        {
+            string shown = "art:" + _article;
+            foreach (var b in _cards)
+                if (b != null && b.name == shown && b.gameObject.activeInHierarchy) { HikeFlyUi.Focus(b.gameObject); return; }
+            if (_cards.Count > 0) HikeFlyUi.Focus(_cards[0].gameObject);
+        }
+
+        static void Nav(Selectable s, Selectable up = null, Selectable down = null, Selectable left = null, Selectable right = null)
+        {
+            if (s == null) return;
+            var n = s.navigation;
+            n.mode = Navigation.Mode.Explicit;
+            if (up != null) n.selectOnUp = up;
+            if (down != null) n.selectOnDown = down;
+            if (left != null) n.selectOnLeft = left;
+            if (right != null) n.selectOnRight = right;
+            s.navigation = n;
         }
 
         // ------------------------------------------------------------------ voiles : gamme, modèle, taille, coloris
@@ -399,27 +549,23 @@ namespace ChMickair.Game.Shop
             }
         }
 
-        /// <summary>Vignette 3D de l'article (carré, affiché sans déformation) à gauche de la ligne.</summary>
-        void AddThumb(Transform row, string article)
+        /// <summary>Vignette 3D de l'article (carré) à gauche de la carte ; en attente, une silhouette de repli.</summary>
+        void AddThumb(Transform card, string article)
         {
-            var go = new GameObject("Vignette", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
-            go.transform.SetParent(row, false);
+            var go = new GameObject("Vignette", typeof(RectTransform), typeof(RawImage));
+            go.transform.SetParent(card, false);
             var rt = (RectTransform)go.transform;
-            rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
-            rt.pivot = new Vector2(0f, 0.5f);
-            rt.anchoredPosition = new Vector2(6f, 0f);
-            rt.sizeDelta = new Vector2(ThumbSize, ThumbSize);
-            var fit = go.GetComponent<AspectRatioFitter>();
-            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fit.aspectRatio = 1f;
+            rt.anchorMin = rt.anchorMax = rt.pivot = TL;
+            UiKit.Move(rt, new Vector2(8f, -14f));
+            UiKit.Resize(rt, new Vector2(ThumbSize, ThumbSize));
             var raw = go.GetComponent<RawImage>();
             raw.raycastTarget = false;
             raw.color = Color.white;
-            // Rendu en file (v19, budget par image en v20) : en attendant, une silhouette de repli (jamais une case grise).
+            // Rendu en file : en attendant, une silhouette de repli (jamais une case grise).
             RectTransform silhouette = null;
             var tex = GearThumbs.Request(_inv, article, _cam, t =>
             {
-                if (raw == null) return;   // la ligne a été reconstruite entre-temps
+                if (raw == null) return;   // la carte a été reconstruite entre-temps
                 raw.texture = t;
                 raw.color = Color.white;
                 if (silhouette != null) silhouette.gameObject.SetActive(false);
@@ -431,17 +577,16 @@ namespace ChMickair.Game.Shop
             }
             raw.texture = null;
             raw.color = Color.clear;
-            silhouette = Silhouette(go.transform);
+            silhouette = Silhouette(card);
         }
 
-        /// <summary>Silhouette de repli d'une vignette en attente (v20) : une figure claire sur fond sombre, dans le cadre carré.</summary>
+        /// <summary>Silhouette de repli d'une vignette en attente : une figure claire sur fond sombre, dans le cadre carré.</summary>
         static RectTransform Silhouette(Transform parent)
         {
-            var root = UiKit.Obj(parent, "Silhouette", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(ThumbSize, ThumbSize));
-            // v21 : pas de case de fond (la ligne de la liste montre seulement la silhouette, jamais une case grise).
-            var fig = new Color(0.62f, 0.7f, 0.68f, 0.55f);
-            UiKit.Box(root, "Tete", fig, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 11f), new Vector2(12f, 12f), UiKit.Circle);
-            UiKit.Box(root, "Buste", fig, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -7f), new Vector2(24f, 22f), UiKit.Rounded);
+            var root = UiKit.Obj(parent, "Silhouette", TL, TL, new Vector2(8f, -14f), new Vector2(ThumbSize, ThumbSize));
+            var fig = new Color(0.62f, 0.7f, 0.68f, 0.45f);
+            UiKit.Box(root, "Tete", fig, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(14f, 14f), UiKit.Circle);
+            UiKit.Box(root, "Buste", fig, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(28f, 26f), UiKit.Rounded);
             return root;
         }
 
@@ -489,11 +634,10 @@ namespace ChMickair.Game.Shop
                 _gamme = GammeOf(id);
             }
             else if (a.Garment != null) _garmentPick[a.Garment.Key] = id;
-            // v25 : chaque choix (article, coloris, modèle, taille) cadre sa zone : la vue choisie à la main ne vaut que pour
+            // Chaque choix (article, coloris, modèle, taille) cadre sa zone : la vue choisie à la main ne vaut que pour
             // l'article affiché. Une voile reste sur la voile en changeant de coloris (même cadrage).
             _viewPick = null;
-            var group = GroupOf(a.Slot, _group);
-            _group = group;
+            _group = GroupOf(a.Slot, _group);
             _msg.text = "";
             UpdatePreview();
             Refresh();
@@ -547,47 +691,20 @@ namespace ChMickair.Game.Shop
         /// pilote dessous ; le reste : pilote entier).</summary>
         GearShot ViewOf(string article) => _viewPick ?? GearPreview.ZoneShotOf(ShopCatalog.SlotOf(article));
 
-        /// <summary>Bascule de vue sous l'aperçu : Pilote entier, Tenue (buste, sellette, casque, gants), Voile (pilote suspendu).</summary>
+        /// <summary>Vues sous l'aperçu : Pilote entier, Tenue, Voile, Accessoires (la vue courante est en accent).</summary>
         void RebuildViews()
         {
-            HikeFlyUi.Clear(_views);
-            HikeFlyUi.Clear(_viewsMore);
             var cur = ViewOf(_trialOn ? _trialArticle : _article);
-            // v20 : quatre vues qui tiennent dans les 300 px de l'aperçu (la largeur de chaque bouton est fixée).
-            var views = new[] { (GearShot.Pilot, "GEAR_VIEW_WHOLE", 84f), (GearShot.Outfit, "GEAR_VIEW_OUTFIT", 60f),
-                                (GearShot.Wing, "GEAR_VIEW_WING", 60f), (GearShot.Accessories, "GEAR_VIEW_ACC", 84f) };
-            // Au-delà de 100 % (v20, v22) : deux rangées, Pilote entier et Tenue ; Voile, Accessoires et Dessous. Chaque rangée
-            // a son espacement et ses largeurs d'après le texte (FitRow) : deux libellés ne se touchent plus.
-            bool big = GameSettings.TextScale > 1.001f;
-            var top = new List<Button>();
-            var low = new List<Button>();
-            for (int i = 0; i < views.Length; i++)
+            for (int i = 0; i < _views.Length; i++)
             {
-                var (shot, key, width) = views[i];
-                var pick = shot;
-                string label = (pick == cur ? "• " : "") + Loc.Get(key);
-                bool inLow = big && i >= 2;
-                var b = HikeFlyUi.MakeButton(inLow ? _viewsMore : _views, label, () => PickView(pick), 11f, 30f, TextAlignmentOptions.Center, width);
-                Highlight(b, pick == cur);
-                (inLow ? low : top).Add(b);
+                if (_views[i] == null) continue;
+                HikeFlyUi.SetLabel(_views[i], Loc.Get(ViewKeys[i]));
+                Widgets.ToggleStyle(_views[i], ViewShots[i] == cur);
             }
-            // La voile se regarde de dessus (défaut) ou de dessous.
-            if (cur == GearShot.Wing)
-            {
-                var under = HikeFlyUi.MakeButton(_viewsMore, Loc.Get(_stage.Under ? "GEAR_VIEW_TOP" : "GEAR_VIEW_UNDER"), ToggleUnder, 12f, 30f,
-                                                 TextAlignmentOptions.Center, 150f);
-                Highlight(under, _stage.Under);
-                if (big) low.Add(under);
-            }
-            float gap = big ? 8f : 4f;
-            // v22 : à 150 %, la rangée Voile / Accessoires / Dessous s'écarte davantage (14 px) : rien ne se touche.
-            float lowGap = big ? 14f : 4f;
-            var rowTop = _views.GetComponent<HorizontalLayoutGroup>();
-            if (rowTop != null) rowTop.spacing = gap;
-            var rowLow = _viewsMore.GetComponent<HorizontalLayoutGroup>();
-            if (rowLow != null) rowLow.spacing = lowGap;
-            FitRow(top, PreviewWidth, gap);
-            if (big) FitRow(low, PreviewWidth, lowGap);
+            // La voile se regarde de dessus (défaut) ou de dessous, seulement pour la voile.
+            _under.gameObject.SetActive(cur == GearShot.Wing);
+            HikeFlyUi.SetLabel(_under, Loc.Get(_stage.Under ? "GEAR_VIEW_TOP" : "GEAR_VIEW_UNDER"));
+            Widgets.ToggleStyle(_under, _stage.Under);
         }
 
         /// <summary>Bouton « Dessous » / « Dessus » : la voile vue de dessous ou de dessus (défaut).</summary>
@@ -595,38 +712,6 @@ namespace ChMickair.Game.Shop
         {
             _stage.SetUnder(!_stage.Under);
             Refresh();
-        }
-
-        /// <summary>Largeurs d'une rangée de boutons d'après leur texte (v20, langues longues) : chacun garde son texte entier ;
-        /// si la somme dépasse la rangée, les boutons se resserrent ensemble.</summary>
-        static void FitRow(IList<Button> buttons, float available, float gap)
-        {
-            int n = buttons.Count;
-            if (n == 0) return;
-            var w = new float[n];
-            float total = 0f;
-            for (int i = 0; i < n; i++)
-            {
-                var t = buttons[i] != null ? buttons[i].GetComponentInChildren<TextMeshProUGUI>() : null;
-                w[i] = (t != null ? Mathf.Ceil(t.GetPreferredValues(t.text).x) : 60f) + 18f;
-                total += w[i];
-            }
-            float room = available - gap * (n - 1);
-            float k = total > room ? room / total : 1f;
-            for (int i = 0; i < n; i++)
-            {
-                if (buttons[i] == null) continue;
-                var le = buttons[i].GetComponent<LayoutElement>();
-                if (le != null) { le.preferredWidth = w[i] * k; le.minWidth = w[i] * k; }
-                var rt = (RectTransform)buttons[i].transform;
-                rt.sizeDelta = new Vector2(w[i] * k, rt.sizeDelta.y);
-            }
-        }
-
-        /// <summary>Ligne de liste sélectionnée : fond teinté (v20), en plus du repère « • ».</summary>
-        static void Highlight(Button b, bool selected)
-        {
-            if (selected && b != null) UiKit.Tint(b, UiKit.PrimaryIdle, UiKit.PrimaryHigh, UiKit.PrimaryPress);
         }
 
         void PickView(GearShot shot)
@@ -671,7 +756,7 @@ namespace ChMickair.Game.Shop
         bool OverBag(string article)
             => _inv.Mode == InventoryMode.Backpack && _inv.PackKgIfEquipped(article) > Inventory.MaxPackKg + 0.001f;
 
-        /// <summary>« S'équiper » : porte l'article affiché (voile : à pied, voile rangée). Sélectionner ne l'équipe pas.</summary>
+        /// <summary>« Équiper » : porte l'article affiché (voile : à pied, voile rangée). Sélectionner ne l'équipe pas.</summary>
         public void Equip()
         {
             var a = ShopCatalog.Get(_article);
@@ -718,103 +803,129 @@ namespace ChMickair.Game.Shop
             return ShopCatalog.DefaultWing;
         }
 
+        /// <summary>Boutons d'action sous la fiche : « Acheter » ou « Équiper » (un seul, pleine largeur, s'il n'y a que lui), « Vendre ».</summary>
+        void UpdateActions()
+        {
+            var a = ShopCatalog.Get(_article);
+            bool owned = _inv.Owns(a.Id);
+            bool buy = !owned && !a.Secret;
+            bool equip = owned && !a.IsAccessory && _inv.Worn(a.Slot) != a.Id;
+            bool sell = owned && _inv.SellValue(a.Id) > 0;
+            float y = -(BodyH - 104f);
+            if (buy)
+            {
+                HikeFlyUi.SetLabel(_buy, Loc.F("SHOP_BUY", _inv.PriceOf(a.Id)));
+                UiKit.Place(_buy.transform as RectTransform, TL, TL, new Vector2(14f, y), new Vector2(equip ? 180f : FicheW - 28f, 40f));
+            }
+            _buy.gameObject.SetActive(buy);
+            _equip.gameObject.SetActive(equip);
+            if (equip)
+            {
+                HikeFlyUi.SetLabel(_equip, Loc.Get("SHOP_EQUIP"));
+                UiKit.Place(_equip.transform as RectTransform, TL, TL, new Vector2(buy ? 198f : 14f, y), new Vector2(buy ? 180f : FicheW - 28f, 40f));
+            }
+            _sell.gameObject.SetActive(sell);
+            if (sell) HikeFlyUi.SetLabel(_sell, Loc.F("SHOP_SELL", _inv.SellValue(a.Id)));
+            UiKit.Place(_sell.transform as RectTransform, TL, TL, new Vector2(14f, -(BodyH - 52f)), new Vector2(FicheW - 28f, 40f));
+            // V33-LISIBILITE : la zone de texte descend jusqu'à 16 px des boutons visibles (ou du bas du cadre) : sans bouton, la
+            // fin de la fiche était cachée au-dessus d'une zone vide.
+            float bottom = buy || equip ? BodyH - 104f - 16f : sell ? BodyH - 52f - 16f : BodyH - 16f;
+            var area = (RectTransform)_fiche.GetComponentInParent<ScrollRect>().transform;
+            var le = area.GetComponent<LayoutElement>();
+            if (le != null) { le.minHeight = bottom - 96f; le.preferredHeight = bottom - 96f; }
+            area.sizeDelta = new Vector2(area.sizeDelta.x, bottom - 96f);
+            Nav(_buy, right: _equip, left: _cards.Count > 0 ? _cards[0] : null);
+            Nav(_equip, left: _buy, down: _sell);
+            Nav(_sell, up: buy ? (Selectable)_buy : equip ? (Selectable)_equip : null);
+            // Depuis la grille, la flèche droite va à l'action principale (Acheter, sinon Équiper).
+            var main = buy ? (Selectable)_buy : equip ? (Selectable)_equip : null;
+            for (int i = 1; i < _cards.Count; i += 2) Nav(_cards[i], right: main);
+        }
+
         // ------------------------------------------------------------------ fiche
 
         void BuildCard()
         {
             var a = ShopCatalog.Get(_article);
-            // v25 : gamme ouverte → sa fiche (à qui elle s'adresse, pratiques) en tête de la fiche de la voile.
+            bool owned = _inv.Owns(a.Id);
+            string title = a.IsWing || a.Garment != null ? GearLook.ArticleName(a.Id) : Loc.Get(a.NameKey);
+            UiKit.SetText(_name, title);
+            UiKit.SetText(_spec, a.IsWing ? WingSpecLine(a) : Loc.Get(GearLevels.LevelKey(GearLevels.LevelOf(a))));
+            _colourLine = null;
+            // Gamme ouverte → sa fiche (à qui elle s'adresse, pratiques) en tête de la fiche de la voile.
             if (a.IsWing && _gamme != null && GammeOf(a.Id) == _gamme) GammeSheet(_gamme);
-            HikeFlyUi.Paragraph(_card, a.IsWing || a.Garment != null ? GearLook.ArticleName(a.Id) : Loc.Get(a.NameKey), 22f, Color.white);
-            if (a.IsWing)
-                HikeFlyUi.Paragraph(_card, WingSpecLine(a), 14f, Head);
-            HikeFlyUi.Paragraph(_card, Loc.Get(a.DescKey), 15f, UiKit.Soft);
+            Para(Loc.Get(a.DescKey), TextSize.Caption, UiTheme.TextSecondary);
+            // Niveau requis (v31) et niveau du pilote ; avertissement si l'article est au-dessus (les voiles le disent à part).
+            var required = GearLevels.LevelOf(a);
+            var pilot = GearLevels.PilotLevel(_inv);
+            Para(Loc.F("UI6_SHOP_REQUIRED", Loc.Get(GearLevels.LevelKey(required))), TextSize.Body, UiTheme.Accent);
+            Para(Loc.F("GEAR_YOUR_LEVEL", Loc.Get(GearLevels.PilotKey(pilot))), TextSize.Caption, UiTheme.TextSecondary);
+            if (!a.IsWing && (int)required > (int)pilot)
+                Para(Loc.F("UI6_SHOP_ABOVE", Loc.Get(GearLevels.LevelKey(required))), TextSize.Caption, Warn);
             if (a.IsWing) WingChoices(a);
             else if (a.Garment != null) GarmentChoices(a);
-
             if (a.IsWing) WingStats(ShopCatalog.WingSpecOf(a.Id), a.Ease, a);
             if (a.IsWing) WingInfo(a);
-            Stat("SHOP_STAT_WEIGHT", N(a.WeightKg, 2) + " kg");
-            Stat("SHOP_STAT_EFFECT", Loc.Get(EffectKey(a.Effect)));
-            // Accessoire : on dit s'il se voit sur le pilote (lunettes, vario de poignet, GPS, radio) ou non.
-            if (a.IsAccessory) HikeFlyUi.Paragraph(_card, Loc.Get(HasVisual(a.Id) ? "SHOP_ACC_VISIBLE" : "SHOP_ACC_HIDDEN"), 14f, HasVisual(a.Id) ? Good : Muted);
-            if (_inv.Owns(a.Id))
+
+            // Effets en clair.
+            Stat("SHOP_STAT_WEIGHT", N(a.WeightKg, 2) + " kg", Color.white);
+            Stat("SHOP_STAT_EFFECT", EffectText(a), Color.white);
+            // Accessoire : on dit s'il se voit sur le pilote ou non.
+            if (a.IsAccessory) Para(Loc.Get(HasVisual(a.Id) ? "SHOP_ACC_VISIBLE" : "SHOP_ACC_HIDDEN"), TextSize.Caption, HasVisual(a.Id) ? Good : Muted);
+            if (owned)
             {
-                // Revente : la somme, jamais « revente … » deux fois ; un article porté ne se vend pas.
+                // Revente : la somme ; un article porté ne se vend pas.
                 int resale = _inv.SellValue(a.Id);
                 bool worn = !a.IsAccessory && _inv.Worn(a.Slot) == a.Id;
-                Stat("SHOP_STAT_RESALE", resale > 0 ? HikeFlyGame.CoinsText(resale)
-                     : worn ? Loc.Get("SHOP_WORN_UNSELLABLE") : Loc.Get("INV_NOT_SOLD"));
+                Stat("SHOP_STAT_RESALE", resale > 0 ? HikeFlyGame.CoinsText(resale) : worn ? Loc.Get("SHOP_WORN_UNSELLABLE") : Loc.Get("INV_NOT_SOLD"), Color.white);
+                if (!a.IsAccessory && worn) Para(Loc.Get("SHOP_WORN_NOW"), TextSize.Caption, Good);
             }
 
-            // Masse en vol avec cette voile et sa plage de PTV ; l'avertissement d'achat si le sac ne tiendrait plus.
+            // Masse en vol avec cette voile et sa plage de PTV ; le niveau requis et l'avertissement d'achat.
             if (a.IsWing)
             {
-                HikeFlyUi.Paragraph(_card, ValleyBootstrap.MassLine(_inv, a.Id), 14f, Muted);
+                Para(ValleyBootstrap.MassLine(_inv, a.Id), TextSize.Caption, Muted);
                 string ptv = ValleyBootstrap.PtvWarning(_inv, a.Id);
-                if (ptv != null) HikeFlyUi.Paragraph(_card, ptv, 14f, Warn);
+                if (ptv != null) Para(ptv, TextSize.Caption, Warn);
+                string level = ValleyBootstrap.WingLevelWarning(_inv, a.Id);
+                if (level != null) Para(level, TextSize.Caption, Warn);
             }
-            if (!_inv.Owns(a.Id) && OverBag(a.Id))
-                HikeFlyUi.Paragraph(_card, Loc.F("SHOP_OVER_BAG", N(_inv.PackKgIfEquipped(a.Id), 1), (int)Inventory.MaxPackKg), 14f, Warn);
+            if (!owned && OverBag(a.Id))
+                Para(Loc.F("SHOP_OVER_BAG", N(_inv.PackKgIfEquipped(a.Id), 1), (int)Inventory.MaxPackKg), TextSize.Caption, Warn);
 
-            // Article trop cher (v18) : ce qui manque, en pièces, juste au-dessus des actions.
+            // Article trop cher : ce qui manque, en pièces ; estimation en vols.
             int missing = _inv.PriceOf(a.Id) - _inv.Coins;
-            if (!_inv.Owns(a.Id) && missing > 0) HikeFlyUi.Paragraph(_card, Loc.F("SHOP_MISSING_COINS", ChMickair.Sim.TextFormat.Coins(missing, Loc.Get)), 14f, Warn);
-            if (!_inv.Owns(a.Id) && _inv.PriceOf(a.Id) > 0)
-                HikeFlyUi.Paragraph(_card, Loc.F("SHOP_FLIGHTS_COST", FlightCount(FlightRewardMeter.FlightsOnAverage(_inv.PriceOf(a.Id))),
-                                                 FlightCount(FlightRewardMeter.FlightsAtBest(_inv.PriceOf(a.Id)))), 13f, Muted);
-
-            // Actions : acheter, équiper (ou « porté » / « actif »), vendre.
-            var actions = HikeFlyUi.Row(_card, "Actions", 10f);
-            if (!_inv.Owns(a.Id))
-            {
-                if (!a.Secret) HikeFlyUi.MakeButton(actions, Loc.F("SHOP_BUY", _inv.PriceOf(a.Id)), Buy, 16f, 40f, TextAlignmentOptions.Center, 250f);
-            }
-            else if (a.IsAccessory)
-                HikeFlyUi.Text(actions, Loc.Get("SHOP_ACTIVE"), 16f, Good);
-            else if (_inv.Worn(a.Slot) == a.Id)
-                HikeFlyUi.Text(actions, Loc.Get("SHOP_WORN_NOW"), 16f, Good);
-            else
-                HikeFlyUi.MakeButton(actions, Loc.Get("SHOP_EQUIP"), Equip, 16f, 40f, TextAlignmentOptions.Center, 200f);
-            if (_inv.Owns(a.Id) && _inv.SellValue(a.Id) > 0)
-            {
-                HikeFlyUi.MakeButton(actions, Loc.F("SHOP_SELL", _inv.SellValue(a.Id)), Sell, 16f, 40f, TextAlignmentOptions.Center, 200f);
-                // Règle de revente, dite avant de vendre : la moitié de ce que coûte le même article à racheter.
-                HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_SELL_RULE"), 13f, Muted);
-            }
-            HikeFlyUi.Paragraph(_card, Loc.F("SHOP_PURSE", HikeFlyGame.CoinsText(_inv.Coins)), 14f, Muted);
+            if (!owned && missing > 0) Para(Loc.F("SHOP_MISSING_COINS", ChMickair.Sim.TextFormat.Coins(missing, Loc.Get)), TextSize.Caption, Warn);
+            if (!owned && _inv.PriceOf(a.Id) > 0)
+                Para(Loc.F("SHOP_FLIGHTS_COST", FlightCount(FlightRewardMeter.FlightsOnAverage(_inv.PriceOf(a.Id))),
+                           FlightCount(FlightRewardMeter.FlightsAtBest(_inv.PriceOf(a.Id)))), TextSize.Caption, Muted);
+            if (owned && _inv.SellValue(a.Id) > 0) Para(Loc.Get("SHOP_SELL_RULE"), TextSize.Caption, Muted);
+            Para(Loc.F("SHOP_PURSE", HikeFlyGame.CoinsText(_inv.Coins)), TextSize.Caption, Muted);
         }
 
         /// <summary>Accessoires qui ont un visuel sur le pilote (les autres : anémomètre et gourde, leur effet seul compte).</summary>
         static bool HasVisual(string id) => id == "acc_glasses" || id == "acc_vario" || id == "acc_gps" || id == "acc_radio" || id == "acc_anemo" || id == "acc_flask";
 
-        /// <summary>Prix et estimation en vols (v19) : « 65 pièces · ≈ 4 vols » ; le vol paie 20 pièces au plus (plafond).</summary>
-        static string PriceLine(int price) => Loc.F("SHOP_PRICE", price) + "  ·  " + FlightsLine(price);
-
-        /// <summary>Prix seul sur les lignes de liste (v24) : l'estimation en vols tient sur la fiche, pas dans la ligne (coupée à droite).</summary>
+        /// <summary>Prix seul sur les cartes : l'estimation en vols tient sur la fiche.</summary>
         static string ListPrice(int price) => Loc.F("SHOP_PRICE", price);
-
-        /// <summary>Estimation en vols (v22) : « ≈ 18 vols en moyenne (5 si tout va bien) », accord au singulier pour un vol.</summary>
-        static string FlightsLine(int price)
-            => Loc.F("SHOP_FLIGHTS", FlightCount(FlightRewardMeter.FlightsOnAverage(price)), FlightCount(FlightRewardMeter.FlightsAtBest(price)));
 
         /// <summary>Nombre de vols avec son accord (« 1 vol », « 5 vols » ; « 1 vuelo », « 5 vuelos » ; « 1 flight », « 5 flights »).</summary>
         static string FlightCount(int n) => ChMickair.Sim.TextFormat.Plural(n, Loc.Get, "SHOP_FLIGHT_ONE", "SHOP_FLIGHT_MANY");
 
-        /// <summary>Compteur de collection (v19) : voiles et vêtements possédés sur le total du catalogue.</summary>
+        /// <summary>Compteur de collection : voiles et vêtements possédés sur le total du catalogue.</summary>
         string CollectionLine()
         {
-            GearLoadout.CollectionCount(_inv, out int owned, out int total);   // v21 : même compte que l'Équipement
+            GearLoadout.CollectionCount(_inv, out int owned, out int total);   // même compte que l'Équipement
             return Loc.F("GEAR_COLLECTION", owned, total);
         }
 
-        /// <summary>Ligne du coloris : nom et « · possédé » ou « · à acheter ».</summary>
+        /// <summary>Ligne du coloris : nom, motif et « · possédé » ou « · à acheter ».</summary>
         string ColourLine(string article)
             => Loc.F("SHOP_COLOR_NAME", Loc.Get(ShopCatalog.Get(article).ColourNameKey))
                + (PatternOf(article) is var p && p != WingPattern.Classic ? " · " + Loc.Get(PatternKey(p)) : "")
                + OwnedMark(article);
 
-        /// <summary>Motif d'un exemplaire de voile (v20) : celui du coloris, sinon celui d'origine du modèle ; classique sinon.</summary>
+        /// <summary>Motif d'un exemplaire de voile : celui du coloris, sinon celui d'origine du modèle ; classique sinon.</summary>
         static WingPattern PatternOf(string article)
         {
             var a = ShopCatalog.Get(article);
@@ -823,7 +934,7 @@ namespace ChMickair.Game.Shop
             return a.Colour.Pattern;
         }
 
-        /// <summary>Nom du motif (v20) : affiché avec le nom du coloris, au survol d'une pastille.</summary>
+        /// <summary>Nom du motif : affiché avec le nom du coloris.</summary>
         static string PatternKey(WingPattern p)
         {
             switch (p)
@@ -848,52 +959,49 @@ namespace ChMickair.Game.Shop
         void WingChoices(ShopArticle a)
         {
             var m = a.Model;
-            var sizes = HikeFlyUi.Row(_card, "Tailles", 8f);
+            var sizes = FixedRow(_fiche, "Tailles", 8f);
             foreach (var size in WingRange.Sizes)
             {
                 string s = size;
-                string label = s == a.WingSize ? "• " + s : s;
-                HikeFlyUi.MakeButton(sizes, label, () => SelectSize(m, s), 15f, 36f, TextAlignmentOptions.Center, 64f);
+                var b = Widgets.Button(sizes, s, Role.Normal, TL, TL, Vector2.zero, new Vector2(70f, 34f), () => SelectSize(m, s), TextSize.Body);
+                Widgets.ToggleStyle(b, s == a.WingSize);
+                Size(b.gameObject, 70f, 34f);
             }
-            // Ce que change la taille (PTV, surface, charge alaire) et la taille qui convient au pilote (poids réglé).
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_SIZE_EXPLAIN"), 13f, Muted);
+            // Ce que change la taille et la taille qui convient au pilote (poids réglé).
+            Para(Loc.Get("SHOP_SIZE_EXPLAIN"), TextSize.Caption, Muted);
             var fit = WingFit.Advise(_inv, m.Key, GameSettings.PilotKg);
             string fitLine = Loc.F("SHOP_SIZE_FOR_YOU", ValleyBootstrap.Kg(fit.TotalKg), fit.Size);
             if (!fit.Inside) fitLine += " · " + Loc.Get("SHOP_SIZE_NEAREST");
             else if (fit.Size == a.WingSize) fitLine += " · " + Loc.Get("SHOP_SIZE_FIT_OK");
-            HikeFlyUi.Paragraph(_card, fitLine, 14f, fit.Size == a.WingSize ? Good : Head);   // v20 : passe à la ligne, ne sort plus de la fiche
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_COLORS"), 15f, Head);
+            Para(fitLine, TextSize.Caption, fit.Size == a.WingSize ? Good : UiTheme.Accent);
+            Para(Loc.Get("SHOP_COLORS"), TextSize.Body, UiTheme.Accent);
             WingSwatches(m, m.Unique, a.Colour.Key);
-            WingSwatches(m, WingRange.Common.Concat(WingRange.SecretColours), a.Colour.Key);   // v26 : l'arc-en-ciel secret en dernier
-            _colourLine = HikeFlyUi.Paragraph(_card, ColourLine(a.Id), 14f, Muted);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_WING_COLOUR_NOTE"), 13f, Muted);
-            // v26 : coloris de code secret : jamais à vendre, la mention remplace le prix.
-            if (a.Secret) HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_SECRET_COLOUR"), 14f, Head);
+            WingSwatches(m, WingRange.Common.Concat(WingRange.SecretColours), a.Colour.Key);   // l'arc-en-ciel secret en dernier
+            _colourLine = Para(ColourLine(a.Id), TextSize.Caption, Muted);
+            Para(Loc.Get("SHOP_WING_COLOUR_NOTE"), TextSize.Caption, Muted);
+            // Coloris de code secret : jamais à vendre, la mention remplace le prix.
+            if (a.Secret) Para(Loc.Get("SHOP_SECRET_COLOUR"), TextSize.Caption, UiTheme.Accent);
         }
 
         /// <summary>Vêtement : les coloris du modèle (un article chacun, à acheter séparément).</summary>
         void GarmentChoices(ShopArticle a)
         {
             var m = a.Garment;
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_COLORS"), 15f, Head);
-            var row = HikeFlyUi.Row(_card, "Coloris", 6f);
+            Para(Loc.Get("SHOP_COLORS"), TextSize.Body, UiTheme.Accent);
+            var row = FixedRow(_fiche, "Coloris", 8f);
             foreach (var id in ShopCatalog.ArticlesOfModel(m.Key))
             {
                 string article = id;
-                var sw = UiKit.Swatch(row, GearLook.ColorOf(id), id == _article, () => Select(article),
-                                      new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(34f, 34f));
-                var le = sw.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = 34f;
-                le.preferredHeight = 34f;
+                var sw = UiKit.Swatch(row, GearLook.ColorOf(id), id == _article, () => Select(article), TL, TL, Vector2.zero, new Vector2(36f, 36f));
+                Size(sw.gameObject, 36f, 36f);
                 MarkSwatch(sw, article);
             }
-            _colourLine = HikeFlyUi.Paragraph(_card, ColourLine(a.Id), 14f, Muted);
+            _colourLine = Para(ColourLine(a.Id), TextSize.Caption, Muted);
             int owned = ShopCatalog.ArticlesOfModel(m.Key).Count(x => _inv.Owns(x));
-            HikeFlyUi.Paragraph(_card, Loc.F("SHOP_OWNED_COUNT", owned, m.Colours.Length), 14f, Muted);
+            Para(Loc.F("SHOP_OWNED_COUNT", owned, m.Colours.Length), TextSize.Caption, Muted);
         }
 
-        /// <summary>Motif d'un coloris sur sa pastille (v19) : un dessin en petit, dans la couleur d'accent. Chevrons, bandes,
-        /// damier, diagonales, dégradé : chacun a sa forme, lisible à 34 px.</summary>
+        /// <summary>Motif d'un coloris sur sa pastille : un dessin en petit, dans la couleur d'accent.</summary>
         static void MarkPattern(Button sw, WingPattern pattern, System.Numerics.Vector3 accent, int rep)
         {
             var col = GearLook.ToColor(accent);
@@ -902,7 +1010,7 @@ namespace ChMickair.Game.Shop
             {
                 case WingPattern.Bands:
                     for (int i = 0; i < 2; i++)
-                        UiKit.Box(parent, "Motif", col, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(5f, 8f + i * 10f), new Vector2(24f, 4f));
+                        UiKit.Box(parent, "Motif", col, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(6f, 9f + i * 12f), new Vector2(24f, 4f));
                     break;
                 case WingPattern.Chevron:
                     UiKit.Box(parent, "Motif", col, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-6f, 0f), new Vector2(18f, 4f)).rectTransform.localRotation = Quaternion.Euler(0f, 0f, 35f);
@@ -912,17 +1020,17 @@ namespace ChMickair.Game.Shop
                     for (int i = 0; i < 2; i++)
                         for (int j = 0; j < 2; j++)
                             if ((i + j) % 2 == 0)
-                                UiKit.Box(parent, "Motif", col, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(7f + i * 10f, 7f + j * 10f), new Vector2(10f, 10f));
+                                UiKit.Box(parent, "Motif", col, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(8f + i * 10f, 8f + j * 10f), new Vector2(10f, 10f));
                     break;
                 case WingPattern.Diagonal:
                     UiKit.Box(parent, "Motif", col, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30f, 4f)).rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
                     break;
                 case WingPattern.Fade:
-                    UiKit.Box(parent, "Motif", new Color(col.r, col.g, col.b, 0.85f), new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(34f, 14f));
+                    UiKit.Box(parent, "Motif", new Color(col.r, col.g, col.b, 0.85f), new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(36f, 16f));
                     break;
-                case WingPattern.Rainbow:   // v26 : quatre bandes multicolores (code secret)
+                case WingPattern.Rainbow:   // quatre bandes multicolores (code secret)
                     for (int i = 0; i < 4; i++)
-                        UiKit.Box(parent, "Motif", ChMickair.Game.Glider.WingMeshBuilder.RainbowBand(i * 0.22f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(4f, 6f + i * 6f), new Vector2(26f, 4f));
+                        UiKit.Box(parent, "Motif", ChMickair.Game.Glider.WingMeshBuilder.RainbowBand(i * 0.22f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(4f, 6f + i * 7f), new Vector2(28f, 4f));
                     break;
             }
         }
@@ -933,16 +1041,13 @@ namespace ChMickair.Game.Shop
         /// <summary>Une rangée de coloris de voile (le coloris affiché est encadré par son choix).</summary>
         void WingSwatches(WingModel m, IEnumerable<WingColour> colours, string current)
         {
-            var row = HikeFlyUi.Row(_card, "Coloris", 6f);
+            var row = FixedRow(_fiche, "Coloris", 8f);
             foreach (var c in colours)
             {
                 string key = c.Key;
-                var sw = UiKit.Swatch(row, GearLook.ToColor(c.Main), key == current, () => SelectWingColour(m, key),
-                                      new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(34f, 34f));
-                var le = sw.gameObject.AddComponent<LayoutElement>();
-                le.preferredWidth = 34f;
-                le.preferredHeight = 34f;
-                // Motif de la voile sur sa pastille (v19) : le coloris « origine » a le dessin propre de son modèle.
+                var sw = UiKit.Swatch(row, GearLook.ToColor(c.Main), key == current, () => SelectWingColour(m, key), TL, TL, Vector2.zero, new Vector2(36f, 36f));
+                Size(sw.gameObject, 36f, 36f);
+                // Motif de la voile sur sa pastille : le coloris « origine » a le dessin propre de son modèle.
                 if (key == "origine" && m.Key != WingRange.DefaultModel)
                     MarkPattern(sw, m.OriginPattern, m.OriginAccent, m.OriginRep);
                 else if (c.Pattern != WingPattern.Classic)
@@ -951,22 +1056,36 @@ namespace ChMickair.Game.Shop
             }
         }
 
-        /// <summary>Pastille de coloris : une marque verte en coin si l'exemplaire est possédé ; au survol ou au focus, son nom
+        /// <summary>Pastille de coloris : une marque en coin si l'exemplaire est possédé ; au survol ou au focus, son nom
         /// (et « possédé » ou « à acheter ») remplace la ligne du coloris affiché.</summary>
         void MarkSwatch(Button sw, string article)
         {
             if (_inv.Owns(article))
-                UiKit.Box(sw.transform, "Possede", new Color(0.6f, 1f, 0.7f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-3f, -3f),
+                UiKit.Box(sw.transform, "Possede", UiTheme.Accent, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-3f, -3f),
                           new Vector2(9f, 9f), UiKit.Pixel);
             var hover = sw.gameObject.AddComponent<SwatchHover>();
             hover.Changed = on =>
             {
                 if (_colourLine != null) _colourLine.text = ColourLine(on ? article : _article);
                 if (sw == null) return;
-                // v21 : taille égale pour toutes les pastilles (pas d'agrandissement) ; le survol se voit à la couleur et au nom.
                 sw.transform.localScale = Vector3.one;
             };
         }
+
+        /// <summary>Effet en clair d'un article : une sellette dit ses effets de vol (traînée, finesse, bascule, roulis,
+        /// protection) ; les autres articles gardent l'effet de la liste (EffectKey).</summary>
+        public static string EffectText(ShopArticle a)
+        {
+            if (a.Slot == ShopSlot.Harness && a.Garment != null)
+            {
+                var fx = GearLevels.HarnessEffects(HarnessSpec.ForModel(a.ModelKey), Loc.Get, SignedNum);
+                return fx.Count == 0 ? Loc.Get("SHOP_EFFECT_NONE") : string.Join(" · ", fx.ToArray());
+            }
+            return Loc.Get(EffectKey(a.Effect));
+        }
+
+        /// <summary>Nombre signé, à la langue de l'interface : « +0,3 » ou « −7 ».</summary>
+        static string SignedNum(float v, int digits) => (v < 0 ? "−" : "+") + N(Math.Abs(v), digits);
 
         static string EffectKey(ArticleEffect e)
         {
@@ -981,57 +1100,58 @@ namespace ChMickair.Game.Shop
                 case ArticleEffect.Radio: return "SHOP_EFFECT_RADIO";
                 case ArticleEffect.Gps: return "SHOP_EFFECT_GPS";
                 case ArticleEffect.Rescue: return "SHOP_EFFECT_RESCUE";
+                case ArticleEffect.Compass: return "SHOP_EFFECT_COMPASS";
+                case ArticleEffect.LightPack: return "SHOP_EFFECT_PACK";
                 default: return "SHOP_EFFECT_NONE";
             }
         }
 
         void WingStats(WingSpec s, int ease, ShopArticle a)
         {
-            Stat("SHOP_STAT_CERT", s.Certification);
-            Stat("SHOP_STAT_AREA", N(s.FlatArea, 1) + " m²  (" + N(s.ProjectedArea, 1) + " m² projetés)");
-            Stat("SHOP_STAT_LOADING", N(s.PtvMid() / s.FlatArea, 1) + " kg/m²");
-            Stat("SHOP_STAT_SPAN", N(s.FlatSpan, 1) + " m  (" + N(s.ProjectedSpan, 1) + " m projetée)");
-            Stat("SHOP_STAT_AR", N(s.FlatAspectRatio(), 1));
-            Stat("SHOP_STAT_PTV", ((int)s.PtvMin) + " – " + ((int)s.PtvMax) + " kg");
-            Stat("SHOP_STAT_TRIM", ChMickair.Game.UI.GameSettings.SpeedText(s.TargetTrimKmh / 3.6f));
-            Stat("SHOP_STAT_TOP", ChMickair.Game.UI.GameSettings.SpeedText(s.TargetTopKmh / 3.6f));
-            Stat("SHOP_STAT_GLIDE", N(s.TargetGlide, 1));
-            Stat("SHOP_STAT_SINK", N(s.TargetMinSink, 2) + " m/s");
-            Stat("SHOP_STAT_EASE", new string('●', ease) + new string('○', 5 - ease));
-            Stat("SHOP_STAT_WIND", Loc.F("SHOP_WIND_RANGE", ChMickair.Game.UI.GameSettings.SpeedText(a.WindMinKmh / 3.6f), ChMickair.Game.UI.GameSettings.SpeedText(a.WindMaxKmh / 3.6f)));
+            Stat("SHOP_STAT_CERT", s.Certification, Color.white);
+            Stat("SHOP_STAT_AREA", N(s.FlatArea, 1) + " m²  (" + N(s.ProjectedArea, 1) + " m² projetés)", Color.white);
+            Stat("SHOP_STAT_LOADING", N(s.PtvMid() / s.FlatArea, 1) + " kg/m²", Color.white);
+            Stat("SHOP_STAT_SPAN", N(s.FlatSpan, 1) + " m  (" + N(s.ProjectedSpan, 1) + " m projetée)", Color.white);
+            Stat("SHOP_STAT_AR", N(s.FlatAspectRatio(), 1), Color.white);
+            Stat("SHOP_STAT_PTV", ((int)s.PtvMin) + " – " + ((int)s.PtvMax) + " kg", Color.white);
+            Stat("SHOP_STAT_TRIM", ChMickair.Game.UI.GameSettings.SpeedText(s.TargetTrimKmh / 3.6f), Color.white);
+            Stat("SHOP_STAT_TOP", ChMickair.Game.UI.GameSettings.SpeedText(s.TargetTopKmh / 3.6f), Color.white);
+            Stat("SHOP_STAT_GLIDE", N(s.TargetGlide, 1), Color.white);
+            Stat("SHOP_STAT_SINK", N(s.TargetMinSink, 2) + " m/s", Color.white);
+            Stat("SHOP_STAT_EASE", new string('●', ease) + new string('○', 5 - ease), Color.white);
+            Stat("SHOP_STAT_WIND", Loc.F("SHOP_WIND_RANGE", ChMickair.Game.UI.GameSettings.SpeedText(a.WindMinKmh / 3.6f), ChMickair.Game.UI.GameSettings.SpeedText(a.WindMaxKmh / 3.6f)), Color.white);
         }
 
-        /// <summary>Fiche de gamme (v25) : à qui elle s'adresse et ses pratiques (la gamme elle-même est en tête de liste).</summary>
+        /// <summary>Fiche de gamme : à qui elle s'adresse et ses pratiques.</summary>
         void GammeSheet(string gamme)
         {
             string code = GammeCodeOf(gamme);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_GAMME_OPEN") + " " + gamme, 18f, Head);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_INFO_GAMME_FOR"), 15f, Head);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_GAMME_" + code + "_FOR"), 14f, UiKit.Soft);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_INFO_GAMME_PRACT"), 15f, Head);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_GAMME_" + code + "_PRACT"), 14f, UiKit.Soft);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_INFO_MODEL"), 15f, Head);
+            Para(Loc.Get("SHOP_GAMME_OPEN") + " " + gamme, TextSize.Body, UiTheme.Accent);
+            Para(Loc.Get("SHOP_INFO_GAMME_FOR"), TextSize.Caption, UiTheme.Accent);
+            Para(Loc.Get("SHOP_GAMME_" + code + "_FOR"), TextSize.Caption, UiTheme.TextSecondary);
+            Para(Loc.Get("SHOP_INFO_GAMME_PRACT"), TextSize.Caption, UiTheme.Accent);
+            Para(Loc.Get("SHOP_GAMME_" + code + "_PRACT"), TextSize.Caption, UiTheme.TextSecondary);
+            Para(Loc.Get("SHOP_INFO_MODEL"), TextSize.Caption, UiTheme.Accent);
         }
 
-        /// <summary>Fiche du modèle (v25) : classe EN expliquée, niveau conseillé, pratiques, points forts et limites.
-        /// Les textes viennent de strings.csv ; le vent, le poids et les tailles sont ceux de la fiche (plus haut).</summary>
+        /// <summary>Fiche du modèle : classe EN expliquée, niveau conseillé, pratiques, points forts et limites.</summary>
         void WingInfo(ShopArticle a)
         {
             string key = a.ModelKey.ToUpperInvariant();
             string cert = ShopCatalog.WingSpecOf(a.Id).Certification;
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_INFO_CLASS") + " " + cert, 15f, Head);
-            HikeFlyUi.Paragraph(_card, Loc.Get(ClassKey(cert)), 14f, UiKit.Soft);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_INFO_LEVEL"), 15f, Head);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_WI_" + key + "_LEVEL"), 14f, UiKit.Soft);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_INFO_PRACT"), 15f, Head);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_WI_" + key + "_PRACT"), 14f, UiKit.Soft);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_INFO_PLUS"), 15f, Good);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_WI_" + key + "_PLUS"), 14f, UiKit.Soft);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_INFO_LIMIT"), 15f, Warn);
-            HikeFlyUi.Paragraph(_card, Loc.Get("SHOP_WI_" + key + "_LIMIT"), 14f, UiKit.Soft);
+            Para(Loc.Get("SHOP_INFO_CLASS") + " " + cert, TextSize.Caption, UiTheme.Accent);
+            Para(Loc.Get(ClassKey(cert)), TextSize.Caption, UiTheme.TextSecondary);
+            Para(Loc.Get("SHOP_INFO_LEVEL"), TextSize.Caption, UiTheme.Accent);
+            Para(Loc.Get("SHOP_WI_" + key + "_LEVEL"), TextSize.Caption, UiTheme.TextSecondary);
+            Para(Loc.Get("SHOP_INFO_PRACT"), TextSize.Caption, UiTheme.Accent);
+            Para(Loc.Get("SHOP_WI_" + key + "_PRACT"), TextSize.Caption, UiTheme.TextSecondary);
+            Para(Loc.Get("SHOP_INFO_PLUS"), TextSize.Caption, Good);
+            Para(Loc.Get("SHOP_WI_" + key + "_PLUS"), TextSize.Caption, UiTheme.TextSecondary);
+            Para(Loc.Get("SHOP_INFO_LIMIT"), TextSize.Caption, Warn);
+            Para(Loc.Get("SHOP_WI_" + key + "_LIMIT"), TextSize.Caption, UiTheme.TextSecondary);
         }
 
-        /// <summary>Clé de texte d'une classe EN (« SHOP_CLASS_EN_A »…) ; hors norme et non homologuée à part.</summary>
+        /// <summary>Clé de texte d'une classe EN ; hors norme et non homologuée à part.</summary>
         static string ClassKey(string certification)
         {
             switch (certification)
@@ -1048,29 +1168,56 @@ namespace ChMickair.Game.Shop
         /// <summary>Code de gamme dans les textes (« NIKO », « PIEJ », « NANARD », « CHMICK »).</summary>
         static string GammeCodeOf(string gamme) => gamme == "Ch'Mick" ? "CHMICK" : gamme.ToUpperInvariant();
 
-        void Stat(string labelKey, string value)
+        /// <summary>Paragraphe de la fiche (défilant), à la taille du thème ; renvoie le texte pour une mise à jour.</summary>
+        TextMeshProUGUI Para(string text, TextSize size, Color color)
         {
-            var line = HikeFlyUi.Row(_card, "Caracteristique", 8f);
-            var l = HikeFlyUi.Text(line, Loc.Get(labelKey), 15f, Muted);
-            l.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            var v = HikeFlyUi.Text(line, value, 15f, Color.white, TextAlignmentOptions.MidlineRight);
-            // v22 : au-delà de 100 %, libellé et valeur gardent la MÊME taille (pas d'ajustement séparé) ; la valeur passe à la
-            // ligne au lieu de rétrécir (la rangée grandit avec le texte).
-            if (GameSettings.TextScale > 1.001f)
-            {
-                UiKit.Fixed(l, 15f);
-                UiKit.Fixed(v, 15f);
-                // Le libellé garde sa largeur (« Effet » ne se coupe pas) ; la valeur prend le reste et passe à la ligne.
-                line.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-                var ll = l.GetComponent<LayoutElement>();
-                ll.flexibleWidth = 0f;
-                ll.preferredWidth = Mathf.Min(Mathf.Ceil(l.GetPreferredValues(l.text).x) + 8f, CardWidth * 0.42f);
-                ll.minWidth = ll.preferredWidth;   // la rangée ne le rétrécit pas quand la valeur est longue
-                v.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            }
+            var t = HikeFlyUi.Paragraph(_fiche, text ?? "", UiTheme.Size(size), color);
+            return t;
+        }
+
+        /// <summary>Ligne de caractéristique : libellé (gauche, atténué) et valeur (droite), chacun sur la largeur de la fiche.</summary>
+        void Stat(string labelKey, string value, Color color)
+        {
+            var line = FixedRow(_fiche, "Caracteristique", 10f);
+            var l = UiKit.Paragraph(line, "Libelle", UiTheme.Size(TextSize.Caption), Muted, TL, TL, Vector2.zero, 150f);
+            UiKit.SetText(l, Loc.Get(labelKey));
+            var le = l.gameObject.AddComponent<LayoutElement>();
+            le.preferredWidth = 128f;
+            le.minWidth = 128f;
+            var v = UiKit.Paragraph(line, "Valeur", UiTheme.Size(TextSize.Caption), color, TL, TL, Vector2.zero, 200f);
+            UiKit.SetText(v, value);
+            v.alignment = TextAlignmentOptions.TopRight;
+            v.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
         }
 
         // ------------------------------------------------------------------ outils
+
+        /// <summary>Cadre sombre du kit (fond du panneau et filet fin) ; renvoie son conteneur (taille fixe, position donnée).</summary>
+        static RectTransform Frame(Transform parent, string name, Vector2 size, Vector2 pos)
+        {
+            var container = UiKit.Obj(parent, name, TL, TL, pos, size);
+            UiKit.Box(container, name + " filet", UiTheme.PanelEdge, TL, TL, new Vector2(-1f, 1f), size + new Vector2(2f, 2f));
+            var fond = UiKit.Box(container, name + " fond", UiTheme.Panel, TL, TL, Vector2.zero, size);
+            UiKit.Stretch(fond.rectTransform);
+            return container;
+        }
+
+        /// <summary>Rangée horizontale dont les enfants gardent leur largeur (pas d'élargissement égal).</summary>
+        static RectTransform FixedRow(Transform parent, string name, float spacing)
+        {
+            var row = HikeFlyUi.Row(parent, name, spacing);
+            row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+            return row;
+        }
+
+        /// <summary>Taille fixe d'un élément de mise en page (largeur, puis hauteur ; 0 = laisser la mise en page décider).</summary>
+        static void Size(GameObject go, float w, float h)
+        {
+            var le = go.GetComponent<LayoutElement>();
+            if (le == null) le = go.AddComponent<LayoutElement>();
+            if (w > 0f) { le.minWidth = w; le.preferredWidth = w; }
+            if (h > 0f) { le.minHeight = h; le.preferredHeight = h; }
+        }
 
         /// <summary>Nombre à la langue de l'interface (virgule en français et en espagnol).</summary>
         static string N(float v, int digits)
@@ -1083,6 +1230,16 @@ namespace ChMickair.Game.Shop
 
 namespace ChMickair.Game.Shop
 {
+    /// <summary>Focus d'une carte de la grille : son fond passe en doré (UiTheme.Focus) et revient à sa couleur de repos.</summary>
+    public sealed class CardFocus : MonoBehaviour, ISelectHandler, IDeselectHandler
+    {
+        public Image Bg;
+        public Color Idle;
+
+        public void OnSelect(BaseEventData e) { if (Bg != null) Bg.color = UiTheme.Focus; }
+        public void OnDeselect(BaseEventData e) { if (Bg != null) Bg.color = Idle; }
+    }
+
     /// <summary>Survol ou focus d'une pastille de coloris : prévient la fenêtre (Changed(true) à l'entrée, false à la sortie).</summary>
     public sealed class SwatchHover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
     {

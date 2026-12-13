@@ -33,6 +33,11 @@ namespace ChMickair.Sim
         /// <summary>Pas de physique entre deux décisions de pilotage (v26) : la physique reste à 120 Hz, le pilote (vent local,
         /// relief du trajet, décision) ne décide que toutes les 4 fois (30 Hz). La commande tenue sert aux pas intermédiaires.</summary>
         public const int DecideEvery = 4;
+        /// <summary>Physique complète (v28) : un pas de Paraglider sur FullEvery pas de 120 Hz (60 Hz), la commande tenue entre
+        /// deux pas. Le pas porte le temps écoulé : la trajectoire reste celle de la physique, à la tolérance près.</summary>
+        public const int FullEvery = 2;
+        float _fullDt;
+        int _fullTicks;
 
         public readonly AiEntry Entry;
         public readonly AiPilot Pilot;
@@ -111,7 +116,11 @@ namespace ChMickair.Sim
             if (_useFull)
             {
                 Actuate(_full, cmd);
-                _full.Step(dt);
+                _fullDt += dt;
+                if (++_fullTicks < FullEvery) return;
+                _full.Step(_fullDt);
+                _fullDt = 0f;
+                _fullTicks = 0;
                 if (TaskRules.Ended(_full))
                 {
                     Ended = true;
@@ -158,6 +167,8 @@ namespace ChMickair.Sim
             _full.Atmosphere = w.Air;
             _full.Hf = w.Hf;
             _full.Obstacles = w.Obstacles ?? NoObstacles.Instance;
+            _fullDt = 0f;
+            _fullTicks = 0;
             _full.StartInFlight(new Vector3(Polar.X, Polar.Y, Polar.Z), Polar.HeadingDeg * SimMath.Deg2Rad, MathF.Max(Polar.AirspeedMs, 6f));
             _useFull = true;
         }

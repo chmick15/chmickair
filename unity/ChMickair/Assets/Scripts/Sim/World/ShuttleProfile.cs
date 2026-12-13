@@ -125,6 +125,23 @@ namespace ChMickair.Sim
             return _v[i] + (_v[i + 1] - _v[i]) * f;
         }
 
+        /// <summary>Distance (m) parcourue au bout de `t` secondes de trajet (inverse de la durée, interpolée entre les points).</summary>
+        public float DistanceAt(float t)
+        {
+            if (_t.Length < 2 || t >= Duration) return Length;
+            if (t <= 0f) return 0f;
+            int lo = 0, hi = _t.Length - 2;
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (_t[mid] <= t) lo = mid;
+                else hi = mid - 1;
+            }
+            float dt = _t[lo + 1] - _t[lo];
+            float f = dt > 1e-6f ? (t - _t[lo]) / dt : 0f;
+            return _s[lo] + (_s[lo + 1] - _s[lo]) * f;
+        }
+
         /// <summary>Temps (s) restant pour aller de `s` jusqu'au bout du tracé, à vitesse réelle.</summary>
         public float TimeRemaining(float s)
         {
