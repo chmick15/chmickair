@@ -151,6 +151,8 @@ Une seule file (`MessageQueue`), trois styles : information (doré), alerte (ora
 - Le conseil du moniteur est une carte en bas à gauche (ton Info).
 - En vol, un toast et un message visibles à la fois au plus.
 
+**Charte des messages (2026-12-13)** : une seule zone par rôle, priorité Sécurité > Événement > Progression > Ramassage > Conseil > Touches, jamais de texte brut, tronqué ou superposé. Zones, priorités, inventaire et tests : `docs/fr/ui-messages-charte.md` (code `Sim/Hud/MessageZones.cs`). La progression du pliage est seule au centre bas, la touche « Espace maintenu : plus vite » seule dans la rangée du bas.
+
 ## 6. Navigation
 
 - **Clavier** : flèches et Entrée ; Échap ferme la fenêtre la plus haute.

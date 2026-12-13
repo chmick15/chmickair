@@ -92,7 +92,7 @@ reportés dans le registre du test global.
 | siv_1, siv_2, siv_4, siv_5, siv_6 | oreilles ; contre-assiette ; deux 180° ; spirale + sortie ; accélérateur puis sellette | exempt : mêmes étapes que des leçons réussies (pas de pilote du niveau) | exempt |
 | siv_3 | abattée amortie | réel | **corrigé** |
 | siv_7 | lancer le secours | `SivReserveLevelIsPassedWhenTheReserveIsOpen` | OK |
-| spd_1 à spd_4 | couloir du speedfly (lot V33-SPEEDFLY, non modifié) | spd_2, spd_4 : `V33SpeedflyCorridorTests` ; spd_1, spd_3 : exempt (recalage en cours) | OK / exempt |
+| spd_1 à spd_4 | couloir du speedfly (lot V33-SPEEDFLY, non modifié) | spd_1, spd_2, spd_4 : `V33SpeedflyCorridorTests` ; spd_3 : exempt (recalage en cours) | OK / exempt |
 | sor_1, sor_3 | bande + 300 m le long de la crête ; demi-tour + 20 m | réel | **corrigé** |
 | sor_2, sor_5 | quatre demi-tours ; accélérateur + sur place | exempt (étapes des leçons) | exempt |
 | sor_4 | posé sur la crête | `SoaringCrestLandingIsFlown…` (réel) | OK |

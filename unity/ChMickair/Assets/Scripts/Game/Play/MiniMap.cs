@@ -80,7 +80,7 @@ namespace ChMickair.Game.Play
             if (_acc < Interval) return;
             _acc = 0f;
             var w = _o.Walker;
-            SN.Vector3 pos = w.Position;
+            SN.Vector3 pos = _o.PlayerPosition;
             // Cap du regard : Unity (x, z) → cap de la simulation (0 = nord, π/2 = est), comme Conv.Heading.
             float heading = Mathf.Atan2(lookForward.x, lookForward.z);
             bool north = GameSettings.MiniMapNorth;

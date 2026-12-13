@@ -540,7 +540,8 @@ namespace ChMickair.Game.UI
             string selPoi = sel != null && sel.Poi != null ? sel.Key : "";
             int selMarker = sel != null ? sel.MarkerIndex : -1;
             bool selWp = sel != null && sel.Waypoint;
-            _map.Draw(w.Position.X, w.Position.Z, w.Heading, _o.Region.Trails, w.IsFollowing ? w.Route : null, w.IsFollowing ? w.RouteIndex : 0,
+            var pp = _o.PlayerPosition;
+            _map.Draw(pp.X, pp.Z, _o.PlayerHeading, _o.Region.Trails, w.IsFollowing ? w.Route : null, w.IsFollowing ? w.RouteIndex : 0,
                       null, SitePois(), _poiShown, selPoi, true, false, true, MapSize, _markers, wp,
                       _markerShown, MapFilter.Has(_mask, MapCategory.Player), MapFilter.Has(_mask, MapCategory.Waypoint), selMarker, selWp);
             RefreshList();
@@ -843,7 +844,7 @@ namespace ChMickair.Game.UI
             _cand.Clear();
             _picks.Clear();
             _entries.Clear();
-            var pos = _o.Walker.Position;
+            var pos = _o.PlayerPosition;
             foreach (var p in SitePois())
             {
                 if (!_poiShown(p)) continue;
@@ -1052,7 +1053,7 @@ namespace ChMickair.Game.UI
             }
             var p = e.Poi;
             // Entête : type et altitude ; distance à vol d'oiseau depuis toi, et dénivelé (D+ à monter, D− à descendre).
-            float dh = p.Y - _o.Walker.Position.Y;
+            float dh = p.Y - _o.PlayerPosition.Y;
             string dist = Loc.F("MAP_DIST_LINE", UiKit.Km(e.Dist)) + "  ·  " + Loc.Get(dh >= 0f ? "ELEV_UP" : "ELEV_DOWN") + " " +
                           Math.Round(Math.Abs(dh)).ToString("0") + " m";
             SetHeader(e.Cat, Loc.PlaceName(p.Id, p.Name), Loc.Get("POI_" + p.Type.ToUpperInvariant()) + " · " + Math.Round(p.Y).ToString("0") + " m", dist);
@@ -1181,7 +1182,7 @@ namespace ChMickair.Game.UI
         string WaypointLine()
         {
             if (!_o.Target.IsSet) return "";
-            var w = _o.Walker.Position;
+            var w = _o.PlayerPosition;
             float d = ChMickair.Sim.Waypoint.Horizontal(w.X, w.Z, _o.Target.X, _o.Target.Z);
             float dh = _o.Region.Hf.HeightAt(_o.Target.X, _o.Target.Z) - w.Y;
             string elev = (dh >= 0f ? Loc.Get("ELEV_UP") : Loc.Get("ELEV_DOWN")) + " " + Math.Round(Math.Abs(dh)).ToString("0") + " m";

@@ -79,7 +79,7 @@ namespace ChMickair.Sim.Tests
             { "stage:siv_5", "EXEMPT: pas de pilote scripté de réussite ; spirale de 360° et sortie, mêmes étapes que la leçon descente (LessonScenarioTests) ; le pilote passif échoue" },
             { "stage:siv_6", "EXEMPT: pas de pilote scripté de réussite ; accélérateur puis sellette tenus 2 s chacun (commandes directes, sans condition de vol) ; le pilote passif échoue" },
             { "stage:siv_7", ST + "SivReserveLevelIsPassedWhenTheReserveIsOpen" },
-            { "stage:spd_1", "EXEMPT: couloir du speedfly en cours de recalage par le lot V33-SPEEDFLY (hors de ce lot) ; vol rasant 200 m entre 3 et 30 m ; le pilote passif échoue (écrasé au départ, voir V33DecollageTests)" },
+            { "stage:spd_1", SP + "OnFootTakeoffThenLowPassOfLevelOne" },
             { "stage:spd_2", SP + "ScriptedSpeedflyPilotPassesTheSlalomGatesOnTheCorridor" },
             { "stage:spd_3", "EXEMPT: couloir du speedfly en cours de recalage par le lot V33-SPEEDFLY ; deux 180° au frein au-dessus de 6 m (TurnStep) ; le pilote passif échoue" },
             { "stage:spd_4", SP + "ScriptedSpeedflyPilotFliesTheWholeCorridorAndLandsOnTheSpot" },

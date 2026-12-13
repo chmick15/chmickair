@@ -625,7 +625,7 @@ namespace ChMickair.Sim.Tests
             var c = new FlightControls();
             var input = new FlightInput { BrakeLeftKey = true, SpeedbarKey = true, ShiftRight = 1f, MoveForward = 1f };
             for (int i = 0; i < 60; i++) c.Apply(pg, 1f / 60f, false, input);   // 1 s
-            Assert.AreEqual(FlightControls.KeyBrakeMax, pg.CmdBrakeLeft, 1e-4f, "une touche de frein plafonne à 60 % (chapitre 15.12)");
+            Assert.AreEqual(WingStall.SideKeyCap(Spec), pg.CmdBrakeLeft, 1e-4f, "une touche de frein plafonne à 0,9 × le frein de décrochage de la voile (M1)");
             Assert.AreEqual(0f, pg.CmdBrakeRight);
             Assert.AreEqual(0.7f, pg.CmdSpeedbar, 1e-4f);
             Assert.AreEqual(1f, pg.WeightShift);
@@ -644,10 +644,10 @@ namespace ChMickair.Sim.Tests
             Assert.AreEqual(0.5f, pg.CmdBrakeLeft, 0.01f, "mi-course à 0,3 s");
             Assert.AreEqual(-0.5f, pg.WeightShift, 0.01f, "sellette à mi-course à 0,3 s");
             for (int i = 0; i < 12; i++) c.Apply(pg, 1f / 60f, false, hold);   // 0,5 s
-            Assert.AreEqual(0.6f, pg.CmdBrakeLeft, 1e-4f, "plafond clavier 60 % atteint avant 0,5 s");
+            Assert.AreEqual(WingStall.SideKeyCap(Spec), pg.CmdBrakeLeft, 1e-4f, "plafond clavier de la voile atteint avant 0,5 s");
             var full = new FlightInput { BrakeLeftKey = true, BrakeFullKey = true, ShiftLeft = 1f };
             for (int i = 0; i < 12; i++) c.Apply(pg, 1f / 60f, false, full);   // 0,7 s, Maj tenue
-            Assert.AreEqual(0.9333f, pg.CmdBrakeLeft, 0.01f, "Maj tenue : le frein dépasse 60 % (0,2 s après)");
+            Assert.That(pg.CmdBrakeLeft, Is.GreaterThan(WingStall.SideKeyCap(Spec) + 0.2f), "Maj tenue : le frein dépasse le plafond de la voile (0,2 s après)");
             for (int i = 0; i < 15; i++) c.Apply(pg, 1f / 60f, false, full);   // 0,95 s
             Assert.AreEqual(1f, pg.CmdBrakeLeft, 1e-4f, "Maj tenue : frein plein");
             var release = new FlightInput();
@@ -664,13 +664,14 @@ namespace ChMickair.Sim.Tests
             var c = new FlightControls();
             var key = new FlightInput { BrakeLeftKey = true, BrakesBothKey = true };
             for (int i = 0; i < 120; i++) c.Apply(pg, 1f / 60f, false, key);   // 2 s
-            Assert.AreEqual(0.6f, pg.CmdBrakeLeft, 1e-4f, "touche seule : 60 %");
-            Assert.AreEqual(0.6f, pg.CmdBrakeRight, 1e-4f, "S seule : 60 % des deux côtés");
+            float cap = WingStall.SideKeyCap(Spec);
+            Assert.AreEqual(cap, pg.CmdBrakeLeft, 1e-4f, "touche seule : plafond de la voile");
+            Assert.AreEqual(Math.Min(WingStall.KeyCap(Spec), FlightControls.KeyBrakeMax), pg.CmdBrakeRight, 1e-4f, "S seule : 60 % réglage par défaut, borné par la voile");
             var withShift = new FlightInput { BrakeLeftKey = true, BrakeFullKey = true };
             for (int i = 0; i < 60; i++) c.Apply(pg, 1f / 60f, false, withShift);   // 1 s
             Assert.AreEqual(1f, pg.CmdBrakeLeft, 1e-4f, "Maj + touche : 100 %");
             for (int i = 0; i < 18; i++) c.Apply(pg, 1f / 60f, false, key);   // 0,3 s, Maj relâchée
-            Assert.AreEqual(0.6f, pg.CmdBrakeLeft, 1e-4f, "Maj relâchée : retour au plafond de 60 %");
+            Assert.AreEqual(cap, pg.CmdBrakeLeft, 1e-4f, "Maj relâchée : retour au plafond de la voile");
         }
 
         // =====================================================================

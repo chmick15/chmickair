@@ -376,7 +376,11 @@ namespace ChMickair.Game.UI
         {
             if (on)
             {
-                if (_optionsMusic == null) _optionsMusic = new GameObject("Musique des options").AddComponent<TitleMusic>();
+                if (_optionsMusic == null)
+                {
+                    _optionsMusic = new GameObject("Musique des options").AddComponent<TitleMusic>();
+                    _optionsMusic.FollowMusicVolume = true;
+                }
                 _optionsMusic.Play();
             }
             else _optionsMusic?.FadeOut(0.8f);

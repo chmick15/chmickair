@@ -19,7 +19,7 @@
 ## 2. UI/UX — passe complète sur chaque menu (renforce le chantier 2)
 
 - **Preuve `2026-12-10-carte-chevauche-instructions-lecon.jpg`** : la **carte s'affiche au-dessus
-  des instructions de leçon** (bas de l'écran de leçon) — deux zones se chevauchent. Correction :
+  des instructions de leçon** (bas de l'écran de leçon) — deux zones se chevauchent. **B1 ✅ déjà corrigé (V33-RETRY-POSE : panneau de leçon à droite de la mini-carte).** Correction :
   appliquer la charte du chantier 2 (une seule zone par rôle, jamais deux textes au même
   endroit) : la carte et les instructions de leçon doivent occuper des zones distinctes.
 - **Passe complète demandée sur TOUS les menus et écrans** : menu principal, options, boutique,
@@ -86,9 +86,9 @@ applications :
 
 | # | Bug | Correction attendue |
 |---|---|---|
-| G1 | **La map ne s'actualise pas quand on la regarde** | rafraîchir le rendu de la carte à l'ouverture et en continu (position pilote, repères) |
-| G2 | **Impossible de changer le volume de la musique** | vérifier le réglage → bus audio : le curseur doit agir immédiatement sur musique et sons, persister dans les options |
-| G3 | **Changer de langue ajoute une piste audio sur l'existante** (double musique) | le changement de langue recrée le lecteur audio sans détruire l'ancien — détruire/re-démarrer proprement (`InGameMusic`/`TitleMusic`), un seul `AudioSource` actif en toute circonstance |
+| G1 ✅ | **La map ne s'actualise pas quand on la regarde** (corrigé 2026-12-13 : la carte suit le pilote sous la voile, `PlayerPosition`) | rafraîchir le rendu de la carte à l'ouverture et en continu (position pilote, repères) |
+| G2 ✅ | **Impossible de changer le volume de la musique** (corrigé 2026-12-13 : clip manquant quand la musique est allumée après coup ; musique des Réglages liée au curseur) | vérifier le réglage → bus audio : le curseur doit agir immédiatement sur musique et sons, persister dans les options |
+| G3 ✅ | **Changer de langue ajoute une piste audio sur l'existante** (double musique) (corrigé 2026-12-13 : l'ambiance en vol se tait pendant la musique des Réglages) | le changement de langue recrée le lecteur audio sans détruire l'ancien — détruire/re-démarrer proprement (`InGameMusic`/`TitleMusic`), un seul `AudioSource` actif en toute circonstance |
 
 ## 8. Vérifications (faites à l'écriture)
 

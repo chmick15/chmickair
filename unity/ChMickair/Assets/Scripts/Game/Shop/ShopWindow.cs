@@ -729,8 +729,9 @@ namespace ChMickair.Game.Shop
             if (IsWing(_article) && !_inv.Owns(_article) && _buyConfirm != _article && ValleyBootstrap.PtvWarning(_inv, _article) != null)
             {
                 _buyConfirm = _article;
-                _msg.text = Loc.F("SHOP_SIZE_BUY_WARN", ShopCatalog.Get(_article).WingSize,
-                                  ValleyBootstrap.Kg(GearLoadout.FlightMass(_inv, GameSettings.PilotKg, _article)));
+                // Jamais bloqué : avertissement fort + explication du comportement (cahier voiles, M3).
+                _msg.text = Loc.F("SHOP_SIZE_BUY_WARN2", ShopCatalog.Get(_article).WingSize,
+                                  ValleyBootstrap.Kg(GearLoadout.FlightMass(_inv, GameSettings.PilotKg, _article)), PtvWhy(_article));
                 _msg.color = Warn;
                 return;
             }
@@ -865,6 +866,7 @@ namespace ChMickair.Game.Shop
             if (a.IsWing) WingChoices(a);
             else if (a.Garment != null) GarmentChoices(a);
             if (a.IsWing) WingStats(ShopCatalog.WingSpecOf(a.Id), a.Ease, a);
+            if (a.IsWing) WingCharacter(a);
             if (a.IsWing) WingInfo(a);
 
             // Effets en clair.
@@ -886,7 +888,7 @@ namespace ChMickair.Game.Shop
             {
                 Para(ValleyBootstrap.MassLine(_inv, a.Id), TextSize.Caption, Muted);
                 string ptv = ValleyBootstrap.PtvWarning(_inv, a.Id);
-                if (ptv != null) Para(ptv, TextSize.Caption, Warn);
+                if (ptv != null) { Para(ptv, TextSize.Caption, Warn); Para(PtvWhy(a.Id), TextSize.Caption, Warn); }
                 string level = ValleyBootstrap.WingLevelWarning(_inv, a.Id);
                 if (level != null) Para(level, TextSize.Caption, Warn);
             }
@@ -974,6 +976,16 @@ namespace ChMickair.Game.Shop
             if (!fit.Inside) fitLine += " · " + Loc.Get("SHOP_SIZE_NEAREST");
             else if (fit.Size == a.WingSize) fitLine += " · " + Loc.Get("SHOP_SIZE_FIT_OK");
             Para(fitLine, TextSize.Caption, fit.Size == a.WingSize ? Good : UiTheme.Accent);
+            // Statut de chaque taille avec le poids du pilote : dans la plage, en bord de plage (± 5 kg), hors plage.
+            Para(Loc.F("SHOP_FIT_HEAD", ValleyBootstrap.Kg(fit.TotalKg)), TextSize.Caption, UiTheme.Accent);
+            foreach (var size in WingRange.Sizes)
+            {
+                var sp = m.Spec(size);
+                float total = GearLoadout.FlightMass(_inv, GameSettings.PilotKg, ShopCatalog.WingId(m.Key, size, "origine"));
+                var st = WingAdvice.Fit(total, sp);
+                Para(Loc.F("SHOP_FIT_LINE", size, (int)sp.PtvMin, (int)sp.PtvMax, Loc.Get(WingAdvice.FitKey(st))), TextSize.Caption,
+                     st == FitStatus.Inside ? Good : st == FitStatus.Edge ? UiTheme.Accent : Warn);
+            }
             Para(Loc.Get("SHOP_COLORS"), TextSize.Body, UiTheme.Accent);
             WingSwatches(m, m.Unique, a.Colour.Key);
             WingSwatches(m, WingRange.Common.Concat(WingRange.SecretColours), a.Colour.Key);   // l'arc-en-ciel secret en dernier
@@ -1108,18 +1120,61 @@ namespace ChMickair.Game.Shop
 
         void WingStats(WingSpec s, int ease, ShopArticle a)
         {
+            // Polaire MESURÉE au banc pour cette taille (WingStall : 1 000 m ISA, PTV 85 kg), pas la cible de la fiche.
+            var polar = WingStall.Polar(s);
             Stat("SHOP_STAT_CERT", s.Certification, Color.white);
             Stat("SHOP_STAT_AREA", N(s.FlatArea, 1) + " m²  (" + N(s.ProjectedArea, 1) + " m² projetés)", Color.white);
             Stat("SHOP_STAT_LOADING", N(s.PtvMid() / s.FlatArea, 1) + " kg/m²", Color.white);
             Stat("SHOP_STAT_SPAN", N(s.FlatSpan, 1) + " m  (" + N(s.ProjectedSpan, 1) + " m projetée)", Color.white);
             Stat("SHOP_STAT_AR", N(s.FlatAspectRatio(), 1), Color.white);
             Stat("SHOP_STAT_PTV", ((int)s.PtvMin) + " – " + ((int)s.PtvMax) + " kg", Color.white);
-            Stat("SHOP_STAT_TRIM", ChMickair.Game.UI.GameSettings.SpeedText(s.TargetTrimKmh / 3.6f), Color.white);
-            Stat("SHOP_STAT_TOP", ChMickair.Game.UI.GameSettings.SpeedText(s.TargetTopKmh / 3.6f), Color.white);
-            Stat("SHOP_STAT_GLIDE", N(s.TargetGlide, 1), Color.white);
-            Stat("SHOP_STAT_SINK", N(s.TargetMinSink, 2) + " m/s", Color.white);
+            Stat("SHOP_STAT_TRIM", ChMickair.Game.UI.GameSettings.SpeedText(polar.TrimKmh / 3.6f), Color.white);
+            Stat("SHOP_STAT_TOP", ChMickair.Game.UI.GameSettings.SpeedText(polar.TopKmh / 3.6f), Color.white);
+            Stat("SHOP_STAT_GLIDE", N(polar.BestGlide, 1), Color.white);
+            Stat("SHOP_STAT_SINK", N(polar.MinSink, 2) + " m/s", Color.white);
+            Stat("SHOP_STAT_STALL", Loc.F("SHOP_STALL_VALUE", (int)polar.StallCm, (int)Math.Round(WingStall.StallFraction(s) * 100f)), Color.white);
+            Stat("SHOP_STAT_KEYCAP", Loc.F("SHOP_KEYCAP_VALUE", (int)Math.Round(WingStall.KeyCapCm(s))), Color.white);
             Stat("SHOP_STAT_EASE", new string('●', ease) + new string('○', 5 - ease), Color.white);
             Stat("SHOP_STAT_WIND", Loc.F("SHOP_WIND_RANGE", ChMickair.Game.UI.GameSettings.SpeedText(a.WindMinKmh / 3.6f), ChMickair.Game.UI.GameSettings.SpeedText(a.WindMaxKmh / 3.6f)), Color.white);
+        }
+
+        /// <summary>Caractère de la voile (trois lignes selon sa famille), effet de la taille choisie et avertissements durables
+        /// (parakites, EN-D, hors EN) : cahier voiles, M3.</summary>
+        void WingCharacter(ShopArticle a)
+        {
+            var m = a.Model;
+            if (m == null) return;
+            foreach (var key in WingAdvice.DurableWarnings(m)) Para(Loc.Get(key), TextSize.Caption, Warn);
+            var fam = WingAdvice.FamilyOf(m);
+            Para(Loc.Get("SHOP_CHAR_HEAD"), TextSize.Caption, UiTheme.Accent);
+            for (int line = 1; line <= 3; line++)
+                Para(Loc.Get(WingAdvice.CharacterKey(fam, line)), TextSize.Caption, UiTheme.TextSecondary);
+            Para(Loc.Get("SHOP_SIZE_EFFECT_HEAD"), TextSize.Caption, UiTheme.Accent);
+            if (a.WingSize == "M") { Para(Loc.Get("SHOP_SIZE_EFFECT_REF"), TextSize.Caption, UiTheme.TextSecondary); return; }
+            var e = WingAdvice.EffectOfSize(m, a.WingSize);
+            Para(Loc.F(a.WingSize == "S" ? "SHOP_SIZE_EFFECT_S" : "SHOP_SIZE_EFFECT_L", Signed(e.LoadingPct, 0), SignedSpeed(e.TrimDeltaKmh),
+                       Signed(e.StallDeltaCm, 0), (int)e.StallCm), TextSize.Caption, UiTheme.TextSecondary);
+        }
+
+        /// <summary>Nombre signé (« +8 », « −2,3 »), à la langue de l'interface.</summary>
+        static string Signed(float v, int decimals)
+        {
+            string s = v.ToString(decimals == 0 ? "F0" : "F1", System.Globalization.CultureInfo.InvariantCulture);
+            if (decimals == 0 && s == "-0") s = "0";
+            if (v > 0f) s = "+" + s;
+            return Loc.Code == "en" ? s : s.Replace('.', ',');
+        }
+
+        /// <summary>Écart de vitesse signé dans l'unité des Réglages (« +1,8 km/h » ou « +0,5 m/s »).</summary>
+        static string SignedSpeed(float deltaKmh)
+            => (deltaKmh < 0f ? "-" : "+") + ChMickair.Game.UI.GameSettings.SpeedText(Math.Abs(deltaKmh) / 3.6f, 1);
+
+        /// <summary>Pourquoi la taille ne convient pas au poids, en clair (sous-chargée : lente et molle ; surchargée : rapide, décroche tôt).</summary>
+        string PtvWhy(string article)
+        {
+            var spec = ShopCatalog.WingSpecOf(article);
+            var state = GearLoadout.PtvCheck(GearLoadout.FlightMass(_inv, GameSettings.PilotKg, article), spec);
+            return state == PtvState.Under ? Loc.Get("SHOP_PTV_WHY_UNDER") : state == PtvState.Over ? Loc.Get("SHOP_PTV_WHY_OVER") : "";
         }
 
         /// <summary>Fiche de gamme : à qui elle s'adresse et ses pratiques.</summary>

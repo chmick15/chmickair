@@ -433,7 +433,7 @@ namespace ChMickair.Game.Play
         {
             bool mini = _miniMap.Shown;
             bool miniLeft = !hike && mini;
-            float msgTop = hike ? 116f : 26f;
+            float msgTop = hike ? 116f : MessageZones.FlightEventTop;
             float msgL = hike ? 372f + 18f : (miniLeft ? 228f + 18f : 24f);
             float msgR = hike ? (mini ? 1372f : 1600f) - 18f : 1280f - 24f;   // à pied : jusqu'à la mini-carte ; en vol : jusqu'au vario
             // v27 : avec une pastille (alerte, objectif), 40 px de plus à gauche : la pastille reste hors des blocs de gauche.
@@ -448,7 +448,7 @@ namespace ChMickair.Game.Play
                 float tw = Mathf.Min(_message.GetPreferredValues(_message.text).x, msgW);
                 _msgIcon.rectTransform.anchoredPosition = new Vector2(-tw * 0.5f - 26f, -_message.fontSize * 0.6f);
             }
-            float y = msgTop + msgH + 6f;
+            float y = msgTop + msgH + MessageZones.StackGap;
             float helpH;
             var helpRt = (RectTransform)_help.transform;
             if (hike)
@@ -460,21 +460,21 @@ namespace ChMickair.Game.Play
             }
             // v25.4 : la barre d'aide reste dans la zone libre, entre le bloc de gauche (350) et le vario (dès 1280 : marge de 18).
             // Le texte se renvoie à la ligne dans cette largeur.
-            const float helpLeft = 350f, helpRight = 1262f;
+            const float helpLeft = MessageZones.StackLeft, helpRight = MessageZones.StackRight;
             helpH = HudLayout.TextHeight(_help.preferredHeight + 4f, 48f, 160f);
             UiKit.Place(helpRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - 800f, -y), new Vector2(helpRight - helpLeft, helpH));
-            y = HudLayout.Below(y, helpH, 6f);
+            y = HudLayout.Below(y, helpH, MessageZones.StackGap);
             _windDial.SetBottom(70f);
             if (_radio.Panel.gameObject.activeSelf)
             {
                 var rr = _radio.Panel;
                 UiKit.Place(rr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(960f, rr.sizeDelta.y));
-                y = HudLayout.Below(y, rr.sizeDelta.y, 6f);
+                y = HudLayout.Below(y, rr.sizeDelta.y, MessageZones.StackGap);
             }
             if (_gauges.Status.gameObject.activeInHierarchy)
             {
                 _gauges.Status.rectTransform.anchoredPosition = new Vector2(0f, -y);
-                y = HudLayout.Below(y, 28f, 6f);
+                y = HudLayout.Below(y, MessageZones.StatusHeight, MessageZones.StackGap);
             }
             if (_recPanel.gameObject.activeInHierarchy) _recPanel.anchoredPosition = new Vector2(0f, -y);
         }

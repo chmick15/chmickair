@@ -23,6 +23,7 @@ namespace ChMickair.Game.Audio
         AmbienceTrack _track;
         float _fade = 1f;                                    // 0 = ancienne piste, 1 = piste courante
         bool _fading;
+        bool _suspended;
 
         void Awake()
         {
@@ -78,13 +79,17 @@ namespace ChMickair.Game.Audio
                 if (_b.isPlaying) _b.Stop();
                 return;
             }
+            // G2 : la piste choisie quand la musique était éteinte n'avait pas de clip : la musique allumée ensuite restait muette.
             EnsureClip(_track);
-            if (_current.clip != null && !_current.isPlaying) _current.Play();
+            if (_current.clip != _clips[_track]) _current.clip = _clips[_track];
+            if (!_current.isPlaying) _current.Play();
             ApplyVolumes();
         }
 
         void Update()
         {
+            // G3 : pendant la musique de l'onglet Réglages (TitleMusic), l'ambiance de la vallée se tait : jamais deux musiques.
+            if (_suspended != TitleMusic.OptionsActive) { _suspended = TitleMusic.OptionsActive; ApplyVolumes(); }
             if (!_fading) return;
             _fade = Mathf.Min(1f, _fade + Time.deltaTime / FadeSeconds);
             ApplyVolumes();
@@ -98,7 +103,7 @@ namespace ChMickair.Game.Audio
 
         void ApplyVolumes()
         {
-            float target = GameSettings.GameMusic ? Level * GameSettings.GameMusicVolume : 0f;
+            float target = GameSettings.GameMusic && !_suspended ? Level * GameSettings.GameMusicVolume : 0f;
             var idle = _current == _a ? _b : _a;
             _current.volume = target * _fade;
             idle.volume = target * (1f - _fade);

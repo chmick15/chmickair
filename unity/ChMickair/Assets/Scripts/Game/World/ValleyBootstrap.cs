@@ -59,6 +59,11 @@ namespace ChMickair.Game
         /// <summary>Voile et pilote en vol (null à pied ou quand la voile est rangée).</summary>
         public ParagliderView Wing => _wing;
         public PlayMode CurrentMode { get; private set; } = PlayMode.Hike;
+        /// <summary>Position du joueur pour la carte et la mini-carte : le pilote sous la voile en mode parapente (au sol comme en
+        /// vol : le marcheur ne suit pas la voile), sinon le marcheur. G1 : la carte ne s'actualisait pas en vol.</summary>
+        public SN.Vector3 PlayerPosition => CurrentMode == PlayMode.Glider && Parapente != null ? Parapente.PilotWorldPosition() : Walker.Position;
+        /// <summary>Cap du joueur (rad, 0 = nord) : voile en mode parapente, sinon marcheur.</summary>
+        public float PlayerHeading => CurrentMode == PlayMode.Glider && Parapente != null ? Parapente.HeadingDeg * Mathf.Deg2Rad : Walker.Heading;
         /// <summary>Interface de jeu (menus, HUD, carte, GPS). Null avant EnsureInit.</summary>
         public PlayHud Hud => _hud;
         /// <summary>Vrai dès que le joueur a choisi un point de départ (« Reprendre » devient possible).</summary>

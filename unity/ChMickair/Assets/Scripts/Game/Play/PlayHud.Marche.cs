@@ -46,9 +46,11 @@ namespace ChMickair.Game.Play
             if (_wingInvite == null && _flightGroup != null)
             {
                 _wingInvite = new GroundInvite();
-                _wingInvite.Build(_flightGroup, 232f);
+                _wingInvite.Build(_flightGroup, MessageZones.KeysBottom);
             }
-            _wingInvite?.Set(hike || modal || _recPanel.gameObject.activeSelf ? "" : _owner.WingGroundPromptText());
+            // Charte des messages : une alerte de sécurité remplace l'aide contextuelle de la rangée des touches (jamais l'inverse).
+            bool keysAllowed = MessageArbiter.Allowed(MessageRole.KeyHint, ActiveMessageRoles());
+            _wingInvite?.Set(hike || modal || !keysAllowed || _recPanel.gameObject.activeSelf ? "" : _owner.WingGroundPromptText());
         }
 
         void BuildHike(Transform g)

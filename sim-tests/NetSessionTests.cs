@@ -23,10 +23,19 @@ namespace ChMickair.Sim.Tests
         /// <summary>Scénario de vol scripté : virage droit 30 % pendant `turnS`, accélérateur
         // pendant `barS`, puis freins deux mains (flare) pendant `flareS`. Renvoie la commande
         // de vol pour le temps `t` (s).</summary>
+        /// <summary>Rampe de la touche de frein d'avant M1 (0 → 60 % à PullRate), recalculée pas à pas comme FlightControls : mêmes chiffres, même vol.</summary>
+        static float KeyRamp(double t)
+        {
+            int n = (int)Math.Round(t / Dt);
+            float v = 0f;
+            for (int k = 0; k <= n; k++) v = SimMath.MoveToward(v, FlightControls.KeyBrakeMax, Dt * FlightControls.PullRate);
+            return v;
+        }
+
         public static FlightInput Script(double t, double turnS = 5, double barS = 5, double flareS = 4)
         {
             var fi = new FlightInput();
-            if (t < turnS) fi.BrakeRightKey = true;
+            if (t < turnS) fi.BrakeRightAxis = KeyRamp(t);   // gâchette à 60 % : le virage d'avant M1 (une touche seule plafonne désormais à 0,9 × le décrochage de la voile)
             else if (t < turnS + barS) fi.SpeedbarKey = true;
             else if (t < turnS + barS + flareS) { fi.BrakesBothKey = true; fi.BrakeFullKey = true; }
             return fi;

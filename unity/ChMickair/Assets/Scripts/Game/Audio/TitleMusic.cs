@@ -27,6 +27,13 @@ namespace ChMickair.Game.Audio
         };
         static readonly int[] Pattern = { 0, 1, 2, 1 };
 
+        /// <summary>Vrai tant que la musique des Réglages joue (MainMenu) : l'ambiance en vol se tait (InGameMusic), jamais deux musiques.</summary>
+        public static bool OptionsActive { get; private set; }
+
+        /// <summary>Musique des Réglages : son niveau suit le curseur « Volume de la musique » (G2). Sur l'écran titre : niveau fixe.</summary>
+        public bool FollowMusicVolume;
+        volatile float _gain = 1f;
+
         float _sampleRate = 48000f;
         volatile float _target;           // 0 ou 1 : niveau visé
         volatile float _fallS = 1f;       // durée de la descente vers 0 (s)
@@ -57,6 +64,17 @@ namespace ChMickair.Game.Audio
         {
             _fallS = 1f;
             _target = 1f;
+            if (FollowMusicVolume) OptionsActive = true;
+        }
+
+        void Update()
+        {
+            if (FollowMusicVolume) _gain = Mathf.Clamp01(ChMickair.Game.UI.GameSettings.GameMusicVolume * 2f);   // 50 % (défaut) = niveau d'origine
+        }
+
+        void OnDestroy()
+        {
+            if (FollowMusicVolume) OptionsActive = false;
         }
 
         /// <summary>Coupe la musique en fondu sur `seconds` s.</summary>
@@ -64,6 +82,7 @@ namespace ChMickair.Game.Audio
         {
             _fallS = Mathf.Max(0.05f, seconds);
             _target = 0f;
+            if (FollowMusicVolume) OptionsActive = false;
         }
 
         void OnAudioFilterRead(float[] data, int channels)
@@ -107,7 +126,7 @@ namespace ChMickair.Game.Audio
                 _pluckPh = Wrap(_pluckPh + TwoPi * _pluckHz * dt);
                 float pluck = (Mathf.Sin(_pluckPh) + 0.2f * Mathf.Sin(2f * _pluckPh)) * _pluckEnv * PluckPeak;
 
-                float s = (pad + pluck) * _level;
+                float s = (pad + pluck) * _level * _gain;
                 for (int c = 0; c < channels; c++) data[i * channels + c] = s;
                 _t += dt;
             }

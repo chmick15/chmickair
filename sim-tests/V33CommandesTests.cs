@@ -37,7 +37,8 @@ namespace ChMickair.Sim.Tests
             Assert.AreEqual(0.3f, pg.CmdBrakeRight, 1e-4f);
             var key = new FlightInput { BrakeLeftKey = true };
             for (int i = 0; i < 120; i++) c.Apply(pg, 1f / 60f, false, key);
-            Assert.AreEqual(0.6f, pg.CmdBrakeLeft, 1e-4f, "une touche seule garde 60 % quel que soit le réglage de S");
+            // M1 (chantier voiles) : le plafond d'une touche seule est celui de la voile (0,9 × frein de décrochage), quel que soit le réglage de S.
+            Assert.AreEqual(WingStall.SideKeyCap(pg.Spec), pg.CmdBrakeLeft, 1e-4f, "une touche seule garde le plafond de la voile quel que soit le réglage de S");
         }
 
         [Test]
