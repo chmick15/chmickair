@@ -188,6 +188,50 @@ du pilote, identité JIMENA JULEZ) ; le chantier 11 (récompenses vol libre) vie
 - **Journal sobre** : une ligne datée par jalon dans § 7 — pas de résumé du code ni de collage
   de sorties de tests (mettre le compte réussis/échecs, c'est tout).
 
+### 3.2 Plan semaine 1 — compression du quota (obligatoire si indiqué dans le prompt client)
+
+**Ordre resserré (dans cet ordre strict, une session = un chantier, `/clear` entre deux) :**
+
+1. **Étape 0** — fusions #7 → #9 → #10 → #11, fermer #8 (~1 h, débloque tout) ;
+2. **Chantier 1 (voiles)** — le strict nécessaire : **M1** (plafonds), **M2** (oreilles),
+   **M3** (écran d'achat), **M5** (tests). M4/M6 reportés ;
+3. **Bug V1 + quick wins** — « Défi Vol Rasant suivi » + G1–G3 + B1 (chantier 7 § 7) ;
+4. **Chantier 2 (UI/UX)** — charte messages + passe menus dans les écrans existants ;
+5. **Chantier 11 (récompenses vol libre)** — petit et fort impact ;
+6. **Chantier 7 (retours de vol)** — 3a–3e secours + états du pilote ; si le quota tient, § 5
+   leçons à hauteur suffisante ;
+7. **Chantier 1b (leçons)** — L1–L3 + prévisualisation des objectifs + MS1–MS3, si quota.
+
+**REPORTÉS — ne pas commencer même s'il reste du quota en fin de semaine :** chantier 3
+(multijoueur, ~2,5 semaines), 4 (promotion), 5 (météo), 6 (musique), 9 (acro), 10 (FPV),
+M4/M6, L4–L6, MS4–MS5, défi du jour, chantier 8 (passe complète). Une nouvelle demande du
+client en cours de semaine va au journal (§ 7) « demandes reçues, reportées » — on ne déraille
+pas le chantier en cours.
+
+**Règles de quota (semaine 1) :**
+
+- **Modèle** : Sonnet par défaut ; Opus uniquement pour le plan de chaque chantier et les
+  bugs difficiles — jamais Opus pour des éditions routinières ;
+- **Ne jamais relire** un document entier après la première lecture du cahier : travailler par
+  références `fichier:ligne` ; ne jamais afficher un fichier complet pour une édition ciblée ;
+- **Tests** : suite touchée pendant le chantier ; **une** suite complète par chantier juste
+  avant le commit, lancée en `nohup` avec polling ; ne jamais relancer une suite verte ;
+- **Sous-agents Haiku 5.5** : tous les inventaires (clés i18n, textes, parcourirs C1–C4),
+  corrections i18n, relances de tests ; le chef d'orchestre vérifie les diffs ;
+- **Rendu client : UN par chantier, à la fin** — pas de points d'étape intermédiaires ;
+- **Arrêt propre** : si le quota s'annonce court en milieu de chantier, finir l'élément en
+  cours, committer, écrire le point d'arrêt exact dans le journal (§ 7 : « repris ici ») et
+  s'arrêter — jamais de travail à moitié poussé.
+
+**Allers-retours client réduits à deux par jour :**
+
+- Les questions ❓ ne bloquent plus : les **réponses par défaut du § 5** s'appliquent
+  immédiatement, avec la mention « défaut appliqué, modifiable » au journal ;
+- Le client valide les builds Unity à **deux moments fixes par jour** et recopie les erreurs
+  de console **en un seul bloc** ;
+- **Deux synchronisations par jour maximum** ; tout le reste passe par le journal et les
+  commits.
+
 ## 4. Ce qui est déjà fait (ne pas refaire)
 
 - ✅ 20 voiles mesurées en soufflerie et branchées (banc, boutique 600 combinaisons, visualiseur,
@@ -209,6 +253,24 @@ du pilote, identité JIMENA JULEZ) ; le chantier 11 (récompenses vol libre) vie
   Reste à cadrer : les appels `SetTrack` selon l'état de jeu (❓ § 5).
 
 ## 5. Questions ❓ en attente du client
+
+### 5.0 Réponses par défaut semaine 1 (appliquées immédiatement sauf objection)
+
+Pour éviter tout allers-retours pendant la semaine compressée (§ 3.2), les défauts suivants
+s'appliquent dès que le chantier concerné démarre. Le client peut les changer à tout moment :
+chaque valeur est isolée dans une constante ou une ligne, le changement est trivial.
+
+| Question ❓ | Défaut appliqué |
+|---|---|
+| Piste des manches multijoueur | **« volt »** (lobby = « veridis ») — modifiable en une constante |
+| Paliers récompenses vol libre | Valeurs proposées du `recompenses-vol-libre.md` § 2 ; plafond 30 pièces/vol |
+| Amerrissage au lac | **Récupération rapide** (pilote remis sur la berge, voile à re-ranger) ; nage jouable reportée |
+| Applications du mobile | **3 actées seulement** (Photos, Journal de vol, Options) ; carte/météo/radio reportées |
+| Achat de voile hors PTV | **Autorisé avec avertissement fort** + explication du comportement (pas bloqué) |
+| Plafond de frein parakite | **0,9 × stallCm** (M1 du cahier voiles, recommandé) |
+| Défi hebdomadaire | **Reporté** (non branché en semaine 1) |
+| « Volt — Calme » (sans batterie) | **Reporté** |
+| Date itch.io / liste de nettoyage GitHub | Décidées avec le chantier 4 (reporté) |
 
 - Voiles : valeur exacte du plafond parakite (0,9 × décrochage vs courbe par famille) ;
   autoriser l'achat hors PTV avec avertissement fort ou le bloquer (`cahier-branchage-voiles.md`).
