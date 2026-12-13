@@ -323,7 +323,7 @@ namespace ChMickair.Game.Missions
                     bool active = _owner.Missions.Lesson != null && _owner.Missions.Lesson.Id == d.Id;
                     var st = ItemStatuses.Of(passed, open, active, 0, next == (object)d);
                     g.Entries.Add(new Entry { Label = Loc.Get(d.NameKey), Status = st, Coins = d.RewardCoins, Item = d,
-                                              Line = LineOf(st, st == ItemStatus.Locked ? PrevLessonCond(d, lessons) : null) });
+                                              Line = LineOf(st, st == ItemStatus.Locked ? PrevLessonCond(d, lessons, progress) : null) });
                 }
             }
             else if (section == Section.Missions)
@@ -398,12 +398,15 @@ namespace ChMickair.Game.Missions
         }
 
         /// <summary>Condition courte d'une leçon verrouillée : « après la leçon 6 » (numéro en tête du nom de la précédente).</summary>
-        static string PrevLessonCond(LessonDef d, List<LessonDef> lessons)
+        static string PrevLessonCond(LessonDef d, List<LessonDef> lessons, MissionProgress progress)
         {
+            // V33-LECONS : la leçon qui bloque vraiment (dans un parcours, la précédente du parcours ou son prérequis).
+            var block = School.BlockOf(d, progress, lessons);
             int i = lessons.IndexOf(d);
-            if (i > 0)
+            var prev = block.Kind == BlockKind.Lesson && block.Lesson != null ? block.Lesson : i > 0 ? lessons[i - 1] : null;
+            if (prev != null)
             {
-                string name = Loc.Get(lessons[i - 1].NameKey);
+                string name = Loc.Get(prev.NameKey);
                 int n = 0;
                 while (n < name.Length && char.IsDigit(name[n])) n++;
                 if (n > 0) return Loc.F("V33L_COND_AFTER_LESSON", name.Substring(0, n));
@@ -623,8 +626,7 @@ namespace ChMickair.Game.Missions
         }
 
         /// <summary>Titre d'un niveau du parcours de pilotage (v30), clé du kit d'école.</summary>
-        static string TierKey(string tier) =>
-            tier == LessonCatalog.TierBasic ? "SCH_TIER_BASIQUE" : tier == LessonCatalog.TierNormal ? "SCH_TIER_NORMAL" : "SCH_TIER_AVANCE";
+        static string TierKey(string tier) => LessonCatalog.TierTitleKey(tier);   // V33-LECONS : parcours acro, speedfly, compléments
 
         /// <summary>Réserve `reserve` px à droite d'une carte : le titre et le sous-titre s'arrêtent avant l'élément de droite.</summary>
         static void NarrowCard(RectTransform rt, float reserve)
@@ -890,6 +892,8 @@ namespace ChMickair.Game.Missions
                 Loc.Get("MS_FACT_MONITOR"),
             };
             if (d.Licence != "") lines.Add(Loc.F("MS_FACT_LICENCE", Loc.Get(MissionText.LicenceKey(d.Licence))));
+            if (LessonCatalog.LendsRescue(d)) lines.Add(Loc.Get("V33N2_FACT_RESCUE"));          // V33-LECONS
+            if (LessonCatalog.LentWingModel(d) != "") lines.Add(Loc.Get("V33N2_FACT_WING"));
             if (d.RewardCoins > 0)
                 lines.Add(d.LicenceBonus > 0 ? Loc.F("MS_FACT_LESSON_REWARD", d.RewardCoins, d.LicenceBonus) : Loc.F("MS_FACT_LESSON_COINS", d.RewardCoins));
             if (progress.LessonPassed(d.Id)) lines.Add(Loc.Get("MS_STATUS_DONE"));

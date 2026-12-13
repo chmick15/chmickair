@@ -8,6 +8,7 @@ using NUnit.Framework;
 // (pilote posé 12 m en arrière du point, voile étalée). Pilote scripté comme au clavier : Z tenu (course et traction des
 // A), S tenu pendant le gonflage si la voile monte trop vite (comme l'essai en jeu V33RetryPosePlayTest) ; variante
 // « freins légers » : 25 % de frein une fois la voile au-dessus de la tête (le geste enseigné).
+// Lot V33-SPEEDFLY-DECO : départ du couloir du speedfly déplacé (voir plus bas).
 // Avant ce lot, la pente-école (4800, −104) ne décollait pas sans vent : 20 m de pente puis un creux et le fond de
 // vallée qui remonte (course de 160 m, 1 m de hauteur, 16 km/h). Défaut ancien (identique au commit 663ab62).
 namespace ChMickair.Sim.Tests
@@ -132,14 +133,61 @@ namespace ChMickair.Sim.Tests
             Expect("couloir du speedfly, Cometa, freins légers", Launch(site, "blue_morning", 0f, cometa, GearLoadout.DefaultPilotKg, 0.25f), 8f, noCrash: false);
         }
 
+        // ---- Couloir du speedfly (lot V33-SPEEDFLY-DECO) ----
+        // Avant : départ en haut du couloir (−4748 ; 4029,4), relief fin non verrouillé (bosse, marche à 45° de 4 m, replat) :
+        // la Cometa quittait le sol en 6,2 s à 25 km/h et tombait 1 s après. Le départ est descendu de 232 m dans la ligne, sur la
+        // pente régulière de 27° au-dessus de la barre à 45-50° (relief fin = relief grossier dans 120 m, comme tout décollage).
+
         [Test]
-        [Ignore("V33-DECOLLAGE, reste : au couloir du speedfly, la Cometa quitte le sol en 6,2 s (25 km/h air : le relief fin du " +
-                "haut du couloir est une bosse, puis une marche à 45° de 4 m et un replat) mais s'écrase 1 s après (chute > 5 m/s " +
-                "au replat). Relief du départ (cuisson) ou départ déplacé à revoir ; hors de ce lot.")]
         public void SpeedflyCorridorCometaTakeoffDoesNotCrashRightAfter()
         {
             var site = TestData.Region.Poi(StageCatalog.SpeedflySiteId);
             Expect("couloir du speedfly, Cometa", Launch(site, "blue_morning", 0f, WingRange.SpecOf("chmick_cometa", "M"), GearLoadout.DefaultPilotKg, 0f), 8f);
+        }
+
+        [TestCase("calm", 55f, 0f), TestCase("calm", 110f, 0f), TestCase("calm", 55f, 0.25f), TestCase("calm", 110f, 0.25f),
+         TestCase("valley_breeze", 55f, 0f), TestCase("valley_breeze", 110f, 0.25f),
+         TestCase("blue_morning", 55f, 0.25f), TestCase("blue_morning", 110f, 0f), TestCase("blue_morning", 110f, 0.25f)]
+        public void SpeedflyCorridorCometaTakesOffForEveryWeightAndWeather(string preset, float kg, float brake)   // vent nul, faible, météo du stage
+        {
+            var site = TestData.Region.Poi(StageCatalog.SpeedflySiteId);
+            Expect($"couloir du speedfly, Cometa, {preset}, {kg} kg, frein {brake:F2}",
+                   Launch(site, preset, 0f, WingRange.SpecOf("chmick_cometa", "M"), kg, brake), 10f);
+        }
+
+        [TestCase(0f, 4f), TestCase(0f, -4f), TestCase(-3.5f, 0f), TestCase(3.5f, 0f)]
+        public void SpeedflyCorridorCometaTakesOffFromAnOffsetStart(float along, float lat)   // départ décalé (le joueur n'est pas au mètre près)
+        {
+            var src = TestData.Region.Poi(StageCatalog.SpeedflySiteId);
+            float h = src.HeadingDeg * MathF.PI / 180f;
+            var f = new Vector2(MathF.Sin(h), -MathF.Cos(h));
+            var r = new Vector2(-f.Y, f.X);
+            var q = new Vector2(src.X, src.Z) + f * along + r * lat;
+            var site = new Poi { Id = src.Id, Type = src.Type, X = q.X, Z = q.Y, Y = TestData.Region.GroundAt(q.X, q.Y), HeadingDeg = src.HeadingDeg };
+            foreach (var (preset, kg) in new[] { ("calm", 110f), ("blue_morning", 55f) })
+                Expect($"couloir, départ décalé ({along:F1} ; {lat:F1}), {preset}, {kg} kg", Launch(site, preset, 0f, WingRange.SpecOf("chmick_cometa", "M"), kg, 0f), 10f);
+        }
+
+        [Test]
+        public void SpeedflyCorridorTakeoffAreaFollowsTheCoarseSlope()   // verrou de cuisson : pente régulière (15-35° par 5 m) sur la course
+        {
+            var r = TestData.Region;
+            var site = r.Poi(StageCatalog.SpeedflySiteId);
+            float h = site.HeadingDeg * MathF.PI / 180f;
+            var f = new Vector2(MathF.Sin(h), -MathF.Cos(h));
+            var o = new Vector2(site.X, site.Z);
+            float maxDev = 0f, minSeg = 90f, maxSeg = 0f;
+            for (float a = -20f; a < 20f; a += 5f)
+            {
+                var p = o + f * a; var q = o + f * (a + 5f);
+                maxDev = MathF.Max(maxDev, MathF.Abs(r.Hf.HeightAt(p.X, p.Y) - r.Coarse.HeightAt(p.X, p.Y)));
+                float seg = MathF.Atan((r.GroundAt(p.X, p.Y) - r.GroundAt(q.X, q.Y)) / 5f) * 180f / MathF.PI;
+                minSeg = MathF.Min(minSeg, seg); maxSeg = MathF.Max(maxSeg, seg);
+            }
+            TestContext.WriteLine($"course −20 → +20 m : écart fin/grossier {maxDev:F2} m, tronçons de 5 m {minSeg:F1}° à {maxSeg:F1}°");
+            Assert.That(maxDev, Is.LessThan(0.05f), "relief fin = relief grossier sur la course (cuisson relancée)");
+            Assert.That(minSeg, Is.GreaterThan(15f), "pas de replat ni de bosse dans la course");
+            Assert.That(maxSeg, Is.LessThan(35f), "pas de marche dans la course");
         }
     }
 }

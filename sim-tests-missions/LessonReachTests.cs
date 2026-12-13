@@ -84,7 +84,8 @@ namespace ChMickair.Sim.Tests
             var r = TestData.Region;
             foreach (var d in LessonCatalog.All())
             {
-                Assert.AreEqual(d.Points.Length, LessonCatalog.PointsOf(d, r).Count, d.Id + " : balises connues");
+                // V33-LECONS : les balises du couloir (spf_balises) sont calculées depuis le départ, pas des POI (V33LeconsTests).
+                if (!LessonCatalog.IsTrack(d.Tier)) Assert.AreEqual(d.Points.Length, LessonCatalog.PointsOf(d, r).Count, d.Id + " : balises connues");
                 if (!string.IsNullOrEmpty(d.Landing)) Assert.IsNotNull(LessonCatalog.LandingOf(d, r), d.Id + " : posé connu");
                 if (d.Start == LessonStart.Ground && d.Site != LessonCatalog.SoftSiteId) Assert.IsNotNull(r.Poi(d.Site), d.Id + " : décollage connu");
             }

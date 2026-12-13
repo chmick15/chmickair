@@ -142,11 +142,15 @@ namespace ChMickair.Sim.Tests
                             : d.Id == "brevet_pilote" || d.Id == "pente" || d.Id == "soaring" || d.Id == "pil_huit" || d.Id == "pil_accel" || d.Id == "av_fermeture" ? LessonCatalog.Ridge
                             : d.Id == "acro" || d.Id == "av_engage" || d.Id == "av_wingover" ? "atterro_port"
                             : d.Id == "speedfly" || d.Id == "longue" || d.Id == "triangle" ? "deco_cumulus"
+                            // V33-LECONS : compléments au posé de l'école, acro à la rive du lac, speedfly au couloir (sauf les deux premières).
+                            : d.Tier == LessonCatalog.TierComplements ? LessonCatalog.Landing
+                            : d.Tier == LessonCatalog.TierAcro ? LessonCatalog.AcroSiteId
+                            : d.Tier == LessonCatalog.TierSpeedfly && d.Id != "spf_gonflage" && d.Id != "spf_court" ? StageCatalog.SpeedflySiteId
                             : LessonCatalog.SoftSiteId;
                 Assert.AreEqual(want, d.Site, "lieu de la leçon " + d.Id);
                 var site = LessonCatalog.SiteOf(d, r);
                 Assert.IsNotNull(site, "lieu existant : " + d.Id);
-                Assert.AreEqual(d.Start == LessonStart.Ground ? "takeoff" : "landing", site.Type, "type du lieu de " + d.Id);
+                Assert.AreEqual(d.Site == LessonCatalog.AcroSiteId ? "shore" : d.Start == LessonStart.Ground ? "takeoff" : "landing", site.Type, "type du lieu de " + d.Id);
             }
         }
 
@@ -203,8 +207,10 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void TheCursusHasThirtyFiveLessonsAndThreeDiplomasInOrder()   // cursus : pré-vol, premier vol, examen, fermetures, v26, v28, puis v30 (pilotage)
         {
-            var lessons = All;
+            // V33-LECONS : 15 leçons de parcours ajoutées après (index 35 à 49, V33LeconsTests) ; le cursus garde ses 35 leçons.
+            var lessons = All.FindAll(d => !LessonCatalog.IsTrack(d.Tier));
             Assert.AreEqual(35, lessons.Count);
+            Assert.AreEqual(50, All.Count);
             var ids = lessons.ConvertAll(d => d.Id);
             CollectionAssert.AreEqual(new[] { "prevol", "gonflage", "decollage", "virages", "sellette", "oreilles", "thermique",
                                               "premier_vol", "approche", "brevet_pilote", "siv_asym", "siv_frontale",

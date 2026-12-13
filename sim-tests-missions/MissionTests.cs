@@ -163,6 +163,10 @@ namespace ChMickair.Sim.Tests
                 { "pil_droit", 2 }, { "pil_virages", 3 }, { "pil_freins", 3 }, { "pil_approche_u", 2 }, { "pil_huit", 4 },
                 { "pil_tangage", 2 }, { "pil_accel", 3 }, { "pil_approche_s", 3 }, { "av_engage", 2 }, { "av_wingover", 4 },
                 { "av_fermeture", 5 }, { "av_courte", 2 },
+                // V33-LECONS : compléments, acro au-dessus du lac, speedfly (index 35 à 49).
+                { "pf_arrondi", 3 }, { "pf_plier", 3 },
+                { "acro_roulis", 2 }, { "acro_tangage", 2 }, { "acro_wingover", 2 }, { "acro_wingover_serie", 2 }, { "acro_360", 2 }, { "acro_abattee", 3 },
+                { "spf_gonflage", 3 }, { "spf_court", 2 }, { "spf_pente", 2 }, { "spf_slalom", 5 }, { "spf_balises", 4 }, { "spf_vitesse", 4 }, { "spf_pose", 3 },
             };
             var all = LessonCatalog.All();
             Assert.AreEqual(expected.Count, all.Count);
@@ -201,7 +205,8 @@ namespace ChMickair.Sim.Tests
             {
                 var p = LessonCatalog.SiteOf(d, r);
                 Assert.IsNotNull(p, "lieu de leçon " + d.Id);
-                Assert.AreEqual(d.Start == LessonStart.Ground ? "takeoff" : "landing", p.Type, "type du lieu de " + d.Id);
+                // V33-LECONS : l'acro part de la rive du lac (point du stage SIV, type « shore »).
+                Assert.AreEqual(d.Site == LessonCatalog.AcroSiteId ? "shore" : d.Start == LessonStart.Ground ? "takeoff" : "landing", p.Type, "type du lieu de " + d.Id);
                 if (d.Landing != "") Assert.AreEqual("landing", r.Poi(d.Landing)?.Type, "posé visé de " + d.Id);
             }
         }

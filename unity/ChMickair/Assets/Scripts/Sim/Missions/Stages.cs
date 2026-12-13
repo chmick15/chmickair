@@ -134,16 +134,21 @@ namespace ChMickair.Sim
         /// 50 m de l'eau, face au lac) : relevé du relief réel (sol 455,5 m, eau à 452 m, 408 cellules de 50 m dans 800 m).
         /// v33 (lot V33-SPEEDFLY-2) : le couloir est passé du « Balcon des Prés » (deco_speedfly, 12° de pente moyenne) à une
         /// vraie pente raide au-dessus du hameau de la Brise (deco_couloir_speedfly) : 1 075 m à 27,1° de moyenne, 551 m de
-        /// dénivelé, sans forêt, posé dans le replat du bas.</summary>
+        /// dénivelé, sans forêt, posé dans le replat du bas. Lot V33-SPEEDFLY-DECO : le départ descend de 232 m dans la ligne
+        /// (12 m à gauche), à 1 918 m, sur une pente régulière de 27° (relief fin verrouillé sur le relief grossier dans 120 m,
+        /// comme tout décollage) juste au-dessus de la barre à 45-50° : le haut du couloir (bosse, marche de 4 m, replat) faisait
+        /// quitter le sol à 25 km/h puis tomber la Cometa. Le posé ne bouge pas (12 m près).</summary>
         public const string SpeedflySiteId = "deco_couloir_speedfly", SoaringSiteId = "deco_crete_lac";
         public const float SivShoreX = -6675f, SivShoreZ = -798.4f, SivShoreHeadingDeg = 0f;
         /// <summary>Hauteur de départ du SIV (m au-dessus du lac, pour la voile et le secours).</summary>
         public const float SivStartAglM = 150f;
-        /// <summary>Speedfly : posé rapide à 1 075 m du décollage, à vol d'oiseau, dans le replat au pied du couloir (551 m plus
-        /// bas : finesse requise 1,9 ; la difficulté est de perdre assez de hauteur, pas d'arriver).</summary>
-        public const float SpeedflyTargetM = 1075f;
-        /// <summary>Speedfly : balises du slalom, à 260, 520 et 780 m sur la ligne de pente, décalées de 90 m alternativement.</summary>
-        public const float SpeedflyGateStepM = 260f, SpeedflyGateLatM = 90f, SpeedflyGateRadiusM = 55f;
+        /// <summary>Speedfly : posé rapide à 843 m du décollage, à vol d'oiseau, dans le replat au pied du couloir (457 m plus
+        /// bas : finesse requise 1,8 ; la difficulté est de perdre assez de hauteur, pas d'arriver). Avant le lot V33-SPEEDFLY-DECO :
+        /// 1 075 m depuis l'ancien départ, même point au sol.</summary>
+        public const float SpeedflyTargetM = 843f;
+        /// <summary>Speedfly : balises du slalom, à 200, 400 et 600 m sur la ligne de pente, décalées de 90 m alternativement
+        /// (260 / 520 / 780 m avant le lot V33-SPEEDFLY-DECO : la troisième serait tombée dans le replat du posé).</summary>
+        public const float SpeedflyGateStepM = 200f, SpeedflyGateLatM = 90f, SpeedflyGateRadiusM = 55f;
         /// <summary>Speedfly : hauteur sous laquelle le carving échoue (m), et vol rasant : bande de hauteur (m).</summary>
         public const float CarvingSafeM = 6f, RasantMaxM = 30f, RasantMinM = 3f, RasantLengthM = 200f;
         /// <summary>Soaring : bande de pente (m devant la crête, et de part et d'autre), sous laquelle le huit échoue.</summary>
@@ -273,7 +278,7 @@ namespace ChMickair.Sim
         /// <summary>Perpendiculaire à droite de la direction `fwd` (x, z).</summary>
         static Vector2 Right(Vector2 fwd) => new Vector2(-fwd.Y, fwd.X);
 
-        /// <summary>Posé visé du niveau (x, z) : speedfly (1 075 m à l'aval du décollage) et soaring (la crête, à l'aplomb du
+        /// <summary>Posé visé du niveau (x, z) : speedfly (843 m à l'aval du décollage, SpeedflyTargetM) et soaring (la crête, à l'aplomb du
         /// décollage). Null pour les autres niveaux.</summary>
         public static Vector2? LandingOf(StageExercise e, RegionData region)
         {

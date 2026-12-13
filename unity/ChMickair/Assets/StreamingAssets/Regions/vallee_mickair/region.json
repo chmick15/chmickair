@@ -237,16 +237,16 @@
 			"z": 3250.0
 		},
 		{
-			"alt": 2012.0,
+			"alt": 1918.1,
 			"heading_deg": 6.0,
 			"id": "deco_couloir_speedfly",
 			"name": "Couloir du Speedfly",
 			"secret": false,
-			"slope_deg": 26.7,
+			"slope_deg": 27.4,
 			"type": "takeoff",
-			"x": -4748.0,
-			"y": 2012.0,
-			"z": 4029.4
+			"x": -4736.0,
+			"y": 1918.1,
+			"z": 3797.0
 		},
 		{
 			"alt": 814.6,
@@ -6746,11 +6746,11 @@
 			"to": ""
 		},
 		{
-			"ascent_m": 521,
-			"descent_m": 5,
+			"ascent_m": 554,
+			"descent_m": 133,
 			"from": "deco_brise",
 			"id": "acces_couloir_speedfly",
-			"length_m": 2737,
+			"length_m": 3152,
 			"name": "Sentier du Couloir du Speedfly",
 			"points": [
 				-3975.0,
@@ -6920,7 +6920,19 @@
 				-4750.0,
 				4050.0,
 				-4748.0,
-				4029.4
+				4029.4,
+				-4709.0,
+				3993.3,
+				-4773.9,
+				3941.2,
+				-4699.6,
+				3903.8,
+				-4764.5,
+				3851.7,
+				-4701.2,
+				3823.2,
+				-4736.0,
+				3797.0
 			],
 			"to": "deco_couloir_speedfly"
 		},
@@ -6963,6 +6975,6 @@
 		"erode": true,
 		"detail_amp_max": 52,
 		"seed": 4242,
-		"bake_seconds": 54
+		"bake_seconds": 109
 	}
 }

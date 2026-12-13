@@ -6,7 +6,8 @@ using NUnit.Framework;
 // Couloir du Speedfly (v33) : le tracé des niveaux speedfly est-il praticable sur le relief et le décor réels ?
 // Lot V33-SPEEDFLY-2 : le couloir a quitté l'ancien site (deco_speedfly, 12° de pente moyenne, devenu « Balcon des Prés »)
 // pour une vraie pente raide au-dessus du hameau de la Brise (deco_couloir_speedfly) : 1 050 m à 27,6° de moyenne, 549 m de
-// dénivelé, prairie sans arbre, posé dans le replat du bas. Mesures : pente, dénivelé, bande libre (arbres, bâtiments,
+// dénivelé, prairie sans arbre, posé dans le replat du bas. Lot V33-SPEEDFLY-DECO : départ descendu de 232 m (le haut du couloir
+// ne laissait pas décoller la Cometa) ; posé au même endroit, à 843 m du départ ; tests du décollage à pied enchaîné. Mesures : pente, dénivelé, bande libre (arbres, bâtiments,
 // pylônes, câbles), posé dégagé, accès par sentier. Puis deux pilotes scriptés (voile Cometa 1, la voile speed du stage) :
 // le slalom (spd_2) et la descente complète jusqu'au posé (spd_4), avec la technique de perte de hauteur d'un speedflyer
 // (oreilles + accélérateur, virages en S à la sellette).
@@ -22,6 +23,8 @@ namespace ChMickair.Sim.Tests
         /// Hauteurs au-dessus du sol testées pour le décor (m) : le vol rasant (3 m), le carving (8 m), le circuit (15 m), 25 m.
         static readonly float[] FlightAgl = { 3f, 8f, 15f, 25f };
         const float PilotRadiusM = 0.45f;
+        /// Hauteur moyenne maximale du pilote scripté dans la partie raide (m) : voir ScriptedSpeedflyPilotFliesTheWholeCorridor….
+        const float MeanAglMaxM = 60f;
 
         /// Repère du couloir : origine au décollage, f = direction de la pente (aval), r = droite.
         struct Corridor
@@ -121,7 +124,7 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void TheLandingSpotIsClearOfTreesAndSolidObjects()   // posé à 1 050 m : 30 m de rayon sans arbre ni décor, presque plat
+        public void TheLandingSpotIsClearOfTreesAndSolidObjects()   // posé au pied du couloir : 30 m de rayon sans arbre ni décor, presque plat
         {
             var c = Line();
             var target = StageCatalog.LandingOf(StageCatalog.Find("spd_4"), Region).Value;
@@ -155,10 +158,11 @@ namespace ChMickair.Sim.Tests
             float length = StageCatalog.SpeedflyTargetM;
             float mean = MathF.Atan(drop / length) * 180f / MathF.PI;
             var c = Line();
-            // Régularité : pente de chaque tronçon de 50 m (de 50 m à 950 m : la sortie du décollage et le replat du posé à part).
+            // Régularité : pente de chaque tronçon de 50 m (de 0 à 125 m avant le posé : le replat du posé à part ; lot
+            // V33-SPEEDFLY-DECO : le départ est sur la pente régulière, juste au-dessus de la barre, la sortie compte).
             float minSeg = 90f, maxSeg = 0f;
             int steep = 0, n = 0;
-            for (float s = 50f; s < 950f; s += 50f)
+            for (float s = 0f; s + 50f <= StageCatalog.SpeedflyTargetM - 125f; s += 50f)
             {
                 var a = c.At(s, 0f); var b = c.At(s + 50f, 0f);
                 float seg = MathF.Atan((Region.GroundAt(a.X, a.Y) - Region.GroundAt(b.X, b.Y)) / 50f) * 180f / MathF.PI;
@@ -171,6 +175,7 @@ namespace ChMickair.Sim.Tests
             Assert.That(mean, Is.InRange(25f, 40f), "pente moyenne d'une vraie pente de speedfly");
             Assert.That(minSeg, Is.GreaterThan(5f), "pas de replat ni de contre-pente dans la ligne");
             Assert.That(maxSeg, Is.LessThan(55f), "pas de falaise (une barre courte à 50° au plus)");
+            Assert.That(mean, Is.GreaterThanOrEqualTo(25f), "le départ déplacé garde la pente raide du couloir");
             Assert.That(steep, Is.GreaterThanOrEqualTo(n * 3 / 4), "raide sur presque toute la longueur");
         }
 
@@ -464,7 +469,10 @@ namespace ChMickair.Sim.Tests
             var r = FlyDescent(54f, 0f, 20f, 1, true);
             TestContext.WriteLine("descente : " + r + $" ; réussite du niveau ({e.LandingRadiusM:F0} m) : {(r.Miss <= e.LandingRadiusM ? "oui" : "non")}");
             Assert.That(r.MinAgl, Is.GreaterThanOrEqualTo(8f), "jamais sous 8 m du sol dans le couloir");
-            Assert.That(r.MeanAgl, Is.LessThanOrEqualTo(50f), "près du relief dans la partie raide (50 m en moyenne au plus)");
+            // 60 m (50 m avant le lot V33-SPEEDFLY-DECO) : la partie mesurée commence désormais par la barre à 45-50°, deux fois plus
+            // raide que la finesse oreilles + accélérateur (le pilote y passe à 60-80 m) ; les 232 m réguliers du haut, où il volait
+            // à 18-25 m, sont derrière le départ.
+            Assert.That(r.MeanAgl, Is.LessThanOrEqualTo(MeanAglMaxM), "près du relief dans la partie raide (60 m en moyenne au plus)");
             Assert.That(r.MaxLat, Is.LessThan(100f), "les virages en S restent dans la bande dégagée et ses abords");
             Assert.AreEqual(Paraglider.State.Landed, r.State, "posé debout (ni crash, ni arbre)");
             Assert.That(r.LandSlope, Is.LessThan(15f), "posé sur terrain presque plat");
@@ -482,9 +490,102 @@ namespace ChMickair.Sim.Tests
             var r = FlyDescent(along, lat, agl, seed, false);
             TestContext.WriteLine($"départ {along:F0} m, écart {lat:F0} m, {agl:F0} m sol, graine {seed} : " + r);
             Assert.That(r.MinAgl, Is.GreaterThanOrEqualTo(8f), "jamais sous 8 m du sol dans le couloir");
-            Assert.That(r.MeanAgl, Is.LessThanOrEqualTo(50f), "près du relief dans la partie raide");
+            Assert.That(r.MeanAgl, Is.LessThanOrEqualTo(MeanAglMaxM), "près du relief dans la partie raide");
             Assert.AreEqual(Paraglider.State.Landed, r.State, "posé debout");
             Assert.That(r.Miss, Is.LessThanOrEqualTo(e.LandingRadiusM), "posé dans le rayon du niveau 4");
+        }
+
+        /// <summary>Décollage à pied (lot V33-SPEEDFLY-DECO), comme le jeu : pilote posé 12 m en arrière du départ, voile étalée,
+        /// Z tenu (course), S pendant le gonflage si la voile monte trop vite ; Cometa 1, 85 kg, météo du niveau. Renvoie la voile
+        /// en vol (ou au sol si l'envol échoue en 15 s) ; `takeoffS` : temps de l'envol.</summary>
+        static Paraglider TakeOffOnFoot(StageExercise e, int seed, out Weather w, out float takeoffS, out float airKmh, Action<Paraglider, float> onStep = null)
+        {
+            var site = StageCatalog.SiteOf(e, Region);
+            w = new Weather(Region, WeatherPreset.ById(e.Preset), seed) { Dynamic = false };
+            var spec = WingSpec.Cometa();
+            var pg = new Paraglider(spec, Region.Hf, w) { PilotMass = 85f - spec.CanopyMass, LakeLevel = Region.LakeLevel, Obstacles = Layout.Obstacles };
+            float h = site.HeadingDeg * MathF.PI / 180f;
+            float x = site.X - MathF.Sin(h) * 12f, z = site.Z + MathF.Cos(h) * 12f;
+            var pos = new Vector3(x, Region.GroundAt(x, z), z);
+            Assert.IsTrue(pg.SpreadNow(pos, h) || pg.PrepareLaunch(pos, h), "voile étalée au départ");
+            var fc = new FlightControls();
+            takeoffS = -1f; airKmh = 0f;
+            for (float t = 0f; t < 15f; t += Dt)
+            {
+                bool temper = pg.CurrentState == Paraglider.State.Inflating && pg.InflationRate > 0.9f;
+                fc.Apply(pg, Dt, false, new FlightInput { MoveForward = 1f, BrakesBothKey = temper });
+                w.Step(Dt);
+                pg.Step(Dt);
+                onStep?.Invoke(pg, t);
+                if (pg.CurrentState == Paraglider.State.Flying) { takeoffS = t; airKmh = pg.Airspeed * 3.6f; break; }
+                if (pg.CurrentState == Paraglider.State.Crashed) break;
+            }
+            return pg;
+        }
+
+        [TestCase(1), TestCase(2)]
+        public void OnFootTakeoffThenSlalomGates(int seed)   // niveau 2 depuis le sol : envol, puis les trois balises, sans toucher le sol
+        {
+            var e = StageCatalog.Find("spd_2");
+            var site = StageCatalog.SiteOf(e, Region);
+            var pts = StageCatalog.PointsOf(e, Region);
+            var task = StageCatalog.Build(e, null, pts, site);
+            var pg = TakeOffOnFoot(e, seed, out var w, out float tk, out float air, (p, t) => task.Update(p, Dt));
+            TestContext.WriteLine($"envol {tk:F1} s, {air:F0} km/h air");
+            Assert.That(tk, Is.InRange(0f, 10f), "envol à pied en moins de 10 s");
+            float minAgl = float.MaxValue, t = 0f;
+            for (; t < 180f && task.Status == TaskStatus.Running; t += Dt)
+            {
+                var target = pts[Math.Max(0, Math.Min(task.Index - 1, pts.Count - 1))];
+                if (t < 1.5f) { pg.RunInput = 0f; pg.CmdBrakeLeft = pg.CmdBrakeRight = 0f; } else Head(pg, target, 13.6f);
+                w.Step(Dt);
+                pg.Step(Dt);
+                task.Update(pg, Dt);
+                Assert.AreEqual(Paraglider.State.Flying, pg.CurrentState, $"en vol jusqu'à la dernière balise ({t:F1} s après l'envol)");
+                minAgl = MathF.Min(minAgl, pg.HeightAboveGround());
+            }
+            TestContext.WriteLine($"slalom depuis le sol : {task.Status} à {t:F1} s, hauteur mini {minAgl:F1} m");
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "les trois balises : " + task.FailKey);
+            Assert.That(minAgl, Is.GreaterThan(1f), "pas de contact sol après l'envol");
+        }
+
+        [TestCase(1), TestCase(3)]
+        public void OnFootTakeoffThenDescentAndLandingOfLevelFour(int seed)   // niveau 4 joué en entier : décollage à pied, descente, posé
+        {
+            var e = StageCatalog.Find("spd_4");
+            var site = StageCatalog.SiteOf(e, Region);
+            var target = StageCatalog.LandingOf(e, Region).Value;
+            var c = Line();
+            var task = StageCatalog.Build(e, target, null, site);
+            var pg = TakeOffOnFoot(e, seed, out var w, out float tk, out float air, (p, t) => task.Update(p, Dt));
+            TestContext.WriteLine($"envol {tk:F1} s, {air:F0} km/h air");
+            Assert.That(tk, Is.InRange(0f, 10f), "envol à pied en moins de 10 s");
+            var pilot = new DescentPilot(c.O, c.F, StageCatalog.SpeedflyTargetM);
+            float minAgl = float.MaxValue, sumAgl = 0f, t = 0f;
+            int nAgl = 0;
+            bool landedEarly = false;
+            for (; t < 240f && task.Status == TaskStatus.Running; t += Dt)
+            {
+                pilot.Step(pg, Region);
+                if (t < 1.5f) pg.RunInput = 1f;   // les jambes finissent la course
+                w.Step(Dt);
+                pg.Step(Dt);
+                task.Update(pg, Dt);
+                float along = c.Along(TaskRules.PilotXZ(pg));
+                if (pg.CurrentState != Paraglider.State.Flying && along < StageCatalog.SpeedflyTargetM - 200f) landedEarly = true;
+                if (pg.CurrentState == Paraglider.State.Flying && along < StageCatalog.SpeedflyTargetM - 200f)
+                {
+                    float agl = pg.HeightAboveGround();
+                    minAgl = MathF.Min(minAgl, agl); sumAgl += agl; nAgl++;
+                }
+            }
+            var end = TaskRules.PilotXZ(pg);
+            float miss = Vector2.Distance(end, target);
+            TestContext.WriteLine($"niveau 4 depuis le sol : {task.Status} à {t:F0} s, {pg.CurrentState}, posé à {miss:F1} m du point ; hauteur dans la pente mini {minAgl:F1} m, moyenne {sumAgl / Math.Max(1, nAgl):F0} m ; échec « {task.FailKey} »");
+            Assert.IsFalse(landedEarly, "aucun contact sol dans la pente après l'envol");
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState, "posé debout");
+            Assert.That(miss, Is.LessThanOrEqualTo(e.LandingRadiusM), "posé dans le rayon du niveau 4");
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "niveau 4 réussi : " + task.FailKey);
         }
     }
 }

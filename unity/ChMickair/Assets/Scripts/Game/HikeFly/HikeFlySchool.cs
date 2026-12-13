@@ -296,11 +296,7 @@ namespace ChMickair.Game.HikeFly
         }
 
         /// <summary>Clé du titre d'un niveau du parcours de pilotage (v30).</summary>
-        static string TierTitleKey(string tier)
-        {
-            if (tier == LessonCatalog.TierBasic) return "SCH_TIER_BASIQUE";
-            return tier == LessonCatalog.TierNormal ? "SCH_TIER_NORMAL" : "SCH_TIER_AVANCE";
-        }
+        static string TierTitleKey(string tier) => LessonCatalog.TierTitleKey(tier);   // V33-LECONS : parcours acro, speedfly, compléments
 
         void ShowDiplomas()
         {

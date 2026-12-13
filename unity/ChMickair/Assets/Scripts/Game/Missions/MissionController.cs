@@ -167,7 +167,8 @@ namespace ChMickair.Game.Missions
             if (site == null) return;
             // Refusé pendant un trajet (navette, téléphérique) : rien ne démarre, et la leçon en cours reste (v20, v25.5).
             _starting = true;
-            bool placed = _o.PlaceForLesson(site, LessonCatalog.StartWingOf(d));
+            // V33-LECONS : voile prêtée par l'école (speedfly : Cometa 1) ; la voile du joueur sinon.
+            bool placed = _o.PlaceForLessonWithWing(site, LessonCatalog.StartWingOf(d), LessonCatalog.LentWingModel(d));
             _starting = false;
             if (!placed) { _retrying = false; return; }
             Stop(null);                         // la leçon précédente (ou son essai) s'arrête ici, après la remise en place
@@ -195,6 +196,13 @@ namespace ChMickair.Game.Missions
             _scene.ShowLesson(d, points, landing, region.GroundAt);
             if (landing != null) _o.Target.Set(landing.X, landing.Z);
             else if (points.Count > 0) _o.Target.Set(points[0].X, points[0].Y);
+            if (LessonCatalog.LendsRescue(d) && _o.Parapente != null && !_rescueForced)
+            {
+                // V33-LECONS : acro au-dessus du lac : le moniteur prête un secours ; le secours d'origine revient à l'arrêt.
+                _rescuePrev = _o.Parapente.Rescue.Equipped;
+                _rescueForced = true;
+                _o.Parapente.Rescue.Equipped = true;
+            }
             if (d.NeedsIncidents && !_o.Parapente.IncidentsEnabled)
             {
                 _o.Parapente.IncidentsEnabled = true;
@@ -583,6 +591,8 @@ namespace ChMickair.Game.Missions
         public void Frame(float dt)
         {
             bool glider = _o.CurrentMode == ValleyBootstrap.PlayMode.Glider;
+            // V33-LECONS : la voile prêtée par l'école revient au sac une fois la leçon finie et le pilote à pied, voile rangée.
+            _o.ReturnLentWingIfIdle(Task != null && Lesson != null && LessonCatalog.LentWingModel(Lesson) != "");
             // V33-ECOLE-FLUX : la fenêtre de résultat s'ouvre AVANT la mise à jour du bandeau : pas une image où les deux se voient.
             _banner.Tick(dt);
             UpdateSchoolResult(dt);

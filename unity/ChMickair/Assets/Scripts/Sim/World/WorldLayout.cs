@@ -167,6 +167,8 @@ namespace ChMickair.Sim
         static readonly string[] ClearedHamlets = { "hameau_crete", "hameau_pres", "hameau_cross" };
         const float ClearingNpcM = 20f, ClearingHamletM = 35f;
         /// <summary>Couloir du Speedfly (v33) : bande sans arbre (segment A–B, demi-largeur W en m), suivie par la forêt.</summary>
+        /// <summary>V33-VALIDATION : bande sans arbre devant chaque décollage (longueur, demi-largeur, m).</summary>
+        public const float TakeoffRunClearM = 170f, TakeoffRunHalfM = 18f;
         readonly List<(Vector2 A, Vector2 B, float W)> _strips = new List<(Vector2 A, Vector2 B, float W)>();
         /// <summary>Couloir du Speedfly (v33, lot V33-SPEEDFLY-2) : lieu « deco_couloir_speedfly » (pente raide au-dessus du hameau
         /// de la Brise), ligne de pente de −40 m (départ) à +1 135 m (au-delà du posé à 1 075 m), demi-largeur 60 m : 120 m garantis
@@ -174,12 +176,14 @@ namespace ChMickair.Sim
         /// (60 m) : l'aile d'une Cometa 1 déborde de ±7 m, et le pilote vire en S jusqu'à 40-50 m de la ligne. L'ancien couloir
         /// (deco_speedfly, devenu « Balcon des Prés », 12° de pente) n'a plus de bande : aucun défi n'y vole en rase-mottes.</summary>
         public const string SpeedflySiteId = "deco_couloir_speedfly";
-        public const float SpeedflyCorridorHalfM = 60f, SpeedflyCorridorFromM = -40f, SpeedflyCorridorToM = 1135f;
+        /// Lot V33-SPEEDFLY-DECO : le départ est descendu de 232 m dans la pente ; la bande garde la même emprise au sol
+        /// (−275 m à +903 m du nouveau départ, soit l'ancien −43 → +1 135 m), décalée de 12 m comme la ligne.
+        public const float SpeedflyCorridorHalfM = 60f, SpeedflyCorridorFromM = -275f, SpeedflyCorridorToM = 903f;
         /// <summary>Posé du couloir (StageCatalog.SpeedflyTargetM, même valeur, test de cohérence) : clairière de 40 m de rayon.</summary>
-        public const float SpeedflyLandingM = 1075f, SpeedflyLandingClearM = 40f;
-        /// <summary>Balises du slalom (StageCatalog : 260 m, 520 m, 780 m sur la ligne, à ±90 m) : chacune est dans une clairière
+        public const float SpeedflyLandingM = 843f, SpeedflyLandingClearM = 40f;
+        /// <summary>Balises du slalom (StageCatalog : 200 m, 400 m, 600 m sur la ligne, à ±90 m) : chacune est dans une clairière
         /// de 60 m de rayon, car l'aile déborde et le pilote vire au-delà de la bande. Mêmes valeurs que StageCatalog (test de cohérence).</summary>
-        public const float SpeedflyGateStepM = 260f, SpeedflyGateLatM = 90f, SpeedflyGateClearM = 60f;
+        public const float SpeedflyGateStepM = 200f, SpeedflyGateLatM = 90f, SpeedflyGateClearM = 60f;
         readonly FootGrid _reserved = new FootGrid(64f);
 
         /// <summary>Télésièges (v33) : par défaut, ceux de ChairliftCatalog. Le téléphérique est `cable`.</summary>
@@ -304,6 +308,10 @@ namespace ChMickair.Sim
                         var down = new Vector2(MathF.Sin(h), -MathF.Cos(h));
                         _reserved.Add(Foot.Circle(c, 15f));
                         _reserved.Add(Foot.Rect(c + down * 25f, MathF.Atan2(down.X, down.Y), new Vector2(15f, 25f)));
+                        // V33-VALIDATION : course et montée sans arbre jusqu'à TakeoffRunClearM (forêt seulement). Sur les pentes douces
+                        // (Acro, Crête du Lac), la voile quitte le sol vers 60-70 m et passe 15 m vers 120 m : la forêt commençait à 50 m,
+                        // le pilote finissait dans un arbre à chaque décollage sans vent.
+                        _strips.Add((c, c + down * TakeoffRunClearM, TakeoffRunHalfM));
                         break;
                     }
                     case "landing":

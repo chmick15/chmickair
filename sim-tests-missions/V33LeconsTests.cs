@@ -557,8 +557,12 @@ namespace ChMickair.Sim.Tests
                 var pos = TaskRules.PilotXZ(p);
                 float dist = Vector2.Distance(pos, target);
                 float h = p.HeightAboveGround();
-                if (h < 4f) { Flare(p, 4f); return; }
-                if (dist < 60f || h < 8f) { Steer(p, k.Aim, 0.2f); return; }
+                // Finale : freins à 25 % sous 12 m (la Cometa ralentit et ne plonge pas), arrondi à partir de 4 m.
+                // L'abattée (voile devant, au pied de la pente) s'amortit aux freins.
+                float baseBrake = p.LinePitchDeg > 6f ? 0.45f : 0.25f;
+                if (h < 12f) { Flare(p, 4f); p.CmdBrakeLeft = p.CmdBrakeRight = MathF.Max(p.CmdBrakeLeft, baseBrake); return; }
+                if (p.LinePitchDeg > 6f) { p.CmdBrakeLeft = p.CmdBrakeRight = 0.45f; return; }
+                if (dist < 60f) { Steer(p, k.Aim, 0.2f); return; }
                 Steer(p, k.Aim, 0.3f);
                 p.BigEars = h > 0.25f * dist;
             }, 180f, landing: target);

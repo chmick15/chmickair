@@ -1314,6 +1314,7 @@ namespace ChMickair.Game
         {
             if (!TeleportAllowedNow()) return false;
             PutAt(p);
+            SwapLentWing("");   // V33-LECONS : la voile prêtée par l'école ne sert qu'à ses leçons
             _hud.Teleported(p);
             if (start == WingStart.Spread) SpreadAt(Walker.Position, p.HeadingDeg * Mathf.Deg2Rad, true);
             return true;

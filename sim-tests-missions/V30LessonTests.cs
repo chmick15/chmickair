@@ -45,7 +45,7 @@ namespace ChMickair.Sim.Tests
         public void TheThreeTiersHaveFourLessonsEachAfterThePlouf()   // 12 leçons : basique (23 à 26), normal (27 à 30), avancé (31 à 34)
         {
             var all = LessonCatalog.All();
-            Assert.AreEqual(35, all.Count);
+            Assert.AreEqual(35, all.Count(d => !LessonCatalog.IsTrack(d.Tier)), "35 leçons de cursus (V33-LECONS : parcours ajoutés après)");
             CollectionAssert.AreEqual(Basic, all.Where(d => d.Tier == LessonCatalog.TierBasic).Select(d => d.Id));
             CollectionAssert.AreEqual(Normal, all.Where(d => d.Tier == LessonCatalog.TierNormal).Select(d => d.Id));
             CollectionAssert.AreEqual(Advanced, all.Where(d => d.Tier == LessonCatalog.TierAdvanced).Select(d => d.Id));
@@ -68,7 +68,7 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void TheNewLessonsGrantNoLicenceAndNeedNoFlight()   // pilotage : des pièces, pas de brevet ni de vols exigés
         {
-            foreach (var d in LessonCatalog.All().Skip(23))
+            foreach (var d in LessonCatalog.All().Skip(23).Where(l => !LessonCatalog.IsTrack(l.Tier)))
             {
                 Assert.AreEqual("", d.Licence, d.Id + " : pas de brevet");
                 Assert.AreEqual(0, d.LicenceBonus, d.Id + " : pas de bonus de brevet");
@@ -91,7 +91,7 @@ namespace ChMickair.Sim.Tests
                 Assert.IsTrue(p.LessonUnlocked(all[23 + k], all), all[23 + k].Id + " : ouverte dès la précédente réussie");
             }
             p.PassLesson(all[34].Id);
-            Assert.IsTrue(all.Skip(23).All(d => p.LessonPassed(d.Id)), "les douze leçons se réussissent dans l'ordre");
+            Assert.IsTrue(all.Skip(23).Take(12).All(d => p.LessonPassed(d.Id)), "les douze leçons se réussissent dans l'ordre");
         }
 
         [Test]

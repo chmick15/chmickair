@@ -121,7 +121,50 @@ namespace ChMickair.Sim.Tests
                 TargetX = target.X, TargetZ = target.Y, TargetAltM = tAlt, Landing = landing, PathGroundM = path,
                 CeilingM = ceilingM, WindX = wind.X, WindZ = wind.Z, Air = W, TimeS = (float)W.TimeS,
             };
-            Competitor.Actuate(Pg, Ai.Decide(s, Dt));
+            var c = Ai.Decide(s, Dt);
+            // Sellette de l'IA divisée par deux : la sellette pleine (±0,5) faisait balancer la voile de départ (wing-overs de
+            // 100°/s, chutes de 14 m/s près du relief).
+            c.Shift *= 0.5f;
+            Competitor.Actuate(Pg, c);
+            // Fermeture (incidents activés) : freins symétriques légers, plus de virage, jusqu'à la réouverture.
+            if (Pg.CollapsedFraction > 0.05f) { Pg.CmdBrakeLeft = Pg.CmdBrakeRight = 0.1f; Pg.CmdSpeedbar = 0f; }
+        }
+
+        float _liftScanT = -1e9f;
+        Vector2? _lift;
+
+        /// <summary>Recherche d'ascendance « comme on lit le ciel » : toutes les 15 s, le meilleur courant ascendant (> 1,4 m/s) à
+        /// moins de `radiusM`, à l'altitude du pilote, atteignable en planant (finesse 7, 40 m de marge). Null s'il n'y en a pas.</summary>
+        public Vector2? LiftNearby(float radiusM = 1500f)
+        {
+            if (T - _liftScanT < 15f) return _lift;
+            _liftScanT = T;
+            _lift = null;
+            var p = Pg.PilotWorldPosition();
+            float best = 1.4f;
+            for (float dx = -radiusM; dx <= radiusM; dx += 75f)
+                for (float dz = -radiusM; dz <= radiusM; dz += 75f)
+                {
+                    float d = MathF.Sqrt(dx * dx + dz * dz);
+                    if (d > radiusM) continue;
+                    float x = p.X + dx, z = p.Z + dz;
+                    float g = R.GroundAt(x, z);
+                    float y = p.Y - d / 7f;
+                    if (y - g < 100f) continue;
+                    float w = W.WindAt(new Vector3(x, y, z), (float)W.TimeS).Y - d / 3000f;
+                    if (w > best) { best = w; _lift = new Vector2(x, z); }
+                }
+            return _lift;
+        }
+
+        /// <summary>Vol vers `target` en cherchant l'ascendance tant que l'altitude est sous `ceilingM` : cap sur l'ascendance repérée,
+        /// enroulement par le pilote virtuel une fois dedans, puis route vers la cible.</summary>
+        public void SeekTo(Vector2 target, float ceilingM)
+        {
+            var p = Pg.PilotWorldPosition();
+            Vector2? lift = p.Y < ceilingM && Agl > 120f ? LiftNearby() : null;
+            if (lift.HasValue && !Ai.Circling && Vector2.Distance(XZ, lift.Value) > 40f) AiTo(lift.Value, false, ceilingM);
+            else AiTo(target, false, ceilingM);
         }
 
         /// <summary>Guidage simple vers un point : frein du côté de l'écart de cap, dosé (au plus `maxBrake`).</summary>
