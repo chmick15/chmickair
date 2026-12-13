@@ -445,10 +445,10 @@ namespace ChMickair.Sim.Tests
             TestContext.WriteLine("gamme : " + string.Join(" ; ", WingRange.Models.Select(m => $"{m.Gamme} {m.Key} ({m.Colours.Length} coloris, {m.Price} pièces)")));
             Assert.That(keys.Distinct().Count(), Is.EqualTo(24), "vingt-quatre modèles (concordance v33)");
             CollectionAssert.AreEquivalent(new[] { "Niko", "Piej", "Nanard", "Ch'Mick" }, WingRange.Models.Select(m => m.Gamme).Distinct());
-            Assert.That(WingRange.Models.Count(m => m.Gamme == "Niko"), Is.InRange(4, 5));
-            Assert.That(WingRange.Models.Count(m => m.Gamme == "Piej"), Is.InRange(4, 5));
-            Assert.That(WingRange.Models.Count(m => m.Gamme == "Nanard"), Is.InRange(4, 5));
-            Assert.That(WingRange.Models.Count(m => m.Gamme == "Ch'Mick"), Is.InRange(4, 5));
+            Assert.That(WingRange.Models.Count(m => m.Gamme == "Niko"), Is.InRange(5, 7));   // concordance v33
+            Assert.That(WingRange.Models.Count(m => m.Gamme == "Piej"), Is.InRange(5, 7));   // concordance v33
+            Assert.That(WingRange.Models.Count(m => m.Gamme == "Nanard"), Is.InRange(5, 7));   // concordance v33
+            Assert.That(WingRange.Models.Count(m => m.Gamme == "Ch'Mick"), Is.InRange(5, 7));   // concordance v33
             foreach (var m in WingRange.Models)
                 foreach (var size in WingRange.Sizes)
                     Assert.That(m.Spec(size).Model, Is.Not.Empty, $"{m.Key} {size} sans fiche");

@@ -134,7 +134,7 @@ namespace ChMickair.Sim
 
         static void PutF(byte[] b, ref int o, float v)
         {
-            var bits = BitConverter.SingleToUInt32Bits(v);
+            var bits = unchecked((uint)BitConverter.SingleToInt32Bits(v));   // concordance : API disponible dans le .NET Standard 2.1 de Unity
             b[o++] = (byte)bits; b[o++] = (byte)(bits >> 8); b[o++] = (byte)(bits >> 16); b[o++] = (byte)(bits >> 24);
         }
 
@@ -142,7 +142,7 @@ namespace ChMickair.Sim
         {
             uint bits = b[o] | (uint)b[o + 1] << 8 | (uint)b[o + 2] << 16 | (uint)b[o + 3] << 24;
             o += 4;
-            return BitConverter.UInt32BitsToSingle(bits);
+            return BitConverter.Int32BitsToSingle(unchecked((int)bits));
         }
 
         static void PutF3(byte[] b, ref int o, Vector3 v)

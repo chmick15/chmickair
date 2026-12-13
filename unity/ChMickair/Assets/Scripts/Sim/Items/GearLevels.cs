@@ -50,6 +50,8 @@ namespace ChMickair.Sim
             {
                 case "niko_prado":
                 case "piej_randa":
+                case "niko_zenith":                             // concordance v33 : modèles de la soufflerie (GitHub « v27 »)
+                case "niko_duo":
                     return GearLevel.Intermediate;              // brevet initial
                 case "piej_cross":
                 case "piej_ruta":
@@ -57,12 +59,18 @@ namespace ChMickair.Sim
                 case "nanard_brisa":
                 case "nanard_zephyr":
                 case "chmick_vortex":
+                case "piej_alize":
+                case "chmick_epure":
                     return GearLevel.Advanced;                  // brevet de pilote
                 case "nanard_soar":
                 case "nanard_mini":
                 case "chmick_acro":
                 case "chmick_pivot":
                 case "chmick_cometa":
+                case "piej_boree":
+                case "nanard_sprint":
+                case "nanard_volta":
+                case "chmick_javelot":
                     return GearLevel.Expert;                    // formation SIV
                 default:
                     return GearLevel.Basic;                     // école, Tranquila, Niko Bio (départ)

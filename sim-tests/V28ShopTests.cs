@@ -21,8 +21,8 @@ namespace ChMickair.Sim.Tests
         public void Gamme_QuatreModelesParMarque()
         {
             foreach (var g in new[] { "Niko", "Piej", "Nanard", "Ch'Mick" })
-                Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.EqualTo(4), g + " : quatre modèles (v28)");
-            Assert.That(WingRange.Models.Count, Is.EqualTo(16));
+                Assert.That(WingRange.Models.Count(m => m.Gamme == g), Is.InRange(5, 7), g + " : cinq à sept modèles (concordance v33 : v28 + soufflerie)");
+            Assert.That(WingRange.Models.Count, Is.EqualTo(24));
         }
 
         [Test]

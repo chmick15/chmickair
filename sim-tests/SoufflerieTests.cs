@@ -70,7 +70,9 @@ namespace ChMickair.Sim.Tests
             var sprint = all["Nanard Sprint 11 M"];
             var duo = all["Niko Duo 40 M"];
             var volta = all["Nanard Volta 13 M"];
-            Assert.That(sprint.TrimKmh, Is.EqualTo(all.Values.Max(r => r.TrimKmh)), "le Sprint est le plus rapide de toute la gamme");
+            // Concordance v33 : la Cometa 1 locale est une voile de speedfly (54 km/h bras hauts) : hors du classement des parapentes.
+            var paras = all.Where(kv => !kv.Key.StartsWith("Ch'Mick Cometa")).Select(kv => kv.Value).ToList();
+            Assert.That(sprint.TrimKmh, Is.EqualTo(paras.Max(r => r.TrimKmh)), "le Sprint est le plus rapide de la gamme (hors voile de speedfly)");
             Assert.That(duo.TrimKmh, Is.EqualTo(all.Values.Min(r => r.TrimKmh)), "le Duo est le plus lent de toute la gamme");
             Assert.That(duo.WingLoading, Is.EqualTo(all.Values.Min(r => r.WingLoading)), "le Duo a la charge alaire la plus faible");
             Assert.That(volta.BestGlide, Is.GreaterThan(sprint.BestGlide), "le Volta, moins chargé, plane mieux que le Sprint");
