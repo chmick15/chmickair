@@ -78,8 +78,9 @@ applications :
 - **Journal de vol** : enregistrer et consulter ses vols (date, site, durée, distance, gain,
   voile) — s'ajoute au `progress.json` ;
 - **Options/applications** : accéder aux réglages et outils depuis le mobile ;
-- ❓ à valider avec le client : liste finale des apps du mobile (carte ? météo ? radio ?) et
-  possibilité de « photographier » des POI pour des missions bonus.
+- ✅ validé par le client (2026-12-10) : **3 applications seulement** — Photos, Journal de vol,
+  Options (carte/météo/radio reportées) ; « photographier des POI » pour missions bonus :
+  reporté avec elles.
 
 ## 7. Bugs divers (quick wins — à faire avec le chantier 2)
 

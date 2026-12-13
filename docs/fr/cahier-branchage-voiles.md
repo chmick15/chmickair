@@ -178,8 +178,8 @@ décision client.
 - ✅ Fusions des 4 PR (2026-12-09) : voiles → multijoueur → promotion → météo ; toutes
   `MERGEABLE`, ordre conseillé #7 → #9 → #10 → #11.
 - ✅ Diagnostic frein/oreilles parakites (ce document, § 3) — sonde exécutée au banc puis retirée.
-- ❓ Décisions en attente (à trancher si Claude bloque) : valeur exacte du plafond parakite
-  (0,9 × stall vs courbe par famille), autoriser ou non l'achat hors PTV avec avertissement.
+- ✅ Décisions tranchées par le client (2026-12-10) : plafond parakite = **0,9 × stallCm** (M1) ;
+  achat hors PTV = **autorisé avec avertissement fort** (M3, écran d'achat).
 
 ## 8. Journal (s'actualise — ajouter une ligne par événement, ne rien supprimer)
 

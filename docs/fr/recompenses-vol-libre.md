@@ -31,7 +31,8 @@ Règles d'attribution :
 - **Paliers progressifs, payés une fois par palier et par vol** : le bilan indique ce qui
   vient d'être débloqué (badge vert « Nouveau : 15 min de vol ! +5 pièces ») — un vol
   exceptionnel cumule plusieurs paliers.
-- **Récompense totale d'un vol plafonnée** (~30 pièces conseillé, ❓ ajustable) pour éviter
+- **Récompense totale d'un vol plafonnée** (30 pièces — acté 2026-12-10, ajustable en un
+  constante) pour éviter
   le farm en boucle ; la récompense dégressive si le vol est posé en crash (paliers d'altitude
   et de relief seulement, pas de distance/durée).
 - **Prolongations futures ❓ (facultatif)** : série de jours consécutifs (streak), record
@@ -52,12 +53,13 @@ Règles d'attribution :
 - **Tests** : accumulation au banc (vol scripté → valeurs attendues), attribution de paliers,
   plafond, crash (paliers partiels), sauvegarde/chargement `_milestones`.
 
-## 4. Effort, ordre et questions ❓
+## 4. Effort, ordre et valeurs (actées)
 
 ~1–1,5 j. Faire après **MS3** (cohérence des récompenses de missions) pour rester dans la
 même économie ; indépendant des autres chantiers. Les valeurs de paliers et le plafond sont
-**proposés** ci-dessus (❓ à trancher avec le client, non bloquant — les constantes sont
-regroupées en un seul fichier pour ajustement facile).
+**actées par le client le 2026-12-10** : altitude 250/750/1 500 m, durée 5/15/30 min,
+rase-mottes 30 s/2/5 min, distance 2/5/10 km, **plafond 30 pièces/vol** (les constantes
+restent regroupées en un seul fichier pour ajustement facile à la revue d'économie MS3).
 
 ## 5. Vérifications (faites à l'écriture)
 

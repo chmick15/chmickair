@@ -139,7 +139,7 @@ Chemins relatifs à la racine du dépôt. Le document spécialisé de chaque cha
 | **3. Multijoueur** | Suivre `multijoueur-branchage.md` étape par étape (~2,5 semaines) et `regles-disciplines-en-ligne.md` pour les 5 disciplines (écrans, i18n, `NetSessionConfig`, 7 tests d'acceptation). Décisions actées : speedfly discipline à part entière, pseudo saisi à chaque session, **6 joueurs max**, RPC Fusion, récompenses gelées, `NET_ROOM_FULL`. ⚠️ AppId Photon dans `unity/ChMickair/Assets/PhotonAppId.txt` (gitignore) — le lire au runtime, jamais l'écrire en dur ni le commiter. | 🔜 |
 | **4. Promotion — refondre, nettoyer, republier** | (a) **Nettoyer GitHub** : inventorier et retirer ce qui ne sert plus (captures obsolètes, fichiers redondants, branches fusionnées à supprimer côté distant, doublons) — proposer la liste au client avant suppression ; (b) **Refaire la documentation itch.io** : réécrire la page avec l'état actuel (20 voiles, disciplines, météo) à partir de `fiche-itch.md`/`itch-page.md` ; (c) **Recompiler** : build Unity sans `error CS` (`tools/unity_batch.sh --nographics`) puis build distribuable ; (d) **Actualiser l'ensemble** : vraies captures 3D selon `captures-a-prendre.md`, branding régénéré depuis une capture fraîche (`tools/branding/generate_branding.py`), README, aperçu social, description, topics ; (e) **Republier** : itch.io (butler, `tools/butler/`) et release GitHub. | 🔜 |
 | **5. Météo/thermiques** | Suivre `meteo-thermiques-ameliorations.md` dans l'ordre conseillé : **P1** (thermiques actifs sur carte) → **P2** (oiseaux) → **P3** (sonde d'air) → **P7** (visualisation des colonnes, 4 modes dans les options, `Game/World/ThermalViz.cs`) → **P4** (brume/ciel voilé) → **P5/P6**. Lecture pure de `ThermalField`, modèle de vol inchangé, réglage de visualisation local (non transmis en multijoueur). | 🔜 |
-| **6. Musique — « Volt », « Veridis Futura », « Dale Tiempo al Tiempo » et appels par état de jeu** | (a) **Transcrire « Volt »** (mélodic techno 124 BPM, ✅ usages : speedfly + manches de compétition ; ✅ mix 0,40 en manche) en 5ᵉ piste de `Sim/Audio/AmbienceMusic.cs` (~1–1,5 j, P1 du § « Volt »). (b) **Transcrire « Veridis Futura »** (longue forme 160 mesures pour le multijoueur) en 6ᵉ piste (~1,5–2 j : chœur robotique, basse french touch saturée, arrangement par blocs, rendu par blocs de 32 mesures — ⚠️ perf, P3 du § « Veridis »). (c) **Transcrire « Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures, deux drops) en 7ᵉ piste (~1,5–2 j : enveloppes attack/release, pan stéréo animé, shaker ; rendu par blocs — P1–P3 du § « Dale ») — ❓ usage (candidat manches multi/compétitions). (d) **Appeler `SetTrack(...)`** : menu → « ciel-bemol », vol tranquille → « vallee », cross/vitesse → « vallee-montee », speedfly + manches → « volt », lobby multijoueur → « veridis » (manche multi : « volt » recommandé, « dale » candidat, ❓). Tests tempo/déterminisme/raccord/niveaux pour chaque piste. | 🔜 |
+| **6. Musique — « Volt », « Veridis Futura », « Dale Tiempo al Tiempo » et appels par état de jeu** | (a) **Transcrire « Volt »** (mélodic techno 124 BPM, ✅ usages : speedfly + manches de compétition ; ✅ mix 0,40 en manche) en 5ᵉ piste de `Sim/Audio/AmbienceMusic.cs` (~1–1,5 j, P1 du § « Volt »). (b) **Transcrire « Veridis Futura »** (longue forme 160 mesures pour le multijoueur) en 6ᵉ piste (~1,5–2 j : chœur robotique, basse french touch saturée, arrangement par blocs, rendu par blocs de 32 mesures — ⚠️ perf, P3 du § « Veridis »). (c) **Transcrire « Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures, deux drops) en 7ᵉ piste (~1,5–2 j : enveloppes attack/release, pan stéréo animé, shaker ; rendu par blocs — P1–P3 du § « Dale ») — ✅ usage acté : **manches multijoueur** (décision 2026-12-10). (d) **Appeler `SetTrack(...)`** : menu → « ciel-bemol », vol tranquille → « vallee », cross/vitesse → « vallee-montee », speedfly + manches de compétition en ligne → « volt », lobby multijoueur → « veridis », **manches multijoueur → « dale »** (tout acté, plus aucune ❓). Tests tempo/déterminisme/raccord/niveaux pour chaque piste. | 🔜 |
 | **7. Retours de vol 10/12** | Suivre `retours-de-vol-2026-12-10.md` : **3a–3e** (refonte secours : rangement, lancement, apparition, voile principale qui se dégonfle à l'ouverture) → **4** (machine à états du pilote : plus de décollage couché, voile qui s'étire ; amerrissage au lac ❓) → **1** (pilote renommé JIMENA JULEZ, tenue style Kim Possible, jamais d'âge) → **5** (leçons : altitude minimale par étape) → **6** (mobile du pilote : photos, journal de vol, options ❓). **Quick wins G1–G3 et B1 (carte qui s'actualise, volume musique, double piste au changement de langue, carte qui chevauche les instructions)** à faire avec le chantier 2. Les preuves sont dans `docs/fr/preuves/` (4 JPG du 2026-12-10). | 🔜 |
 | **8. Vérification jouabilité complète** | Suivre `verifications-jouabilite.md` : pour **chaque leçon, mission, défi et compétition**, vérifier la règle **C1–C4** (toujours une action à faire et à apprendre ; réalisable de bout en bout — décollage, vol, atterrissage si nécessaire ; conditions qui permettent le vol ; zéro bug) + **V1 prioritaire** (« Défi Vol Rasant suivi » : décollage impossible à cause du relief — **V1 n'est qu'un EXEMPLE, il y en a sûrement d'autres : chaque élément est vérifié et ajusté en jeu, aucun n'est présumé bon**) + **meilleure distinction entre les 4 familles** (leçon = enseigne, mission = applique, défi du jour = épreuve quotidienne courte, compétition = épreuve contre IA — chacune identifiable en un regard) + passe **navigation** (parcours menu → école → missions → défis → compétitions → boutique sans friction, chaque chose compréhensible en un regard, états verrouillés expliqués) + **menu impeccable** (charte du chantier 2 étendue à tous les écrans). Tableau de contrôle par élément, corrections testées et documentées, re-passe finale, preuves, rendu client. À faire **après les chantiers 1–7 et 9–11** — sauf V1, à corriger dès possible. | 🔜 |
 | **9. Cours acro — 6 figures** | Suivre `figures-acro-lecons.md` : ajouter au cours d'acrobatie les figures **Wing Over, Looping, Spirale Asymétrique, SAT, Hélicoptère, Infinity Tumbling** — fiche par figure (explication, physique, hauteur minimale, voile conseillée), déroulé en 4 phases (préparer → entrer → tenir → sortir, toujours une action, mesure en direct), **physique à brancher** : facteur de charge G (`Paraglider.LoadFactor`), modes de rotation SAT/dorsal/hélico, lecteur d'énergie — banc par figure dans `sim-tests-flight`, aucune régression. Ordre : G → wing over/looping → spirale/SAT → hélico → infinity. Avec le chantier 1 (M1–M2) et avant le chantier 8. | 🔜 |
@@ -225,8 +225,9 @@ pas le chantier en cours.
 
 **Allers-retours client réduits à deux par jour :**
 
-- Les questions ❓ ne bloquent plus : les **réponses par défaut du § 5** s'appliquent
-  immédiatement, avec la mention « défaut appliqué, modifiable » au journal ;
+- Les questions ❓ ne bloquent plus : **toutes les 9 décisions ont été tranchées par le client
+  le 2026-12-10 (§ 5.0)** — les décisions finales s'appliquent directement, sans défaut
+  provisoire ;
 - Le client valide les builds Unity à **deux moments fixes par jour** et recopie les erreurs
   de console **en un seul bloc** ;
 - **Deux synchronisations par jour maximum** ; tout le reste passe par le journal et les
@@ -254,51 +255,54 @@ pas le chantier en cours.
 
 ## 5. Questions ❓ en attente du client
 
-### 5.0 Réponses par défaut semaine 1 (appliquées immédiatement sauf objection)
+### 5.0 Décisions client actées (2026-12-10 — plus aucune ❓ bloquante)
 
-Pour éviter tout allers-retours pendant la semaine compressée (§ 3.2), les défauts suivants
-s'appliquent dès que le chantier concerné démarre. Le client peut les changer à tout moment :
-chaque valeur est isolée dans une constante ou une ligne, le changement est trivial.
+Les 9 questions ❓ restantes ont été **tranchées par le client le 2026-12-10**. Ce tableau
+remplace les défauts provisoires : ce sont les décisions finales — plus aucune question ne
+bloque la semaine compressée (§ 3.2).
 
-| Question ❓ | Défaut appliqué |
+| Question | Décision finale (client) |
 |---|---|
-| Piste des manches multijoueur | **« volt »** (lobby = « veridis ») — modifiable en une constante |
-| Paliers récompenses vol libre | Valeurs proposées du `recompenses-vol-libre.md` § 2 ; plafond 30 pièces/vol |
+| Piste des manches multijoueur | **« dale »** (Dale Tiempo al Tiempo) — lobby = « veridis », compétitions en ligne = « volt » |
+| Paliers récompenses vol libre | **Valeurs proposées conservées** (250/750/1 500 m ; 5/15/30 min ; 30 s/2/5 min ; 2/5/10 km) ; plafond 30 pièces/vol |
 | Amerrissage au lac | **Récupération rapide** (pilote remis sur la berge, voile à re-ranger) ; nage jouable reportée |
-| Applications du mobile | **3 actées seulement** (Photos, Journal de vol, Options) ; carte/météo/radio reportées |
+| Applications du mobile | **3 applications seulement** (Photos, Journal de vol, Options) ; carte/météo/radio reportées |
 | Achat de voile hors PTV | **Autorisé avec avertissement fort** + explication du comportement (pas bloqué) |
-| Plafond de frein parakite | **0,9 × stallCm** (M1 du cahier voiles, recommandé) |
+| Plafond de frein parakite | **0,9 × stallCm** (M1 du cahier voiles) |
 | Défi hebdomadaire | **Reporté** (non branché en semaine 1) |
-| « Volt — Calme » (sans batterie) | **Reporté** |
+| « Volt — Calme » (sans batterie) | **Reportée** |
 | Date itch.io / liste de nettoyage GitHub | Décidées avec le chantier 4 (reporté) |
 
-- Voiles : valeur exacte du plafond parakite (0,9 × décrochage vs courbe par famille) ;
-  autoriser l'achat hors PTV avec avertissement fort ou le bloquer (`cahier-branchage-voiles.md`).
+Au fil des chantiers, les autres questions ouvertes ont été tranchées : récompense du défi du
+jour = **pièces + cosmétique** (badge « Défi du jour », streak 3/7/30 jours) ; prévisualisation
+des objectifs de leçon actée (tous visibles avant de commencer, cochés au fur et à mesure,
+mesure en direct « 18/30 m ») ; identité du pilote JIMENA JULEZ, tenue style Kim Possible,
+aucune mention d'âge. Restent seules ❓ facultatives : position finale de la zone « événements
+de vol » (mockup à proposer au client pendant le chantier 2) et les décisions du chantier 4
+(itch.io, nettoyage GitHub).
+
+- Voiles : ✅ plafond parakite = **0,9 × stallCm** ; achat hors PTV = **autorisé + avertissement
+  fort** (`cahier-branchage-voiles.md`, § 5.0).
 - Multijoueur : rien — les 4 décisions ouvertes du kit ont été tranchées (§ 9 du kit).
-- Promotion : date de publication itch.io et fréquence des devlogs ; liste de nettoyage GitHub à valider avant suppression (chantier 4a).
-- UI/UX : position définitive de la zone « événements de vol » (haut centre sous le HUD, ou coin) — proposer un mockup au client pendant le chantier 2.
+- Promotion : décidées avec le chantier 4 (reporté) — date de publication itch.io, fréquence des
+  devlogs ; liste de nettoyage GitHub à valider avant suppression (chantier 4a).
+- UI/UX : seule question restante, facultative — position définitive de la zone « événements de vol » (haut centre sous le HUD, ou coin) — proposer un mockup au client pendant le chantier 2.
 - Météo : rien — l'ordre P1→P2→P3→P7→P4→P5/P6 est acté.
-- Défis : ✅ récompense actée — pièces + cosmétique (badge « Défi du jour », streak 3/7/30 jours). Reste ❓ (facultatif, non bloquant) : un défi hebdomadaire en plus.
-- Musique : quels appels `SetTrack` par état de jeu (menu → « ciel-bemol », vol tranquille →
-  « vallee », cross/vitesse → « vallee-montee » proposé dans `musique-ambiances.md`) — à cadrer
-  avec le client (`musique-ambiances.md` § « Suite à venir »).
-- Musique « Volt » : ✅ nom, usages (speedfly/compétitions) et mix 0,40 en manche actés le
-  2026-12-09. Reste ❓ : version « Volt — Calme » sans batterie (P2).
-- Musique « Veridis Futura » : usage multijoueur acté (lobby/salle d'attente = « veridis »).
-  Reste ❓ : la piste des **manches multijoueur** — trois candidates : « volt » (recommandé,
-  même piste que les manches de compétition en ligne), « veridis » (drop de la longue forme)
-  ou la nouvelle « Dale Tiempo al Tiempo » (progressive house à deux drops, forme qui épouse
-  une manche) (`musique-ambiances.md` § « Veridis » P2 et § « Dale » P2).
-- Musique « Dale Tiempo al Tiempo » : septième pièce validée par le client le 2026-12-10,
-  maquette archivée ; ❓ usage (manches multi/compétitions ?) — transcription ~1,5–2 j avec
-  trois briques nouvelles (enveloppes attack/release, pan stéréo animé, shaker).
-- Récompenses de vol libre (chantier 11) : valeurs des paliers (altitude 250/750/1 500 m,
-  durée 5/15/30 min, rase-mottes 30 s/2/5 min, distance 2/5/10 km) et plafond par vol
-  (~30 pièces) **proposés** — ❓ à trancher ; constantes regroupées en un fichier, non
-  bloquant (`recompenses-vol-libre.md` § 2).
-- Retours de vol 10/12 : amerrissage au lac (nage jouable ou récupération rapide) ; liste finale
-  des applications du mobile du pilote (photos et journal de vol actés ; carte/météo/radio en
-  option) — `retours-de-vol-2026-12-10.md` § 4 et § 6.
+- Défis : ✅ récompense actée — **pièces + cosmétique** (badge « Défi du jour », streak 3/7/30 jours). Défi hebdomadaire : **reporté**.
+- Musique : ✅ tous les appels `SetTrack` actés — menu → « ciel-bemol », vol tranquille →
+  « vallee », cross/vitesse → « vallee-montee », speedfly + compétitions en ligne → « volt »,
+  lobby multi → « veridis », **manches multi → « dale »** (§ 5.0, `musique-ambiances.md`).
+- Musique « Volt » : ✅ nom, usages (speedfly/compétitions en ligne) et mix 0,40 en manche actés
+  le 2026-12-09. « Volt — Calme » : **reportée**.
+- Musique « Veridis Futura » : ✅ usage acté — lobby/salle d'attente multijoueur = « veridis ».
+- Musique « Dale Tiempo al Tiempo » : ✅ usage acté le 2026-12-10 — **manches multijoueur**
+  (remplace la recommandation provisoire « volt ») ; transcription ~1,5–2 j avec trois briques
+  nouvelles (enveloppes attack/release, pan stéréo animé, shaker).
+- Récompenses de vol libre (chantier 11) : ✅ paliers actés — altitude 250/750/1 500 m,
+  durée 5/15/30 min, rase-mottes 30 s/2/5 min, distance 2/5/10 km, plafond 30 pièces/vol
+  (`recompenses-vol-libre.md` § 2).
+- Retours de vol 10/12 : ✅ lac = **récupération rapide** (nage reportée) ; mobile =
+  **3 applications** (Photos, Journal de vol, Options) — `retours-de-vol-2026-12-10.md` § 4 et § 6.
 - Leçons : prévisualisation des objectifs actée — tous les objectifs visibles avant la leçon, cochés au fur et à mesure, mesure en direct sur les objectifs chiffrés (« 18/30 m ») (`lecons-ecole-ameliorations.md` § 2 sexies).
 
 ## 6. Preuves
@@ -336,6 +340,7 @@ et les référence dans le journal (§ 7). Les mesures de banc restent reproduct
 | 2026-12-10 | Client | Exigence de jouabilité actée : **chaque leçon, mission, défi et compétition doit avoir quelque chose à faire et à apprendre, être réalisable de bout en bout** (décollage, vol, atterrissage si nécessaire ; conditions qui permettent le vol), **zéro bug**, navigation fluide et logique, chaque chose compréhensible en un regard, menus impeccables. Bug prioritaire V1 signalé : « Défi Vol Rasant suivi » — décollage impossible à cause du relief. Chantier 8 créé (`verifications-jouabilite.md`). |
 | 2026-12-10 | Client | Trois nouveaux chantiers demandés : **9 — cours acro complet** (Wing Over, SAT, Hélicoptère, Infinity Tumbling, Spirale Asymétrique, Looping : explications, étapes pour réussir, physique top, voiles adaptées — `figures-acro-lecons.md`) ; **10 — FPV retravaillé** avec un nouveau corps cohérent et bien adapté à la sellette (`fpv-corps-sellette.md`) ; **11 — récompenses de vol libre** (monté tant de mètres, volé tant de temps, proche du relief tant de temps… récompense après vol — `recompenses-vol-libre.md`, paliers ❓). |
 | 2026-12-10 | Client | Septième pièce musicale validée : **« Dale Tiempo al Tiempo »** (progressive house cinématique 124 BPM, 84 mesures ≈ 2 min 43 s, deux drops, 12 couches dont pan stéréo animé, enveloppes attack/release, shaker) — maquette Strudel archivée dans `musique-ambiances.md` § « Dale », propositions P1–P4 (transcription 7ᵉ piste ~1,5–2 j, rendu par blocs ⚠️, mix 0,40 en manche) ; usage ❓ (candidat manches multi/compétitions). Coquilles corrigées dans `musique-ambiances.md` (titre sans « Veridis Futura », intro « boucles de 16 mesures » qui n'incluait pas les longues formes). |
+| 2026-12-10 | Client | **9 décisions tranchées (❓ toutes résolues, § 5.0)** : manches multijoueur = **« dale »** (lobby = « veridis », compétitions en ligne = « volt ») ; lac = récupération rapide (nage reportée) ; achat hors PTV = autorisé + avertissement fort ; plafond parakite = 0,9 × stallCm ; paliers vol libre = valeurs proposées (plafond 30 pièces/vol) ; mobile = 3 applications (Photos, Journal de vol, Options) ; défi hebdo reporté ; « Volt — Calme » reportée ; itch.io/nettoyage avec le chantier 4. Chantier 6 (d) et `musique-ambiances.md` harmonisés (recommandation provisoire « manche multi = volt » remplacée partout). |
 
 *(les journaux détaillés de chaque chantier restent dans leurs documents spécialisés — par ex.
 `cahier-branchage-voiles.md` § 8 ; ce journal central suit les jalons inter-chantiers.)*

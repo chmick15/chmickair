@@ -434,11 +434,10 @@ $: arrange(
   **basse french touch** (sawtooth + saturation douce `distort(.2)`, nouvelle brique de
   distorsion), et **arrangement long forme** (tableau de sections `[longueur, contenu]` :
   événements écrits par bloc avec gains/filtres propres, boucle globale de 160 mesures).
-- **P2 — Usages (chantier 6)** : **lobby multijoueur et salle d'attente → "veridis"** (la
-  forme longue habille l'attente, la montée coïncide avec le compte à rebours) ; option
-  **manches en ligne → "veridis"** (le drop pendant la manche) ou **manches → "volt"** et
-  "veridis" réservé à l'attente — ❓ à trancher (recommandé : lobby = "veridis", manche =
-  "volt", plus lisible).
+- **P2 — Usages (chantier 6)** : ✅ **acté (2026-12-10)** — **lobby multijoueur et salle
+d'attente → "veridis"** (la forme longue habille l'attente, la montée coïncide avec le compte
+à rebours) ; **manches multijoueur → "dale"** (décision client) ; compétitions en ligne →
+"volt".
 - **P3 — Perf (⚠️ à traiter, contrairement à Volt)** : 160 mesures ≈ 310 s à 48 kHz =
   ≈ 14,9 M d'échantillons par couche — **pas de rendu intégral par couche en mémoire**
   (≈ 600 Mo en float). Proposition : rendu **par blocs de 32 mesures** (≈ 12 Mo mono par bloc),
@@ -868,10 +867,10 @@ $: arrange(
   charleuses). Le `rim` existe déjà (`AddTick`, versions Vallée) ; l'arrangement long se code
   comme « Veridis » (tableau de sections `[longueur, contenu]`, boucle globale de 84 mesures,
   segments silencieux non rendus).
-- **P2 — Usages ❓** : la forme progressive (build → drop → breakdown → drop) épouse le
-  déroulé d'une manche : **candidat naturel pour les manches multijoueur ou les manches de
-  compétition longues** — alternative à « volt » / « veridis » pour la manche en ligne (le
-  lobby resterait sur « veridis »). À trancher avec le client.
+- **P2 — Usages ✅ (acté le 2026-12-10)** : la forme progressive (build → drop → breakdown →
+  drop) épouse le déroulé d'une manche : **manches multijoueur → "dale"** (décision client,
+  remplace la recommandation provisoire « volt »). Le lobby reste sur « veridis », les
+  compétitions en ligne sur « volt ».
 - **P3 — Perf (⚠️ même politique que « Veridis »)** : 84 mesures ≈ 163 s ≈ 7,8 M d'échantillons
   par couche (≈ 31 Mo en float) — **pas de rendu intégral** (≈ 375 Mo pour 12 couches) :
   rendu **par blocs** (16 mesures ≈ 6 Mo mono, rendu en tâche de fond du bloc suivant,

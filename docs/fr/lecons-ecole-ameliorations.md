@@ -246,8 +246,8 @@ Il n'existe **aucun système de défis** aujourd'hui. Faisabilité d'un « Défi
   jour » visible sur le profil/la fiche pilote, distinct par jour ou par série de jours
   consécutifs — streak à 3/7/30 jours). La valeur exacte des pièces reste ajustable à la revue
   d'économie (MS3).
-- **❓ décision client restante (facultative)** : un défi hebdomadaire en plus (même mécanique,
-  graine semaine ISO) — à trancher plus tard, non bloquant.
+- **✅ décision client (2026-12-10)** : défi hebdomadaire **reporté** (même mécanique, graine
+  semaine ISO) — non branché en semaine 1, à reprendre plus tard.
 
 ## 3. Non recommandé
 
