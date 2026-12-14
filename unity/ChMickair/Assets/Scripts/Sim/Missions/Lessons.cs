@@ -53,6 +53,19 @@ namespace ChMickair.Sim
         /// <summary>Clé d'échec si le vol se termine pendant cette étape sans que la leçon se finisse par un posé (null : « posé avant la
         /// fin », LS_FAIL_LANDED). Une balise manquée dit « balise manquée » (chantier 1b, L2).</summary>
         public string EndKey;
+        /// <summary>L4-L6 (leçon « choisir sa voile ») : étape qui se valide sans parapente, à pied (boutique, dialogue) : la condition ne
+        /// lit que les événements du jeu (`LessonTask.Flags`). Le jeu la fait avancer par `LessonTask.UpdateOnFoot`.</summary>
+        public bool OnFoot;
+    }
+
+    /// <summary>Événements du jeu que les étapes à pied lisent (ouverture de la boutique, taille choisie…), posés par l'interface
+    /// (`MissionController.LessonEvent`). Pur : un simple ensemble de noms ; chaque tâche a le sien.</summary>
+    public sealed class LessonFlags
+    {
+        readonly HashSet<string> _set = new HashSet<string>();
+        public void Set(string name) { if (!string.IsNullOrEmpty(name)) _set.Add(name); }
+        public bool Has(string name) => _set.Contains(name);
+        public int Count => _set.Count;
     }
 
     /// <summary>Leçon en cours : étapes successives, réussie après la dernière, échouée sur une étape fatale.</summary>
@@ -68,10 +81,31 @@ namespace ChMickair.Sim
         public float NeedHeightM { get; private set; }
         public float NeedHeightNowM { get; private set; }
 
-        public LessonTask(IList<LessonStep> steps, bool landingIsSuccess)
+        public LessonTask(IList<LessonStep> steps, bool landingIsSuccess, LessonFlags flags = null)
         {
             _steps = new List<LessonStep>(steps);
             _landingIsSuccess = landingIsSuccess;
+            Flags = flags ?? new LessonFlags();
+        }
+
+        /// <summary>Événements du jeu lus par les étapes à pied (leçon « choisir sa voile »).</summary>
+        public LessonFlags Flags { get; }
+
+        /// <summary>Un pas à pied (sans parapente) : fait avancer l'étape courante si elle est marquée `OnFoot`. Les autres étapes
+        /// attendent le vol : elles ne se valident jamais ici.</summary>
+        public void UpdateOnFoot(float dt)
+        {
+            if (Status != TaskStatus.Running || Index >= _steps.Count || !_steps[Index].OnFoot) return;
+            if (!_entered)
+            {
+                _entered = true;
+                _steps[Index].Enter?.Invoke(null);
+            }
+            if (!_steps[Index].Done(null, dt)) return;
+            Index++;
+            _entered = false;
+            _armed = false;
+            if (Index >= _steps.Count) Status = TaskStatus.Succeeded;
         }
 
         /// <summary>Index de l'étape courante (0-based) et nombre d'étapes.</summary>
@@ -206,6 +240,9 @@ namespace ChMickair.Sim
         /// <summary>Niveau du parcours de pilotage (v30) : `LessonCatalog.TierBasic`, `TierNormal`, `TierAdvanced`, ou « » pour
         /// le cursus d'origine. Sert à regrouper l'écran de l'école ; l'ordre de déblocage reste celui des index.</summary>
         public string Tier = "";
+        /// <summary>L5 : leçon à pied qui se fait à la boutique (pas de remise en place, pas de météo ni de vol) : `Site` ne sert qu'à
+        /// la remise en place des tests ; le joueur reste où il est, le GPS le mène chez le vendeur.</summary>
+        public bool AtShop;
     }
 
     /// <summary>Les vingt-trois leçons de l'école, dans l'ordre (chaque leçon exige la précédente réussie ; v28 : cinq leçons
@@ -333,10 +370,14 @@ namespace ChMickair.Sim
         public static LessonTask Build(LessonDef d, Vector2? landing = null, IList<Vector2> points = null)
         {
             var steps = new List<LessonStep>();
+            var flags = new LessonFlags();
             var target = landing ?? Vector2.Zero;
             var pts = points ?? new List<Vector2>();
             switch (d.Id)
             {
+                case ShopLesson.Id:
+                    BuildShopLesson(steps, flags);   // L5 : à la boutique, étapes à pied lisant les événements du jeu
+                    break;
                 case "prevol":
                     // Check-list (v19) : étaler, puis cocher une à une. Cases manuelles (Entrée / A) et cases vérifiées (freins
                     // libres 1 s, voile face au vent 2 s). Le secours est en place : le moniteur en prête un pour l'école ; sa poignée et ses
@@ -654,7 +695,7 @@ namespace ChMickair.Sim
                     break;
             }
             LessonHeights.Apply(steps);   // § 5 : hauteur minimale par étape
-            return new LessonTask(steps, d.LandingIsSuccess);
+            return new LessonTask(steps, d.LandingIsSuccess, flags);
         }
 
         /// <summary>Construit la tâche d'une leçon avec son posé et ses balises lus dans la région : les mêmes étapes que le vol

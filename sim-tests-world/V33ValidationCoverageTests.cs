@@ -70,6 +70,8 @@ namespace ChMickair.Sim.Tests
             { "lesson:acro_sat", AF + "SatLessonIsPassedWithAWingOverThenFullBrakesAtTheTopThenReleaseAndSpeedbar" },
             { "lesson:acro_helico", AF + "HelicopterLessonIsPassedWithAStallThenOneBrakeThenReleaseAndSpeedbar" },
             { "lesson:acro_infinity", AF + "InfinityLessonIsPassedWithTheBrakesHeldThroughTwoCyclesThenReleaseAndSpeedbar" },
+            // ---- Chantier 1b (L5) : « Choisir sa voile », à la boutique ----
+            { "lesson:choix_voile", "sim-tests-missions/V34Lecons456Tests.cs:ShopLessonIsPassedByTheFourShopGestures" },
             { "lesson:spf_gonflage", LC + "SpeedflyInflationReachesTheKillStepAndTheKillWorks" },
             { "lesson:spf_court", LC + "SpeedflyShortTakeoffAndLanding" },
             { "lesson:spf_pente", LC + "SpeedflyFollowsTheSlopeLow" },
@@ -129,6 +131,7 @@ namespace ChMickair.Sim.Tests
             foreach (var d in LessonCatalog.All()) list.Add("lesson:" + d.Id);
             foreach (var e in StageCatalog.All()) list.Add("stage:" + e.Id);
             foreach (var m in MissionCatalog.All()) list.Add("mission:" + m.Id);
+            foreach (var m in DailyChallenges.Models()) list.Add("daily:" + m.Id);   // défi du jour : un pilote scripté par modèle
             foreach (var c in SummitChallenges.All()) list.Add("summit:" + c.Id);
             foreach (var c in PhotoChallenges.All()) list.Add("photo:" + c.Id);
             foreach (var (poi, _) in Npcs.Overflights) list.Add("flyover:" + poi);
@@ -150,6 +153,8 @@ namespace ChMickair.Sim.Tests
         public static string TestOf(string task)
         {
             if (Registry.TryGetValue(task, out var t)) return t;
+            if (task.StartsWith("daily:", StringComparison.Ordinal))
+                return "sim-tests-world/V33DailyChallengeTests.cs:EveryDailyModelIsFlownByAScriptedPilotWithAllItsSteps";
             if (task.StartsWith("mission:", StringComparison.Ordinal))
             {
                 string id = task.Substring(8);

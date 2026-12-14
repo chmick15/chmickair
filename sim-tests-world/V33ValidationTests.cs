@@ -225,7 +225,7 @@ namespace ChMickair.Sim.Tests
 
         /// <summary>Plafond de l'enroulement : gain et durée, sans plafond ; distance et balises, 600 m au-dessus du décollage.</summary>
         static float Ceiling(MissionDef m, ValidationRig r)
-            => m.Kind == MissionKind.Lift || m.Kind == MissionKind.Duration ? float.MaxValue : r.StartPos.Y + 600f;
+            => m.Kind == MissionKind.Altitude || m.Kind == MissionKind.Duration ? float.MaxValue : r.StartPos.Y + 600f;
 
         /// <summary>Missions : le pilote virtuel (AiPilot, niveau expert, mêmes commandes que le clavier) vole la mission depuis un
         /// départ à pied, avec la voile de départ : balise suivante, cible du posé, ou loin devant (distance, gain, durée, en

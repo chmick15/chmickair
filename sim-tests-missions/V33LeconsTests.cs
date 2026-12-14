@@ -30,9 +30,10 @@ namespace ChMickair.Sim.Tests
         public void FifteenLessonsInThreeTracksAfterTheOriginalCursus()
         {
             var all = LessonCatalog.All();
-            Assert.AreEqual(55, all.Count, "35 + 15 leçons + 5 figures (chantier 9)");
+            Assert.AreEqual(56, all.Count, "35 + 15 leçons + 5 figures (chantier 9) + « Choisir sa voile » (L5)");
             CollectionAssert.AreEqual(NewIds.ToArray(), all.Skip(35).Take(15).Select(d => d.Id).ToArray(), "ordre des parcours");
-            CollectionAssert.AreEqual(new[] { "acro_looping", "acro_spirale", "acro_sat", "acro_helico", "acro_infinity" }, all.Skip(50).Select(d => d.Id).ToArray(), "figures à régime, à la suite");
+            CollectionAssert.AreEqual(new[] { "acro_looping", "acro_spirale", "acro_sat", "acro_helico", "acro_infinity" }, all.Skip(50).Take(5).Select(d => d.Id).ToArray(), "figures à régime, à la suite");
+            Assert.AreEqual(ShopLesson.Id, all[55].Id, "« Choisir sa voile » en dernier (index 55)");
             for (int i = 0; i < all.Count; i++) Assert.AreEqual(i, all[i].Index, all[i].Id + " : index");
             CollectionAssert.AreEqual(Complements, all.Where(d => d.Tier == LessonCatalog.TierComplements).Select(d => d.Id));
             CollectionAssert.AreEqual(AcroIds.Concat(new[] { "acro_looping", "acro_spirale", "acro_sat", "acro_helico", "acro_infinity" }), all.Where(d => d.Tier == LessonCatalog.TierAcro).Select(d => d.Id));

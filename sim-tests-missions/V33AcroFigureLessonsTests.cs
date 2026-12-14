@@ -138,7 +138,7 @@ namespace ChMickair.Sim.Tests
         {
             var all = LessonCatalog.All();
             for (int i = 0; i < all.Count; i++) Assert.AreEqual(i, all[i].Index, all[i].Id);
-            CollectionAssert.AreEqual(FigureIds, all.Skip(50).Select(d => d.Id).ToArray());
+            CollectionAssert.AreEqual(FigureIds, all.Skip(50).Take(5).Select(d => d.Id).ToArray());
             var acro = all.Where(d => d.Tier == LessonCatalog.TierAcro).Select(d => d.Id).ToList();
             CollectionAssert.AreEqual(new[] { "acro_roulis", "acro_tangage", "acro_wingover", "acro_wingover_serie", "acro_360", "acro_abattee" }.Concat(FigureIds), acro,
                 "le wing over (F1) puis looping, spirale, SAT, hélicoptère, infinity");

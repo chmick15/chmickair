@@ -23,7 +23,7 @@ namespace ChMickair.Sim
         public const string TierComplements = "complements", TierAcro = "acro", TierSpeedfly = "speedfly";
 
         /// <summary>Parcours dont les leçons s'ouvrent dans le parcours (et non par la chaîne d'index du cursus).</summary>
-        public static readonly string[] Tracks = { TierComplements, TierAcro, TierSpeedfly };
+        public static readonly string[] Tracks = { TierComplements, TierAcro, TierSpeedfly, TierWing };
 
         /// <summary>Lieu de départ des leçons d'acro : la rive du lac du stage SIV (départ en vol, 150 m, cap sur l'eau).</summary>
         public const string AcroSiteId = "stage_siv_rive";
@@ -44,7 +44,7 @@ namespace ChMickair.Sim
         public const string FailCollapse = "V33N3_FAIL_COLLAPSE", FailGate = "V33N3_FAIL_GATE";
 
         /// <summary>Vrai pour un parcours ajouté (déblocage dans le parcours).</summary>
-        public static bool IsTrack(string tier) => tier == TierComplements || tier == TierAcro || tier == TierSpeedfly;
+        public static bool IsTrack(string tier) => tier == TierComplements || tier == TierAcro || tier == TierSpeedfly || tier == TierWing;
 
         /// <summary>Leçon précédente du même parcours (index le plus proche en dessous), ou null pour la première.</summary>
         public static LessonDef PreviousInTrack(LessonDef d, IList<LessonDef> all)
@@ -75,6 +75,7 @@ namespace ChMickair.Sim
                 case TierComplements: return "V33N2_TIER_COMPLEMENTS";
                 case TierAcro: return "V33N2_TIER_ACRO";
                 case TierSpeedfly: return "V33N2_TIER_SPEEDFLY";
+                case TierWing: return "V34L5_TIER";
                 default: return "";
             }
         }
@@ -105,6 +106,7 @@ namespace ChMickair.Sim
             foreach (var d in AcroLessons()) yield return d;
             foreach (var d in SpeedflyLessons()) yield return d;
             foreach (var d in AcroFigureLessons()) yield return d;   // chantier 9 : looping, spirale, SAT, hélicoptère, infinity (index 50 à 54)
+            yield return ShopLessonDef();   // chantier 1b (L5) : « Choisir sa voile », à la boutique (index 55)
         }
 
         /// <summary>Étapes d'une leçon des parcours ajoutés ; faux si la leçon n'en fait pas partie.</summary>

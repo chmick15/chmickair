@@ -61,6 +61,7 @@ namespace ChMickair.Sim
             // Chantier 9 : figures à régime, voile prêtée (Ch'Mick Acro, taille M ; Pivot et Vortex 3 ont les mêmes régimes)
             { "acro_looping", "chmick_acro" }, { "acro_spirale", "chmick_acro" }, { "acro_sat", "chmick_acro" },
             { "acro_helico", "chmick_acro" }, { "acro_infinity", "chmick_acro" },
+            { "choix_voile", "niko_bio" },   // L5 : « Choisir sa voile » à la boutique
             { "spf_gonflage", LessonCatalog.SpeedflyWingModel }, { "spf_court", LessonCatalog.SpeedflyWingModel },
             { "spf_pente", LessonCatalog.SpeedflyWingModel }, { "spf_slalom", LessonCatalog.SpeedflyWingModel },
             { "spf_balises", LessonCatalog.SpeedflyWingModel }, { "spf_vitesse", LessonCatalog.SpeedflyWingModel },

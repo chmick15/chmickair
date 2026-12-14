@@ -147,7 +147,7 @@ namespace ChMickair.Sim
             {
                 case MissionKind.Precision: return RetryTopic.Precision;
                 case MissionKind.HikeFly: return RetryTopic.HikeFly;
-                case MissionKind.Lift: return RetryTopic.Ridge;
+                case MissionKind.Altitude: return RetryTopic.Ridge;
                 case MissionKind.Duration: return RetryTopic.Thermal;
                 default: return RetryTopic.Cross;
             }

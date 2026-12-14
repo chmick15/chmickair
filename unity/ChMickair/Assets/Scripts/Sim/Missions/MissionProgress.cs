@@ -76,6 +76,9 @@ namespace ChMickair.Sim
             return n;
         }
 
+        /// <summary>Défi du jour (MS5) : dernier jour réussi, série et badge, dans la même progression que les missions.</summary>
+        public DailyProgress Daily => new DailyProgress(Sub(_root, "daily"));
+
         // --- Licences -----------------------------------------------------------------------
 
         /// <summary>Vrai si la licence est acquise. « » (aucune exigence) est toujours acquise.</summary>

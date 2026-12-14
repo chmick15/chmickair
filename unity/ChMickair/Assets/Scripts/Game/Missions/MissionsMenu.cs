@@ -266,6 +266,8 @@ namespace ChMickair.Game.Missions
         {
             public string Title, Key;
             public bool Info;
+            /// <summary>Jamais replié derrière « Voir les réussis » (défi du jour : toujours visible, réussi ou non).</summary>
+            public bool NoFold;
             public readonly List<Entry> Entries = new List<Entry>();
         }
 
@@ -354,6 +356,16 @@ namespace ChMickair.Game.Missions
             }
             else if (section == Section.Missions)
             {
+                // Défi du jour : une famille à part, en tête de l'onglet (même défi pour tous ce jour-là, récompense une fois par jour).
+                var dc = new GroupSpec { Key = "daily", Title = Loc.Get("DAILY_GROUP"), NoFold = true };
+                groups.Add(dc);
+                var di = Daily();
+                bool dDone = progress.Daily.DoneOn(di.Date);
+                bool dActive = _owner.Missions.Mission != null && _owner.Missions.Mission.Id == di.Def.Id && _owner.Missions.Active;
+                var dSt = ItemStatuses.Of(dDone, true, dActive, 0);
+                int streak = progress.Daily.StreakAt(di.Date);
+                string dCond = MissionText.DateText(di.Date).Substring(0, 5) + (streak > 0 ? " · " + Loc.F("DAILY_STREAK_SHORT", streak) : "");
+                dc.Entries.Add(new Entry { Label = MissionText.F("DAILY_NAME", Loc.Get(di.Def.NameKey)), Status = dSt, Coins = di.Def.RewardCoins, Item = di, Line = LineOf(dSt, dCond) });
                 var g = new GroupSpec { Key = "missions", Title = Loc.Get("MS_MENU_MISSIONS") };
                 groups.Add(g);
                 foreach (var m in MissionCatalog.All())
@@ -469,7 +481,7 @@ namespace ChMickair.Game.Missions
             foreach (int i in ItemStatuses.ReadingOrder(statuses))
             {
                 var e = g.Entries[i];
-                bool isDone = ItemStatuses.Bucket(e.Status) == StatusBucket.Done;
+                bool isDone = ItemStatuses.Bucket(e.Status) == StatusBucket.Done && !g.NoFold;
                 if (isDone && !foldShown)
                 {
                     // Les faits : un bouton les déplie (ou les replie) ; la ligne choisie reste visible même repliée.
@@ -600,7 +612,7 @@ namespace ChMickair.Game.Missions
         }
 
         static bool InSection(object item, Section s) => s == Section.School ? item is LessonDef
-                                                       : s == Section.Missions ? item is MissionDef || item is QuestEntry
+                                                       : s == Section.Missions ? item is MissionDef || item is QuestEntry || item is DailyItem
                                                        : s == Section.Stages ? item is StageExercise : item is CompetitionDef;
 
         bool InSection(object item) => InSection(item, _section);
@@ -635,8 +647,26 @@ namespace ChMickair.Game.Missions
             return comps.Count > 0 ? (object)comps[0] : null;
         }
 
-        static bool IsListed(object item)
+        /// <summary>Défi du jour affiché : l'objet est gardé tant que la date ne change pas (la ligne choisie se retrouve d'une
+        /// reconstruction à l'autre).</summary>
+        sealed class DailyItem
         {
+            public string Date = "";
+            public MissionDef Def;
+        }
+
+        DailyItem _dailyItem;
+
+        DailyItem Daily()
+        {
+            string today = DailyChallenges.DateKey(DateTime.Today);
+            if (_dailyItem == null || _dailyItem.Date != today) _dailyItem = new DailyItem { Date = today, Def = DailyChallenges.DefFor(today) };
+            return _dailyItem;
+        }
+
+        bool IsListed(object item)
+        {
+            if (item is DailyItem di) return di == Daily();
             if (item is MissionDef m) return MissionCatalog.Find(m.Id) != null;
             if (item is CompetitionDef c) return CompetitionCatalog.Find(c.Id) != null;
             if (item is LessonDef d) return LessonCatalog.All().Exists(l => l.Id == d.Id);
@@ -713,7 +743,7 @@ namespace ChMickair.Game.Missions
             // défiler) ; les faits suivent. Ailleurs, l'ordre reste : faits, départ, information, niveau.
             // v25 : missions comme compétitions : « Commencer » juste sous la consigne (plus caché sous les faits à 150 %).
             // v25.5 : pendant une leçon, « Recommencer la leçon » passe lui aussi sous la consigne (sinon il tombait sous les faits).
-            bool top = (_selected is CompetitionDef || _selected is MissionDef || _restart.gameObject.activeSelf) && !_diplomas;
+            bool top = (_selected is CompetitionDef || _selected is MissionDef || _selected is DailyItem || _restart.gameObject.activeSelf) && !_diplomas;
             if (top) y = PlaceCommands(y);
             y = PlaceFacts(y);
             if (!top) y = PlaceCommands(y);
@@ -813,6 +843,7 @@ namespace ChMickair.Game.Missions
             UiKit.SetText(_name, Loc.Get("SCH_BTN_DIPLOMAS"));
             UiKit.SetText(_brief, Loc.Get("SCH_DIPLOMAS_HINT"));
             var lines = MissionText.DiplomaLines(progress);
+            lines.Add(MissionText.DailyBadgeLine(progress));   // MS5 : le badge cosmétique « Défi du jour » (profil du pilote)
             for (int i = 0; i < FactCount; i++) UiKit.SetText(_facts[i], i < lines.Count ? lines[i] : "");
             _restart.gameObject.SetActive(false);
             LayoutFiche();
@@ -842,6 +873,7 @@ namespace ChMickair.Game.Missions
             else if (_selected is StageExercise se) lines = StageFacts(se, _owner.Missions.StageProgress);   // v30
             else if (_selected is CompetitionDef cd) lines = CompetitionFacts(cd);
             else if (_selected is QuestEntry qe) lines = QuestFacts(qe);   // V33-LISIBILITE : quêtes des personnages
+            else if (_selected is DailyItem dq) lines = DailyFacts(dq, progress);
             else { UiKit.SetText(_name, ""); UiKit.SetText(_brief, ""); }
             for (int i = 0; i < FactCount; i++) UiKit.SetText(_facts[i], i < lines.Count ? lines[i] : "");
 
@@ -913,8 +945,8 @@ namespace ChMickair.Game.Missions
             var advice = LessonAdvice.Of(d, lessons);
             var lines = new List<string>
             {
-                Loc.F("MS_FACT_LAUNCH", site != null ? Loc.PlaceName(site.Id, site.Name) : d.Site),
-                Loc.F("MS_FACT_WEATHER", WeatherName(d.Preset)),
+                Loc.F("MS_FACT_LAUNCH", LessonInfo.PlaceOf(d, site)),   // L5 : la boutique pour « Choisir sa voile »
+                d.AtShop ? Loc.Get("V34L5_FACT_ONFOOT") : Loc.F("MS_FACT_WEATHER", WeatherName(d.Preset)),
                 // Chantier 1b (prévisualisation, décision client) : TOUS les objectifs avant de commencer, cochés si la leçon est réussie.
                 LessonInfo.ObjectivesBlock(d, _owner.Region, progress.LessonPassed(d.Id)),
                 Loc.Get("MS_FACT_MONITOR"),
@@ -948,6 +980,7 @@ namespace ChMickair.Game.Missions
                 Loc.F("MS_FACT_WEATHER", WeatherName(m.Preset)),
             };
             if (m.Licence != "") lines.Add(Loc.F("MS_LOCKED_LICENCE", Loc.Get(MissionText.LicenceKey(m.Licence))));
+            lines.Add(StepsBlock(m, region, progress.MissionDone(m.Id)));   // MS5 : jalons guidés, visibles avant de partir
             lines.Add(Loc.F("MS_FACT_REWARD", ChMickair.Sim.TextFormat.Coins(m.RewardCoins, Loc.Get)));
             lines.Add(Loc.Get("MS_FACT_ONCE"));   // v19 : une seule fois
             lines.Add(Loc.Get("V33N3_FACT_NOFREE"));   // MS3 : pas de double paiement (le vol libre ne paie rien pendant la mission)
@@ -958,6 +991,53 @@ namespace ChMickair.Game.Missions
             if (progress.Tries(m.Id) > 0) lines.Add(Loc.F("MS_FACT_TRIES", progress.Tries(m.Id)));
             return lines;
         }
+
+        /// <summary>« Jalons guidés (3, facultatifs) : » puis une ligne par jalon (cochée si `done`) : les mêmes textes que ceux du vol
+        /// (MissionSteps, LessonPreview.ObjectiveText). Vide si la mission n'a pas de jalon.</summary>
+        static string StepsBlock(MissionDef m, RegionData region, bool done)
+        {
+            var steps = MissionSteps.For(m, MissionCatalog.Build(m, region), region);
+            if (steps.Count == 0) return "";
+            var sb = new System.Text.StringBuilder(Loc.F("MS_FACT_MSTEPS", steps.Count));
+            foreach (var line in MissionSteps.Objectives(steps, Loc.Get)) sb.Append('\n').Append(done ? "[x] " : "[ ] ").Append(line);
+            return sb.ToString();
+        }
+
+        /// <summary>Fiche du défi du jour : date, parcours, météo, récompense (pièces et badge), série, badge, jalons, règle d'une
+        /// récompense par jour.</summary>
+        List<string> DailyFacts(DailyItem di, MissionProgress progress)
+        {
+            var m = di.Def;
+            var region = _owner.Region;
+            var daily = progress.Daily;
+            UiKit.SetText(_name, MissionText.F("DAILY_NAME", Loc.Get(m.NameKey)));
+            UiKit.SetText(_brief, Loc.Get(m.BriefKey));
+            var launch = region.Poi(m.Launch);
+            bool done = daily.DoneOn(di.Date);
+            int streak = daily.StreakAt(di.Date);
+            var lines = new List<string>
+            {
+                Loc.F("DAILY_DATE_LINE", MissionMenuDate(di.Date)),
+                Loc.F("MS_FACT_LAUNCH", launch != null ? Loc.PlaceName(launch.Id, launch.Name) : m.Launch),
+                Loc.F("MS_FACT_TARGET", Target(m, region)),
+                Loc.F("MS_FACT_WEATHER", WeatherName(m.Preset)),
+                StepsBlock(m, region, done),
+                Loc.F("DAILY_FACT_REWARD", ChMickair.Sim.TextFormat.Coins(m.RewardCoins, Loc.Get)),
+                Loc.Get(done ? "DAILY_FACT_DONE_TODAY" : "DAILY_FACT_ONCE"),
+                Loc.F("DAILY_FACT_STREAK", streak, daily.BestStreak),
+                Loc.F("DAILY_FACT_BADGE", daily.BadgeTier == DailyBadge.None ? Loc.Get(DailyBadge.NameKey(DailyBadge.None)) : Loc.Get(DailyBadge.NameKey(daily.BadgeTier))),
+                Loc.Get("DAILY_FACT_NOLICENCE"),
+                Loc.Get("V33N3_FACT_NOFREE"),   // pas de double paiement : le vol libre ne paie rien pendant le défi
+            };
+            if (m.BaseId != "")
+            {
+                string wing = LessonInfo.WingLine(LessonAdvice.WingOfMission(m.BaseId), false);
+                if (wing != "") lines.Add(wing);
+            }
+            return lines;
+        }
+
+        static string MissionMenuDate(string iso) => MissionText.DateText(iso);
 
         static string Target(MissionDef m, RegionData region)
         {
@@ -1026,6 +1106,7 @@ namespace ChMickair.Game.Missions
             if (item is LessonDef d) return progress.LessonUnlocked(d, lessons);
             if (item is StageExercise se) return new StageProgress(PlayerInventory.Shared.Flags).Unlocked(se);   // v30
             if (item is MissionDef m) return progress.MissionUnlocked(m);
+            if (item is DailyItem) return true;   // aucun brevet exigé : météo et départ imposés, faisabilité prouvée par modèle
             if (item is CompetitionDef c) return progress.HasLicence(c.Licence);
             return false;
         }
@@ -1119,6 +1200,7 @@ namespace ChMickair.Game.Missions
         void OnStart()
         {
             if (_selected is MissionDef m) MissionRequested?.Invoke(m);
+            else if (_selected is DailyItem dq) MissionRequested?.Invoke(dq.Def);
             else if (_selected is LessonDef d) LessonRequested?.Invoke(d);
             else if (_selected is StageExercise st) ExerciseRequested?.Invoke(st);   // v30 : un niveau se lance à pied, sur place
             else if (_selected is CompetitionDef c && Renewable(c)) { _owner.Competitions.Enlist(c); Refresh(); }

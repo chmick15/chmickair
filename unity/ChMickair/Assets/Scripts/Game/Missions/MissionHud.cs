@@ -31,7 +31,9 @@ namespace ChMickair.Game.Missions
         /// <summary>Centre vertical du bandeau de résultat, en pixels au-dessus du centre de l'écran (v25.4).</summary>
         const float ResultY = 170f;
         const float ResultW = 620f;
-        readonly Image _bar, _barFill, _resultBg;
+        readonly Image _bar, _barFill, _resultBg, _ring;
+        /// <summary>MS5 : liste des jalons guidés sous la barre de la mission (à pied : tous ; en vol : le jalon courant est sur la ligne d'objectif).</summary>
+        readonly TextMeshProUGUI _stepList;
         bool _glider;
         /// <summary>Panneau de leçon : objectifs à venir (en vol) et barre d'avancement (étapes faites + mesure de l'étape).</summary>
         readonly TextMeshProUGUI _list;
@@ -59,7 +61,8 @@ namespace ChMickair.Game.Missions
             // v26 : objectif = anneau doré devant le titre (style propre : ni cadre de toast, ni bandeau de conseil).
             _title = UiKit.Label(_mission, "Titre", "", 19f, UiKit.Gold, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(42f, -12f), new Vector2(382f, 26f), true);
             _title.overflowMode = TextOverflowModes.Ellipsis;   // lot 1 : en vol, titre et valeur tiennent sur une ligne
-            UiKit.Box(_mission, "Anneau", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -16f), new Vector2(18f, 18f), UiKit.RingOf(0.2f)).raycastTarget = false;
+            _ring = UiKit.Box(_mission, "Anneau", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -16f), new Vector2(18f, 18f), UiKit.RingOf(0.2f));
+            _ring.raycastTarget = false;
             _objective = UiKit.Label(_mission, "Objectif", "", 15f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -40f), new Vector2(408f, 22f), true);
             _detail = UiKit.Label(_mission, "Valeur", "", 17f, new Color(0.55f, 0.9f, 1f), TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -66f), new Vector2(408f, 24f), true);
             // V33-ECOLE-FLUX : objectif et valeur réduits jusqu'à 80 % plutôt que de déborder (espagnol : 439 px pour 408).
@@ -68,6 +71,7 @@ namespace ChMickair.Game.Missions
             _bar = UiKit.Box(_mission, "Barre", new Color(0f, 0f, 0f, 0.5f), UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -100f), new Vector2(408f, 8f));
             _barFill = UiKit.Box(_bar.transform, "Niveau", UiKit.Gold, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(408f, 8f));
             _barFill.rectTransform.pivot = new Vector2(0f, 0.5f);
+            _stepList = UiKit.Paragraph(_mission, "Jalons", 16f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -116f), 408f);
 
             // Leçon : sous le panneau de mission.
             _lesson = UiKit.Panel(r, "Lecon", top, top, new Vector2(FootX, FootY), new Vector2(440f, 150f), 0.85f).rectTransform;
@@ -174,7 +178,7 @@ namespace ChMickair.Game.Missions
             bool finished = task.Status != TaskStatus.Running;
             _mission.gameObject.SetActive(!lesson);
             _lesson.gameObject.SetActive(lesson);
-            if (!lesson) UpdateMission(ctl, glider, distToTarget);   // y règle le titre (une ligne en vol)
+            if (!lesson) UpdateMission(ctl, glider, pg, distToTarget);   // y règle le titre (une ligne en vol)
             else { UiKit.SetText(_title, ctl.Title); UpdateLesson(ctl, (LessonTask)task, glider, pg); }
 
             // V33-ECOLE-FLUX : le bandeau ne reste pas : renvoyé (Échap / B, choix), expiré ou remplacé par la fenêtre de résultat.
@@ -201,9 +205,13 @@ namespace ChMickair.Game.Missions
 
         bool _tipPinned;
 
-        void UpdateMission(MissionController ctl, bool glider, float distToTarget)
+        void UpdateMission(MissionController ctl, bool glider, Paraglider pg, float distToTarget)
         {
             var task = ctl.Task;
+            // Le défi du jour est une famille à part : anneau et barre au ton « épreuve » (cyan des objectifs), titre « Défi du jour : … ».
+            bool daily = ctl.Mission != null && ctl.Mission.Daily;
+            _ring.color = daily ? UiTheme.ToneObjective : UiKit.Gold;
+            _barFill.color = daily ? UiTheme.ToneObjective : UiKit.Gold;
             UiKit.SetText(_objective, glider || task.Status != TaskStatus.Running ? Loc.Get(task.ObjectiveKey) : Loc.Get("MS_HUD_NEED_LAUNCH"));
             string detail = "";
             switch (task)
@@ -215,8 +223,12 @@ namespace ChMickair.Game.Missions
                     int n = g.Course.Gates.Count;
                     detail = MissionText.F("MS_HUD_GATE", System.Math.Min(g.Course.Passed + 1, n), n) + "   ·   " + MissionText.F("MS_HUD_TIME", g.TimeS);
                     break;
+                case AltitudeTask q:
+                    // Indicateur d'altitude cible : le décollage plus le gain demandé (MS4 : gain maximal atteint).
+                    detail = MissionText.F("MS_HUD_GAIN", Mathf.RoundToInt(q.GainM), Mathf.RoundToInt(q.TargetM))
+                           + "   ·   " + MissionText.F("MS_HUD_TARGET_ALT", Mathf.RoundToInt(ctl.LaunchAltM + q.TargetM));
+                    break;
                 case GainTask q:
-                    // Indicateur d'altitude cible : le décollage plus le gain demandé.
                     detail = MissionText.F("MS_HUD_GAIN", Mathf.RoundToInt(q.GainM), Mathf.RoundToInt(q.TargetM))
                            + "   ·   " + MissionText.F("MS_HUD_TARGET_ALT", Mathf.RoundToInt(ctl.LaunchAltM + q.TargetM));
                     break;
@@ -234,15 +246,70 @@ namespace ChMickair.Game.Missions
             }
             // Lot 1 : en vol, l'objectif tient en une ligne (titre · valeur) ; à pied, le panneau complet (objectif, valeur, barre).
             bool single = glider;
-            _objective.gameObject.SetActive(!single);
+            // MS5 : jalons guidés. À pied : liste complète sous la barre ; en vol : le jalon courant, sur la ligne dessous le titre.
+            var steps = ctl.Steps;
+            bool running = task.Status == TaskStatus.Running;
+            bool showSteps = steps != null && steps.Count > 0 && running;
+            _objective.gameObject.SetActive(!single || showSteps);
             _detail.gameObject.SetActive(!single);
             _bar.gameObject.SetActive(!single);
+            _stepList.gameObject.SetActive(!single && showSteps);
+            float panelH = single ? (showSteps ? 78f : 50f) : 124f;
+            if (single && showSteps)
+            {
+                _objective.rectTransform.sizeDelta = new Vector2(508f, 22f);
+                UiKit.SetText(_objective, StepLine(steps, pg));
+            }
+            else if (!single)
+            {
+                _objective.rectTransform.sizeDelta = new Vector2(408f, 22f);
+                if (showSteps)
+                {
+                    UiKit.SetText(_stepList, StepList(steps, pg));
+                    float h = Mathf.Ceil(_stepList.preferredHeight);
+                    _stepList.rectTransform.sizeDelta = new Vector2(408f, h);
+                    panelH = 116f + h + 16f;
+                }
+            }
             // En vol, « titre · Cible à N m » tient sur une ligne : le panneau s'élargit (la distance reste entière).
-            _mission.sizeDelta = new Vector2(single ? 540f : 440f, single ? 50f : 124f);
+            _mission.sizeDelta = new Vector2(single ? 540f : 440f, panelH);
             _title.rectTransform.sizeDelta = new Vector2(single ? 480f : 382f, 26f);
             UiKit.SetText(_title, single && detail != "" ? ctl.Title + "  ·  " + detail : ctl.Title);
             UiKit.SetText(_detail, detail);
             _barFill.rectTransform.sizeDelta = new Vector2(408f * Mathf.Clamp01(task.Progress), 8f);
+        }
+
+        /// <summary>MS5, à pied : tous les jalons (cochés [x], courant &gt;, à venir [ ]), la mesure en direct sur le jalon courant. Mêmes
+        /// couleurs et même présentation que la liste d'objectifs d'une leçon ; l'en-tête rappelle qu'ils sont facultatifs.</summary>
+        static string StepList(MissionStepper st, Paraglider pg)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append("<color=#").Append(TodoHex).Append(">").Append(Loc.Get("MS_HUD_STEPS_HEAD")).Append("</color>");
+            int cur = st.Index;
+            string meas = LessonInfo.MeasureText(st.CurrentMeasure(pg));
+            for (int i = 0; i < st.Count; i++)
+            {
+                string text = LessonInfo.ObjectiveText(st.Steps[i]);
+                sb.Append('\n');
+                if (st.IsDone(i)) sb.Append("<color=#").Append(GoodHex).Append(">[x] ").Append(text).Append("</color>");
+                else if (i == cur)
+                {
+                    sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(UiKit.Gold)).Append(">> ").Append(text).Append("</color>");
+                    if (meas != "") sb.Append("  <color=#").Append(MeasureHex).Append(">").Append(meas).Append("</color>");
+                }
+                else sb.Append("<color=#").Append(TodoHex).Append(">[ ] ").Append(text).Append("</color>");
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>MS5, en vol : une ligne, « Jalon 2 sur 3 : consigne  18/50 m », ou « tous les jalons sont validés ».</summary>
+        static string StepLine(MissionStepper st, Paraglider pg)
+        {
+            if (st.AllDone) return Loc.Get("MS_HUD_STEPS_DONE");
+            int cur = st.Index;
+            string meas = LessonInfo.MeasureText(st.CurrentMeasure(pg));
+            string text = MissionText.F("MS_HUD_STEP", cur + 1, st.Count, LessonInfo.ObjectiveText(st.Steps[cur]));
+            return meas == "" ? text : text + "  <color=#" + MeasureHex + ">" + meas + "</color>";
         }
 
         /// <summary>Panneau de leçon (chantier 1b, prévisualisation des objectifs, décision client) : à pied, TOUTES les objectifs de la
@@ -358,8 +425,9 @@ namespace ChMickair.Game.Missions
             }
             else
             {
-                title = ok ? Loc.Get("MS_RESULT_OK") : Loc.Get("MS_FAILED_TITLE");
-                cause = ok ? ScoreLine(ctl) : Loc.Get(task.FailKey);
+                bool daily = ctl.Mission != null && ctl.Mission.Daily;
+                title = ok ? Loc.Get(daily ? "DAILY_RESULT_TITLE" : "MS_RESULT_OK") : Loc.Get(daily ? "DAILY_FAILED_TITLE" : "MS_FAILED_TITLE");
+                cause = ok ? ScoreLine(ctl) + (daily && ctl.DailyLine != "" ? "  ·  " + ctl.DailyLine : "") : Loc.Get(task.FailKey);
             }
             UiKit.SetText(_resultTitle, title);
             _resultTitle.color = ok ? Good : Bad;
@@ -412,6 +480,7 @@ namespace ChMickair.Game.Missions
                 case GatesTask g: return MissionText.F("MS_SCORE_TIME", g.Score);
                 case PrecisionTask p: return MissionText.F("MS_SCORE_PRECISION", Mathf.RoundToInt(p.Score), Mathf.RoundToInt(p.DistanceM));
                 case GainTask q: return MissionText.F("MS_SCORE_GAIN", Mathf.RoundToInt(q.Score));
+                case AltitudeTask a: return MissionText.F("MS_SCORE_GAIN", Mathf.RoundToInt(a.Score));
                 case DurationTask t: return MissionText.F("MS_UNIT_S", t.Score);
                 case HikeFlyTask hf: return MissionText.F("MS_UNIT_S", hf.Score);
             }

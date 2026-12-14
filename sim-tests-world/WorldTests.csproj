@@ -67,6 +67,8 @@
     <Compile Include="V33Tasks.cs" />
     <Compile Include="V33ValidationTests.cs" />
     <Compile Include="V33ValidationCoverageTests.cs" />
+    <!-- MS5 + défi du jour : chaque modèle est réussi par un pilote scripté avec tous ses jalons ; le passif ne valide rien. -->
+    <Compile Include="V33DailyChallengeTests.cs" />
     <Compile Include="../sim-tests-missions/HoverPilot.cs" />
   </ItemGroup>
   <ItemGroup>

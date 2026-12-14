@@ -64,7 +64,7 @@ namespace ChMickair.Sim.Tests
         public void EveryLessonHasAWingFromTheRangeAndALicenceStory()
         {
             var all = LessonCatalog.All();
-            Assert.That(all.Count, Is.EqualTo(55), "55 leçons dans le jeu (pas 18) : 50 + 5 figures (chantier 9)");
+            Assert.That(all.Count, Is.EqualTo(56), "56 leçons dans le jeu (pas 18) : 50 + 5 figures (chantier 9) + « Choisir sa voile » (L5)");
             foreach (var d in all)
             {
                 var a = LessonAdvice.Of(d, all);
@@ -510,13 +510,13 @@ namespace ChMickair.Sim.Tests
                 // Jamais moins que ce que le même effort paierait en vol libre (bilan à paliers), sinon la mission ne vaut pas la peine.
                 var s = new FlightSummary();
                 if (m.Kind == MissionKind.Distance) s.DistanceM = m.TargetM;
-                else if (m.Kind == MissionKind.Lift) s.GainM = m.TargetM;
+                else if (m.Kind == MissionKind.Altitude) s.GainM = m.TargetM;
                 else if (m.Kind == MissionKind.Duration) s.DurationS = m.TargetM;
                 else continue;
                 Assert.That(m.RewardCoins, Is.GreaterThanOrEqualTo(FlightBilans.Evaluate(s).Coins), m.Id + " : au moins le bilan du même effort");
             }
             // À brevet égal, plus loin ou plus haut paie plus (ou autant).
-            foreach (var kind in new[] { MissionKind.Distance, MissionKind.Lift })
+            foreach (var kind in new[] { MissionKind.Distance, MissionKind.Altitude })
             {
                 var ms = MissionCatalog.All().Where(m => m.Kind == kind).OrderBy(m => m.TargetM).ToList();
                 for (int i = 1; i < ms.Count; i++) Assert.That(ms[i].RewardCoins, Is.GreaterThanOrEqualTo(ms[i - 1].RewardCoins), ms[i].Id + " après " + ms[i - 1].Id);

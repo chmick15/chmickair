@@ -171,6 +171,20 @@ namespace ChMickair.Game.Shop
         public Group CurrentGroup => _group;
         public string CurrentArticle => _article;
 
+        /// <summary>Événements de la leçon « Choisir sa voile » (L5) : le jeu les passe à la leçon en cours (noms de `ShopLesson`). Posés
+        /// seulement par un geste du joueur dans la boutique, jamais par l'ouverture elle-même.</summary>
+        public Action<string> LessonEvent;
+
+        void Notify(string name) => LessonEvent?.Invoke(name);
+
+        /// <summary>Vrai si la voile `article`, portée avec le poids réglé, est dans la plage de PTV de sa taille (pas seulement au bord).</summary>
+        bool WingInRange(string article)
+        {
+            if (!ShopCatalog.Exists(article) || !ShopCatalog.Get(article).IsWing) return false;
+            float total = GearLoadout.FlightMass(_inv, GameSettings.PilotKg, article);
+            return ChMickair.Sim.ShopLesson.IsFit(WingAdvice.Fit(total, ShopCatalog.WingSpecOf(article)));
+        }
+
         /// <summary>Ouvre la boutique avec la phrase d'accueil du vendeur (clé de texte).</summary>
         public void Open(string greetingKey)
         {
@@ -180,6 +194,7 @@ namespace ChMickair.Game.Shop
             Select(_article);
             SetVisible(true);
             UiKit.SnapTree(_panel);
+            Notify(ChMickair.Sim.ShopLesson.Opened);   // L5 : la boutique est ouverte (le joueur a parlé au vendeur)
         }
 
         /// <summary>Panneau de la fenêtre (v23 : garde du focus clavier dans HikeFlyGame).</summary>
@@ -690,7 +705,11 @@ namespace ChMickair.Game.Shop
         string CurrentColour => IsWing(_article) ? ShopCatalog.Get(_article).Colour.Key : "origine";
 
         /// <summary>Taille choisie : même modèle et même coloris dans cette taille.</summary>
-        void SelectSize(WingModel m, string size) => Select(Variant(m, size, CurrentColour));
+        void SelectSize(WingModel m, string size)
+        {
+            Select(Variant(m, size, CurrentColour));
+            if (WingInRange(_article)) Notify(ChMickair.Sim.ShopLesson.SizeFit);   // L5 : taille « dans la plage » choisie par le joueur
+        }
 
         /// <summary>Coloris choisi : même modèle et même taille dans ce coloris (un autre exemplaire).</summary>
         void SelectWingColour(WingModel m, string colour) => Select(Variant(m, CurrentSize, colour));
@@ -867,6 +886,7 @@ namespace ChMickair.Game.Shop
                 _trialArticle = _article;
                 _msg.text = Loc.Get("SHOP_TRY_NOTE");
                 _msg.color = Good;
+                if (ShopCatalog.Exists(_article) && ShopCatalog.Get(_article).IsWing) Notify(ChMickair.Sim.ShopLesson.TriedOn);   // L5
             }
             UpdatePreview();
             Refresh();
@@ -941,6 +961,7 @@ namespace ChMickair.Game.Shop
             GearThumbs.Clear();   // le coloris ou la tenue ont changé : vignettes refaites (v19)
             _msg.text = Loc.F("SHOP_BOUGHT", GearLook.ArticleName(_article));
             _msg.color = Good;
+            if (WingInRange(_article)) Notify(ChMickair.Sim.ShopLesson.Chosen);   // L5 : voile dans la plage achetée
             // Équipé, il ferait dépasser la limite du sac : on le dit tout de suite (l'achat reste fait).
             if (OverBag(_article)) _msg.text += "  " + Loc.F("SHOP_OVER_BAG", N(_inv.PackKgIfEquipped(_article), 1), (int)Inventory.MaxPackKg);
             Refresh();
@@ -966,6 +987,7 @@ namespace ChMickair.Game.Shop
             GearThumbs.Clear();   // v19 : vignettes refaites avec l'équipement porté
             _msg.text = Loc.F("SHOP_EQUIPPED", GearLook.ArticleName(a.Id));
             _msg.color = Good;
+            if (WingInRange(a.Id)) Notify(ChMickair.Sim.ShopLesson.Chosen);   // L5 : voile dans la plage équipée
             Refresh();
         }
 

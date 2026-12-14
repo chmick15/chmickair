@@ -132,7 +132,8 @@ namespace ChMickair.Sim
         /// <summary>Ce que le moniteur dit au sol après une leçon (v24). À appeler une fois la progression à jour (réussite
         /// enregistrée, brevet accordé) : `licence` est le brevet obtenu à cette réussite (« » sinon). La proposition est
         /// celle de AfterPass ou de AfterFail, comme celle que la progression garde.</summary>
-        public static SchoolResult ResultOf(LessonDef d, bool passed, string failKey, string licence, MissionProgress p, IList<LessonDef> all)
+        public static SchoolResult ResultOf(LessonDef d, bool passed, string failKey, string licence, MissionProgress p, IList<LessonDef> all,
+                                            SchoolProfile profile = null)
         {
             var r = new SchoolResult { Passed = passed, Lesson = d, Licence = licence ?? "", FailKey = failKey ?? "" };
             if (!passed)
@@ -140,7 +141,7 @@ namespace ChMickair.Sim
                 r.Offer = AfterFail(d, failKey);
                 return r;
             }
-            r.Offer = AfterPass(d, p, all);
+            r.Offer = SchoolCoach.AfterPass(d, p, all, profile);   // L4 : offre selon le profil du pilote (sans profil : la chaîne par défaut)
             r.Next = NextLesson(d, all);
             if (r.Offer == null && r.Next != null && !p.LessonPassed(r.Next.Id)) r.Blocked = BlockOf(r.Next, p, all);
             return r;

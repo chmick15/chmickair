@@ -224,6 +224,7 @@ namespace ChMickair.Game.HikeFly
             _shuttleMenu = new HikeFlyShuttleMenu(this, _ui);
             _bag = new HikeFlyBag(this, _ui);
             _shop = new ShopWindow(_ui, boot.Cam, Inv, () => boot.CanChangeWing, OnShopChanged, CloseWindow);
+            _shop.LessonEvent = name => boot.Missions?.LessonEvent(name);   // L5 : « Choisir sa voile » lit les gestes faits à la boutique
             _itemViews = new HikeFlyItemViews(_objects, Inv);
             _cabins = new HikeFlyLiftViews(boot.Lifts.Lines);
             _bike = BikeView.Create();
@@ -883,7 +884,8 @@ namespace ChMickair.Game.HikeFly
             Save();
             // Le moniteur dit où il t'envoie : le nom du lieu (pente-école ou décollage adapté) remplace le message de départ.
             var site = ChMickair.Sim.LessonCatalog.SiteOf(d, _boot.Region);
-            if (site != null) _boot.Hud.Message(MissionText.F("SCH_STARTED", Loc.PlaceName(site.Id, site.Name)), 5f);
+            if (d.AtShop) _boot.Hud.Message(Loc.Get("V34L5_STARTED"), 6f);   // L5 : le moniteur envoie chez le vendeur, il ne dépose personne
+            else if (site != null) _boot.Hud.Message(MissionText.F("SCH_STARTED", Loc.PlaceName(site.Id, site.Name)), 5f);
         }
 
         /// <summary>Le moniteur s'ouvre seul après une leçon au sol (v24) : le résultat, la suite ou le conseil. Une seule

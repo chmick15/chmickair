@@ -62,6 +62,10 @@ namespace ChMickair.Game.Missions
         /// <summary>Secours prêté par le moniteur pendant un niveau de stage : l'état d'avant, rendu à l'arrêt.</summary>
         bool _rescueForced, _rescuePrev;
         public string Title { get; private set; } = "";
+        /// <summary>MS5 : jalons guidés de la mission ou du défi en cours (non fatals : la tâche reste la validation officielle), ou null.</summary>
+        public MissionStepper Steps { get; private set; }
+        /// <summary>Défi du jour réussi : ligne de récompense (pièces, série), lue par le bandeau de résultat ; vide sinon.</summary>
+        public string DailyLine { get; private set; } = "";
         /// <summary>Vrai une fois la tâche réussie ou échouée (le résultat reste affiché jusqu'à l'arrêt).</summary>
         public bool Finished => Task != null && Task.Status != TaskStatus.Running;
         public bool Active => Task != null;
@@ -118,9 +122,11 @@ namespace ChMickair.Game.Missions
             PostRetryAdvice();   // V33-RETRY-POSE : conseil de la reprise
             LaunchAltM = launch.Y;
             Task = MissionCatalog.Build(m, region);
+            Steps = MissionSteps.For(m, Task, region);   // MS5 : jalons guidés (mêmes composants d'affichage que les leçons)
+            DailyLine = "";
             Mission = m;
             Lesson = null;
-            Title = Loc.Get(m.NameKey);
+            Title = m.Daily ? MissionText.F("DAILY_NAME", Loc.Get(m.NameKey)) : Loc.Get(m.NameKey);
             _o.SetWeatherOverride(m.Preset, m.Hour);
             _scene.ShowMission(m, region, _o.Region.GroundAt);
             _o.Hud.Message(MissionText.F("MS_STARTED", Title), 5f, MessageKind.Objective);   // v27 : style objectif
@@ -168,7 +174,8 @@ namespace ChMickair.Game.Missions
             // Refusé pendant un trajet (navette, téléphérique) : rien ne démarre, et la leçon en cours reste (v20, v25.5).
             _starting = true;
             // V33-LECONS : voile prêtée par l'école (speedfly : Cometa 1) ; la voile du joueur sinon.
-            bool placed = _o.PlaceForLessonWithWing(site, LessonCatalog.StartWingOf(d), LessonCatalog.LentWingModel(d), LessonCatalog.LentWingSize(d));
+            // L5 : « Choisir sa voile » se fait à pied, à la boutique : le joueur reste où il est (voile rangée, pour pouvoir l'équiper).
+            bool placed = d.AtShop ? CanDoShopErrand() : _o.PlaceForLessonWithWing(site, LessonCatalog.StartWingOf(d), LessonCatalog.LentWingModel(d), LessonCatalog.LentWingSize(d));
             _starting = false;
             if (!placed) { _retrying = false; return; }
             Stop(null);                         // la leçon précédente (ou son essai) s'arrête ici, après la remise en place
@@ -182,7 +189,7 @@ namespace ChMickair.Game.Missions
             Lesson = d;
             Mission = null;
             Title = Loc.Get(d.NameKey);
-            _o.SetWeatherOverride(d.Preset, d.Hour);
+            if (!d.AtShop) _o.SetWeatherOverride(d.Preset, d.Hour);   // à la boutique : le temps du jour, on ne vole pas
             // Leçons 1 à 6 (index 0 à 5) : interface réduite pendant l'école ; le réglage du joueur revient à l'arrêt (v18).
             if (d.Index <= 5) GameSettings.HudOverride = GameSettings.HudReduced;
             if (d.Start == LessonStart.Air)
@@ -196,6 +203,7 @@ namespace ChMickair.Game.Missions
             _scene.ShowLesson(d, points, landing, region.GroundAt);
             if (landing != null) _o.Target.Set(landing.X, landing.Z);
             else if (points.Count > 0) _o.Target.Set(points[0].X, points[0].Y);
+            else if (d.AtShop && _o.Npcs != null && _o.Npcs.Positions.TryGetValue(ShopLesson.VendorId, out var vendor)) _o.Target.Set(vendor.X, vendor.Z);   // L5 : le GPS mène chez le vendeur
             if (LessonCatalog.LendsRescue(d) && _o.Parapente != null && !_rescueForced)
             {
                 // V33-LECONS : acro au-dessus du lac : le moniteur prête un secours ; le secours d'origine revient à l'arrêt.
@@ -400,6 +408,8 @@ namespace ChMickair.Game.Missions
         {
             if (Task == null) return;
             Task = null;
+            Steps = null;
+            DailyLine = "";
             Mission = null;
             Lesson = null;
             Exercise = null;
@@ -429,20 +439,49 @@ namespace ChMickair.Game.Missions
         /// <summary>v30 : un pas à pied (hike & fly) : le chronomètre court, le décollage désigné est atteint dans son rayon.</summary>
         public void OnFootStep(System.Numerics.Vector3 pos, float dt)
         {
-            if (Task is HikeFlyTask h && h.Status == TaskStatus.Running) h.UpdateOnFoot(pos.X, pos.Z, dt);
+            if (Task is HikeFlyTask h && h.Status == TaskStatus.Running) { h.UpdateOnFoot(pos.X, pos.Z, dt); Steps?.UpdateOnFoot(dt); }
+            // L5 : les étapes à pied de « Choisir sa voile » avancent sur les événements de la boutique ; à la fin, le moniteur valide.
+            if (Task is LessonTask lt && lt.Status == TaskStatus.Running)
+            {
+                lt.UpdateOnFoot(dt);
+                if (lt.Status != TaskStatus.Running) Settle();
+            }
         }
+
+        /// <summary>Événement du jeu pour la leçon en cours (boutique ouverte, taille choisie, essai, achat ou équipement : noms de
+        /// `ShopLesson`). Sans effet hors d'une leçon.</summary>
+        public void LessonEvent(string name)
+        {
+            if (Task is LessonTask lt && lt.Status == TaskStatus.Running) lt.Flags.Set(name);
+        }
+
+        /// <summary>Leçon « Choisir sa voile » : possible à pied, voile rangée (la boutique n'équipe pas une voile étalée).</summary>
+        bool CanDoShopErrand()
+        {
+            if (_o.CurrentMode == ValleyBootstrap.PlayMode.Glider)
+            {
+                _o.Hud.Message(Loc.Get("V34L5_PACK_FIRST"), 5f);
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Leçon qui se fait à la boutique en cours : un déplacement ou le rangement de la voile ne l'abandonne pas.</summary>
+        bool ShopErrandRunning => Lesson != null && Lesson.AtShop && Task != null && Task.Status == TaskStatus.Running && !_starting;
 
         /// <summary>Un pas de simulation en vol : la tâche lit le parapente ; à sa fin, le résultat est enregistré.</summary>
         public void OnFlightStep(Paraglider pg, float dt)
         {
             if (Task == null || Task.Status != TaskStatus.Running) return;
             Task.Update(pg, dt);
+            Steps?.Update(pg, dt);   // MS5 : après la tâche, jamais avant ; un jalon ne change jamais l'état de la tâche
             if (Task.Status != TaskStatus.Running) Settle();
         }
 
         /// <summary>Téléportation (menu « Aller à… ») : une tâche en cours est abandonnée, son point de départ n'est plus le bon.</summary>
         public void OnTeleport()
         {
+            if (ShopErrandRunning) return;   // L5 : aller à la boutique (navette, « Aller à… ») fait partie de la leçon
             // V33-ECOLE-FLUX : partir ailleurs (« Aller à… », navette…) ferme l'essai et oublie son résultat en attente ; la
             // téléportation d'un départ (Recommencer, leçon suivante) garde la mémoire, BeginAttempt la remplace.
             if (!_starting)
@@ -460,7 +499,7 @@ namespace ChMickair.Game.Missions
         /// <summary>Voile rangée (retour à pied) : une tâche encore en cours est abandonnée ; une tâche finie se ferme.</summary>
         public void OnPacked()
         {
-            if (Task == null) return;
+            if (Task == null || ShopErrandRunning) return;
             if (!Finished) _lastFailKey = RetryAdvice.PackedFailKey;   // V33-RETRY-POSE : abandon par pliage : conseil à la reprise
             // V33-ECOLE-FLUX : l'essai plié en cours est interrompu, mais reste à recommencer (L) ; le message le dit.
             Stop(Finished ? null : AttemptFlow.KeepsRetryAfterAbandon(true) && _memory.CanRetry ? "V33E_ABANDONED_RETRY" : "MS_ABANDONED");
@@ -481,6 +520,12 @@ namespace ChMickair.Game.Missions
             if (Exercise != null)
             {
                 SettleExercise(ok);   // v30 : un niveau de stage ne passe pas par l'école (ni brevet, ni proposition)
+                Changed?.Invoke();
+                return;
+            }
+            if (Mission != null && Mission.Daily)
+            {
+                SettleDaily(ok);   // défi du jour : sa propre récompense, une seule fois par jour (jamais celle d'une mission)
                 Changed?.Invoke();
                 return;
             }
@@ -506,13 +551,15 @@ namespace ChMickair.Game.Missions
                 {
                     // Pièces dès l'école (v18) : la première réussite de la leçon, plus le bonus du brevet qu'elle délivre ;
                     // chacun une seule fois (PassLesson et GrantLicence disent si c'est la première fois).
+                    new LessonFailLog(PlayerInventory.Shared.Flags).Reset(Lesson.Id);   // L4 : une réussite remet le compte des échecs à zéro
                     bool first = p.PassLesson(Lesson.Id);
                     bool granted = p.GrantLicence(Lesson.Licence, Today());
                     int coins = School.PassReward(Lesson, first, granted);
                     if (coins > 0) PlayerInventory.Shared.Add("coin", coins);
-                    var next = School.AfterPass(Lesson, p, all);
+                    var profile = SchoolProfiles.From(PlayerInventory.Shared, GameSettings.PilotKg);   // L4 : voile équipée dans sa plage de PTV ? parakite possédé ?
+                    var next = SchoolCoach.AfterPass(Lesson, p, all, profile);
                     p.SetOffer(next);
-                    _schoolResult = School.ResultOf(Lesson, true, "", granted ? Lesson.Licence : "", p, all);   // v24 : fenêtre au sol
+                    _schoolResult = School.ResultOf(Lesson, true, "", granted ? Lesson.Licence : "", p, all, profile);   // v24 : fenêtre au sol
                     _resultAgeS = 0f;
                     PlayerInventory.Save();
                     string lic = granted ? Loc.Get(MissionText.LicenceKey(Lesson.Licence)) : "";
@@ -526,6 +573,7 @@ namespace ChMickair.Game.Missions
                 {
                     // v27 : une leçon déjà réussie, rejouée puis échouée, garde la proposition en attente (la suivante) ;
                     // seule une première réussite manquée remplace la proposition par la reprise.
+                    new LessonFailLog(PlayerInventory.Shared.Flags).Add(Lesson.Id);   // L4 : échecs d'affilée (rappel ciblé à partir du deuxième)
                     if (!p.LessonPassed(Lesson.Id)) p.SetOffer(School.AfterFail(Lesson, Task.FailKey));
                     _schoolResult = School.ResultOf(Lesson, false, Task.FailKey, "", p, all);   // v24 : fenêtre au sol
                     _resultAgeS = 0f;
@@ -535,6 +583,23 @@ namespace ChMickair.Game.Missions
                 }
             }
             Changed?.Invoke();
+        }
+
+        /// <summary>Défi du jour réussi : pièces et série du jour (DailyProgress.Complete : une seule fois par jour), badge relevé aux
+        /// séries de 3, 7 et 30 jours. Un second essai le même jour ne paie rien (message dit). Raté : rien n'est gardé (la fenêtre
+        /// « Recommencer / Quitter » le dit).</summary>
+        void SettleDaily(bool ok)
+        {
+            DailyLine = "";
+            if (!ok) return;
+            var r = Progress.Daily.Complete(Today());
+            if (r.Paid && r.Coins > 0) PlayerInventory.Shared.Add("coin", r.Coins);
+            PlayerInventory.Save();
+            DailyLine = r.Paid ? MissionText.F("DAILY_RESULT_PAID", ChMickair.Sim.TextFormat.Coins(r.Coins, Loc.Get), r.Streak) : Loc.Get("DAILY_RESULT_AGAIN");
+            string text = Loc.Get("DAILY_RESULT_TITLE") + "  " + DailyLine;
+            if (r.NewBadgeTier > 0) text += "\n" + MissionText.F("DAILY_BADGE_UP", Loc.Get(DailyBadge.NameKey(r.NewBadgeTier)));
+            _o.Hud.Message(text, 7f, MessageKind.Toast);
+            if (r.Paid && r.Coins > 0) GameAudio.Play(UiSound.Coin);
         }
 
         /// <summary>Résultat d'un niveau de stage (v30) : réussi, il est gardé et paie ses pièces une seule fois ; le niveau suivant
@@ -579,6 +644,7 @@ namespace ChMickair.Game.Missions
                 case GatesTask g: return g.Score;
                 case PrecisionTask p: return p.Score;
                 case GainTask q: return q.Score;
+                case AltitudeTask a: return a.Score;
                 case DurationTask dt: return dt.Score;
                 case HikeFlyTask hf: return hf.Score;
             }
@@ -649,6 +715,16 @@ namespace ChMickair.Game.Missions
                 return;
             }
             var gt = Task as GatesTask;
+            if (gt == null && Mission != null && Steps != null && Steps.Aim.HasValue && Task.Status == TaskStatus.Running)
+            {
+                // MS5 : le jalon courant d'une mission qui n'est pas une course de balises (posé de précision, marche du hike & fly) guide
+                // vers son repère, comme une leçon ; sans repère, pas de flèche.
+                var sa = Steps.Aim.Value;
+                ShowGuide(new GateGuide.Aim { Active = true, X = sa.P.X, Z = sa.P.Y, GroundM = _o.Region.GroundAt(sa.P.X, sa.P.Y),
+                                              Index = sa.Index, Count = sa.Count, IsFinal = sa.IsFinal }, glider, dt);
+                _guideTask = null;
+                return;
+            }
             if (gt == null || Mission == null) { _guide.Hide(); _guideTask = null; return; }
             if (gt != _guideTask) { _guideTask = gt; _guidePassed = 0; }
             var course = gt.Course;
@@ -747,6 +823,14 @@ namespace ChMickair.Game.Missions
                 else lines.Add(Loc.F("DIP_OBTAINED", name, DateText(p.LicenceDate(d.Licence))));
             }
             return lines;
+        }
+
+        /// <summary>Ligne du badge « Défi du jour » : son rang et la meilleure série, ou la consigne pour le gagner.</summary>
+        public static string DailyBadgeLine(MissionProgress p)
+        {
+            var d = p.Daily;
+            return d.BadgeTier == DailyBadge.None ? Loc.Get("DAILY_DIP_NONE")
+                 : Loc.F("DAILY_DIP_LINE", Loc.Get(DailyBadge.NameKey(d.BadgeTier)), d.BestStreak);
         }
 
         /// <summary>Date aaaa-mm-jj affichée jj/mm/aaaa (français, espagnol) ou mm/jj/aaaa (anglais).</summary>

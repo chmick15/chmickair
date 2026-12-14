@@ -32,6 +32,23 @@ namespace ChMickair.Game.Missions
             return WingLine(a.WingKey, a.WingLent);
         }
 
+        /// <summary>L4 : « Tu as raté cette leçon 2 fois d'affilée : (rappel du thème) », à partir du deuxième échec ; vide avant.</summary>
+        public static string RepeatLine(LessonDef d)
+        {
+            if (d == null) return "";
+            int fails = new LessonFailLog(PlayerInventory.Shared.Flags).Count(d.Id);
+            string key = SchoolCoach.RepeatKey(d, fails);
+            return key == "" ? "" : Loc.F("V34L4_REPEAT", fails, Loc.Get(key));
+        }
+
+        /// <summary>L4 : conseil du moniteur sur une proposition de leçon suivante (voile hors plage, parakite) ; vide sans conseil.</summary>
+        public static string OfferAdviceLine(SchoolOffer o)
+            => o == null || o.Kind != SchoolOffer.Next || string.IsNullOrEmpty(o.AdviceKey) ? "" : Loc.F("SCH_ADVICE", Loc.Get(o.AdviceKey));
+
+        /// <summary>L5 : lieu affiché d'une leçon (nom du lieu de départ, ou la boutique pour la leçon qui s'y fait).</summary>
+        public static string PlaceOf(LessonDef d, Poi site)
+            => d.AtShop ? Loc.Get("V34L5_PLACE") : site == null ? d.Site : Loc.PlaceName(site.Id, site.Name);
+
         /// <summary>Chantier 9 : lignes de la fiche d'une leçon de figure (physique mesurée, erreurs classiques) ; vide pour les autres leçons.</summary>
         public static List<string> FigureLines(LessonDef d)
         {
