@@ -9,6 +9,7 @@ using ChMickair.Game.Shop;
 using ChMickair.Game.UI;
 using ChMickair.Game.World;
 using ChMickair.Sim;
+using ChMickair.Sim.Hud;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using SN = System.Numerics;
@@ -121,6 +122,8 @@ namespace ChMickair.Game
         /// <summary>v29 : caméra extérieure qui suit le minibus ou la cabine (distance et hauteur, m).</summary>
         const float VehicleCamDist = 11f, VehicleCamHeight = 4f;
         const float ChaseGliderDist = 17f, ChaseGliderHeight = 5f, ChaseGliderStiffness = 3f;
+        /// <summary>Poursuite sous secours : un peu plus proche et plus basse que sous voile (la coupole ne fait que 7 m).</summary>
+        const float ChaseRescueDist = 14f, ChaseRescueHeight = 3.5f;
         const float FreeLaunchEvery = 0.25f;   // s entre deux relevés du terrain pour l'invite de décollage libre
 
         bool _inited;
@@ -153,6 +156,8 @@ namespace ChMickair.Game
 
         /// <summary>Menu « Au sol » ouvert : le guide des étapes (PlayHud) se masque, un seul panneau à l'écran.</summary>
         public bool GroundMenuOpen => _ground != null && _ground.IsOpen;
+        /// <summary>Une modale du sol est à l'écran (bilan de vol ou menu « Au sol ») : la liste d'étapes « Voile à remettre » se masque.</summary>
+        public bool GroundModalUp => GroundMenuOpen || (Rewards != null && Rewards.BilanShown);
         readonly FlightControls _flight = new FlightControls();
         SN.Vector3 _prevPos;
         float _yaw, _pitch = LookPitchDefault, _dist = HikeCamDist;
@@ -660,12 +665,16 @@ namespace ChMickair.Game
                 // v25.4 : la fenêtre du moniteur (fin de leçon, au sol ou en vol) passe avant le menu « Au sol », qui se ferme et ne
                 // s'ouvre pas dessous : la proposition ne dépend plus de la voile rangée.
                 bool schoolUp = Extension != null && Extension.Modal;
-                if ((resultUp || schoolUp) && _ground.IsOpen) _ground.Close();
+                // Règle des modales (ModalOrder) : fenêtre extérieure, puis bilan de vol, puis menu « Au sol » : jamais deux ensemble.
+                bool bilanUp = Rewards.BilanShown;
+                if (input.GroundMenuPressed && bilanUp && !resultUp && !schoolUp) { Rewards.DismissBilan(); bilanUp = false; }   // Tab : ferme le bilan, le menu s'ouvre
+                bool groundMayOpen = ModalOrder.GroundMenuMayOpen(resultUp || schoolUp, bilanUp);
+                if (!groundMayOpen && _ground.IsOpen) _ground.Suspend();
                 _ground.Handle(input);   // menu « Au sol » ouvert : flèches, Entrée, Échap
-                if (!resultUp && !schoolUp) _ground.Update(Parapente);   // s'ouvre seul après un posé raté ou un crash ; se ferme quand il n'y a plus rien à faire
+                if (groundMayOpen) _ground.Update(Parapente);   // s'ouvre seul après un posé raté ou un crash ; se ferme quand il n'y a plus rien à faire
                 if (!menu)
                 {
-                    if (input.GroundMenuPressed && !resultUp) _ground.Toggle(Parapente);   // Tab : menu « Au sol » au sol
+                    if (input.GroundMenuPressed && !resultUp && groundMayOpen) _ground.Toggle(Parapente);   // Tab : menu « Au sol » au sol
                     // Lancer le secours (v19) : R (ou Select + A) tenu 1 s, une fois. Refusé avec la raison à l'écran.
                     if (_rescueKey.Update(dt, input.TravelHeld)) TryDeployRescue();
                     // Retour au maintien (retours de vol 10/12, § 3b) : un message dès que R est tenu, tant qu'il peut s'ouvrir.
@@ -1594,9 +1603,13 @@ namespace ChMickair.Game
                 }
                 // Poursuite : entre le pilote et la voile, derrière et au-dessus, voile entière dans le cadre.
                 var pilot = Conv.ToUnity(Parapente.PilotWorldPosition());
-                var canopy = Conv.ToUnity(Parapente.CanopyWorldPosition());
-                var mid = Vector3.Lerp(pilot, canopy, 0.35f) + Vector3.up * 0.5f;
-                ChaseCamera(mid, Parapente.HeadingDeg, ChaseGliderDist, ChaseGliderHeight, ChaseGliderStiffness, dt);
+                // Sous secours : on cadre le pilote ET la coupole (centre à mi-hauteur des suspentes, un peu plus loin) ; la voile
+                // principale, dégonflée puis masquée, ne compte plus. Posé : retour à la poursuite habituelle.
+                bool underRescue = Parapente.CurrentState == Paraglider.State.Rescue;
+                var canopy = Conv.ToUnity(underRescue ? Parapente.RescueDomeWorldPosition() : Parapente.CanopyWorldPosition());
+                var mid = Vector3.Lerp(pilot, canopy, underRescue ? 0.55f : 0.35f) + Vector3.up * 0.5f;
+                ChaseCamera(mid, Parapente.HeadingDeg, underRescue ? ChaseRescueDist : ChaseGliderDist,
+                            underRescue ? ChaseRescueHeight : ChaseGliderHeight, ChaseGliderStiffness, dt);
                 return;
             }
             Vector3 orbitTarget = anchored ? _anchorPos + Vector3.up * AnchorChestHeight

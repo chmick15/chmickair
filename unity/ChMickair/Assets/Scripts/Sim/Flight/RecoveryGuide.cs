@@ -44,6 +44,21 @@ namespace ChMickair.Sim
             => (pg.CanopyNeedsRighting && (pg.CurrentState == Paraglider.State.Crashed || pg.CurrentState == Paraglider.State.Landed))
                || (pg.CurrentState == Paraglider.State.Landed && pg.Rescue.Used);
 
+        /// <summary>Indice de la ligne recommandée : la première possible, dans l'ordre (secours, remise, repartir, ranger) ; -1 si aucune.</summary>
+        public static int Recommended(List<GroundItem> items)
+        {
+            for (int i = 0; i < items.Count; i++) if (items[i].Enabled) return i;
+            return -1;
+        }
+
+        /// <summary>UNE seule ligne d'explication pour tout le menu : la raison de la première ligne grisée (jamais répétée par
+        /// bouton). Null si toutes les lignes sont possibles.</summary>
+        public static string SingleReasonKey(Paraglider pg, List<GroundItem> items)
+        {
+            for (int i = 0; i < items.Count; i++) if (!items[i].Enabled) return WhyKey(pg, items[i].Action);
+            return null;
+        }
+
         /// <summary>Clé i18n de la raison affichée sous une ligne grisée (ce qui manque pour la faire).</summary>
         public static string WhyKey(Paraglider pg, GroundAction a)
         {

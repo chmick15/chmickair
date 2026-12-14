@@ -112,6 +112,9 @@ namespace ChMickair.Game.Play
         float _flightSec;
         Paraglider.State _prevState = Paraglider.State.Ground;
 
+        /// <summary>Pile des menus (Sim/Hud/MenuStack) : mise d'accord avec l'état réel à chaque image ; refuse un second menu.</summary>
+        public readonly MenuStack Stack = new MenuStack();
+
         public bool MenuOpen => (_menu != null && _menu.IsOpen) || (_map != null && _map.IsOpen) || _bulletinOpen;
         /// <summary>Une fenêtre (menu, carte, bulletin, boutique, dialogue…) occupe l'écran : le HUD et les invites se taisent.</summary>
         public bool Modal => MenuOpen || (WindowOpen != null && WindowOpen());
@@ -378,6 +381,7 @@ namespace ChMickair.Game.Play
         /// <summary>Échap : ferme la carte ou le bulletin d'abord, sinon ouvre/ferme le menu.</summary>
         public void ToggleMenu()
         {
+            if (!Stack.TryConsumeEscape(Time.frameCount)) return;   // un seul Échap par image : jamais « ferme un panneau puis rouvre le menu »
             if (_map.IsOpen) { _map.Close(); return; }
             if (_bulletinOpen) { CloseBulletin(); return; }
             if (_menu.IsOpen)
@@ -387,6 +391,24 @@ namespace ChMickair.Game.Play
                 _menu.Close();
             }
             else _menu.Open(_owner.Started, _menuTab);
+        }
+
+        /// <summary>Met la pile d'accord avec les menus réellement ouverts ; un menu refusé (carte ou bulletin par-dessus une fenêtre
+        /// du jeu) est refermé tout de suite : jamais deux menus à l'écran.</summary>
+        void SyncMenuStack()
+        {
+            bool window = WindowOpen != null && WindowOpen();
+            var refused = Stack.Sync(new List<(MenuKind, bool)>
+            {
+                (MenuKind.Window, window), (MenuKind.Pause, _menu != null && _menu.IsOpen),
+                (MenuKind.Map, _map != null && _map.IsOpen), (MenuKind.Bulletin, _bulletinOpen),
+            });
+            foreach (var k in refused)
+            {
+                if (k == MenuKind.Map && _map.IsOpen) _map.Close();
+                else if (k == MenuKind.Bulletin && _bulletinOpen) CloseBulletin();
+                else if (k == MenuKind.Pause && _menu.IsOpen) _menu.Close();
+            }
         }
 
         /// <summary>B (manette) : revient d'un cran (confirmation, brevets, carte, bulletin) ; au premier niveau, ferme le menu.
@@ -537,6 +559,7 @@ namespace ChMickair.Game.Play
             _miniMap.Tick(dt, (hike || onGround) && !modal && !menu, _owner.Cam != null ? _owner.Cam.transform.forward : Vector3.forward);
             // La bannière radio se tait pendant le panneau de remise (même place à l'écran, v18 lot A).
             _radio.Tick(dt, _owner, !hike && !modal && !_recPanel.gameObject.activeSelf);
+            SyncMenuStack();
             if (_map.IsOpen) _map.Tick();
             if (_menu.IsOpen) _menu.Tick(dt);
             if (_bulletinOpen)
@@ -570,13 +593,13 @@ namespace ChMickair.Game.Play
             if (((k && (kb.FindKeyOnCurrentKeyboardLayout("m") ?? kb.mKey).wasPressedThisFrame) || pin.MapPressed))   // carte : la lettre M, quelle que soit la disposition
             {
                 if (_map.IsOpen) _map.Close();
-                else if (!_menu.IsOpen && !_bulletinOpen) OpenMap();
+                else if (!_menu.IsOpen && !_bulletinOpen && !(WindowOpen != null && WindowOpen())) OpenMap();
             }
             if (((k && kb.nKey.wasPressedThisFrame) || pin.GpsPressed) && !MenuOpen) _gps.CycleSize();
             // T : bulletin. Jamais par-dessus le menu (v17, lot 7) : la garde !MenuOpen laisse le menu au premier plan.
             if ((k && kb.tKey.wasPressedThisFrame) || pin.BulletinPressed)
             {
-                if (_bulletinOpen) CloseBulletin(); else if (!MenuOpen) OpenBulletin();
+                if (_bulletinOpen) CloseBulletin(); else if (!Modal) OpenBulletin();
             }
             // v22 : J affiche ou masque la mini-carte (réglage gardé) ; PageUp / PageDown la zooment. Jamais par-dessus un menu.
             if (k && kb.jKey.wasPressedThisFrame && !MenuOpen && !_bulletinOpen && !_map.IsOpen)

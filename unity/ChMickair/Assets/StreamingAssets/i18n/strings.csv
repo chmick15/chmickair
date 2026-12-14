@@ -362,7 +362,7 @@ LAUNCH_DOWNWIND,Vent de dos trop fort sur cette pente : pas de décollage ici.,T
 EVENT_CANOPY_DOWN,Voile au sol : {c:fold|Espace} pour la ranger,Wing on the ground: {c:fold|Space} to pack it,Vela en el suelo: {c:fold|Espacio} para recogerla
 EVENT_CANOPY_WRONG_WAY,Voile posée à l’envers ou en travers : tiens un frein ({k:a}/{k:d} ou {k:s}) 3 s pour la remettre,Wing landed upside down or across the wind: hold a brake ({k:a}/{k:d} or {k:s}) for 3 s to turn it back,Vela posada del revés o de través: mantén un freno ({k:a}/{k:d} o {k:s}) 3 s para ponerla bien
 EVENT_CANOPY_RIGHTED,Voile remise dans le bon sens. Tu peux la gonfler ({c:up|{k:w}/Haut}) ou la ranger.,Wing turned back the right way. You can inflate it ({c:up|{k:w}/Up}) or pack it.,Vela puesta en su sitio. Puedes inflarla ({c:up|{k:w}/Arriba}) o recogerla.
-MENU_NAV,{kb:↑↓←→ : naviguer}{pad:Croix / stick : naviguer}   ·   {c:accept|Entrée} : valider,{kb:Arrows: move}{pad:D-pad / stick: move}   ·   {c:accept|Enter}: select,{kb:↑↓←→: moverse}{pad:Cruceta / stick: moverse}   ·   {c:accept|Intro}: elegir
+MENU_NAV,{kb:↑↓←→ : naviguer   ·   Tab : onglets}{pad:Croix / stick : naviguer   ·   LB / RB : onglets}   ·   {c:accept|Entrée} : valider,{kb:Arrows: move   ·   Tab: tabs}{pad:D-pad / stick: move   ·   LB / RB: tabs}   ·   {c:accept|Enter}: select,{kb:↑↓←→: moverse   ·   Tab: pestañas}{pad:Cruceta / stick: moverse   ·   LB / RB: pestañas}   ·   {c:accept|Intro}: elegir
 MENU_SEC_FLIGHT,Aides au vol,Flight aids,Ayudas de vuelo
 MENU_SEC_SOUND,Son,Sound,Sonido
 MENU_SEC_CONTROLS,Commandes,Controls,Controles
@@ -514,9 +514,9 @@ REWARD_CAP,Plafond du vol atteint (%s) : les pièces de vol reprennent au procha
 REC_TITLE,Voile à remettre,Wing to put back,Vela a recolocar
 REC_1,Relevé automatique dès que tu es immobile,Stands up automatically once you are still,Te levantas solo en cuanto estés quieto
 REC_1_PAD,Manette : rien à faire,Gamepad: nothing to do,Mando: nada que hacer
-REC_2,"Redresse la voile : Tab, puis Entrée (une seule action)","Straighten the wing: Tab, then Enter (one action)","Endereza la vela: Tab y luego Intro (una sola acción)"
+REC_2,"Redresser la voile : Tab, puis Entrée","Set the wing upright: Tab, then Enter","Enderezar la vela: Tab y luego Intro"
 REC_2_PAD,"Manette : Y (menu), puis A","Gamepad: Y (menu), then A","Mando: Y (menú), luego A"
-REC_3,"Repars ({c:up|{k:w}, Haut}) ou range la voile ({c:fold|Espace})","Take off again ({c:up|{k:w}, Up}) or pack the wing ({c:fold|Space})","Vuelve a despegar ({c:up|{k:w}, Arriba}) o recoge la vela ({c:fold|Espacio})"
+REC_3,"Repartir ({c:up|{k:w}, Haut}) ou ranger la voile ({c:fold|Espace})","Take off again ({c:up|{k:w}, Up}) or pack the wing ({c:fold|Space})","Volver a despegar ({c:up|{k:w}, Arriba}) o recoger la vela ({c:fold|Espacio})"
 REC_3_PAD,"Manette : Haut pour repartir, X pour ranger","Gamepad: Up to take off, X to pack","Mando: Arriba para despegar, X para recoger"
 MENU_TAB_GEAR,Équipement,Gear,Equipo
 GEAR_CAT_WING,Voile,Wing,Vela
@@ -703,7 +703,7 @@ LEGEND_STOP,Arrêt de navette,Shuttle stop,Parada del minibús
 LEGEND_PERSON,Personnage (son nom),Character (name),Personaje (nombre)
 LEGEND_HOUSE,"Maison, boutique, refuge","House, shop, hut","Casa, tienda, refugio"
 LEGEND_WAYPOINT,Repère posé,Waypoint,Punto marcado
-GA_TITLE,Au sol : que fais-tu de la voile ?,On the ground: what do you do with the wing?,En tierra: ¿qué haces con la vela?
+GA_TITLE,Au sol,On the ground,En tierra
 GA_RIGHT,Redresser la voile,Set the wing upright,Enderezar la vela
 GA_STAND,Se relever,Stand up,Levantarse
 GA_PACK,Ranger la voile,Pack the wing,Recoger la vela
@@ -711,9 +711,9 @@ GA_RELAUNCH,Repartir,Take off again,Volver a despegar
 GA_CLOSE,Fermer,Close,Cerrar
 GA_HINT,{kb:↑↓ : choisir · }{pad:stick : choisir · }{c:accept|Entrée} : valider · {c:back|Échap} : fermer,{kb:↑↓ : choose · }{pad:stick : choose · }{c:accept|Enter} : confirm · {c:back|Esc} : close,{kb:↑↓ : elegir · }{pad:stick : elegir · }{c:accept|Intro} : confirmar · {c:back|Esc} : cerrar
 GA_WHY_BUSY,Remise en cours : quelques secondes,Turning in progress: a few seconds,Enderezado en curso: unos segundos
-GA_WHY_STAND,"Attends l'arrêt : le pilote se relève une fois immobile, voile affalée.","Wait until you stop: the pilot stands up once still, wing down.","Espera a parar: el piloto se levanta cuando esté quieto, con la vela caída."
-GA_WHY_PACK,Relève-toi d'abord : on ne plie pas la voile couché.,Stand up first: the wing is not packed while lying down.,Levántate primero: no se recoge la vela tumbado.
-GA_WHY_RELAUNCH,Remets d'abord la voile : on ne gonfle pas une voile à l'envers ou de travers.,Put the wing back first: a wing upside down or across the wind does not inflate.,Endereza primero la vela: no se infla una vela del revés o de través.
+GA_WHY_STAND,Attends l'arrêt : le pilote se relève seul.,Wait until you stop: the pilot stands up on their own.,Espera a parar: el piloto se levanta solo.
+GA_WHY_PACK,Relève-toi d'abord pour ranger la voile.,Stand up first to pack the wing.,Levántate primero para recoger la vela.
+GA_WHY_RELAUNCH,Redresse d'abord la voile pour repartir.,Set the wing upright first to take off.,Endereza primero la vela para despegar.
 GA_WHY_RELAUNCH_WIND,Il faut du vent de face (7 m/s au moins) ou une pente d'au moins 12° pour repartir d'ici.,You need a headwind (7 m/s at least) or a slope of 12° or more to take off from here.,Hace falta viento de cara (7 m/s al menos) o una pendiente de 12° o más para despegar desde aquí.
 EVENT_FALL,"Crash : posé raté. Menu ({c:groundMenu|Tab}) : se relever, remettre la voile, ranger.","Crash: bad landing. Menu ({c:groundMenu|Tab}): stand up, put the wing back, pack it.","Impacto: aterrizaje malo. Menú ({c:groundMenu|Tab}): levantarte, enderezar la vela, recogerla."
 EVENT_FALL_FAST,"Crash : touché trop vite. Freine plus tôt, en approche, pour arriver lentement.",Crash: touched down too fast. Brake earlier on the approach to slow down.,"Impacto: tocaste demasiado rápido. Frena antes, en la aproximación, para llegar lento."
@@ -1212,7 +1212,7 @@ APP_ADV_BRAKE,Freine progressivement.,Brake gradually.,Frena poco a poco.
 APP_ADV_FULL,Sous 2 m : freins à fond ({k:s} + {c:fullBrakes|Maj}).,Below 2 m: full brakes ({k:s} + {c:fullBrakes|Shift}).,Bajo 2 m: frenos a fondo ({k:s} + {c:fullBrakes|Mayús}).
 TOAST_HUD,Interface : %s,Interface: %s,Interfaz: %s
 GA_WHY_BRAKE_DOWN,"Tiens les freins ({k:a} / {k:d}, ou {k:s}) pour affaler la voile, puis relève-toi.","Hold the brakes ({k:a} / {k:d}, or {k:s}) to collapse the wing, then stand up.","Mantén los frenos ({k:a} / {k:d}, o {k:s}) para recoger la vela y levántate."
-MENU_NAV_PAD,Croix / stick : parcourir   ·   A : valider   ·   B : retour,D-pad / stick: move   ·   A: select   ·   B: back,Cruceta / stick: moverse   ·   A: elegir   ·   B: volver
+MENU_NAV_PAD,Croix / stick : parcourir   ·   LB / RB : onglets   ·   A : valider   ·   B : retour,D-pad / stick: move   ·   LB / RB: tabs   ·   A: select   ·   B: back,Cruceta / stick: moverse   ·   LB / RB: pestañas   ·   A: elegir   ·   B: volver
 MENU_CTRL_GROUND,"Au sol, voile en main","On the ground, wing in hand","En tierra, con la vela"
 MENU_CONTROLS_GROUND,"{k:e} : étaler la voile · {c:fold|Espace} maintenu : plier
 {c:up|{k:w} ou Haut} : courir et gonfler · {c:up|Haut} : repartir
@@ -1412,7 +1412,7 @@ HELP_RESTART_LESSON,{k:l} : recommencer la leçon,{k:l}: restart the lesson,{k
 FH_RESCUE,SECOURS OUVERT,RESERVE OPEN,PARACAÍDAS DE RESERVA ABIERTO
 GA_RESCUE,Remballer le secours,Pack the reserve,Recoger el paracaídas de reserva
 GA_WHY_RESCUE_NONE,Le secours est déjà remballé.,The reserve is already packed.,El paracaídas de reserva ya está recogido.
-GA_WHY_RESCUE_FIRST,Remballe d'abord le secours (menu « Au sol ») : la voile ne se plie pas et on ne repart pas tant qu'il est posé.,Pack the reserve first (ground menu): the wing is not packed and you cannot take off while it is landed.,Recoge primero el paracaídas de reserva (menú « En tierra »): la vela no se recoge ni se vuela mientras esté posado.
+GA_WHY_RESCUE_FIRST,Remballe d'abord le secours.,Pack the reserve first.,Recoge primero el paracaídas de reserva.
 LS_CHK_HARNESS,Sellette et mousquetons fermés. Valide avec {c:accept|Entrée}.,Harness and carabiners closed. Confirm with {c:accept|Enter}.,Arnés y mosquetones cerrados. Confirma con {c:accept|Intro}.
 LS_CHK_HELMET,"Casque attaché, jugulaire serrée. {c:accept|Entrée}.","Helmet on, chin strap done. {c:accept|Enter}.","Casco puesto, barbuquejo ajustado. {c:accept|Intro}."
 LS_CHK_LINES,"Suspentes démêlées, aucune ne croise une autre. {c:accept|Entrée}.","Lines untangled, none crossed. {c:accept|Enter}.","Líneas desenredadas, ninguna cruzada. {c:accept|Intro}."
@@ -2624,3 +2624,19 @@ EVENT_WATER_LANDING,"Posé dans le lac : on te ramène sur la berge.","Landed in
 EVENT_WATER_RECOVERED,"Sur la berge : la voile est mouillée, range-la avant de repartir.","On the shore: the wing is wet, pack it before taking off again.","En la orilla: la vela está mojada, recógela antes de volver a despegar."
 LS_NEED_HEIGHT,"Remonte d'abord : cette étape demande au moins %d m au-dessus du sol (tu es à %d m).","Climb first: this step needs at least %d m above the ground (you are at %d m).","Sube primero: este paso requiere al menos %d m sobre el suelo (estás a %d m)."
 MS_FACT_MIN_HEIGHT,"Hauteur requise : au moins %d m au-dessus du sol pour les figures.","Height required: at least %d m above the ground for the manoeuvres.","Altura requerida: al menos %d m sobre el suelo para las maniobras."
+GA_NEXT,Conseillé,Suggested,Aconsejado
+SHOP_F_ALL_BRANDS,Toutes marques,All brands,Todas las marcas
+SHOP_F_ALL_CATS,Toutes catégories,All categories,Todas las categorías
+SHOP_F_ALL_LEVELS,Tous niveaux,All levels,Todos los niveles
+SHOP_SORT_DEFAULT,Tri : catalogue,Sort: catalogue,Orden: catálogo
+SHOP_SORT_PRICE_ASC,Prix croissant,"Price, low to high",Precio ascendente
+SHOP_SORT_PRICE_DESC,Prix décroissant,"Price, high to low",Precio descendente
+SHOP_SORT_LEVEL_ASC,Niveau croissant,"Level, low to high",Nivel ascendente
+SHOP_SORT_LEVEL_DESC,Niveau décroissant,"Level, high to low",Nivel descendente
+SHOP_SORT_NAME,Nom A à Z,Name A to Z,Nombre A a Z
+SHOP_RESULTS,%d sur %d affichés,%d of %d shown,%d de %d mostrados
+SHOP_NO_RESULTS,Aucun article avec ces filtres. Choisis « Toutes marques » ou « Tous niveaux ».,No item matches these filters. Pick “All brands” or “All levels”.,Ningún artículo con estos filtros. Elige «Todas las marcas» o «Todos los niveles».
+SHOP_KEYS,↑ ↓ : parcourir · → : fiche · Tab : changer de zone · Entrée sur l'article choisi : acheter / équiper · Échap : fermer,↑ ↓: browse · →: sheet · Tab: switch area · Enter on the chosen item: buy / equip · Esc: close,↑ ↓: recorrer · →: ficha · Tab: cambiar de zona · Intro en el artículo elegido: comprar / equipar · Esc: cerrar
+SHOP_BUY_ONLY,Acheter,Buy,Comprar
+SHOP_SLOT_SOFTSHELL,Softshell,Softshell,Softshell
+V34_MUSIC_OFF,Éteinte,Off,Apagada

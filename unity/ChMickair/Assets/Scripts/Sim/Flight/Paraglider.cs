@@ -1017,9 +1017,13 @@ namespace ChMickair.Sim
             Rescue.Land(vz);
             Vector3 feet = PilotWorldPosition() - new Vector3(0f, RescueChute.TouchdownHeightM, 0f);
             PrepareLaunch(feet, HeadingDeg * SimMath.Deg2Rad);
-            var pose = InflationCanopyTransform();
-            Canopy.Orientation = pose.Rotation;
-            Canopy.Position = pose.Origin;
+            // Pose en repère LOCAL (comme Canopy.Position) : InflationCanopyTransform() rend le repère monde, qui posait la voile
+            // à des centaines de mètres du pilote (une longue suspente blanche jusqu'au bord de l'écran, caméra tirée vers elle).
+            InflationPoseLocal(out var canopyQ, out var canopyOrigin);
+            Canopy.Orientation = canopyQ;
+            Canopy.Position = canopyOrigin;
+            Canopy.PrevPosition = Canopy.Position;
+            Canopy.PrevOrientation = Canopy.Orientation;
             Canopy.Velocity = Vector3.Zero;
             Canopy.AngularVelocity = Vector3.Zero;
             Pilot.Velocity = Vector3.Zero;

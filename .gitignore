@@ -38,3 +38,6 @@ tools/butler/
 export/
 unity/ChMickair/Captures/
 *.trx
+
+# Résultats et hangdumps des tests dotnet (jamais versionnés)
+**/TestResults/

@@ -65,7 +65,7 @@ namespace ChMickair.Game.Play
             // V33-ECOLE-FLUX : le bandeau de résultat d'une leçon, d'un stage ou d'un défi est au même endroit : le guide attend
             // qu'il disparaisse (3 s, ou Échap / B), un seul panneau à la fois.
             bool missionBanner = _owner.Missions != null && _owner.Missions.BannerVisible;
-            bool visible = _recovery.Active && !_owner.GroundMenuOpen && !resultUp && !missionBanner;
+            bool visible = _recovery.Active && ModalOrder.StepsListAllowed(false, _owner.Rewards != null && _owner.Rewards.BilanShown, _owner.GroundMenuOpen) && !resultUp && !missionBanner;
             _recPanel.gameObject.SetActive(visible);
             if (!visible) return;
             bool pad = Gamepad.current != null;

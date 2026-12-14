@@ -56,7 +56,6 @@ namespace ChMickair.Sim
         struct Slot { public int Ci, Cj; public TreeInstance[] Trees; }
         const int SlotCount = 4096;
         readonly Slot[] _slots = new Slot[SlotCount];
-        readonly List<TreeInstance> _scratch = new List<TreeInstance>(64);
         static readonly TreeInstance[] NoTrees = Array.Empty<TreeInstance>();
 
         /// <summary>Nombre maximal de cellules gardées en cache (au-delà : cache vidé, sans effet sur le monde).</summary>
@@ -77,6 +76,13 @@ namespace ChMickair.Sim
         /// <summary>Arbres d'une cellule (cache). Le tableau est partagé : ne pas le modifier.</summary>
         public TreeInstance[] Cell(int ci, int cj)
         {
+            // Concordance v34 : verrou — le champ est partagé entre pilotes/tests qui tournent en parallèle
+            // (Dictionary et emplacements non sûrs en accès concurrent). Coût négligeable sur un seul fil.
+            lock (_cache) return CellUnsafe(ci, cj);
+        }
+
+        TreeInstance[] CellUnsafe(int ci, int cj)
+        {
             int h = (ci * 73856093 ^ cj * 19349663) & (SlotCount - 1);
             ref var slot = ref _slots[h];
             if (slot.Trees != null && slot.Ci == ci && slot.Cj == cj) return slot.Trees;
@@ -93,8 +99,11 @@ namespace ChMickair.Sim
 
         public void ClearCache()
         {
-            _cache.Clear();
-            Array.Clear(_slots, 0, _slots.Length);
+            lock (_cache)
+            {
+                _cache.Clear();
+                Array.Clear(_slots, 0, _slots.Length);
+            }
         }
 
         /// <summary>Calcule les arbres d'une cellule, sans cache (pure : même résultat à chaque appel).</summary>
@@ -102,7 +111,7 @@ namespace ChMickair.Sim
         {
             var hf = _region.Hf;
             float x0 = ci * CellSize, z0 = cj * CellSize;
-            _scratch.Clear();
+            var scratch = new List<TreeInstance>(16);   // locale : Generate est appelable en parallèle
             var rnd = new Rand(Hash(ci, cj, Seed));
             for (int k = 0; k < 16; k++)
             {
@@ -120,9 +129,9 @@ namespace ChMickair.Sim
                 var tree = MakeTree(new Vector3(x, h, z), yawRoll * 2f * MathF.PI, s, sy, (tintRoll - 0.5f) * 0.12f,
                     Species(h, speciesRoll));
                 if (_accept != null && !_accept(tree)) continue;
-                _scratch.Add(tree);
+                scratch.Add(tree);
             }
-            return _scratch.Count == 0 ? NoTrees : _scratch.ToArray();
+            return scratch.Count == 0 ? NoTrees : scratch.ToArray();
         }
 
         /// <summary>Recopie dans `into` les arbres dont la position est dans le rectangle [x0, x1] × [z0, z1].</summary>

@@ -31,7 +31,8 @@ namespace ChMickair.Game.Missions
         // v19 : la liste n'affiche qu'une section à la fois (École, Missions ou Compétitions) : sous-onglets en haut de la liste.
         // Kit (lot 8, phase 2) : sous-onglets sur toute la page (828 px), liste à gauche, fiche à droite, sous la ligne des onglets.
         // La liste (ViewH) laisse la place à l'objectif et aux idées de pièces sous elle ; page de 362 px.
-        const float ColW = 400f, Col2 = 432f, PageW = 832f, SubH = 40f, ViewH = 232f, ViewY = 80f, RowH = 56f, RowStep = 64f;
+        // Retour client du 14/12/2026 : liste plus large (noms de leçons entiers, retour à la ligne), état sur sa propre ligne.
+        const float ColW = 480f, Col2 = 512f, PageW = 908f, SubH = 40f, ViewH = 208f, ViewY = 104f, RowH = 64f, RowStep = 72f;
         const int FactCount = 10;
         enum Section { School = 0, Missions = 1, Competitions = 2, Stages = 3 }   // v30 : Stages, quatrième sous-onglet
         static readonly string[] SectionKeys = { "MS_SECTION_SCHOOL", "MS_SECTION_MISSIONS", "MS_SECTION_COMP", "MS_SECTION_STAGES" };
@@ -40,11 +41,11 @@ namespace ChMickair.Game.Missions
         readonly Button[] _secBtns = new Button[4];
         readonly TextMeshProUGUI[] _secLabels = new TextMeshProUGUI[4];
         static readonly Vector2 TL = UiKit.TopLeft;
-        static readonly Color Head = new Color(1f, 0.9f, 0.62f, 1f);
-        static readonly Color Good = new Color(0.6f, 1f, 0.7f, 1f);
-        static readonly Color Warn = new Color(1f, 0.75f, 0.45f, 1f);
-        static readonly Color TabActive = new Color(0.3f, 0.42f, 0.37f, 1f);
-        static readonly Color TabActiveHigh = new Color(0.36f, 0.5f, 0.44f, 1f);
+        static readonly Color Head = UiTheme.Accent;          // palette 60 / 30 / 10 : titres = l'accent
+        static readonly Color Good = UiTheme.StateSuccess;    // états seulement
+        static readonly Color Warn = UiTheme.StateWarning;
+        static readonly Color TabActive = UiTheme.TabOn;
+        static readonly Color TabActiveHigh = UiTheme.TabOnHigh;
         static readonly Color PanelBase = new Color(0.055f, 0.075f, 0.1f, 1f);
 
         readonly ValleyBootstrap _owner;
@@ -58,7 +59,7 @@ namespace ChMickair.Game.Missions
         TextMeshProUGUI _name, _brief, _info, _startLabel, _next, _tips;
         RectTransform _fiche;                       // zone de la fiche (défilante, v20)
         // Fiche : sous les sous-onglets (FicheTop), 390 px de large pour que la barre de défilement reste dans le panneau.
-        const float FicheTop = 56f, FicheW = 384f, FicheH = 296f, RestH = 296f, FW = FicheW - 16f;   // FW : largeur des textes de la fiche (la barre de défilement reste à côté, V33-LISIBILITE)   // fiche jusqu'au bas de la page (56 + 296 = 352, lot V33)
+        const float FicheTop = 56f, FicheW = 388f, FicheH = 296f, RestH = 296f, FW = FicheW - 16f;   // FW : largeur des textes de la fiche (la barre de défilement reste à côté, V33-LISIBILITE)   // fiche jusqu'au bas de la page (56 + 296 = 352, lot V33)
         Button _tipsBtn, _tipsClose;
         TextMeshProUGUI _tipsTitle;
         RectTransform _tipsPanel;   // v20 : volet des idées de pièces (ouvert par _tipsBtn)
@@ -108,6 +109,7 @@ namespace ChMickair.Game.Missions
                 Widgets.FollowFocus(b, icon);
             }
             var viewport = UiKit.Obj(page, "Zone", TL, TL, V(0f, ViewY), new Vector2(ColW - 10f, ViewH));
+            _viewport = viewport;
             viewport.gameObject.AddComponent<RectMask2D>();
             var vimg = viewport.gameObject.AddComponent<Image>();
             vimg.color = new Color(0f, 0f, 0f, 0.001f);
@@ -120,8 +122,9 @@ namespace ChMickair.Game.Missions
             _scroll.movementType = ScrollRect.MovementType.Clamped;
             _scroll.scrollSensitivity = 36f;
             // V33-LISIBILITE : 232 px = un titre de groupe (40) et trois cartes entières ; fondu fin, qui ne masque plus une carte.
-            UiKit.Box(page, "Fondu liste", PanelBase, TL, TL, V(0f, ViewY + ViewH - 24f), new Vector2(ColW - 10f, 24f), UiKit.Fade);
+            _listFade = UiKit.Box(page, "Fondu liste", PanelBase, TL, TL, V(0f, ViewY + ViewH - 24f), new Vector2(ColW - 10f, 24f), UiKit.Fade).rectTransform;
             var bar = UiKit.VScrollbar(page, "Defilement", TL, TL, V(ColW - 6f, ViewY), new Vector2(6f, ViewH));
+            _listBar = (RectTransform)bar.transform;
             _scroll.verticalScrollbar = bar;
             _scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             UiKit.Box(page, "Separation", UiTheme.Rule, TL, TL, V(ColW + 16f, FicheTop), new Vector2(1f, RestH), UiKit.Pixel);
@@ -131,12 +134,14 @@ namespace ChMickair.Game.Missions
             // V33-LISIBILITE : l'objectif suivant est « conseillé » (fanion et couleur de l'état), jamais en vert seul.
             // V33-LISIBILITE : l'objectif suivant passe en tête de liste (une ligne), « Comment gagner des pièces » sous la liste :
             // la liste prend toute la hauteur restante.
-            _nextIcon = Widgets.Icon(page, IconKind.Flag, UiTheme.Status(ItemStatus.Recommended), TL, TL, V(0f, SubH + 12f), new Vector2(16f, 16f));
+            _nextIcon = Widgets.Icon(page, IconKind.Flag, UiTheme.Status(ItemStatus.Recommended), TL, TL, V(0f, SubH + 12f), new Vector2(16f, 16f));   // fanion de l'objectif
             _next = UiKit.Label(page, "Prochain", "", UiTheme.Size(TextSize.Body), UiTheme.Status(ItemStatus.Recommended), TextAlignmentOptions.MidlineLeft,
-                                TL, TL, V(24f, SubH + UiTheme.Space.Tight), new Vector2(ColW - 34f, 24f));
-            _next.textWrappingMode = TextWrappingModes.NoWrap;
-            _next.overflowMode = TextOverflowModes.Ellipsis;
-            UiKit.Shrinkable(_next, 0.8f);
+                                TL, TL, V(24f, SubH + UiTheme.Space.Tight), new Vector2(ColW - 34f, 48f));
+            _next.alignment = TextAlignmentOptions.TopLeft;
+            _next.lineSpacing = -4f;
+            UiKit.Fixed(_next, UiTheme.Size(TextSize.Body));   // deux lignes à la taille du corps : « Prochain objectif : leçon 25. Virages doux… » entier (plus de « … »)
+            _next.overflowMode = TextOverflowModes.Overflow;
+            _next.rectTransform.sizeDelta = new Vector2(ColW - 34f, 48f);
             _tipsBtn = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, ViewY + ViewH + UiTheme.Space.Tight), new Vector2(ColW - 10f, 40f), ToggleTips, TextAlignmentOptions.MidlineLeft);
             Widgets.Style(_tipsBtn, Role.Normal);
             // v23 : le volet occupe la colonne de la liste (opaque, à sa place) et passe au-dessus ; « Fermer » est dans
@@ -155,6 +160,26 @@ namespace ChMickair.Game.Missions
         }
 
         Transform _tipsEdge;
+        RectTransform _viewport, _listFade, _listBar;
+        float _viewH = ViewH;
+
+        /// <summary>Place la liste sous l'objectif suivant : une ligne (la liste monte de 24 px) ou deux (le texte passe à la ligne,
+        /// jamais de « … »). Le bas de la liste reste à 312 (au-dessus de « Comment gagner des pièces »).</summary>
+        void LayoutList()
+        {
+            if (_viewport == null || _next == null) return;
+            _next.ForceMeshUpdate();
+            int lines = _next.textInfo != null ? Mathf.Clamp(_next.textInfo.lineCount, 1, 2) : 1;
+            float nextH = lines > 1 ? 48f : 24f;
+            UiKit.Resize(_next.rectTransform, new Vector2(ColW - 34f, nextH));
+            float y = SubH + UiTheme.Space.Tight + nextH + UiTheme.Space.Tight;
+            _viewH = ViewY + ViewH - y;
+            UiKit.Move(_viewport, V(0f, y));
+            UiKit.Resize(_viewport, new Vector2(ColW - 10f, _viewH));
+            UiKit.Move(_listFade, V(0f, y + _viewH - 24f));
+            UiKit.Move(_listBar, V(ColW - 6f, y));
+            UiKit.Resize(_listBar, new Vector2(6f, _viewH));
+        }
 
         /// <summary>Ouvre ou ferme le volet des idées de pièces (v20).</summary>
         void ToggleTips()
@@ -185,31 +210,31 @@ namespace ChMickair.Game.Missions
             _brief.lineSpacing = -2f;
             for (int i = 0; i < FactCount; i++)
                 _facts[i] = UiKit.Paragraph(page, "Fiche" + i, UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TL, TL, V(0f, 124f), ColW);   // retours à la ligne : rien ne sort de la colonne (v17, lot 7)
-            _start = UiKit.PrimaryButton(page, "", 17f, TL, TL, V(0f, 316f), new Vector2(176f, 40f), OnStart);
+            _start = UiKit.PrimaryButton(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 316f), new Vector2(176f, 40f), OnStart);
             _startLabel = _start.GetComponentInChildren<TextMeshProUGUI>();
-            _stop = UiKit.Button(page, "", 16f, TL, TL, V(184f, 316f), new Vector2(FW - 184f, 40f), () => StopRequested?.Invoke());
+            _stop = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(184f, 316f), new Vector2(FW - 184f, 40f), () => StopRequested?.Invoke());
             _stop.GetComponentInChildren<TextMeshProUGUI>().text = Loc.Get("MS_STOP");
             Widgets.Style(_stop, Role.Danger);
             UiKit.Shrinkable(_stop.GetComponentInChildren<TextMeshProUGUI>(), 0.75f);   // V33-LISIBILITE : « Arrêter la mission » était coupé
             _info = UiKit.Paragraph(page, "Information", UiTheme.Size(TextSize.Body), Warn, TL, TL, V(0f, 300f), ColW);
-            _levelBtn = UiKit.Button(page, "", 15f, TL, TL, V(0f, 364f), new Vector2(262f, 32f), CycleLevel);
+            _levelBtn = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 364f), new Vector2(FW, 36f), CycleLevel);
             _levelLabel = _levelBtn.GetComponentInChildren<TextMeshProUGUI>();
             // v22 : « Niveau des IA : Confirmé (pièces ×1,5) » tient dans le bouton (réduit au besoin, jamais coupé).
             // v25 : taille fixe lisible (16 px) : la largeur de 400 px suffit à la phrase (à 150 % elle descendait à ~13 px).
             _levelLabel.enableAutoSizing = false;
-            _levelLabel.fontSize = 16f;
+            _levelLabel.fontSize = UiTheme.Size(TextSize.Body);
             _levelLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            _diplomaBtn = UiKit.Button(page, "", 15f, TL, TL, V(0f, 364f), new Vector2(ColW, 34f), ToggleDiplomas);
+            _diplomaBtn = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 364f), new Vector2(FW, 36f), ToggleDiplomas);
             Widgets.Style(_diplomaBtn, Role.Ghost);   // kit : « Mes brevets » discret, pleine largeur, sous les commandes
             _diplomaLabel = _diplomaBtn.GetComponentInChildren<TextMeshProUGUI>();
             UiKit.Shrinkable(_diplomaLabel, 0.75f);   // v24 : « My certificates » touchait le bord à 150 %
             _diplomaLabel.alignment = TextAlignmentOptions.MidlineLeft;   // V33-LISIBILITE : aligné à gauche comme le reste de la fiche
             _diplomaLabel.margin = new Vector4(UiTheme.Space.Default, 0f, UiTheme.Space.Tight, 0f);
             // v25.5 : « Recommencer la leçon », sous l'information, pleine largeur ; visible seulement pendant une leçon (ShowDetails).
-            _restart = UiKit.Button(page, "", 16f, TL, TL, V(0f, 400f), new Vector2(ColW, 34f), () => RestartRequested?.Invoke());
+            _restart = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 400f), new Vector2(FW, 36f), () => RestartRequested?.Invoke());
             _restart.gameObject.SetActive(false);
             // v30 : « Équiper la recommandation », sous « Recommencer » (stage speedfly seulement).
-            _gear = UiKit.Button(page, "", 15f, TL, TL, V(0f, 436f), new Vector2(ColW, 34f), EquipAdvice);
+            _gear = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 436f), new Vector2(FW, 36f), EquipAdvice);
             _gearLabel = _gear.GetComponentInChildren<TextMeshProUGUI>();
             _gear.gameObject.SetActive(false);
             UiKit.Link(_start, _tab, _levelBtn, null, _stop);
@@ -275,21 +300,22 @@ namespace ChMickair.Game.Missions
                 UiKit.Link(_secBtns[i], _tab, _rowSel.Count > 0 ? _rowSel[0] : null, i > 0 ? _secBtns[i - 1] : null, i < 3 ? _secBtns[i + 1] : null);
             }
             UiKit.SetText(_next, MissionText.NextObjective(progress, lessons, MissionCatalog.All()));
+            LayoutList();
             UiKit.SetText(_tipsTitle, Loc.Get("MS_TIPS_TITLE"));
             UiKit.SetText(_tips, Loc.Get("MS_TIPS"));
             UiKit.SetText(_tipsBtn.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("MS_TIPS_BTN"));
             UiKit.SetText(_tipsClose.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("GLOSS_CLOSE"));
-            float contentH = Math.Max(y, ViewH) + 8f;
+            float contentH = Math.Max(y, _viewH) + 8f;
             UiKit.Resize(_content, new Vector2(ColW - 10f, contentH));
             UiKit.Move(_content, Vector2.zero);
             // La ligne choisie reste visible (la liste défile jusqu'à elle).
             int sel = _rowItems.IndexOf(_selected);
             // Défile juste assez pour que la ligne choisie soit entière (en haut de liste : pas de défilement, le titre reste visible).
-            if (sel >= 0 && contentH > ViewH)
+            if (sel >= 0 && contentH > _viewH)
             {
                 float rowH = ((RectTransform)_rowSel[sel].transform).sizeDelta.y;
-                float offset = Mathf.Max(0f, _rowTop[sel] + rowH + UiTheme.Space.Tight - ViewH);
-                _scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - offset / (contentH - ViewH));
+                float offset = Mathf.Max(0f, _rowTop[sel] + rowH + UiTheme.Space.Tight - _viewH);
+                _scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - offset / (contentH - _viewH));
             }
             UiKit.Column(_rowSel, _secBtns[(int)_section]);
             ShowDetails();
@@ -829,7 +855,7 @@ namespace ChMickair.Game.Missions
             _start.gameObject.SetActive(!(_selected is QuestEntry));   // une quête se prend auprès du personnage
             _start.interactable = canStart || renew;
             UiKit.SetText(_startLabel, renew ? Loc.F("CP_RENEW_BTN", CompetitionProgress.MaxTries) : Loc.Get("MS_START"));
-            _startLabel.color = canStart || renew ? UiKit.Soft : UiKit.Muted;
+            _startLabel.color = canStart || renew ? UiTheme.Ink : UiKit.Muted;   // bouton principal : or, texte encre
             _stop.gameObject.SetActive(_owner.Missions.Active || _owner.Competitions.Active);
             // « Stop » en compétition, « Arrêter la mission » sinon (v19).
             UiKit.SetText(_stop.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get(_owner.Competitions.Active ? "CP_STOP" : "MS_STOP"));

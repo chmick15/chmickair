@@ -29,12 +29,12 @@ namespace ChMickair.Game.UI
             _welcome = UiKit.Obj(page, "Accueil", TL, TL, V(0f, 0f), new Vector2(ContentW, ContentH));
             var bg = UiKit.Box(_welcome, "Fond", PanelBase, TL, TL, V(0f, 0f), new Vector2(ContentW, ContentH), UiKit.Pixel);
             bg.raycastTarget = true;
-            var title = UiKit.Label(_welcome, "Titre", "", 26f, Head, TextAlignmentOptions.Center, TL, TL, V(0f, 2f), new Vector2(ContentW, 36f));
+            var title = UiKit.Label(_welcome, "Titre", "", UiTheme.Size(TextSize.Title), Head, TextAlignmentOptions.Center, TL, TL, V(0f, 2f), new Vector2(ContentW, 36f));
             _texts.Add((title, "WELCOME_TITLE"));
             // But du jeu en trois lignes (v19), avant le texte d'accueil.
-            var pitch = UiKit.Paragraph(_welcome, "But du jeu", 15f, UiKit.Soft, TL, TL, V(60f, 40f), ContentW - 120f);
+            var pitch = UiKit.Paragraph(_welcome, "But du jeu", UiTheme.Size(TextSize.Caption), UiKit.Soft, TL, TL, V(60f, 40f), ContentW - 120f);
             _texts.Add((pitch, "MENU_PITCH"));
-            var body = UiKit.Paragraph(_welcome, "Texte", 16f, UiKit.Soft, TL, TL, V(60f, 120f), ContentW - 120f);
+            var body = UiKit.Paragraph(_welcome, "Texte", UiTheme.Size(TextSize.Body), UiKit.Soft, TL, TL, V(60f, 120f), ContentW - 120f);
             _texts.Add((body, "WELCOME_BODY"));
             _welcomeGo = UiKit.PrimaryButton(_welcome, "", 22f, TL, TL, V((ContentW - 520f) / 2f, 230f), new Vector2(520f, 66f), () => GoToSchool());
             _texts.Add((_welcomeGo.GetComponentInChildren<TextMeshProUGUI>(), "WELCOME_GO"));
@@ -76,13 +76,13 @@ namespace ChMickair.Game.UI
             if (_firstSite != null) UiKit.Link(_resumeRow, null, _firstSite, null, null);
             if (_sitesViewport == null || _sitesFade == null || _sitesBar == null) return;
             // Zone de la liste : sous la ligne (vy) ou, sans ligne, à sa place, un ResumeRowH plus haute.
-            const float vw = 814f, vh = SitesViewH - ResumeRowH, vy = 96f + ResumeRowH;
+            const float vw = ContentW - 14f, vh = SitesViewH - ResumeRowH, vy = 96f + ResumeRowH;
             float top = hasPlace ? vy : 96f, h = hasPlace ? vh : vh + ResumeRowH;
             UiKit.Move(_sitesViewport, V(0f, top));
             UiKit.Resize(_sitesViewport, new Vector2(vw, h));
             UiKit.Move(_sitesFade, V(0f, top + h - 44f));
             var bar = _sitesBar.transform as RectTransform;
-            if (bar != null) { bar.anchoredPosition = V(822f, top); bar.sizeDelta = new Vector2(6f, h); }
+            if (bar != null) { bar.anchoredPosition = V(ContentW - 6f, top); bar.sizeDelta = new Vector2(6f, h); }
         }
 
 
@@ -102,16 +102,16 @@ namespace ChMickair.Game.UI
         void BuildSites(RectTransform page)
         {
             // Une seule région (la Vallée) : pas de sélecteur. Le but du jeu en trois lignes (v19), l'indice, puis la liste des sites.
-            var pitch = UiKit.Paragraph(page, "But du jeu", 15f, UiKit.Soft, TL, TL, V(0f, 0f), ContentW);
+            var pitch = UiKit.Paragraph(page, "But du jeu", UiTheme.Size(TextSize.Caption), UiKit.Soft, TL, TL, V(0f, 0f), ContentW);
             pitch.rectTransform.sizeDelta = new Vector2(ContentW, 66f);   // v24 : trois lignes (sinon 40 px : réduit à 150 %)
             _texts.Add((pitch, "MENU_PITCH"));
-            _sitesHint = UiKit.Label(page, "Indice", "", 15f, UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(0f, 68f), new Vector2(ContentW, 22f));
+            _sitesHint = UiKit.Label(page, "Indice", "", UiTheme.Size(TextSize.Caption), UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(0f, 68f), new Vector2(ContentW, 22f));
             _texts.Add((_sitesHint, "MENU_SITES_HINT"));
-            const float vw = 814f, vh = SitesViewH - ResumeRowH, vy = 96f + ResumeRowH;
+            const float vw = ContentW - 14f, vh = SitesViewH - ResumeRowH, vy = 96f + ResumeRowH;
             // Reprise (v19) : « Reprendre où tu étais (<lieu>) » en tête de « Aller à… » ; grisée hors de la marche.
-            _resumeRow = UiKit.Button(page, "", 16f, TL, TL, V(0f, 94f), new Vector2(vw, 40f), () => ResumeRequested?.Invoke());
+            _resumeRow = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 94f), new Vector2(vw, 40f), () => ResumeRequested?.Invoke());
             _resumeText = _resumeRow.GetComponentInChildren<TextMeshProUGUI>();
-            Widgets.Style(_resumeRow, Role.Primary);   // kit : action à retenir (vert de montagne)
+            Widgets.Style(_resumeRow, Role.Primary);   // kit : action à retenir (accent or)
             var viewport = UiKit.Obj(page, "Zone", TL, TL, V(0f, vy), new Vector2(vw, vh));
             _sitesViewport = viewport;
             viewport.gameObject.AddComponent<RectMask2D>();
@@ -122,7 +122,7 @@ namespace ChMickair.Game.UI
             _sitesScroll = viewport.gameObject.AddComponent<ScrollRect>();
             ConfigureScroll(_sitesScroll, content, viewport, 36f);
             _sitesFade = UiKit.Box(page, "Fondu liste", PanelBase, TL, TL, V(0f, vy + vh - 44f), new Vector2(vw, 44f), UiKit.Fade).rectTransform;
-            _sitesBar = UiKit.VScrollbar(page, "Defilement", TL, TL, V(822f, vy), new Vector2(6f, vh));
+            _sitesBar = UiKit.VScrollbar(page, "Defilement", TL, TL, V(ContentW - 6f, vy), new Vector2(6f, vh));
             _sitesScroll.verticalScrollbar = _sitesBar;
             _sitesScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         }
@@ -149,7 +149,7 @@ namespace ChMickair.Game.UI
                 ("MENU_GROUP_COMP", HallRows()),
                 ("UI3_GROUP_NPC", NpcRows()),
             };
-            const float colW = 399f, gap = 16f;
+            const float colW = (ContentW - 14f - 16f) / 2f, gap = 16f;
             float y = 0f;
             for (int row = 0; row * 2 < groups.Count; row++)
             {
@@ -164,7 +164,7 @@ namespace ChMickair.Game.UI
             // v25 : ↑/↓ (et manette) parcourent tous les lieux dans l'ordre de la liste ; le premier remonte à l'onglet.
             for (int i = 0; i < _siteButtons.Count; i++)
                 UiKit.Link(_siteButtons[i], i == 0 ? _tabButtons[(int)Tab.Sites] : _siteButtons[i - 1], i + 1 < _siteButtons.Count ? _siteButtons[i + 1] : null);
-            UiKit.Resize(_sitesContent, new Vector2(814f, Mathf.Max(y, SitesViewH) + 44f));
+            UiKit.Resize(_sitesContent, new Vector2(ContentW - 14f, Mathf.Max(y, SitesViewH) + 44f));
             UiKit.Move(_sitesContent, Vector2.zero);
             if (_firstSite != null) _firstOf[(int)Tab.Sites] = _firstSite;   // liens ↑/↓ : chaîne ci-dessus (v25)
             RefreshResumeRow();
@@ -332,17 +332,8 @@ namespace ChMickair.Game.UI
         }
 
 
-        /// <summary>Repère de couleur par type de lieu (décollage bleu, atterrissage vert, sommet ambre, village clair).</summary>
-        static Color TypeColor(string type)
-        {
-            switch (type)
-            {
-                case "takeoff": return UiKit.Cyan;
-                case "landing": return new Color(0.6f, 0.92f, 0.55f, 1f);
-                case "summit": return new Color(1f, 0.72f, 0.45f, 1f);
-                case "npc": return new Color(1f, 0.86f, 0.45f, 1f);   // personnages : doré, l'accent du kit
-                default: return new Color(0.92f, 0.92f, 0.9f, 1f);
-            }
-        }
+        /// <summary>Couleur des icônes de lieu : une seule, neutre (palette 60 / 30 / 10 : la forme de l'icône distingue le type,
+        /// la couleur ne sert plus de décor ; l'accent reste réservé à la sélection et aux actions).</summary>
+        static Color TypeColor(string type) => UiTheme.TextPrimary;
     }
 }

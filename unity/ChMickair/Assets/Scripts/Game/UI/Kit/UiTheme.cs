@@ -77,7 +77,25 @@ namespace ChMickair.Game.UI.Kit
         /// <summary>Largeur de la barre d'accent d'un panneau ou d'une alerte.</summary>
         public const float AccentBar = 4f;   // bordure fine (1 à 4 px) : exception justifiée à la grille, voir ui-guide
 
-        // ------------------------------------------------------------------ palette
+        // ------------------------------------------------------------------ palette 60 / 30 / 10 (retour client du 14/12/2026)
+        //
+        // Règle des couleurs des menus (valeurs : ChMickair.Sim.Hud.MenuPalette, testées hors Unity) :
+        //   60 % DOMINANTE neutre  : fond des panneaux et des pages          -> Panel (= Dominant)
+        //   30 % SECONDAIRE        : cartes, boutons non actifs, onglets     -> CardIdle / SurfaceIdle / TabOff (= Secondary)
+        //   10 % ACCENT, UNE seule : sélection, bouton principal, prix, focus -> Accent (or), TabOn (or sourd), Primary (or)
+        // Plus trois couleurs d'état, réservées aux états (jamais au décor) : succès, avertissement, danger.
+        // Plus de vert de montagne ni de cyan dans les menus : le bouton principal est or, la sélection est or.
+
+        /// <summary>60 % : couleur dominante (fond de panneau).</summary>
+        public static Color Dominant => Panel;
+        /// <summary>30 % : couleur secondaire (carte, bouton non actif).</summary>
+        public static Color Secondary => CardIdle;
+        /// <summary>État : succès (texte).</summary>
+        public static readonly Color StateSuccess = new Color(0.60f, 1.00f, 0.70f, 1f);
+        /// <summary>État : avertissement (texte).</summary>
+        public static readonly Color StateWarning = new Color(1.00f, 0.75f, 0.45f, 1f);
+        /// <summary>État : danger (texte).</summary>
+        public static readonly Color StateDanger = new Color(1.00f, 0.55f, 0.50f, 1f);
 
         /// <summary>Fond de panneau : sombre et translucide, la vallée reste lisible derrière.</summary>
         public static readonly Color Panel = new Color(0.02f, 0.03f, 0.045f, 0.92f);
@@ -142,9 +160,10 @@ namespace ChMickair.Game.UI.Kit
         /// <summary>Touche du clavier (infobulle) : clair, texte sombre, comme une touche réelle.</summary>
         public static readonly Color KeyCap = new Color(0.86f, 0.88f, 0.89f, 0.96f);
 
-        public static readonly Color PrimaryIdle = new Color(0.30f, 0.72f, 0.60f, 1f);
-        public static readonly Color PrimaryHigh = new Color(0.45f, 0.85f, 0.72f, 1f);
-        public static readonly Color PrimaryPress = new Color(0.16f, 0.40f, 0.33f, 1f);
+        /// <summary>Bouton principal : l'accent or (10 %), texte encre. Valeurs À L'ÉCRAN (passer par ForTint pour un bouton).</summary>
+        public static readonly Color PrimaryIdle = new Color(0.90f, 0.72f, 0.26f, 1f);
+        public static readonly Color PrimaryHigh = new Color(1.00f, 0.86f, 0.45f, 1f);
+        public static readonly Color PrimaryPress = new Color(0.66f, 0.50f, 0.14f, 1f);
 
         public static readonly Color DangerIdle = new Color(0.62f, 0.30f, 0.28f, 0.97f);
         public static readonly Color DangerHigh = new Color(0.78f, 0.20f, 0.18f, 1f);
@@ -226,7 +245,7 @@ namespace ChMickair.Game.UI.Kit
         {
             switch (r)
             {
-                case Role.Primary: idle = PrimaryIdle; high = PrimaryHigh; press = PrimaryPress; return;
+                case Role.Primary: idle = ForTint(PrimaryIdle); high = ForTint(PrimaryHigh); press = ForTint(PrimaryPress); return;
                 case Role.Danger: idle = DangerIdle; high = DangerHigh; press = DangerPress; return;
                 case Role.Ghost: idle = GhostIdle; high = GhostHigh; press = GhostPress; return;
                 default: idle = SurfaceIdle; high = SurfaceHigh; press = SurfacePress; return;
@@ -248,6 +267,10 @@ namespace ChMickair.Game.UI.Kit
                 default: return 18f;
             }
         }
+
+        /// <summary>Facteur d'agrandissement des panneaux de menu (menu Échap, boutique) : MenuMetrics.Scale. Une taille de
+        /// texte du kit (18) y vaut 22,5 px au repère 1600 × 896 ; le padding suit la taille du texte (Pad).</summary>
+        public const float MenuScale = ChMickair.Sim.Hud.MenuMetrics.Scale;
 
         /// <summary>Taille réelle à l'écran : la référence multipliée par le réglage « Taille du texte ».</summary>
         public static float Fs(TextSize s) => UiKit.Fs(Size(s));

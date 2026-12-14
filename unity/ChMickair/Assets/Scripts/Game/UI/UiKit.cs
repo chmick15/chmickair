@@ -41,7 +41,7 @@ namespace ChMickair.Game.UI
         public static readonly Color CardFill = new Color(1f, 1f, 1f, 0.06f);
         public static readonly Color InsetFill = new Color(0f, 0f, 0f, 0.28f);
         public static readonly Color LineColor = new Color(1f, 1f, 1f, 0.12f);
-        public static readonly Color SwitchOn = new Color(0.4f, 0.78f, 0.68f, 1f);
+        public static readonly Color SwitchOn = new Color(0.90f, 0.72f, 0.26f, 1f);   // 10 % : l'accent or (plus de vert)
         public static readonly Color SwitchOff = new Color(0.28f, 0.32f, 0.31f, 1f);
 
         /// <summary>Coin haut gauche : ancre et pivot des éléments placés depuis le haut du panneau.</summary>
@@ -670,7 +670,7 @@ namespace ChMickair.Game.UI
         public static Button PrimaryButton(Transform parent, string label, float size, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 sz, Action onClick)
         {
             var b = Button(parent, label, size, anchor, pivot, pos, sz, onClick);
-            Tint(b, PrimaryIdle, PrimaryHigh, PrimaryPress);
+            Kit.Widgets.Style(b, Kit.Role.Primary);   // accent or, texte encre (palette 60 / 30 / 10)
             return b;
         }
 
@@ -684,6 +684,9 @@ namespace ChMickair.Game.UI
             public TextMeshProUGUI State;
             public bool On;
         }
+
+        /// <summary>Largeur de l'interrupteur (menus plus grands, retour client du 14/12/2026).</summary>
+        const float SwitchW = 60f;
 
         /// <summary>Ligne à bascule de hauteur `height` (40 par défaut) : survol, focus et clic sur toute la ligne.</summary>
         public static Check ToggleRow(Transform parent, string label, float size, Vector2 pos, float width, bool on, Action<bool> onChange, float height = 40f)
@@ -699,13 +702,13 @@ namespace ChMickair.Game.UI
             Tint(btn, CardFill, new Color(1f, 1f, 1f, 0.13f), new Color(1f, 1f, 1f, 0.2f));
             FocusFrame.Add(bg, btn);
             c.Button = btn;
-            c.Text = Label(row, "Libelle", label, size, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(width - 148f, height - 8f));
+            c.Text = Label(row, "Libelle", label, size, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(width - 164f, height - 8f));
             c.State = Label(row, "Etat", "", size, Soft, TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                            new Vector2(-68f, 0f), new Vector2(56f, height - 8f));
+                            new Vector2(-84f, 0f), new Vector2(56f, height - 8f));
             // v25.3 : le focus dore la ligne ; son libellé passe au texte sombre (même règle que les boutons).
             row.gameObject.AddComponent<FocusLabel>();
-            c.Box = Box(row, "Interrupteur", SwitchOff, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(44f, 24f));
-            c.Mark = Box(c.Box.transform, "Bouton", Soft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(18f, 18f), Circle);
+            c.Box = Box(row, "Interrupteur", SwitchOff, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(SwitchW, 32f), Rounded);
+            c.Mark = Box(c.Box.transform, "Bouton", Soft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(24f, 24f), Circle);
             Refresh(c);
             btn.onClick.AddListener(() =>
             {
@@ -720,7 +723,7 @@ namespace ChMickair.Game.UI
         {
             if (c == null || c.Box == null) return;
             c.Box.color = c.On ? SwitchOn : SwitchOff;
-            if (c.Mark != null) c.Mark.rectTransform.anchoredPosition = new Vector2(c.On ? 23f : 3f, 0f);
+            if (c.Mark != null) c.Mark.rectTransform.anchoredPosition = new Vector2(c.On ? SwitchW - 28f : 4f, 0f);
             if (c.State != null) SetText(c.State, Loc.Get(c.On ? "V33L_ON" : "V33L_OFF"));
         }
 
@@ -777,10 +780,10 @@ namespace ChMickair.Game.UI
             var root = Obj(parent, "Curseur", anchor, pivot, pos, size);
             var s = root.gameObject.AddComponent<Slider01>();
             s.transition = Selectable.Transition.None;
-            var track = Box(root, "Piste", new Color(0f, 0f, 0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(size.x, 8f));
+            var track = Box(root, "Piste", new Color(0f, 0f, 0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(size.x, 10f));
             track.raycastTarget = true;
-            var fill = Box(track.transform, "Niveau", Cyan, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 8f));
-            var knob = Box(root, "Curseur", Soft, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14f, 22f), Rounded);
+            var fill = Box(track.transform, "Niveau", Kit.UiTheme.Accent, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 10f));
+            var knob = Box(root, "Curseur", Soft, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 32f), Rounded);
             FocusFrame.Add(knob, s);
             s.Track = track.rectTransform;
             s.Fill = fill.rectTransform;
@@ -847,14 +850,14 @@ namespace ChMickair.Game.UI
                 _pos = pos;
                 _width = width;
                 _onPick = onPick;
-                Button = UiKit.Button(parent, "", 16f, anchor, pivot, pos, new Vector2(width, 36f), Toggle, TextAlignmentOptions.MidlineLeft);
+                Button = UiKit.Button(parent, "", 18f, anchor, pivot, pos, new Vector2(width, 40f), Toggle, TextAlignmentOptions.MidlineLeft);
                 Caption = Button.GetComponentInChildren<TextMeshProUGUI>();
                 Caption.margin = new Vector4(14f, 0f, 34f, 0f);
                 Caption.enableAutoSizing = true;
-                Caption.fontSizeMin = 11f;
-                Caption.fontSizeMax = 16f;
+                Caption.fontSizeMin = 14f;
+                Caption.fontSizeMax = 18f;
                 Caption.text = options[Selected];
-                var arrow = Label(Button.transform, "Fleche", "▼", 12f, Muted, TextAlignmentOptions.MidlineRight, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(width, 36f), false);
+                var arrow = Label(Button.transform, "Fleche", "▼", 16f, Muted, TextAlignmentOptions.MidlineRight, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(width, 40f), false);
                 Stretch((RectTransform)arrow.transform);
                 arrow.margin = new Vector4(0f, 0f, 12f, 0f);
             }
@@ -906,15 +909,15 @@ namespace ChMickair.Game.UI
 
             void Build()
             {
-                float h = 36f * Options.Length + 12f;
-                _list = Obj(_parent, "Liste", TopLeft, TopLeft, _pos + new Vector2(0f, -40f), new Vector2(_width, h));
+                float h = 40f * Options.Length + 12f;
+                _list = Obj(_parent, "Liste", TopLeft, TopLeft, _pos + new Vector2(0f, -44f), new Vector2(_width, h));
                 var bg = Box(_list, "Fond", new Color(0.04f, 0.06f, 0.07f, 0.98f), new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(_width, h));
                 bg.raycastTarget = true;
                 _items = new Selectable[Options.Length];
                 for (int i = 0; i < Options.Length; i++)
                 {
                     int idx = i;
-                    _items[i] = UiKit.Button(_list, Options[i], 16f, TopLeft, TopLeft, new Vector2(6f, -6f - 36f * i), new Vector2(_width - 12f, 32f), () =>
+                    _items[i] = UiKit.Button(_list, Options[i], 18f, TopLeft, TopLeft, new Vector2(6f, -6f - 40f * i), new Vector2(_width - 12f, 36f), () =>
                     {
                         Selected = idx;
                         Caption.text = Options[idx];

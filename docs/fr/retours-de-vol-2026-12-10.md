@@ -41,6 +41,8 @@
 
 ## 3. Parachute de secours — refonte (prioritaire)
 
+**Retours client du 14/12 (✅ corrigés, rendu à revoir à l'écran)** : coupole « moche / pas toujours visible » → toile pleine à 12 fuseaux, double face, suspentes vers un maillon unique ; « suspentes trop longues » et « vue bizarre » au rangement → la voile principale était posée en repère monde au posé sous secours (bug sim, test ajouté) ; caméra recadrée sur pilote + coupole sous secours. Détails dans `docs/CHANGELOG.md` (2026-12-14).
+
 Verdict client : « c'est de la merde ». Preuve `2026-12-10-secours-ouvert-voile-principale-pendante.jpg` :
 secours ouvert au-dessus du pilote alors que **la voile principale reste déployée et pendante**,
 pilote incliné anormalement.

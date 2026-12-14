@@ -59,3 +59,16 @@ sont contrôlées en fr/en/es par `EveryMessageKey_ExistsInThreeLanguages`.
 Pliage et étalage en vol (une progression, une touche, aucune aide du haut) ; décrochage ou fermeture pendant une invite (l'invite s'efface) ;
 ramassage long à 125 % et 150 % de taille de texte (retour à la ligne, pas de « … ») ; conseil de reprise masqué pendant le pliage puis de retour ;
 position définitive de la zone « événements de vol » (haut centre, choix facultatif du client : mockup à proposer).
+
+## 7. Règle des modales au sol (retours client 2026-12-14, « chevauchement des menus »)
+
+**Jamais deux panneaux modaux visibles ensemble.** Code pur : `Sim/Hud/ModalOrder.cs`, tests `sim-tests/ModalOrderTests.cs`.
+- Ordre : fenêtre extérieure (résultat de compétition, moniteur) > **bilan de vol** (`FlightBilanPanel`) > **menu « Au sol »** (`GroundActions`).
+  Après un crash ou un posé, le bilan s'affiche seul ; à sa fermeture (Continuer, Entrée, Échap, B, ou Tab) le menu « Au sol » s'ouvre. Un menu
+  ouvert qui perd la place se ferme (`GroundActions.Suspend`) et se rouvre seul ensuite.
+- La liste d'étapes « Voile à remettre » (`REC_*`) n'est pas une modale : elle reste masquée tant que le bilan ou le menu est ouvert.
+  Mêmes mots que le menu (« Redresser la voile », « Repartir », « Ranger la voile »), mêmes touches (Tab, Entrée, Haut, Espace).
+- Menu « Au sol » : titre court « Au sol » ; l'action recommandée est la première possible (secours posé à remballer, sinon redresser, puis
+  repartir ou ranger), marquée « Conseillé » et déjà sélectionnée ; les lignes impossibles sont grisées avec **une seule** ligne d'explication
+  sous les lignes (`GroundMenu.SingleReasonKey`), jamais répétée par bouton. Le chevron ne recouvre plus le texte : le libellé s'écrit dans le
+  « Titre » de la carte (à droite de l'icône), plus dans le « Texte » du bouton. Grille de 8 px, espacements 8 / 16 / 32.

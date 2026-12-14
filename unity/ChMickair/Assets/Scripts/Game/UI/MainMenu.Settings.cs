@@ -40,9 +40,9 @@ namespace ChMickair.Game.UI
         }
 
         /// <summary>Hauteur d'une ligne de réglage (libellé à gauche, commande à droite).</summary>
-        const float KitRowH = 52f;
+        const float KitRowH = 56f;   // retour client du 14/12/2026 : lignes plus hautes (zones cliquables ≥ 40 px, ici 56)
         /// <summary>Hauteur d'un curseur : valeur sur la ligne du libellé, piste dessous.</summary>
-        const float KitSliderH = 72f;
+        const float KitSliderH = 80f;
         /// <summary>Hauteur de la barre de titre d'un groupe (titre doré du panneau du kit).</summary>
         const float KitTitleH = 52f;
         const float KitGroupGap = 16f;
@@ -69,7 +69,7 @@ namespace ChMickair.Game.UI
         {
             UiKit.Resize(panel.rectTransform, new Vector2(w, h));
             var filet = panel.transform.parent.Find(panel.name + " filet");
-            if (filet != null) UiKit.Resize((RectTransform)filet, new Vector2(w + 2f, h + 2f));
+            if (filet != null) Widgets.FitEdge((RectTransform)filet, panel.rectTransform);
         }
 
         /// <summary>Ferme un groupe : sa hauteur suit ses lignes ; le curseur passe au groupe suivant. Renvoie sa hauteur.</summary>
@@ -85,7 +85,7 @@ namespace ChMickair.Game.UI
         TextMeshProUGUI KitLabel(RectTransform page, float x, float y, float w, string key)
         {
             var t = UiKit.Label(page, "Libelle", "", UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
-                                TL, TL, V(x, y), new Vector2(w, 26f));
+                                TL, TL, V(x, y), new Vector2(w, 28f));
             UiKit.Shrinkable(t, 0.8f);
             _texts.Add((t, key));
             return t;
@@ -97,10 +97,10 @@ namespace ChMickair.Game.UI
                         V(x, y), new Vector2(w, 26f));
 
         /// <summary>Ligne à sélecteur : libellé à gauche, liste déroulante à droite. Avance le curseur d'une ligne.</summary>
-        UiKit.Picker KitPicker(RectTransform page, KitFlow f, string key, string[] options, int selected, Action<int> onPick, float pickW = 190f)
+        UiKit.Picker KitPicker(RectTransform page, KitFlow f, string key, string[] options, int selected, Action<int> onPick, float pickW = 224f)
         {
-            KitLabel(page, f.X + 16f, f.Y + (KitRowH - 26f) / 2f, f.W - pickW - 40f, key);
-            var p = new UiKit.Picker(page, TL, TL, V(f.X + f.W - 16f - pickW, f.Y + 8f), pickW, options, selected, onPick);
+            KitLabel(page, f.X + 16f, f.Y + (KitRowH - 28f) / 2f, f.W - pickW - 40f, key);
+            var p = new UiKit.Picker(page, TL, TL, V(f.X + f.W - 16f - pickW, f.Y + (KitRowH - 40f) / 2f), pickW, options, selected, onPick);
             f.Y += KitRowH;
             return p;
         }
@@ -118,7 +118,7 @@ namespace ChMickair.Game.UI
         {
             KitLabel(page, f.X + 16f, f.Y + 6f, f.W - 130f, key);
             value = KitValue(page, f.X + f.W - 16f - 100f, f.Y + 6f, 100f);
-            var s = UiKit.Slider(page, TL, new Vector2(0f, 0.5f), V(f.X + 16f, f.Y + 54f), new Vector2(f.W - 32f, 22f), v, onChange);
+            var s = UiKit.Slider(page, TL, new Vector2(0f, 0.5f), V(f.X + 16f, f.Y + 58f), new Vector2(f.W - 32f, 32f), v, onChange);   // zone cliquable 32 px
             f.Y += KitSliderH;
             return s;
         }
@@ -126,7 +126,7 @@ namespace ChMickair.Game.UI
         /// <summary>Carte d'un réglage à part (sans panneau) : une ligne cliquable du kit, pleine largeur. Avance le curseur.</summary>
         Button KitButtonRow(RectTransform page, KitFlow f, string key, Action onClick)
         {
-            var b = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(f.X + 8f, f.Y + 6f), new Vector2(f.W - 16f, 40f), onClick,
+            var b = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(f.X + 8f, f.Y + 6f), new Vector2(f.W - 16f, 44f), onClick,
                                  TextAlignmentOptions.MidlineLeft);
             Widgets.Style(b, Role.Normal);
             _texts.Add((b.GetComponentInChildren<TextMeshProUGUI>(), key));
@@ -372,18 +372,16 @@ namespace ChMickair.Game.UI
             PlayerInventory.Save();
         }
 
+        /// <summary>Musique des Réglages (v25) : démarre à l'ouverture de l'onglet, s'arrête (fondu) à sa fermeture. Elle est
+        /// unique (TitleMusic.OptionsInstance) et ne se relance jamais si elle joue déjà : reconstruire le menu (langue, taille
+        /// du texte) ou changer une option ne la redémarre plus (MusicPolicy.ForOptionsMusic).</summary>
         void OptionsMusic(bool on)
         {
-            if (on)
+            switch (ChMickair.Sim.Audio.MusicPolicy.ForOptionsMusic(TitleMusic.OptionsActive, on))
             {
-                if (_optionsMusic == null)
-                {
-                    _optionsMusic = new GameObject("Musique des options").AddComponent<TitleMusic>();
-                    _optionsMusic.FollowMusicVolume = true;
-                }
-                _optionsMusic.Play();
+                case ChMickair.Sim.Audio.MusicAction.Start: TitleMusic.OptionsInstance().Play(); break;
+                case ChMickair.Sim.Audio.MusicAction.Stop: TitleMusic.OptionsExisting?.FadeOut(0.8f); break;
             }
-            else _optionsMusic?.FadeOut(0.8f);
         }
     }
 }

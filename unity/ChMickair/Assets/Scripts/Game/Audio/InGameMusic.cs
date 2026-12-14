@@ -24,6 +24,8 @@ namespace ChMickair.Game.Audio
         float _fade = 1f;                                    // 0 = ancienne piste, 1 = piste courante
         bool _fading;
         bool _suspended;
+        bool _lastOn;                                        // état vu à la dernière application : une option sans rapport ne touche à rien
+        float _lastVolume = -1f;
 
         void Awake()
         {
@@ -70,6 +72,17 @@ namespace ChMickair.Game.Audio
         void Apply()
         {
             if (_a == null) return;
+            // Retour client du 14/12/2026 : le moindre réglage (langue, qualité, vitesse…) repassait ici et réarmait les pistes.
+            // Seuls l'interrupteur et le volume de la musique comptent (MusicPolicy) ; le volume ne change que le volume.
+            var change = ChMickair.Sim.Audio.MusicPolicy.Diff(_lastOn, _lastVolume, GameSettings.GameMusic, GameSettings.GameMusicVolume);
+            _lastOn = GameSettings.GameMusic;
+            _lastVolume = GameSettings.GameMusicVolume;
+            bool playing = _a.isPlaying || _b.isPlaying;
+            switch (ChMickair.Sim.Audio.MusicPolicy.Reaction(change, playing))
+            {
+                case ChMickair.Sim.Audio.MusicAction.None: return;
+                case ChMickair.Sim.Audio.MusicAction.SetVolume: ApplyVolumes(); return;
+            }
             if (!GameSettings.GameMusic)
             {
                 _fading = false;

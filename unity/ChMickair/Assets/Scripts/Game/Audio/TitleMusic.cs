@@ -30,6 +30,24 @@ namespace ChMickair.Game.Audio
         /// <summary>Vrai tant que la musique des Réglages joue (MainMenu) : l'ambiance en vol se tait (InGameMusic), jamais deux musiques.</summary>
         public static bool OptionsActive { get; private set; }
 
+        static TitleMusic _options;
+
+        /// <summary>Instance UNIQUE de la musique des Réglages (null si elle n'existe pas). Elle survit à la reconstruction du menu
+        /// (changement de langue ou de taille du texte) : un nouveau menu la retrouve et ne la relance pas (retour client du
+        /// 14/12/2026 : « si je change une option la musique recharge » : un second TitleMusic démarrait à zéro par-dessus le premier).</summary>
+        public static TitleMusic OptionsExisting => _options;
+
+        /// <summary>Instance de la musique des Réglages, créée au besoin.</summary>
+        public static TitleMusic OptionsInstance()
+        {
+            if (_options == null)
+            {
+                _options = new GameObject("Musique des options").AddComponent<TitleMusic>();
+                _options.FollowMusicVolume = true;
+            }
+            return _options;
+        }
+
         /// <summary>Musique des Réglages : son niveau suit le curseur « Volume de la musique » (G2). Sur l'écran titre : niveau fixe.</summary>
         public bool FollowMusicVolume;
         volatile float _gain = 1f;
@@ -75,6 +93,7 @@ namespace ChMickair.Game.Audio
         void OnDestroy()
         {
             if (FollowMusicVolume) OptionsActive = false;
+            if (_options == this) _options = null;
         }
 
         /// <summary>Coupe la musique en fondu sur `seconds` s.</summary>

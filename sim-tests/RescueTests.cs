@@ -186,6 +186,22 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
+        public void MainCanopyIsBackNearThePilotAfterARescueLandingAndRepack()   // retours 14/12 : suspentes trop longues après le remballage
+        {
+            var pg = Flying(150f);
+            pg.DeployRescue();
+            for (int i = 0; i < (int)(90f / Dt) && pg.CurrentState == Paraglider.State.Rescue; i++) pg.Step(Dt);
+            Assert.AreEqual(Paraglider.State.Landed, pg.CurrentState);
+            float d0 = (pg.CanopyWorldPosition() - pg.PilotWorldPosition()).Length();
+            Assert.That(d0, Is.LessThan(pg.Spec.LineLength + 2f), "voile à côté du pilote au posé");
+            Assert.IsTrue(pg.RepackRescue());
+            for (int i = 0; i < 240; i++) pg.Step(Dt);
+            float d1 = (pg.CanopyWorldPosition() - pg.PilotWorldPosition()).Length();
+            Assert.That(d1, Is.LessThan(pg.Spec.LineLength + 2f), "voile toujours à côté du pilote après le remballage");
+            Assert.IsFalse(float.IsNaN(d1));
+        }
+
+        [Test]
         public void MainCanopyPhysicsIsNotRunWhileRescueIsOpen()   // le secours isole la voile principale de sa simulation
         {
             var pg = Flying(150f);

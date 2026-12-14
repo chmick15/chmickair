@@ -62,7 +62,7 @@ namespace ChMickair.Game.UI
             // Commandes (manette et clavier) : tableau complet par contexte (à pied, au sol, en vol, menus, compétition),
             // dans une zone à défilement ; la hauteur de chaque carte suit son texte (LayoutControls).
             top = b.Y;
-            float cgH = s ? 420f : ContentH;
+            float cgH = s ? 420f : ContentH - 10f;
             _ctrlH = cgH - KitTitleH - 12f;
             var cg = KitOpen(page, b, "MENU_SEC_CONTROLS", "Groupe commandes");
             _cw = b.W - 24f;
@@ -77,6 +77,11 @@ namespace ChMickair.Game.UI
             KitSize(cg, b.W, cgH);
             b.Y = top + cgH + KitGroupGap;
             if (s) page.sizeDelta = new Vector2(page.sizeDelta.x, Math.Max(a.Y, b.Y) + 16f);
+            else page.sizeDelta = new Vector2(page.sizeDelta.x, Math.Max(a.Y, b.Y) + 8f);
+            var pageScroll = page.parent != null ? page.parent.GetComponent<ScrollRect>() : null;
+            if (pageScroll != null)
+                foreach (var item in new Selectable[] { _accessible.Button, _incidents.Button, _vario, _varioTest, _testCoins })
+                    if (item != null) UiKit.AddScrollFollow(item, pageScroll);
         }
 
 

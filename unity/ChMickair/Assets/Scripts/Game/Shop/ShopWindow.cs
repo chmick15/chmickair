@@ -10,17 +10,19 @@ using ChMickair.Sim.Hud;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// La boutique de vol libre (fenêtre modale), v31 : style du kit « sombre épuré » (lot 6 de docs/fr/ui-guide.md).
-// Trois zones : en haut, des onglets à icône (voiles, sellettes, vêtements, marche, accessoires, vente) ; à gauche, la
-// grille de cartes (vignette, nom, niveau en badge, prix avec pièce ou « Possédé ») ; à droite, la fiche de l'article choisi
-// (effets en clair, niveau requis et avertissement, défilante) avec, en bas, « Acheter », « Équiper » et « Vendre » toujours
-// visibles. Au milieu, l'aperçu 3D (GearPreview : glisser, molette) montre l'article SÉLECTIONNÉ, sans rien acheter ni équiper ;
-// « Essayer » le garde à l'écran pendant qu'on parcourt la grille. Voiles : gamme puis modèle ; la taille et le coloris se
-// choisissent dans la fiche. Vêtements : une carte par MODÈLE, les coloris dans la fiche (chacun s'achète à part).
-// Achat, équipement (« Équiper », explicite), vente : souris, clavier (flèches, Entrée) ou manette. Changer de voile se fait à
-// pied, voile rangée (ValleyBootstrap.CanChangeWing) ; le reste est immédiat.
+// La boutique de vol libre (fenêtre modale), refonte du 14/12/2026 (retour client : « pas facile de naviguer et trouver ce que je
+// veux »). Fenêtre dessinée en 1200 × 640 puis agrandie de 1,25 (1500 × 800 à l'écran, 89 % de la hauteur ; texte de 22,5 px).
+// Quatre zones : en haut, les onglets (voiles, sellettes, vêtements, marche, accessoires, vente) ; à gauche, la LISTE (une
+// colonne, nom entier, niveau et état sur la ligne du dessous) avec ses FILTRES (marque ou catégorie, niveau) et son TRI (prix,
+// niveau, nom) ; au milieu, l'aperçu 3D (GearPreview : glisser, molette) de l'article choisi ; à droite, la fiche : nom, prix et
+// boutons « Acheter », « Équiper », « Vendre » TOUJOURS visibles en haut, détails (taille, coloris, mesures, avertissements)
+// dessous. Palette 60 / 30 / 10 : fond sombre, cartes ardoise, un seul accent or (sélection, prix, bouton principal).
+// Clavier et manette : ↑ ↓ parcourent la liste, → va à la fiche, Tab change de zone (filtres, liste, aperçu, fiche), Entrée sur un
+// article déjà choisi l'achète ou l'équipe, Échap ferme. Souris : clic, molette. Changer de voile se fait à pied, voile rangée
+// (ValleyBootstrap.CanChangeWing) ; le reste est immédiat.
 namespace ChMickair.Game.Shop
 {
     public sealed class ShopWindow
@@ -36,17 +38,17 @@ namespace ChMickair.Game.Shop
         static readonly GearShot[] ViewShots = { GearShot.Pilot, GearShot.Outfit, GearShot.Wing, GearShot.Accessories };
         static readonly string[] ViewKeys = { "GEAR_VIEW_WHOLE", "GEAR_VIEW_OUTFIT", "GEAR_VIEW_WING", "GEAR_VIEW_ACC" };
 
-        // Repère : pixels de référence (1600 × 900). Fenêtre 1300 × 640 : tient en 1280 × 720 (échelle 0,8).
-        const float PanelW = 1304f, PanelH = 640f, Pad = 16f, Gap = 16f;
-        const float TabsY = -120f, TabsH = 44f, BodyTop = 180f, BodyH = 384f;   // titre 16 ; phrase 8 sous le titre ; onglets 16 sous la phrase ; corps 16 sous les onglets, 16 au-dessus du pied
-        const float GridW = 560f, PreviewW = 280f, FicheW = 392f;
-        const float CardW = 240f, CardH = 112f, CardGap = 16f, ThumbSize = 80f;   // V33-LISIBILITE : 240 (la barre de défilement chevauchait la carte de droite)
-        const float PreviewH = 210f;
-
-        /// <summary>Fond d'une carte de la grille (opaque, sombre) ; choisie : TabOn ; focus : doré.</summary>
-        static readonly Color CardIdle = new Color(0.12f, 0.15f, 0.17f, 1f);
-        static readonly Color Good = UiTheme.ToneSuccess;
-        static readonly Color Warn = UiTheme.ToneAlert;
+        // Repère logique 1200 × 640 (agrandi de UiTheme.MenuScale) : grille de 8 px. Pad 16 + liste 520 + 16 + aperçu 240 + 16 + fiche 376 + 16.
+        const float PanelW = MenuMetrics.ShopW, PanelH = MenuMetrics.ShopH, Pad = 16f, Gap = 16f;
+        const float TitleY = -8f, GreetY = -48f, TabsY = -80f, TabsH = 48f, BodyTop = 136f, BodyH = 432f;
+        const float ListW = 520f, PreviewW = 240f, FicheW = 376f;
+        const float FilterY = -40f, FilterH = 40f, ListY = -88f;
+        const float RowW = ListW - 2f * Pad - 10f, ThumbSize = 56f, RowTextX = 76f;
+        const float PreviewH = 168f;
+        /// <summary>Fond d'une ligne de la liste (30 % : ardoise, carte) ; choisie : TabOn (accent sourd) ; focus : doré.</summary>
+        static readonly Color CardIdle = UiTheme.CardIdle;
+        static readonly Color Good = UiTheme.StateSuccess;
+        static readonly Color Warn = UiTheme.StateWarning;
         static readonly Color Muted = UiTheme.TextMuted;
         static readonly Vector2 TL = new Vector2(0f, 1f);
         static readonly Vector2 TR = new Vector2(1f, 1f);
@@ -55,17 +57,26 @@ namespace ChMickair.Game.Shop
         readonly Func<bool> _canChangeWing;
         readonly Action _changed;
         readonly Camera _cam;
-        readonly RectTransform _dim, _panel, _tabs, _grid, _fiche, _ficheC, _gridHeadRt;
-        readonly TextMeshProUGUI _title, _greet, _msg, _gridHead, _name, _spec, _hint;
+        readonly RectTransform _dim, _panel, _tabs, _grid, _fiche, _ficheC, _listC, _previewC;
+        readonly TextMeshProUGUI _title, _greet, _msg, _gridHead, _name, _spec, _hint, _keys, _priceTxt, _empty;
+        readonly Image _priceIcon;
         TextMeshProUGUI _colourLine;
         readonly Button _close, _try, _buy, _equip, _sell, _under;
         readonly Button[] _views = new Button[4];
+        readonly UiKit.Picker _pCat, _pLevel, _pSort;
         readonly GearPreview _stage;
         readonly List<Button> _cards = new List<Button>();
+        readonly List<string> _cardArticles = new List<string>();
         Group _group = Group.Wing;
         string _article = ShopCatalog.DefaultWing;
-        /// <summary>Gamme ouverte dans la liste des voiles (null : la liste des gammes).</summary>
-        string _gamme;
+        // Filtres et tri de la liste (retour client du 14/12/2026) : catégorie (marque pour les voiles, emplacement sinon), niveau, tri.
+        string _fCat;
+        int _fLevel = ShopListing.AllLevels;
+        ShopSort _fSort = ShopSort.Default;
+        List<string> _catKeys = new List<string>();
+        List<int> _levelKeys = new List<int>();
+        /// <summary>Marque filtrée dans la liste des voiles (null : toutes) : la fiche de la gamme s'affiche en tête de la fiche.</summary>
+        string _gamme => _group == Group.Wing ? _fCat : null;
         string _greetKey = "SHOP_HELLO_0";
         bool _visible;
         // Essai : l'aperçu reste sur l'article essayé, même si on parcourt la liste.
@@ -78,9 +89,6 @@ namespace ChMickair.Game.Shop
         /// <summary>Voile hors PTV dont l'achat a été signalé : un second « Acheter » sur le même article l'achète.</summary>
         string _buyConfirm;
 
-        /// <summary>Retrait du texte d'une carte, à droite de la vignette.</summary>
-        const float CardTextX = 104f;
-
         /// <param name="changed">Appelé après un achat, un équipement ou une vente : appliquer et sauvegarder.</param>
         /// <param name="cam">Caméra principale (la couche de l'aperçu lui est retirée).</param>
         public ShopWindow(HikeFlyUi ui, Camera cam, Inventory inv, Func<bool> canChangeWing, Action changed, Action close)
@@ -92,54 +100,69 @@ namespace ChMickair.Game.Shop
             _stage = GearPreview.Get("boutique", new Vector3(0f, -4000f, 0f), 512, 512, cam);
             _dim = HikeFlyUi.Dim(ui.Root, "Fond boutique");
             _panel = UiKit.Obj(ui.Root, "Boutique", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(PanelW, PanelH));
+            _panel.localScale = new Vector3(UiTheme.MenuScale, UiTheme.MenuScale, 1f);   // 1500 × 800 à l'écran
             Frame(_panel, "Fond boutique fenetre", new Vector2(PanelW, PanelH), Vector2.zero);
+            _panel.gameObject.AddComponent<ShopKeys>().Owner = this;
 
-            _title = Widgets.Text(_panel, "Titre", "", TextSize.Heading, TL, TL, new Vector2(Pad, -16f), new Vector2(PanelW - 2f * Pad, 32f));
-            _greet = Widgets.Paragraph(_panel, "Accueil du vendeur", TextSize.Caption, TL, TL, new Vector2(Pad, -56f), PanelW - 2f * Pad, UiTheme.TextSecondary);
+            _title = Widgets.Text(_panel, "Titre", "", TextSize.Heading, TL, TL, new Vector2(Pad, TitleY - 8f), new Vector2(PanelW - 2f * Pad, 32f),
+                                  TextAlignmentOptions.MidlineLeft, UiTheme.TextPrimary);
+            _greet = Fit(Widgets.Text(_panel, "Accueil du vendeur", "", TextSize.Caption, TL, TL, new Vector2(Pad, GreetY), new Vector2(PanelW - 2f * Pad, 26f),
+                                      TextAlignmentOptions.MidlineLeft, UiTheme.TextSecondary));
 
-            _tabs = HikeFlyUi.Row(_panel, "Onglets", 6f);
+            _tabs = HikeFlyUi.Row(_panel, "Onglets", 8f);
             _tabs.anchorMin = _tabs.anchorMax = _tabs.pivot = TL;
             UiKit.Move(_tabs, new Vector2(Pad, TabsY));
             UiKit.Resize(_tabs, new Vector2(PanelW - 2f * Pad, TabsH));
             _tabs.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
 
-            // Zone 1 : la grille de cartes (gauche).
-            var gridC = Frame(_panel, "Grille", new Vector2(GridW, BodyH), new Vector2(Pad, -BodyTop));
-            _gridHeadRt = Widgets.Text(gridC, "Compteur", "", TextSize.Caption, TL, TL, new Vector2(12f, -10f), new Vector2(GridW - 24f, 22f),
-                                       TextAlignmentOptions.MidlineLeft, UiTheme.TextSecondary).rectTransform;
-            _gridHead = _gridHeadRt.GetComponent<TextMeshProUGUI>();
-            _grid = HikeFlyUi.ScrollArea(gridC, "Articles", GridW - 2f * Pad, BodyH - 56f, 10f);
-            ((RectTransform)_grid.GetComponentInParent<ScrollRect>().transform).anchoredPosition = new Vector2(Pad, -40f);
+            // Zone 1 : filtres, tri et liste (gauche).
+            _listC = Frame(_panel, "Liste", new Vector2(ListW, BodyH), new Vector2(Pad, -BodyTop));
+            _gridHead = Fit(Widgets.Text(_listC, "Compteur", "", TextSize.Caption, TL, TL, new Vector2(Pad, -8f), new Vector2(ListW - 2f * Pad, 28f),
+                                         TextAlignmentOptions.MidlineLeft, UiTheme.TextSecondary));
+            float pw = (ListW - 2f * Pad - 2f * 8f) / 3f;
+            _pCat = new UiKit.Picker(_listC, TL, TL, new Vector2(Pad, FilterY), pw, new[] { "" }, 0, i => PickCat(i));
+            _pLevel = new UiKit.Picker(_listC, TL, TL, new Vector2(Pad + pw + 8f, FilterY), pw, new[] { "" }, 0, i => PickLevel(i));
+            _pSort = new UiKit.Picker(_listC, TL, TL, new Vector2(Pad + 2f * (pw + 8f), FilterY), pw, new[] { "" }, 0, i => PickSort(i));
+            _grid = HikeFlyUi.ScrollArea(_listC, "Articles", ListW - 2f * Pad, BodyH - 96f - 8f, 8f);
+            ((RectTransform)_grid.GetComponentInParent<ScrollRect>().transform).anchoredPosition = new Vector2(Pad, ListY);
+            _empty = Widgets.Paragraph(_listC, "Aucun resultat", TextSize.Body, TL, TL, new Vector2(Pad, ListY - 8f), ListW - 2f * Pad - 12f, UiTheme.TextSecondary);
 
             // Zone 2 : l'aperçu 3D et ses vues (au milieu).
-            var previewC = Frame(_panel, "Apercu", new Vector2(PreviewW, BodyH), new Vector2(Pad + GridW + Gap, -BodyTop));
-            var raw = GearPreviewInput.Create(previewC, _stage);
+            _previewC = Frame(_panel, "Apercu", new Vector2(PreviewW, BodyH), new Vector2(Pad + ListW + Gap, -BodyTop));
+            var raw = GearPreviewInput.Create(_previewC, _stage);
             UiKit.Place(raw.rectTransform, TL, TL, new Vector2(0f, -4f), new Vector2(PreviewW, PreviewH));
+            float vy = PreviewH + 12f;
             for (int i = 0; i < ViewKeys.Length; i++)
             {
                 int idx = i;
-                _views[i] = Widgets.Button(previewC, "", Role.Normal, TL, TL, new Vector2((i % 2) * (PreviewW / 2f + 4f), -(PreviewH + 12f + (i / 2) * 36f)),
-                                           new Vector2(PreviewW / 2f - 4f, 30f), () => PickView(ViewShots[idx]), TextSize.Caption);
+                _views[i] = Widgets.Button(_previewC, "", Role.Normal, TL, TL, new Vector2(8f + (i % 2) * (PreviewW / 2f - 4f), -(vy + (i / 2) * 36f)),
+                                           new Vector2(PreviewW / 2f - 12f, 32f), () => PickView(ViewShots[idx]), TextSize.Caption);
+                UiKit.Shrinkable(_views[i].GetComponentInChildren<TMP_Text>(), 0.7f);
             }
-            _under = Widgets.Button(previewC, "", Role.Normal, TL, TL, new Vector2(0f, -(PreviewH + 12f + 72f)), new Vector2(PreviewW, 30f), ToggleUnder, TextSize.Caption);
-            _try = Widgets.Button(previewC, "", Role.Normal, TL, TL, new Vector2(0f, -(PreviewH + 12f + 110f)), new Vector2(PreviewW, 40f), ToggleTry, TextSize.Body);
-            _hint = Widgets.Paragraph(previewC, "Commandes de l'aperçu", TextSize.Caption, TL, TL, new Vector2(0f, -(PreviewH + 12f + 162f)),
-                                      PreviewW, Muted);
+            _under = Widgets.Button(_previewC, "", Role.Normal, TL, TL, new Vector2(8f, -(vy + 72f)), new Vector2(PreviewW - 16f, 32f), ToggleUnder, TextSize.Caption);
+            _try = Widgets.Button(_previewC, "", Role.Normal, TL, TL, new Vector2(8f, -(vy + 112f)), new Vector2(PreviewW - 16f, 40f), ToggleTry, TextSize.Body);
+            _hint = Widgets.Paragraph(_previewC, "Commandes de l'aperçu", TextSize.Caption, TL, TL, new Vector2(8f, -(vy + 160f)), PreviewW - 16f, Muted);
 
-            // Zone 3 : la fiche de l'article (droite) ; le texte défile, les actions restent en bas.
-            _ficheC = Frame(_panel, "Fiche", new Vector2(FicheW, BodyH), new Vector2(Pad + GridW + Gap + PreviewW + Gap, -BodyTop));
-            _name = Widgets.Paragraph(_ficheC, "Nom de l'article", TextSize.Heading, TL, TL, new Vector2(16f, -16f), FicheW - 32f, UiTheme.Accent);
-            _spec = Widgets.Paragraph(_ficheC, "Norme", TextSize.Caption, TL, TL, new Vector2(16f, -64f), FicheW - 32f, UiTheme.TextSecondary);
-            _fiche = HikeFlyUi.ScrollArea(_ficheC, "Fiche contenu", FicheW - 22f, BodyH - 96f - 112f, 8f);   // zone 360 + barre 10 : sur la grille
-            ((RectTransform)_fiche.GetComponentInParent<ScrollRect>().transform).anchoredPosition = new Vector2(16f, -96f);
-            _buy = Widgets.Button(_ficheC, "", Role.Primary, TL, TL, new Vector2(16f, -(BodyH - 104f)), new Vector2(176f, 40f), Buy, TextSize.Body);
-            _equip = Widgets.Button(_ficheC, "", Role.Primary, TL, TL, new Vector2(200f, -(BodyH - 104f)), new Vector2(176f, 40f), Equip, TextSize.Body);
-            _sell = Widgets.Button(_ficheC, "", Role.Normal, TL, TL, new Vector2(16f, -(BodyH - 52f)), new Vector2(FicheW - 32f, 40f), Sell, TextSize.Body);
+            // Zone 3 : la fiche de l'article (droite) : en-tête (nom, prix, boutons) fixe, détails défilants dessous.
+            _ficheC = Frame(_panel, "Fiche", new Vector2(FicheW, BodyH), new Vector2(Pad + ListW + Gap + PreviewW + Gap, -BodyTop));
+            _name = Widgets.Paragraph(_ficheC, "Nom de l'article", TextSize.Heading, TL, TL, new Vector2(16f, -12f), FicheW - 32f, UiTheme.TextPrimary);
+            _spec = Widgets.Paragraph(_ficheC, "Norme", TextSize.Caption, TL, TL, new Vector2(16f, -48f), FicheW - 32f, UiTheme.TextSecondary);
+            _priceIcon = Widgets.Icon(_ficheC, IconKind.Coin, UiTheme.Accent, TL, TL, new Vector2(16f, -80f), new Vector2(24f, 24f));
+            _priceTxt = Widgets.Text(_ficheC, "Prix", "", TextSize.Heading, TL, TL, new Vector2(48f, -76f), new Vector2(FicheW - 64f, 32f),
+                                     TextAlignmentOptions.MidlineLeft, UiTheme.Accent);
+            _fiche = HikeFlyUi.ScrollArea(_ficheC, "Fiche contenu", FicheW - 22f, BodyH - 176f, 8f);
+            ((RectTransform)_fiche.GetComponentInParent<ScrollRect>().transform).anchoredPosition = new Vector2(16f, -168f);
+            _buy = Widgets.Button(_ficheC, "", Role.Primary, TL, TL, new Vector2(16f, -112f), new Vector2(FicheW - 32f, 48f), Buy, TextSize.Body);
+            _equip = Widgets.Button(_ficheC, "", Role.Primary, TL, TL, new Vector2(16f, -112f), new Vector2(FicheW - 32f, 48f), Equip, TextSize.Body);
+            _sell = Widgets.Button(_ficheC, "", Role.Normal, TL, TL, new Vector2(16f, -112f), new Vector2(FicheW - 32f, 48f), Sell, TextSize.Body);
 
-            // Pied : message à gauche, « Fermer » à droite.
-            _msg = Widgets.Text(_panel, "Message", "", TextSize.Body, TL, TL, new Vector2(Pad, -(PanelH - 60f)), new Vector2(PanelW - 2f * Pad - 240f, 52f),
+            // Pied : message à gauche, aide des touches dessous, « Fermer » à droite.
+            _msg = Widgets.Text(_panel, "Message", "", TextSize.Body, TL, TL, new Vector2(Pad, -(BodyTop + BodyH + 8f)), new Vector2(PanelW - 2f * Pad - 232f, 32f),
                                 TextAlignmentOptions.MidlineLeft, Warn);
-            _close = Widgets.Button(_panel, "", Role.Normal, TR, TR, new Vector2(-Pad, -(PanelH - 60f)), new Vector2(220f, 44f), close, TextSize.Body);
+            Fit(_msg);
+            _keys = Fit(Widgets.Text(_panel, "Aide touches", "", TextSize.Caption, TL, TL, new Vector2(Pad, -(BodyTop + BodyH + 40f)), new Vector2(PanelW - 2f * Pad - 232f, 26f),
+                                     TextAlignmentOptions.MidlineLeft, UiTheme.TextMuted));
+            _close = Widgets.Button(_panel, "", Role.Normal, TR, TR, new Vector2(-Pad, -(BodyTop + BodyH + 12f)), new Vector2(216f, 48f), close, TextSize.Body);
 
             SetVisible(false);
         }
@@ -187,19 +210,30 @@ namespace ChMickair.Game.Shop
         public void Refresh()
         {
             if (!_visible) return;
-            _title.text = Loc.Get("SHOP_TITLE") + "   ·   " + HikeFlyGame.CoinsText(_inv.Coins);
+            string coins = ColorUtility.ToHtmlStringRGB(UiTheme.Accent);
+            _title.text = Loc.Get("SHOP_TITLE") + "   ·   <color=#" + coins + ">" + HikeFlyGame.CoinsText(_inv.Coins) + "</color>";
             _greet.text = Loc.Get(_greetKey);
+            _keys.text = Loc.Get("SHOP_KEYS");
             HikeFlyUi.SetLabel(_close, Loc.Get("SHOP_CLOSE"));
             HikeFlyUi.SetLabel(_try, Loc.Get(_trialOn ? "SHOP_TRY_STOP" : "SHOP_TRY"));
             _hint.text = Loc.Get("PREVIEW_HINT") + (_stage.WingSpan > 0f ? "\n" + Loc.F("GEAR_SPAN", N(_stage.WingSpan, 1)) : "");
 
             BuildTabs();
-            _gridHead.text = CollectionLine();
+            var rows = ListRows();
+            RefreshFilters(rows);
+            var shown = ShopListing.Apply(rows.Select(r => r.Row), _fCat, _fLevel, _fSort);
+            _gridHead.text = Loc.F("SHOP_RESULTS", shown.Count, rows.Count) + "   ·   " + CollectionLine();
+            float oldScroll = _resetScroll ? 0f : _grid.anchoredPosition.y;
+            _resetScroll = false;
             HikeFlyUi.Clear(_grid);
             _cards.Clear();
-            if (_group == Group.Wing) WingCards();
-            else ArticleCards();
+            _cardArticles.Clear();
+            var byKey = rows.ToDictionary(r => r.Row.Key);
+            foreach (var s in shown) AddRow(byKey[s.Key]);
+            _empty.gameObject.SetActive(shown.Count == 0);
+            _empty.text = Loc.Get("SHOP_NO_RESULTS");
             LinkGrid();
+            KeepScroll(oldScroll);
 
             HikeFlyUi.Clear(_fiche);
             BuildCard();
@@ -225,10 +259,11 @@ namespace ChMickair.Game.Shop
                 var b = Widgets.Button(_tabs, Loc.Get(GroupKeys[i]), Role.Normal, TL, TL, Vector2.zero, new Vector2(170f, TabsH), () => SelectGroup(g), TextSize.Body);
                 Widgets.ToggleStyle(b, g == _group);
                 var t = b.GetComponentInChildren<TextMeshProUGUI>();
-                t.margin = new Vector4(34f, 0f, 6f, 0f);
+                t.margin = new Vector4(40f, 0f, 8f, 0f);
                 t.textWrappingMode = TextWrappingModes.NoWrap;
-                var icon = Widgets.Icon(b.transform, GroupIcons[i], UiTheme.TextPrimary, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(22f, 22f));
+                var icon = Widgets.Icon(b.transform, GroupIcons[i], g == _group ? UiTheme.Ink : UiTheme.TextPrimary, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(24f, 24f));
                 Widgets.FollowFocus(b, icon);
+                t.color = g == _group ? UiTheme.Ink : UiTheme.TextPrimary;   // choisi : encre sur or sourd
                 tabButtons.Add(b);
             }
             // Largeur par texte (mesurée), puis mise à l'échelle pour tenir dans la rangée.
@@ -237,69 +272,49 @@ namespace ChMickair.Game.Shop
             for (int i = 0; i < tabButtons.Count; i++)
             {
                 var t = tabButtons[i].GetComponentInChildren<TextMeshProUGUI>();
-                widths[i] = Mathf.Ceil(t.GetPreferredValues(t.text).x) + 34f + 26f;
+                widths[i] = Mathf.Ceil(t.GetPreferredValues(t.text).x) + 40f + 16f;
                 total += widths[i];
             }
-            float room = PanelW - 2f * Pad - 6f * (tabButtons.Count - 1);
+            float room = PanelW - 2f * Pad - 8f * (tabButtons.Count - 1);
             float k = total > room ? room / total : 1f;
             for (int i = 0; i < tabButtons.Count; i++)
                 Size(tabButtons[i].gameObject, widths[i] * k, TabsH);
         }
 
-        // ------------------------------------------------------------------ grille de cartes
+        // ------------------------------------------------------------------ liste : lignes, filtres, tri
 
-        /// <summary>Voiles, niveau 1 : les gammes ; niveau 2 : les modèles de la gamme ouverte, avec retour aux gammes.</summary>
-        void WingCards()
+        /// <summary>Une ligne de la liste : les données de tri et de filtre (ShopRow), l'article affiché, l'état.</summary>
+        sealed class RowData
         {
-            if (_gamme == null)
-            {
-                foreach (var g in Gammes())
-                {
-                    string gamme = g;
-                    int total = 0, owned = 0;
-                    foreach (var m in WingRange.Models)
-                    {
-                        if (m.Gamme != gamme) continue;
-                        total++;
-                        if (_inv.OwnsModel(m.Key)) owned++;
-                    }
-                    AddGammeCard(gamme, Loc.F("SHOP_GAMME_COUNT", total, owned), () => OpenGamme(gamme));
-                }
-                return;
-            }
-            AddGammeCard(Loc.Get("SHOP_GAMME_BACK") + " · " + _gamme, Loc.Get("SHOP_GAMME_OPEN") + " " + _gamme, () => { _gamme = null; Refresh(); }, true);
-            foreach (var m in WingRange.Models)
-            {
-                if (m.Gamme != _gamme) continue;
-                string id = PickOfWing(m);
-                var a = ShopCatalog.Get(id);
-                bool selected = IsWing(_article) && ModelKeyOf(_article) == m.Key;   // le modèle de l'article affiché (et non un test toujours vrai)
-                // V33-LISIBILITE : état de la carte = pastille (équipé, possédé, trop cher) ; sinon le prix.
-                bool ownsWing = _inv.OwnsModel(m.Key);
-                var wst = IsWornWingModel(m.Key) ? ItemStatus.Equipped : ownsWing ? ItemStatus.Owned : m.Price > _inv.Coins ? ItemStatus.Locked : (ItemStatus?)null;
-                string state = wst == ItemStatus.Locked ? Loc.F("V33L_SHOP_MISSING", m.Price - _inv.Coins) : wst.HasValue ? UiTheme.StatusLabel(wst.Value) : ListPrice(m.Price);
-                AddCard(id, Loc.Get(m.NameKey), a, state, wst, selected, () => SelectWingModel(m));
-            }
+            public ShopRow Row;
+            public string ArticleId;
+            public ShopArticle Article;
+            public ItemStatus? Status;
+            public string State;       // texte de la pastille (prix, « Équipé 2/6 », « Manque 30 »)
+            public bool Selected;
         }
 
-        /// <summary>Sellettes, vêtements, marche, accessoires : une carte par modèle (accessoires : par article) ; la vente :
-        /// les articles possédés et rachetables.</summary>
-        void ArticleCards()
+        /// <summary>Toutes les lignes du groupe ouvert, dans l'ordre du catalogue (avant filtres et tri).</summary>
+        List<RowData> ListRows()
         {
+            var list = new List<RowData>();
             if (_group == Group.Sell)
             {
                 foreach (var a in ShopCatalog.All)
                 {
                     if (!_inv.Owns(a.Id) || _inv.SellValue(a.Id) <= 0) continue;
-                    string id = a.Id;
-                    AddCard(id, GearLook.ArticleName(id), a, Loc.F("SHOP_SELL_VALUE", ChMickair.Sim.TextFormat.Coins(_inv.SellPriceOf(id), Loc.Get)),
-                            null, id == _article, () => Select(id), true);
+                    list.Add(new RowData
+                    {
+                        Row = new ShopRow { Key = a.Id, Name = GearLook.ArticleName(a.Id), Gamme = "", Level = (int)GearLevels.LevelOf(a), Price = _inv.SellPriceOf(a.Id), Owned = true },
+                        ArticleId = a.Id, Article = a, State = Loc.F("SHOP_SELL_VALUE", ChMickair.Sim.TextFormat.Coins(_inv.SellPriceOf(a.Id), Loc.Get)),
+                        Selected = a.Id == _article,
+                    });
                 }
-                if (_cards.Count == 0) Widgets.Paragraph(_grid, "Vide", TextSize.Caption, TL, TL, Vector2.zero, GridW - 40f, Muted).text = Loc.Get("SHOP_SELL_NONE");
-                return;
+                return list;
             }
             foreach (var slot in SlotsOf(_group))
             {
+                string cat = _group == Group.Wing ? null : SlotLabel(slot);
                 if (slot == ShopSlot.Accessory)
                 {
                     foreach (var a in ShopCatalog.Of(slot))
@@ -307,7 +322,28 @@ namespace ChMickair.Game.Shop
                         // Accessoire possédé = actif (porté) ; trop cher = verrouillé, avec ce qui manque.
                         var ast = _inv.Owns(a.Id) ? ItemStatus.Equipped : a.Price > _inv.Coins ? ItemStatus.Locked : (ItemStatus?)null;
                         string astate = ast == ItemStatus.Equipped ? Loc.Get("V33L_SHOP_ACTIVE") : ast == ItemStatus.Locked ? Loc.F("V33L_SHOP_MISSING", a.Price - _inv.Coins) : ListPrice(a.Price);
-                        AddCard(a.Id, GearLook.ArticleName(a.Id), a, astate, ast, a.Id == _article, () => Select(a.Id));
+                        list.Add(new RowData
+                        {
+                            Row = new ShopRow { Key = a.Id, Name = GearLook.ArticleName(a.Id), Gamme = "", Level = (int)GearLevels.LevelOf(a), Price = a.Price, Owned = _inv.Owns(a.Id), Equipped = _inv.Owns(a.Id) },
+                            ArticleId = a.Id, Article = a, Status = ast, State = astate, Selected = a.Id == _article,
+                        });
+                    }
+                    continue;
+                }
+                if (slot == ShopSlot.Wing)
+                {
+                    foreach (var m in WingRange.Models)
+                    {
+                        string id = PickOfWing(m);
+                        var a = ShopCatalog.Get(id);
+                        bool ownsWing = _inv.OwnsModel(m.Key), worn = IsWornWingModel(m.Key);
+                        var wst = worn ? ItemStatus.Equipped : ownsWing ? ItemStatus.Owned : m.Price > _inv.Coins ? ItemStatus.Locked : (ItemStatus?)null;
+                        string state = wst == ItemStatus.Locked ? Loc.F("V33L_SHOP_MISSING", m.Price - _inv.Coins) : wst.HasValue ? UiTheme.StatusLabel(wst.Value) : ListPrice(m.Price);
+                        list.Add(new RowData
+                        {
+                            Row = new ShopRow { Key = m.Key, Name = Loc.Get(m.NameKey), Gamme = m.Gamme, Level = (int)GearLevels.LevelOf(a), Price = m.Price, Owned = ownsWing, Equipped = worn },
+                            ArticleId = id, Article = a, Status = wst, State = state, Selected = IsWing(_article) && ModelKeyOf(_article) == m.Key,
+                        });
                     }
                     continue;
                 }
@@ -322,150 +358,304 @@ namespace ChMickair.Game.Shop
                     string state = gst == ItemStatus.Equipped || gst == ItemStatus.Owned
                         ? UiTheme.StatusLabel(gst.Value) + " " + owned + "/" + m.Colours.Length
                         : gst == ItemStatus.Locked ? Loc.F("V33L_SHOP_MISSING", m.Price - _inv.Coins) : ListPrice(m.Price);
-                    AddCard(id, Loc.Get(m.NameKey), a, state, gst, ModelKeyOf(_article) == m.Key, () => Select(id));
+                    list.Add(new RowData
+                    {
+                        Row = new ShopRow { Key = m.Key, Name = Loc.Get(m.NameKey), Gamme = cat, Level = (int)GearLevels.LevelOf(a), Price = m.Price, Owned = owned > 0, Equipped = wornModel },
+                        ArticleId = id, Article = a, Status = gst, State = state, Selected = ModelKeyOf(_article) == m.Key,
+                    });
                 }
             }
+            return list;
         }
 
-        static IEnumerable<string> Gammes()
+        /// <summary>Nom de la catégorie d'un emplacement (filtre des sellettes, vêtements, marche).</summary>
+        static string SlotLabel(ShopSlot slot)
         {
-            var seen = new List<string>();
-            foreach (var m in WingRange.Models) if (!seen.Contains(m.Gamme)) seen.Add(m.Gamme);
-            return seen;
-        }
-
-        /// <summary>Carte d'une gamme (ou du retour) : pas de vignette 3D, une icône sur fond sombre.</summary>
-        void AddGammeCard(string title, string sub, Action click, bool back = false)
-        {
-            var b = AddCardFrame(false, click);
-            b.name = back ? "back" : "gamme:" + title;
-            var box = UiKit.Box(b.transform, "Icone fond", UiTheme.Inset, TL, TL, new Vector2(8f, -14f), new Vector2(ThumbSize, ThumbSize));
-            box.raycastTarget = false;
-            Widgets.Icon(box.transform, back ? IconKind.Arrow : IconKind.Takeoff, UiTheme.Accent, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                         Vector2.zero, new Vector2(44f, 44f));
-            CardText(b, title, sub, null, Tone.Neutral, CardPlain);
-        }
-
-        /// <summary>Carte d'article : vignette 3D, nom, niveau en badge, prix avec pièce ou « Possédé ».</summary>
-        /// <param name="status">V33-LISIBILITE : équipé, possédé ou verrouillé (trop cher) : pastille d'état ; null : le prix.</param>
-        void AddCard(string id, string title, ShopArticle a, string state, ItemStatus? status, bool selected, Action click, bool plain = false)
-        {
-            var b = AddCardFrame(selected, click);
-            b.name = "art:" + id;   // le focus revient sur cet article après un achat ou un équipement
-            AddThumb(b.transform, id);
-            int lv = (int)GearLevels.LevelOf(a);
-            string level = Loc.Get(GearLevels.LevelKey(GearLevels.LevelOf(a)));
-            if (status.HasValue)
+            switch (slot)
             {
-                CardText(b, title, null, level, LevelTone(lv), CardPlain);
-                Widgets.StatusChip(b.transform, status.Value, state, TL, TL, new Vector2(CardTextX, -84f), CardW - CardTextX - 8f);
+                case ShopSlot.Harness: return Loc.Get("GEAR_CAT_HARNESS");
+                case ShopSlot.Rescue: return Loc.Get("V33L_BAG_CAT_RESCUE");
+                case ShopSlot.Jacket: return Loc.Get("GEAR_CAT_JACKET");
+                case ShopSlot.Helmet: return Loc.Get("GEAR_CAT_HELMET");
+                case ShopSlot.Gloves: return Loc.Get("GEAR_CAT_GLOVES");
+                case ShopSlot.Pants: return Loc.Get("EQUIP_SLOT_PANTS");
+                case ShopSlot.Shoes: return Loc.Get("EQUIP_SLOT_SHOES");
+                case ShopSlot.Softshell: return Loc.Get("SHOP_SLOT_SOFTSHELL");
+                case ShopSlot.Accessory: return Loc.Get("GEAR_CAT_ACCESSORY");
+                default: return Loc.Get("GEAR_CAT_WING");
             }
-            else CardText(b, title, state, level, LevelTone(lv), plain ? CardPlain : CardPrice);
         }
 
-        /// <summary>Cadre d'une carte : fond sombre, bordure dorée quand elle est choisie, dans la rangée de la grille.</summary>
-        Button AddCardFrame(bool selected, Action click)
+        /// <summary>Met les trois sélecteurs à jour (marque ou catégorie, niveau, tri) d'après les lignes du groupe.</summary>
+        void RefreshFilters(List<RowData> rows)
         {
-            if (_grid.childCount == 0 || _grid.GetChild(_grid.childCount - 1).name != "Rangee" || _grid.GetChild(_grid.childCount - 1).childCount >= 2)
-                FixedRow(_grid, "Rangee", CardGap);
-            var row = (RectTransform)_grid.GetChild(_grid.childCount - 1);
-            var b = UiKit.Button(row, "", UiTheme.Size(TextSize.Caption), TL, TL, Vector2.zero, new Vector2(CardW, CardH), click);
-            Size(b.gameObject, CardW, CardH);
-            // Fond de la carte : une image enfant opaque (l'image du bouton ne s'affichait pas à sa couleur en capture).
-            // Choisie : accent sourd ; le focus la rend dorée (CardFocus) ; le texte passe en encre par le kit (FocusLabel).
-            Color idle = selected ? UiTheme.TabOn : CardIdle;
-            var bg = UiKit.Box(b.transform, "Fond carte", idle, TL, TL, Vector2.zero, new Vector2(CardW, CardH));
+            var shopRows = rows.Select(r => r.Row).ToList();
+            _catKeys = ShopListing.Gammes(shopRows);
+            if (_fCat != null && !_catKeys.Contains(_fCat)) _fCat = null;
+            _levelKeys = ShopListing.Levels(shopRows);
+            if (_fLevel != ShopListing.AllLevels && !_levelKeys.Contains(_fLevel)) _fLevel = ShopListing.AllLevels;
+
+            bool hasCats = _catKeys.Count > 1;
+            var cat = new List<string> { Loc.Get(_group == Group.Wing ? "SHOP_F_ALL_BRANDS" : "SHOP_F_ALL_CATS") };
+            cat.AddRange(_catKeys);
+            _pCat.SetOptions(cat.ToArray(), _fCat == null ? 0 : _catKeys.IndexOf(_fCat) + 1);
+            _pCat.Button.interactable = hasCats;
+            var lv = new List<string> { Loc.Get("SHOP_F_ALL_LEVELS") };
+            lv.AddRange(_levelKeys.Select(l => Loc.Get(GearLevels.LevelKey((GearLevel)l))));
+            _pLevel.SetOptions(lv.ToArray(), _fLevel == ShopListing.AllLevels ? 0 : _levelKeys.IndexOf(_fLevel) + 1);
+            _pLevel.Button.interactable = _levelKeys.Count > 1;
+            var sorts = new[] { "SHOP_SORT_DEFAULT", "SHOP_SORT_PRICE_ASC", "SHOP_SORT_PRICE_DESC", "SHOP_SORT_LEVEL_ASC", "SHOP_SORT_LEVEL_DESC", "SHOP_SORT_NAME" };
+            _pSort.SetOptions(sorts.Select(Loc.Get).ToArray(), (int)_fSort);
+            foreach (var p in new[] { _pCat, _pLevel, _pSort })
+            {
+                p.Caption.color = p.Button.interactable ? UiKit.Soft : UiTheme.TextMuted;
+            }
+        }
+
+        Selectable _refocus;
+
+        /// <summary>Vrai : la liste repart du haut à la prochaine reconstruction (nouveau filtre, tri, onglet).</summary>
+        bool _resetScroll;
+
+        /// <summary>Garde la position de la liste d'une reconstruction à l'autre, puis montre la ligne de l'article choisi en entier
+        /// (sans cela, la liste repartait du haut et la ligne choisie restait hors de la vue).</summary>
+        void KeepScroll(float oldY)
+        {
+            var sr = _grid.GetComponentInParent<ScrollRect>();
+            if (sr == null) return;
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_grid);
+            float viewH = ((RectTransform)sr.viewport).rect.height;
+            float maxY = Mathf.Max(0f, _grid.rect.height - viewH);
+            float y = Mathf.Clamp(oldY, 0f, maxY);
+            string shown = "art:" + _article;
+            var row = _cards.Find(c => c != null && c.name == shown);
+            if (row != null)
+            {
+                var rt = (RectTransform)row.transform;
+                float top = -rt.anchoredPosition.y, bottom = top + rt.rect.height;
+                if (top < y) y = Mathf.Max(0f, top - 4f);
+                else if (bottom > y + viewH) y = Mathf.Min(maxY, bottom - viewH + 4f);
+            }
+            _grid.anchoredPosition = new Vector2(_grid.anchoredPosition.x, y);
+        }
+
+        void PickCat(int i) { _resetScroll = true; _refocus = _pCat.Button; _fCat = i <= 0 || i - 1 >= _catKeys.Count ? null : _catKeys[i - 1]; Refresh(); }
+        void PickLevel(int i) { _resetScroll = true; _refocus = _pLevel.Button; _fLevel = i <= 0 || i - 1 >= _levelKeys.Count ? ShopListing.AllLevels : _levelKeys[i - 1]; Refresh(); }
+        void PickSort(int i) { _resetScroll = true; _refocus = _pSort.Button; _fSort = (ShopSort)Mathf.Clamp(i, 0, 5); Refresh(); }
+
+        /// <summary>Réinitialise les filtres et le tri (changement d'onglet).</summary>
+        void ResetFilters()
+        {
+            _fCat = null;
+            _fLevel = ShopListing.AllLevels;
+            _fSort = ShopSort.Default;
+        }
+
+        /// <summary>Une ligne de la liste : vignette, nom ENTIER (retour à la ligne, jamais « … »), niveau à gauche et état à droite
+        /// sur la ligne du dessous. Choisie : fond accent sourd, textes encre ; focus : doré. Un seul état, sans chevauchement.</summary>
+        void AddRow(RowData d)
+        {
+            string name = d.Row.Name;
+            var b = UiKit.Button(_grid, "", UiTheme.Size(TextSize.Caption), TL, TL, Vector2.zero, new Vector2(RowW, 72f), () => RowClicked(d.ArticleId),
+                                 TextAlignmentOptions.MidlineLeft);
+            b.name = "art:" + d.ArticleId;   // le focus revient sur cet article après un achat ou un équipement
+            var ownLabel = b.GetComponentInChildren<TMP_Text>();
+            if (ownLabel != null) ownLabel.text = "";
+            Color idle = d.Selected ? UiTheme.TabOn : CardIdle;
+            var bg = UiKit.Box(b.transform, "Fond carte", idle, TL, TL, Vector2.zero, new Vector2(RowW, 72f));
             UiKit.Stretch(bg.rectTransform);
             bg.raycastTarget = false;
             bg.transform.SetAsFirstSibling();
             var focus = b.gameObject.AddComponent<CardFocus>();
             focus.Bg = bg;
             focus.Idle = idle;
+
+            float textW = RowW - RowTextX - 8f;
+            Color nameCol = d.Selected ? UiTheme.Ink : UiTheme.TextPrimary;
+            var nameT = UiKit.Paragraph(b.transform, "Nom", UiTheme.Size(TextSize.Body), nameCol, TL, TL, new Vector2(RowTextX, -8f), textW);
+            UiKit.SetText(nameT, name);
+            UiKit.Fixed(nameT, UiTheme.Size(TextSize.Body));
+            nameT.lineSpacing = -4f;
+            nameT.rectTransform.sizeDelta = new Vector2(textW, 96f);
+            nameT.ForceMeshUpdate();
+            int lines = Mathf.Clamp(nameT.textInfo != null ? nameT.textInfo.lineCount : 1, 1, 3);
+            nameT.rectTransform.sizeDelta = new Vector2(textW, 24f * lines);
+            float h = Mathf.Ceil((8f + 24f * lines + 4f + 24f + 8f) / 8f) * 8f;
+            var rt = (RectTransform)b.transform;
+            rt.sizeDelta = new Vector2(RowW, h);
+            Size(b.gameObject, RowW, h);
+            // La vignette est centrée sur la hauteur de la ligne.
+            AddThumb(b.transform, d.ArticleId, -(h - ThumbSize) / 2f);
+
+            float subY = -(8f + 24f * lines + 4f);
+            int lv = Mathf.Clamp(d.Row.Level, 0, 3);
+            string pips = new string('●', lv + 1) + new string('○', 3 - lv);
+            var levelT = UiKit.Label(b.transform, "Niveau", pips + "  " + Loc.Get(GearLevels.LevelKey((GearLevel)lv)), UiTheme.Size(TextSize.Caption),
+                                     d.Selected ? UiTheme.Ink : UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft, TL, TL,
+                                     new Vector2(RowTextX, subY), new Vector2(textW - 176f, 24f), false);
+            Fit(levelT);
+            // État à droite : pastille sombre (lisible sur ardoise comme sur l'accent sourd), dans la couleur de l'état.
+            StatePill(b.transform, d, new Vector2(-8f, subY), 176f);
             _cards.Add(b);
+            _cardArticles.Add(d.ArticleId);
             UiKit.AddScrollFollow(b, _grid.GetComponentInParent<ScrollRect>());
-            return b;
         }
 
-        /// <summary>Textes d'une carte : titre (deux lignes au plus), badge de niveau, prix ou « Possédé ».</summary>
-        const int CardPlain = 0, CardOwned = 1, CardPrice = 2;
-
-        void CardText(Button b, string title, string state, string level, Tone tone, int kind)
+        /// <summary>Pastille d'état ou de prix, ancrée à droite : fond sombre, icône et texte dans la couleur de l'état (équipé :
+        /// accent ; possédé : blanc ; manque : gris ; prix : accent avec pièce). Largeur selon le texte, au plus `maxW`.</summary>
+        static void StatePill(Transform parent, RowData d, Vector2 pos, float maxW)
         {
-            var t = UiKit.Paragraph(b.transform, "Titre", UiTheme.Size(TextSize.Body), UiTheme.TextPrimary, TL, TL,
-                                    new Vector2(CardTextX, -10f), CardW - CardTextX - 8f);
-            UiKit.SetText(t, title);
-            t.overflowMode = TextOverflowModes.Ellipsis;
-            t.maxVisibleLines = 2;
-            if (!string.IsNullOrEmpty(level))
-                Widgets.Badge(b.transform, "Niveau", level, tone, TL, TL, new Vector2(CardTextX, -62f), Mathf.Min(CardW - CardTextX - 8f, 150f));
-            if (string.IsNullOrEmpty(state)) return;
-            if (kind == CardOwned)
+            IconKind icon; Color col;
+            if (d.Status.HasValue)
             {
-                Fit(UiKit.Label(b.transform, "Possede", "● " + state, UiTheme.Size(TextSize.Caption), UiTheme.Accent, TextAlignmentOptions.MidlineLeft,
-                            TL, TL, new Vector2(CardTextX, -88f), new Vector2(CardW - CardTextX - 8f, 20f), false));
-                return;
+                icon = UiTheme.StatusIcon(d.Status.Value);
+                col = d.Status.Value == ItemStatus.Equipped ? UiTheme.Accent : UiTheme.Status(d.Status.Value);
             }
-            if (kind == CardPlain)
-            {
-                Fit(UiKit.Label(b.transform, "Sous-titre", state, UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
-                            TL, TL, new Vector2(CardTextX, -88f), new Vector2(CardW - CardTextX - 8f, 20f), false));
-                return;
-            }
-            // Prix : pièce puis montant (« 30 pièces »).
-            Fit(UiKit.Label(b.transform, "Prix", state, UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
-                        TL, TL, new Vector2(CardTextX + 24f, -88f), new Vector2(CardW - CardTextX - 32f, 20f), false));
-            Widgets.Icon(b.transform, IconKind.Coin, UiTheme.Accent, TL, TL, new Vector2(CardTextX, -87f), new Vector2(18f, 18f));
+            else { icon = IconKind.Coin; col = UiTheme.Accent; }
+            var root = UiKit.Obj(parent, "Etat", TR, TR, pos, new Vector2(maxW, 24f));
+            var bg = UiKit.Box(root, "Fond", UiTheme.StatusChipFill, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            UiKit.Stretch(bg.rectTransform);
+            bg.raycastTarget = false;
+            var ic = Widgets.Icon(root, icon, col, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(16f, 16f));
+            ic.raycastTarget = false;
+            var label = UiKit.Label(root, "Libelle", d.State, UiTheme.Size(TextSize.Caption), col, TextAlignmentOptions.MidlineLeft,
+                                    new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(32f, 0f), new Vector2(maxW - 40f, 24f), false);
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.overflowMode = TextOverflowModes.Overflow;
+            label.gameObject.AddComponent<UiKit.KeepColor>();
+            label.ForceMeshUpdate();
+            float w = Mathf.Min(maxW, Mathf.Ceil((32f + label.preferredWidth + 8f) / 8f) * 8f);
+            root.sizeDelta = new Vector2(w, 24f);
+            label.rectTransform.sizeDelta = new Vector2(w - 40f, 24f);
+            UiKit.Shrinkable(label, 0.7f);   // jamais de « … » : le texte se réduit pour tenir (au plus à 70 %)
         }
 
-        /// <summary>Couleur du badge de niveau : neutre, cyan, doré, orangé (jamais de vert saturé).</summary>
-        static Tone LevelTone(int level)
+        /// <summary>Clic ou Entrée sur une ligne : la sélectionne ; Entrée (clavier ou manette) sur l'article DÉJÀ affiché l'achète ou
+        /// l'équipe (retour client : « Entrée acheter / équiper »). Un clic de souris ne fait jamais d'achat.</summary>
+        void RowClicked(string article)
         {
-            switch (level)
-            {
-                case 0: return Tone.Neutral;
-                case 1: return Tone.Objective;
-                case 2: return Tone.Info;
-                default: return Tone.Alert;
-            }
+            bool key = false;
+            var kb = Keyboard.current;
+            if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) key = true;
+            var pad = Gamepad.current;
+            if (pad != null && pad.buttonSouth.wasPressedThisFrame) key = true;
+            if (key && article == _article && MainAction()) return;
+            Select(article);
         }
 
-        /// <summary>Relie les cartes en grille de deux colonnes (flèches) ; la carte de droite ouvre la fiche (Acheter).</summary>
+        /// <summary>Action principale de la fiche (acheter, sinon équiper) ; faux s'il n'y en a pas.</summary>
+        public bool MainAction()
+        {
+            if (_buy != null && _buy.gameObject.activeInHierarchy) { Buy(); return true; }
+            if (_equip != null && _equip.gameObject.activeInHierarchy) { Equip(); return true; }
+            return false;
+        }
+
+        /// <summary>Relie les lignes (↑ ↓), la première aux filtres, → à l'action principale de la fiche.</summary>
         void LinkGrid()
         {
+            var cats = new Selectable[] { _pCat.Button, _pLevel.Button, _pSort.Button };
+            Selectable firstFilter = null;
+            foreach (var c in cats) if (c.interactable) { firstFilter = c; break; }
+            var tab = (Selectable)_tabs.GetChild(Mathf.Clamp(IndexOfGroup(), 0, _tabs.childCount - 1)).GetComponent<Button>();
+            Selectable first = _cards.Count > 0 ? _cards[0] : null;
+            for (int i = 0; i < cats.Length; i++)
+                Nav(cats[i], up: tab, down: first, left: PrevInteractable(cats, i), right: NextInteractable(cats, i));
+            // → : depuis la liste, l'action principale de la fiche (acheter, sinon équiper, sinon vendre).
+            ActionState(out bool buy, out bool equip, out bool sell, out _);
+            Selectable target = buy ? (Selectable)_buy : equip ? (Selectable)_equip : sell ? (Selectable)_sell : null;
             for (int i = 0; i < _cards.Count; i++)
-            {
-                int col = i % 2, row = i / 2;
-                Selectable up = row > 0 ? _cards[i - 2] : (Selectable)_tabs.GetChild(Mathf.Clamp(IndexOfGroup(), 0, _tabs.childCount - 1)).GetComponent<Button>();
-                Selectable down = i + 2 < _cards.Count ? _cards[i + 2] : null;
-                Selectable left = col == 1 ? _cards[i - 1] : null;
-                Selectable right = col == 0 && i + 1 < _cards.Count ? _cards[i + 1] : null;
-                Nav(_cards[i], up: up, down: down, left: left, right: right);
-            }
+                Nav(_cards[i], up: i > 0 ? _cards[i - 1] : (firstFilter != null ? firstFilter : tab), down: i + 1 < _cards.Count ? _cards[i + 1] : null, right: target);
         }
+
+        static Selectable PrevInteractable(Selectable[] a, int i) { for (int k = i - 1; k >= 0; k--) if (a[k].interactable) return a[k]; return null; }
+        static Selectable NextInteractable(Selectable[] a, int i) { for (int k = i + 1; k < a.Length; k++) if (a[k].interactable) return a[k]; return null; }
 
         int IndexOfGroup() => Array.IndexOf(Groups, _group);
 
         // ------------------------------------------------------------------ navigation
 
-        /// <summary>Focus clavier : l'article affiché (ou le premier de la grille) reste sélectionné après une reconstruction.</summary>
+        /// <summary>Focus clavier : l'article affiché (ou le premier de la liste) reste sélectionné après une reconstruction.</summary>
         void UpdateNavigation()
         {
+            // Après un choix dans un filtre ou un tri, le focus reste sur ce sélecteur (on enchaîne les réglages au clavier).
+            if (_refocus != null && _refocus.interactable && _refocus.gameObject.activeInHierarchy)
+            {
+                HikeFlyUi.Focus(_refocus.gameObject);
+                _refocus = null;
+                return;
+            }
+            _refocus = null;
             string shown = "art:" + _article;
             foreach (var b in _cards)
                 if (b != null && b.name == shown && b.gameObject.activeInHierarchy) { HikeFlyUi.Focus(b.gameObject); return; }
             if (_cards.Count > 0) HikeFlyUi.Focus(_cards[0].gameObject);
         }
 
+        /// <summary>Navigation explicite : seules les directions données sont reliées (les autres ne vont nulle part).</summary>
         static void Nav(Selectable s, Selectable up = null, Selectable down = null, Selectable left = null, Selectable right = null)
         {
             if (s == null) return;
-            var n = s.navigation;
-            n.mode = Navigation.Mode.Explicit;
-            if (up != null) n.selectOnUp = up;
-            if (down != null) n.selectOnDown = down;
-            if (left != null) n.selectOnLeft = left;
-            if (right != null) n.selectOnRight = right;
-            s.navigation = n;
+            s.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };
+        }
+
+        // ------------------------------------------------------------------ Tab : changer de zone, Début / Fin / pages
+
+        /// <summary>Zones du clavier : 0 filtres, 1 liste, 2 aperçu, 3 fiche. Tab passe à la suivante, Maj + Tab à la précédente.</summary>
+        internal void CycleZone(int dir)
+        {
+            var es = UiKit.Events;
+            if (es == null) return;
+            var cur = es.currentSelectedGameObject;
+            int zone = ZoneOf(cur);
+            for (int k = 1; k <= 4; k++)
+            {
+                int z = ((zone < 0 ? (dir > 0 ? -1 : 0) : zone) + dir * k + 8) % 4;
+                var target = ZoneTarget(z);
+                if (target != null) { HikeFlyUi.Focus(target.gameObject); return; }
+            }
+        }
+
+        int ZoneOf(GameObject go)
+        {
+            if (go == null) return -1;
+            var t = go.transform;
+            if (t.IsChildOf(_grid)) return 1;
+            if (t.IsChildOf(_previewC)) return 2;
+            if (t.IsChildOf(_ficheC)) return 3;
+            if (t.IsChildOf(_listC)) return 0;
+            return -1;
+        }
+
+        Selectable ZoneTarget(int zone)
+        {
+            switch (zone)
+            {
+                case 0:
+                    foreach (var p in new[] { _pCat, _pLevel, _pSort }) if (p.Button.interactable) return p.Button;
+                    return null;
+                case 1:
+                    string shown = "art:" + _article;
+                    foreach (var b in _cards) if (b != null && b.name == shown) return b;
+                    return _cards.Count > 0 ? _cards[0] : null;
+                case 2: return _try;
+                default:
+                    if (_buy.gameObject.activeInHierarchy) return _buy;
+                    if (_equip.gameObject.activeInHierarchy) return _equip;
+                    if (_sell.gameObject.activeInHierarchy) return _sell;
+                    return _fiche.GetComponentInChildren<Selectable>();
+            }
+        }
+
+        /// <summary>Début, Fin, Page précédente et suivante dans la liste (la ligne focalisée change de `delta`).</summary>
+        internal void JumpInList(int delta, bool absolute)
+        {
+            var es = UiKit.Events;
+            if (es == null || _cards.Count == 0 || ZoneOf(es.currentSelectedGameObject) != 1) return;
+            int cur = _cards.FindIndex(c => c != null && c.gameObject == es.currentSelectedGameObject);
+            int next = absolute ? (delta < 0 ? 0 : _cards.Count - 1) : ShopListing.Step(Mathf.Max(cur, 0), delta, _cards.Count);
+            HikeFlyUi.Focus(_cards[next].gameObject);
         }
 
         // ------------------------------------------------------------------ voiles : gamme, modèle, taille, coloris
@@ -507,17 +697,19 @@ namespace ChMickair.Game.Shop
 
         void SelectWingModel(WingModel m) => Select(PickOfWing(m));
 
-        /// <summary>Ouvre une gamme de voiles (niveau 2 : ses modèles).</summary>
+        /// <summary>Filtre la liste des voiles sur une marque (équivalent du sélecteur « Marque »).</summary>
         public void OpenGamme(string gamme)
         {
-            _gamme = gamme;
+            _group = Group.Wing;
+            _resetScroll = true;
+            _fCat = gamme;
             Refresh();
         }
 
-        /// <summary>Revient à la liste des gammes (niveau 1).</summary>
+        /// <summary>Retire le filtre de marque (toutes les voiles).</summary>
         public void ShowGammes()
         {
-            _gamme = null;
+            _fCat = null;
             Refresh();
         }
 
@@ -550,13 +742,13 @@ namespace ChMickair.Game.Shop
         }
 
         /// <summary>Vignette 3D de l'article (carré) à gauche de la carte ; en attente, une silhouette de repli.</summary>
-        void AddThumb(Transform card, string article)
+        void AddThumb(Transform card, string article, float y)
         {
             var go = new GameObject("Vignette", typeof(RectTransform), typeof(RawImage));
             go.transform.SetParent(card, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = rt.pivot = TL;
-            UiKit.Move(rt, new Vector2(8f, -14f));
+            UiKit.Move(rt, new Vector2(8f, y));
             UiKit.Resize(rt, new Vector2(ThumbSize, ThumbSize));
             var raw = go.GetComponent<RawImage>();
             raw.raycastTarget = false;
@@ -577,13 +769,13 @@ namespace ChMickair.Game.Shop
             }
             raw.texture = null;
             raw.color = Color.clear;
-            silhouette = Silhouette(card);
+            silhouette = Silhouette(card, y);
         }
 
         /// <summary>Silhouette de repli d'une vignette en attente : une figure claire sur fond sombre, dans le cadre carré.</summary>
-        static RectTransform Silhouette(Transform parent)
+        static RectTransform Silhouette(Transform parent, float y)
         {
-            var root = UiKit.Obj(parent, "Silhouette", TL, TL, new Vector2(8f, -14f), new Vector2(ThumbSize, ThumbSize));
+            var root = UiKit.Obj(parent, "Silhouette", TL, TL, new Vector2(8f, y), new Vector2(ThumbSize, ThumbSize));
             var fig = new Color(0.62f, 0.7f, 0.68f, 0.45f);
             UiKit.Box(root, "Tete", fig, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(14f, 14f), UiKit.Circle);
             UiKit.Box(root, "Buste", fig, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(28f, 26f), UiKit.Rounded);
@@ -595,6 +787,7 @@ namespace ChMickair.Game.Shop
         /// <summary>Change de groupe (onglet) ; sélectionne l'article porté dans ce groupe (ou le premier de la vente).</summary>
         public void SelectGroup(Group g)
         {
+            if (g != _group) { ResetFilters(); _resetScroll = true; }
             _group = g;
             string pick = null;
             if (g == Group.Sell)
@@ -606,7 +799,6 @@ namespace ChMickair.Game.Shop
             else if (g == Group.Wing)
             {
                 pick = IsWing(_article) ? _article : _inv.Worn(ShopSlot.Wing);
-                _gamme = null;
             }
             else pick = _inv.Worn(SlotsOf(g)[0]);
             if (pick == null) { Refresh(); return; }
@@ -631,13 +823,14 @@ namespace ChMickair.Game.Shop
             if (a.IsWing)
             {
                 _wingPick[a.WingKey] = id;
-                _gamme = GammeOf(id);
             }
             else if (a.Garment != null) _garmentPick[a.Garment.Key] = id;
             // Chaque choix (article, coloris, modèle, taille) cadre sa zone : la vue choisie à la main ne vaut que pour
             // l'article affiché. Une voile reste sur la voile en changeant de coloris (même cadrage).
             _viewPick = null;
-            _group = GroupOf(a.Slot, _group);
+            var newGroup = GroupOf(a.Slot, _group);
+            if (newGroup != _group) { ResetFilters(); _resetScroll = true; }
+            _group = newGroup;
             _msg.text = "";
             UpdatePreview();
             Refresh();
@@ -804,43 +997,85 @@ namespace ChMickair.Game.Shop
             return ShopCatalog.DefaultWing;
         }
 
-        /// <summary>Boutons d'action sous la fiche : « Acheter » ou « Équiper » (un seul, pleine largeur, s'il n'y a que lui), « Vendre ».</summary>
+        /// <summary>Actions possibles sur l'article affiché : acheter (pas possédé, pas secret), équiper (possédé, pas déjà porté, pas
+        /// un accessoire), vendre (possédé et rachetable) ; `worn` : porté (ou accessoire actif).</summary>
+        void ActionState(out bool buy, out bool equip, out bool sell, out bool worn)
+        {
+            var a = ShopCatalog.Get(_article);
+            bool owned = _inv.Owns(a.Id);
+            buy = !owned && !a.Secret;
+            equip = owned && !a.IsAccessory && _inv.Worn(a.Slot) != a.Id;
+            sell = owned && _inv.SellValue(a.Id) > 0;
+            worn = owned && (a.IsAccessory || _inv.Worn(a.Slot) == a.Id);
+        }
+
+        /// <summary>En-tête de la fiche (nom, norme, prix ou état) et boutons d'action : « Acheter » ou « Équiper » (pleine largeur, ou
+        /// à côté de « Vendre »). Tout cela reste en haut de la fiche, TOUJOURS visible ; les détails défilent dessous.</summary>
         void UpdateActions()
         {
             var a = ShopCatalog.Get(_article);
             bool owned = _inv.Owns(a.Id);
-            bool buy = !owned && !a.Secret;
-            bool equip = owned && !a.IsAccessory && _inv.Worn(a.Slot) != a.Id;
-            bool sell = owned && _inv.SellValue(a.Id) > 0;
-            float y = -(BodyH - 104f);
-            if (buy)
-            {
-                HikeFlyUi.SetLabel(_buy, Loc.F("SHOP_BUY", _inv.PriceOf(a.Id)));
-                UiKit.Place(_buy.transform as RectTransform, TL, TL, new Vector2(14f, y), new Vector2(equip ? 180f : FicheW - 28f, 40f));
-            }
+            ActionState(out bool buy, out bool equip, out bool sell, out bool worn);
+
+            float y = 12f, w = FicheW - 32f;
+            _name.ForceMeshUpdate();
+            float nameH = Mathf.Ceil(Mathf.Max(32f, _name.preferredHeight) / 8f) * 8f;
+            UiKit.Place(_name.rectTransform, TL, TL, new Vector2(16f, -y), new Vector2(w, nameH));
+            y += nameH + 4f;
+            _spec.ForceMeshUpdate();
+            float specH = Mathf.Ceil(Mathf.Max(24f, _spec.preferredHeight) / 8f) * 8f;
+            UiKit.Place(_spec.rectTransform, TL, TL, new Vector2(16f, -y), new Vector2(w, specH));
+            y += specH + 8f;
+
+            // Prix (accent) ou état : une seule ligne, sous le nom.
+            bool coin = buy;
+            string price = buy ? ListPrice(_inv.PriceOf(a.Id)) : a.Secret && !owned ? Loc.Get("SHOP_SECRET_COLOUR")
+                : worn ? (a.IsAccessory ? Loc.Get("V33L_SHOP_ACTIVE") : UiTheme.StatusLabel(ItemStatus.Equipped)) : UiTheme.StatusLabel(ItemStatus.Owned);
+            _priceIcon.gameObject.SetActive(coin);
+            _priceTxt.text = price;
+            _priceTxt.color = buy || worn || a.Secret ? UiTheme.Accent : UiTheme.TextPrimary;
+            UiKit.Place((RectTransform)_priceIcon.transform, TL, TL, new Vector2(16f, -(y + 4f)), new Vector2(24f, 24f));
+            UiKit.Place(_priceTxt.rectTransform, TL, TL, new Vector2(coin ? 48f : 16f, -y), new Vector2(w - (coin ? 32f : 0f), 32f));
+            y += 40f;
+
+            // Boutons : action principale (acheter ou équiper) et vendre, sur une ligne de 48 px.
+            bool main = buy || equip;
+            float half = (w - 8f) / 2f;
             _buy.gameObject.SetActive(buy);
             _equip.gameObject.SetActive(equip);
+            _sell.gameObject.SetActive(sell);
+            if (buy) { HikeFlyUi.SetLabel(_buy, Loc.Get("SHOP_BUY_ONLY")); UiKit.Place((RectTransform)_buy.transform, TL, TL, new Vector2(16f, -y), new Vector2(w, 48f)); }
             if (equip)
             {
                 HikeFlyUi.SetLabel(_equip, Loc.Get("SHOP_EQUIP"));
-                UiKit.Place(_equip.transform as RectTransform, TL, TL, new Vector2(buy ? 198f : 14f, y), new Vector2(buy ? 180f : FicheW - 28f, 40f));
+                UiKit.Place((RectTransform)_equip.transform, TL, TL, new Vector2(16f, -y), new Vector2(sell ? half : w, 48f));
             }
-            _sell.gameObject.SetActive(sell);
-            if (sell) HikeFlyUi.SetLabel(_sell, Loc.F("SHOP_SELL", _inv.SellValue(a.Id)));
-            UiKit.Place(_sell.transform as RectTransform, TL, TL, new Vector2(14f, -(BodyH - 52f)), new Vector2(FicheW - 28f, 40f));
-            // V33-LISIBILITE : la zone de texte descend jusqu'à 16 px des boutons visibles (ou du bas du cadre) : sans bouton, la
-            // fin de la fiche était cachée au-dessus d'une zone vide.
-            float bottom = buy || equip ? BodyH - 104f - 16f : sell ? BodyH - 52f - 16f : BodyH - 16f;
+            if (sell)
+            {
+                HikeFlyUi.SetLabel(_sell, Loc.F("SHOP_SELL", _inv.SellValue(a.Id)));
+                UiKit.Place((RectTransform)_sell.transform, TL, TL, new Vector2(equip ? 16f + half + 8f : 16f, -y), new Vector2(equip ? half : w, 48f));
+            }
+            if (main || sell) y += 48f + 16f;
+
+            // Détails : le reste de la fiche, défilant ; le bas du cadre s'arrête à 12 px.
             var area = (RectTransform)_fiche.GetComponentInParent<ScrollRect>().transform;
+            float h = Mathf.Max(64f, BodyH - y - 12f);
+            UiKit.Place(area, TL, TL, new Vector2(16f, -y), new Vector2(FicheW - 22f, h));
             var le = area.GetComponent<LayoutElement>();
-            if (le != null) { le.minHeight = bottom - 96f; le.preferredHeight = bottom - 96f; }
-            area.sizeDelta = new Vector2(area.sizeDelta.x, bottom - 96f);
-            Nav(_buy, right: _equip, left: _cards.Count > 0 ? _cards[0] : null);
-            Nav(_equip, left: _buy, down: _sell);
-            Nav(_sell, up: buy ? (Selectable)_buy : equip ? (Selectable)_equip : null);
-            // Depuis la grille, la flèche droite va à l'action principale (Acheter, sinon Équiper).
-            var main = buy ? (Selectable)_buy : equip ? (Selectable)_equip : null;
-            for (int i = 1; i < _cards.Count; i += 2) Nav(_cards[i], right: main);
+            if (le != null) { le.minHeight = h; le.preferredHeight = h; }
+            // Navigation de la fiche : retour à la ligne choisie (←), de l'action principale à « Vendre » (→ ou ↓).
+            var back = BackRow();
+            Nav(_buy, left: back, down: sell ? _sell : null);
+            Nav(_equip, left: back, right: sell ? _sell : null, down: sell ? _sell : null);
+            Nav(_sell, up: equip ? (Selectable)_equip : buy ? (Selectable)_buy : null, left: equip ? (Selectable)_equip : back);
+        }
+
+        /// <summary>Ligne de l'article affiché (ou la première) : où retourne la flèche gauche depuis la fiche.</summary>
+        Selectable BackRow()
+        {
+            string shownRow = "art:" + _article;
+            var back = _cards.Find(c => c != null && c.name == shownRow);
+            return back != null ? back : (_cards.Count > 0 ? _cards[0] : null);
         }
 
         // ------------------------------------------------------------------ fiche
@@ -1251,7 +1486,9 @@ namespace ChMickair.Game.Shop
         static RectTransform Frame(Transform parent, string name, Vector2 size, Vector2 pos)
         {
             var container = UiKit.Obj(parent, name, TL, TL, pos, size);
-            UiKit.Box(container, name + " filet", UiTheme.PanelEdge, TL, TL, new Vector2(-1f, 1f), size + new Vector2(2f, 2f));
+            var edge = UiKit.Box(container, name + " filet", UiTheme.PanelEdge, TL, TL, new Vector2(-1f, 1f), size + new Vector2(2f, 2f));
+            edge.rectTransform.sizeDelta = size + new Vector2(2f, 2f);   // exact (sans recalage sur la grille de 8 px)
+            edge.rectTransform.anchoredPosition = new Vector2(-1f, 1f);
             var fond = UiKit.Box(container, name + " fond", UiTheme.Panel, TL, TL, Vector2.zero, size);
             UiKit.Stretch(fond.rectTransform);
             return container;
@@ -1285,6 +1522,24 @@ namespace ChMickair.Game.Shop
 
 namespace ChMickair.Game.Shop
 {
+    /// <summary>Touches de la boutique (retour client du 14/12/2026) : Tab et Maj + Tab changent de zone (filtres, liste, aperçu,
+    /// fiche), Début, Fin, Page précédente et suivante parcourent la liste. Les flèches, Entrée et Échap restent ceux de l'interface.</summary>
+    public sealed class ShopKeys : MonoBehaviour
+    {
+        [System.NonSerialized] public ShopWindow Owner;
+
+        void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb == null || Owner == null || UiKit.TextEntry) return;
+            if (kb.tabKey.wasPressedThisFrame) Owner.CycleZone(kb.shiftKey.isPressed ? -1 : 1);
+            if (kb.homeKey.wasPressedThisFrame) Owner.JumpInList(-1, true);
+            if (kb.endKey.wasPressedThisFrame) Owner.JumpInList(1, true);
+            if (kb.pageUpKey.wasPressedThisFrame) Owner.JumpInList(-6, false);
+            if (kb.pageDownKey.wasPressedThisFrame) Owner.JumpInList(6, false);
+        }
+    }
+
     /// <summary>Focus d'une carte de la grille : son fond passe en doré (UiTheme.Focus) et revient à sa couleur de repos.</summary>
     public sealed class CardFocus : MonoBehaviour, ISelectHandler, IDeselectHandler
     {
