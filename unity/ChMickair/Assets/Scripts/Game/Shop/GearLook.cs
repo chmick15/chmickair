@@ -16,16 +16,16 @@ namespace ChMickair.Game.Shop
         /// <summary>RVB de la simulation → couleur Unity.</summary>
         public static Color ToColor(System.Numerics.Vector3 c) => new Color(c.X, c.Y, c.Z, 1f);
 
-        // v30 : tenue du personnage spécial (Nell Varga) : haut noir, gants gris foncé, pantalon cargo kaki, chaussures noires,
+        // v30 : tenue du personnage spécial (Jimena Julez) : haut noir moulant à col montant, gants noirs, pantalon cargo kaki/beige, baskets,
         // cheveux roux. v32, passe 2 : la ceinture brune a son propre matériau (PilotRig) ; la sellette garde la couleur de
         // l'équipement du joueur (elle n'est plus teinte en brun).
-        // v32 : gants sans doigts, pantalon olive, cheveux auburn, yeux verts (couleurs originales, hommage).
-        static readonly Color NellTop = new Color(0.08f, 0.08f, 0.09f);
-        static readonly Color NellGloves = new Color(0.20f, 0.21f, 0.23f);
-        static readonly Color NellPants = new Color(0.36f, 0.38f, 0.22f);
-        static readonly Color NellShoes = new Color(0.07f, 0.07f, 0.08f);
-        static readonly Color NellHair = new Color(0.62f, 0.25f, 0.11f);
-        static readonly Color NellEyes = new Color(0.20f, 0.50f, 0.30f);
+        // v32 : gants sans doigts, cheveux auburn, yeux verts (couleurs originales, hommage).
+        static readonly Color JimenaTop = new Color(0.08f, 0.08f, 0.09f);
+        static readonly Color JimenaGloves = new Color(0.05f, 0.05f, 0.06f);
+        static readonly Color JimenaPants = new Color(0.56f, 0.50f, 0.33f);
+        static readonly Color JimenaShoes = new Color(0.07f, 0.07f, 0.08f);
+        static readonly Color JimenaHair = new Color(0.62f, 0.25f, 0.11f);
+        static readonly Color JimenaEyes = new Color(0.20f, 0.50f, 0.30f);
         static readonly Color DefaultEyes = new Color(0.30f, 0.20f, 0.11f);
 
         /// <summary>Couleur d'un article (vêtement : son coloris ; voile : la couleur de l'exemplaire).</summary>
@@ -74,20 +74,20 @@ namespace ChMickair.Game.Shop
         public static void Apply(Inventory inv)
         {
             var o = Outfit.Worn(inv);
-            // v30 : le personnage spécial (Nell Varga) porte sa tenue propre (couleurs fixes, cheveux roux), sauf le casque et
+            // v30 : le personnage spécial (Jimena Julez) porte sa tenue propre (couleurs fixes, cheveux roux), sauf le casque et
             // les accessoires, qui restent ceux de la sauvegarde. Le pilote normal garde sa tenue.
-            bool nell = SpecialPilot.Active(inv);
-            PilotRig.SetGearColors(nell ? NellTop : ColorOf(o.Of(ShopSlot.Jacket)),
-                                   nell ? NellGloves : ColorOf(o.Of(ShopSlot.Gloves)), ColorOf(o.Of(ShopSlot.Helmet)));
+            bool jimena = SpecialPilot.Active(inv);
+            PilotRig.SetGearColors(jimena ? JimenaTop : ColorOf(o.Of(ShopSlot.Jacket)),
+                                   jimena ? JimenaGloves : ColorOf(o.Of(ShopSlot.Gloves)), ColorOf(o.Of(ShopSlot.Helmet)));
             PilotRig.SetHarnessColor(ColorOf(o.Of(ShopSlot.Harness)));
-            PilotRig.SetWearColors(nell ? NellPants : ColorOf(o.Of(ShopSlot.Pants)),
-                                   nell ? NellShoes : ColorOf(o.Of(ShopSlot.Shoes)), ColorOf(o.Of(ShopSlot.Softshell)));
+            PilotRig.SetWearColors(jimena ? JimenaPants : ColorOf(o.Of(ShopSlot.Pants)),
+                                   jimena ? JimenaShoes : ColorOf(o.Of(ShopSlot.Shoes)), ColorOf(o.Of(ShopSlot.Softshell)));
             PilotRig.SetGearStyles(o.Styles);
             PilotRig.SetAccessories(AccessoriesOf(inv));
-            PilotRig.SetHairOverride(nell ? NellHair : new Color(0f, 0f, 0f, 0f));
-            PilotRig.SetEyeColour(nell ? NellEyes : DefaultEyes);   // v32 : yeux verts pour Nell
-            PilotRig.SetCharacterLook(nell);   // v30 : haut court, ventre en peau, ceinture modelée
-            PilotRig.SetSex(nell ? PilotSex.Woman : inv.PilotSex);   // v22 : apparence Homme ou Femme (v30 : femme pour le personnage)
+            PilotRig.SetHairOverride(jimena ? JimenaHair : new Color(0f, 0f, 0f, 0f));
+            PilotRig.SetEyeColour(jimena ? JimenaEyes : DefaultEyes);   // v32 : yeux verts pour Jimena
+            PilotRig.SetCharacterLook(jimena);   // v30 : haut court, ventre en peau, ceinture modelée
+            PilotRig.SetSex(jimena ? PilotSex.Woman : inv.PilotSex);   // v22 : apparence Homme ou Femme (v30 : femme pour le personnage)
         }
 
         /// <summary>Accessoires emportés, visibles sur le pilote (lunettes, vario de poignet, GPS, radio, anémomètre, gourde).</summary>

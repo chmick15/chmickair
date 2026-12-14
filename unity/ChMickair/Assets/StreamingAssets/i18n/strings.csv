@@ -1397,7 +1397,7 @@ SHOP_RESCUE_STD,Parachute de secours,Reserve parachute,Paracaídas de reserva
 SHOP_RESCUE_STD_DESC,"Secours de 1,6 kg, porté dans la sellette. En vol, maintiens {k:r} 1 s pour l'ouvrir : la voile principale ne vole plus et tu descends à environ 5 m/s. Au posé, remballe-le (menu « Au sol ») avant de repartir.","1.6 kg reserve, worn in the harness. In flight, hold {k:r} for 1 s to open it: the main wing stops flying and you descend at about 5 m/s. After landing, pack it (ground menu) before taking off again.","Paracaídas de reserva de 1,6 kg, en el arnés. En vuelo, mantén {k:r} 1 s para abrirlo: la vela principal deja de volar y desciendes a unos 5 m/s. Tras el aterrizaje, recógelo (menú « En tierra ») antes de volver a despegar."
 SHOP_RESCUE_NONE,Pas de secours,No reserve,Sin paracaídas de reserva
 SHOP_RESCUE_NONE_DESC,Rien dans la sellette : pas de secours en vol.,Nothing in the harness: no reserve in flight.,Nada en el arnés: sin paracaídas de reserva en vuelo.
-EVENT_RESCUE_OPEN,"Secours ouvert : la voile principale ne vole plus, descente à environ 5 m/s.","Reserve open: the main wing no longer flies, descending at about 5 m/s.","Paracaídas de reserva abierto: la vela principal ya no vuela, descenso a unos 5 m/s."
+EVENT_RESCUE_OPEN,"Secours lancé : ouverture en 3 s, la voile principale se dégonfle.","Reserve thrown: opening in 3 s, the main wing deflates.","Reserva lanzada: se abre en 3 s, la vela principal se desinfla."
 EVENT_RESCUE_LANDED,Posé sous secours (%.1f m/s). Remballe le secours : menu « Au sol ».,Landed under the reserve (%.1f m/s). Pack the reserve: ground menu.,Aterrizaje con paracaídas de reserva (%.1f m/s). Recoge el paracaídas de reserva: menú « En tierra ».
 EVENT_RESCUE_HARD,"Posé dur sous secours (%.1f m/s) : crash, la voile et le pilote sont à relever.","Hard landing under the reserve (%.1f m/s): crash, the wing and the pilot need recovering.","Aterrizaje duro con paracaídas de reserva (%.1f m/s): accidente, hay que recoger vela y piloto."
 RESCUE_PACKED,Secours remballé : tu peux repartir.,Reserve packed: you can take off again.,Paracaídas de reserva recogido: puedes volver a despegar.
@@ -1993,20 +1993,20 @@ COBRA_WIND_STRONG,Vent trop fort pour un cobra : 30 km/h au plus.,Wind too stron
 COBRA_NOT_BACK,Pas de cobra ici : le vent ne vient pas de ton dos. Choisis un autre endroit.,No cobra here: the wind does not come from behind you. Pick another spot.,Aquí no hay cobra: el viento no viene de tu espalda. Elige otro sitio.
 COBRA_TOO_LATE,"Le cobra se choisit avant d'étaler la voile (à pied, voile rangée).","The cobra is chosen before the wing is laid out (on foot, wing packed).","El cobra se elige antes de extender la vela (a pie, vela recogida)."
 HELP_COBRA,"{c:brakes|{k:a} / {k:d}} : lever l'aile d'un côté (tiens, puis relâche) · {c:up|{k:w}} : te retourner dessous · {c:brakesBoth|{k:s}} : freins, puis courir","{c:brakes|{k:a} / {k:d}}: lift the wing on one side (hold, then release) · {c:up|{k:w}}: turn under it · {c:brakesBoth|{k:s}}: brakes, then run","{c:brakes|{k:a} / {k:d}}: levantar la vela de un lado (mantén, luego suelta) · {c:up|{k:w}}: girarte debajo · {c:brakesBoth|{k:s}}: frenos, luego correr"
-SECRET_CODE_CHARACTER,"Code accepté : Nell Varga est débloquée. Choisis-la dans « Personnages spéciaux ».","Code accepted: Nell Varga is unlocked. Pick her in “Special characters”.","Código aceptado: Nell Varga está desbloqueada. Elígela en «Personajes especiales»."
-CODE_CHARACTER_DONE,"Code secret accepté : Nell Varga est débloquée. Réglages, « Personnages spéciaux ».","Secret code accepted: Nell Varga is unlocked. Settings, “Special characters”.","Código secreto aceptado: Nell Varga está desbloqueada. Ajustes, «Personajes especiales»."
+SECRET_CODE_CHARACTER,"Code accepté : Jimena Julez est débloquée. Choisis-la dans « Personnages spéciaux ».","Code accepted: Jimena Julez is unlocked. Pick her in “Special characters”.","Código aceptado: Jimena Julez está desbloqueada. Elígela en «Personajes especiales»."
+CODE_CHARACTER_DONE,"Code secret accepté : Jimena Julez est débloquée. Réglages, « Personnages spéciaux ».","Secret code accepted: Jimena Julez is unlocked. Settings, “Special characters”.","Código secreto aceptado: Jimena Julez está desbloqueada. Ajustes, «Personajes especiales»."
 SPECIAL_CHARS,"Personnages spéciaux","Special characters","Personajes especiales"
 SPECIAL_CHARS_NORMAL_BTN,"Pilote normal","Regular pilot","Piloto normal"
-SPECIAL_CHARS_NELL_BTN,"Nell Varga","Nell Varga","Nell Varga"
+SPECIAL_CHARS_NELL_BTN,"Jimena Julez","Jimena Julez","Jimena Julez"
 SPECIAL_CHARS_STATUS_NORMAL,"Tu voles en pilote normal, avec ta voile habituelle.","You fly as the regular pilot, with your usual wing.","Vuelas como piloto normal, con tu vela habitual."
-SPECIAL_CHARS_STATUS_NELL,"Nell Varga vole, avec la voile Rufus (unique, hors boutique).","Nell Varga is flying, with the Rufus wing (one of a kind, not for sale).","Vuela Nell Varga, con la vela Rufus (única, fuera de tienda)."
-SPECIAL_NELL_FICHE,"Nell Varga, 17 ans : sportive, curieuse, optimiste. « Rien n'est hors de portée », dit-elle. Voile : Rufus (rose et beige).","Nell Varga, 17: athletic, curious, upbeat. “Nothing is out of reach,” she says. Wing: Rufus (pink and beige).","Nell Varga, 17 años: deportista, curiosa, optimista. «Nada está fuera de alcance», dice. Vela: Rufus (rosa y beige)."
+SPECIAL_CHARS_STATUS_NELL,"Jimena Julez vole, avec la voile Rufus (unique, hors boutique).","Jimena Julez is flying, with the Rufus wing (one of a kind, not for sale).","Vuela Jimena Julez, con la vela Rufus (única, fuera de tienda)."
+SPECIAL_NELL_FICHE,"Jimena Julez : sportive, curieuse, optimiste. « Rien n'est hors de portée », dit-elle. Voile : Rufus (rose et beige).","Jimena Julez: athletic, curious, upbeat. “Nothing is out of reach,” she says. Wing: Rufus (pink and beige).","Jimena Julez: deportista, curiosa, optimista. «Nada está fuera de alcance», dice. Vela: Rufus (rosa y beige)."
 SPECIAL_LINE_TAKEOFF,"Vent de face, le ciel est à nous : on y va !","Wind in our face, the sky is ours: let's go!","¡Viento de frente, el cielo es nuestro: vamos!"
 SPECIAL_LINE_THERMAL,"Ça monte ! Reste calme, on tourne dans le noyau.","It's lifting! Stay calm, we circle in the core.","¡Sube! Tranquila, damos vueltas en el núcleo."
 SPECIAL_LINE_LANDING,"Posé propre ! Jambes en premier, voile ensuite.","Clean landing! Legs first, canopy next.","¡Aterrizaje limpio! Primero las piernas, luego la vela."
 SPECIAL_LINE_CRASH,"Rien de cassé, je crois. On replie et on repart.","Nothing broken, I think. Fold up and go again.","Nada roto, creo. Recogemos y volvemos a intentarlo."
 SHOP_WING_RUFUS,"Rufus","Rufus","Rufus"
-SHOP_WING_RUFUS_DESC,"Voile loisir EN-B, sûre et agréable, unique : celle de Nell Varga. Hors boutique.","Leisure EN-B wing, safe and pleasant, one of a kind: Nell Varga's. Not for sale.","Vela de ocio EN-B, segura y agradable, única: la de Nell Varga. Fuera de tienda."
+SHOP_WING_RUFUS_DESC,"Voile loisir EN-B, sûre et agréable, unique : celle de Jimena Julez. Hors boutique.","Leisure EN-B wing, safe and pleasant, one of a kind: Jimena Julez's. Not for sale.","Vela de ocio EN-B, segura y agradable, única: la de Jimena Julez. Fuera de tienda."
 SHOP_WCOL_ROSE_BEIGE,"Rose beige","Pink beige","Rosa beige"
 GEAR_LEVEL_0,Basique,Basic,Básico
 GEAR_LEVEL_1,Intermédiaire,Intermediate,Intermedio
@@ -2614,3 +2614,13 @@ RL_CAP,Plafond de %s par vol atteint.,Cap of %s per flight reached.,Tope de %s p
 RL_CRASH_NOTE,Après une chute : seuls l'altitude et le relief sont payés.,After a crash: only altitude and terrain time are paid.,Tras una caída: solo se pagan la altitud y el relieve.
 RL_RECORD,Record !,Record!,¡Récord!
 RL_CONTINUE,Continuer (Entrée),Continue (Enter),Continuar (Intro)
+RESCUE_HOLD,"Secours : maintiens la touche jusqu'au lancer…","Reserve: keep holding until it launches…","Paracaídas de reserva: mantén la tecla hasta lanzarlo…"
+RESCUE_REPACK_FLYING,"Le secours se remballe au sol seulement, après le posé.","The reserve can only be repacked on the ground, after landing.","El paracaídas de reserva solo se recoge en tierra, tras aterrizar."
+RESCUE_ALREADY_PACKED,"Le secours est déjà remballé.","The reserve is already packed.","El paracaídas de reserva ya está recogido."
+RESCUE_REPACK_GROUND,"Pose-toi d'abord sous le secours : il se remballe ensuite (menu « Au sol »).","Land under the reserve first: you can then repack it (ground menu).","Aterriza primero con el paracaídas de reserva: luego se recoge (menú « En tierra »)."
+FH_RESCUE_THROW,"SECOURS LANCÉ","RESERVE THROWN","RESERVA LANZADA"
+FH_RESCUE_OPENING,"SECOURS : OUVERTURE","RESERVE: OPENING","RESERVA: ABRIENDO"
+EVENT_WATER_LANDING,"Posé dans le lac : on te ramène sur la berge.","Landed in the lake: you are being brought back to the shore.","Aterrizaje en el lago: te llevan de vuelta a la orilla."
+EVENT_WATER_RECOVERED,"Sur la berge : la voile est mouillée, range-la avant de repartir.","On the shore: the wing is wet, pack it before taking off again.","En la orilla: la vela está mojada, recógela antes de volver a despegar."
+LS_NEED_HEIGHT,"Remonte d'abord : cette étape demande au moins %d m au-dessus du sol (tu es à %d m).","Climb first: this step needs at least %d m above the ground (you are at %d m).","Sube primero: este paso requiere al menos %d m sobre el suelo (estás a %d m)."
+MS_FACT_MIN_HEIGHT,"Hauteur requise : au moins %d m au-dessus du sol pour les figures.","Height required: at least %d m above the ground for the manoeuvres.","Altura requerida: al menos %d m sobre el suelo para las maniobras."

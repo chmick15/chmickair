@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// Captures v32 (lot NELL) : pilote Homme, Femme, Nell Varga et Homme en sellette de course, à pied et en vol, de face, de
+// Captures v32 (lot JIMENA) : pilote Homme, Femme, Jimena Julez et Homme en sellette de course, à pied et en vol, de face, de
 // trois quarts, de profil et de dos. Compte aussi les triangles du pilote (pièces actives) dans le journal.
 //   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.V32PilotCaptures.Run -captureDir <dossier> -captureTag avant|apres
 //   … [-captureOnly homme|femme|nell|race]
@@ -50,7 +50,7 @@ namespace ChMickair.EditorTools
             {
                 new Variant { Id = "homme", Make = () => new Inventory { PilotSex = PilotSex.Man } },
                 new Variant { Id = "femme", Make = () => new Inventory { PilotSex = PilotSex.Woman } },
-                new Variant { Id = "nell", Make = Nell },
+                new Variant { Id = "nell", Make = Jimena },
                 new Variant { Id = "race", Make = Race },
             };
             foreach (var v in variants)
@@ -70,7 +70,7 @@ namespace ChMickair.EditorTools
             Debug.Log("[Ch'Mickair] Captures v32 → " + dir);
         }
 
-        static Inventory Nell()
+        static Inventory Jimena()
         {
             var inv = new Inventory();
             SpecialPilot.Unlock(inv);
@@ -156,7 +156,7 @@ namespace ChMickair.EditorTools
             int n = 0;
             foreach (var mf in pilot.GetComponentsInChildren<MeshFilter>(false))
             {
-                // Niveau de détail à distance : les yeux et les mèches de Nell ne se comptent pas.
+                // Niveau de détail à distance : les yeux et les mèches de Jimena ne se comptent pas.
                 if (skipFine && (mf.name == "Eyes" || mf.name == "Strands")) continue;
                 var m = mf.sharedMesh;
                 if (m == null) continue;

@@ -163,7 +163,7 @@ Reprends la progression ci-dessus et choisis la voile suivante pour toi, en just
 
 ## 6. Hors gamme : la voile Rufus (personnage spécial)
 
-Cette voile n'est pas dans la boutique. Elle est réservée à **Nell Varga**, personnage spécial débloqué par un code secret à trouver dans le jeu (saisi dans Réglages). Le personnage se choisit dans la carte « Personnages spéciaux » (Réglages) ; le pilote normal reste possible à tout moment.
+Cette voile n'est pas dans la boutique. Elle est réservée à **Jimena Julez**, personnage spécial débloqué par un code secret à trouver dans le jeu (saisi dans Réglages). Le personnage se choisit dans la carte « Personnages spéciaux » (Réglages) ; le pilote normal reste possible à tout moment.
 
 ### 🧠 Explication
 
@@ -171,11 +171,11 @@ La fiche Rufus est celle d'une voile loisir **EN-B** : sûre et agréable. Elle 
 
 ### 🛠️ Pratique
 
-Saisis le code secret dans Réglages (sans tenir compte des majuscules, des accents, ni de l'espace ou du tiret bas), puis choisis Nell Varga dans « Personnages spéciaux ». Tant que le personnage est choisi, elle vole avec la voile Rufus, qu'on ne peut pas remplacer. Revenir au pilote normal rend sa voile habituelle.
+Saisis le code secret dans Réglages (sans tenir compte des majuscules, des accents, ni de l'espace ou du tiret bas), puis choisis Jimena Julez dans « Personnages spéciaux ». Tant que le personnage est choisi, elle vole avec la voile Rufus, qu'on ne peut pas remplacer. Revenir au pilote normal rend sa voile habituelle.
 
 ### ✏️ Exercice
 
-Vole une fois avec la voile habituelle, puis avec Nell Varga, en même vent. Compare la vitesse de trim et le comportement au décrochage : dis lequel des deux pardonne le plus une erreur de pilotage, et pourquoi cela compte pour un pilote qui apprend.
+Vole une fois avec la voile habituelle, puis avec Jimena Julez, en même vent. Compare la vitesse de trim et le comportement au décrochage : dis lequel des deux pardonne le plus une erreur de pilotage, et pourquoi cela compte pour un pilote qui apprend.
 
 ## 7. Sellettes, niveaux et équipement (v30)
 
@@ -239,6 +239,22 @@ Pour régénérer les données après une modification de fiches : `dotnet test 
 
 Ouvre le visualiseur sur la **Piej Borée 2** et la **Niko École 2** : même frein à 50 %, compare la vitesse et la chute sur la polaire,
 puis décroche-les (deux freins à fond). La Borée vole plus vite et décroche plus tôt ; l’École amortit et pardonne.
+
+## 9. Sortir d'un décrochage en parakite (Nanard)
+
+### 🧠 Explication
+
+Une parakite a une course de frein courte : elle décroche tôt (40 à 56 cm de main selon le modèle et la taille, contre 60 à 70 cm sur une voile de cross) et vite. Décrochée, elle s'enfonce, à 3 à 5 m/s. Son profil épais et réflexe la fait repartir dès que les freins sont relâchés : elle pique du nez (abattée de 18 à 22°), reprend de la vitesse en moins d'une seconde, puis remonte au-dessus du pilote (ressource). Ce rattrapage est plus brutal que sur une voile d'école : la ressource doit être amortie.
+
+### 🛠️ Pratique
+
+1. **Lâcher** : remonte les deux freins franchement et ensemble (relâche Maj et les touches). Ne les garde pas à moitié.
+2. **Laisser piquer** : la voile part devant toi. Ne freine pas pendant l'abattée, ce qui la ferait décrocher une seconde fois.
+3. **Amortir la ressource** : quand la voile revient au-dessus de toi et commence à remonter, freine à environ 30 % pendant une seconde, puis relâche. Moins de 5 s plus tard, la voile vole normalement.
+
+### ✏️ Exercice
+
+Avec une Nanard Mini à plus de 150 m sol, décroche-la (Maj et les deux freins), compte jusqu'à deux, puis lâche tout. Note le temps jusqu'au retour en vol normal (il doit rester sous 5 s) et l'altitude perdue. Recommence en amortissant la ressource avec 30 % de frein : la voile doit se calmer plus vite, sans un deuxième décrochage.
 
 ## Références
 

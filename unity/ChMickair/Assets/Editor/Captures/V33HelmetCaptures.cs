@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-// Captures v33 (lot V33-CASQUE) : casque intégral NPB Pass Pro sur Homme, Femme et Nell Varga ; gros plans de la tête
+// Captures v33 (lot V33-CASQUE) : casque intégral NPB Pass Pro sur Homme, Femme et Jimena Julez ; gros plans de la tête
 // (face, 3/4, profil, dos, 3/4 arrière, dessus) au sol et en vol, plus deux plans larges en vol. Triangles du casque au journal.
 //   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.V33HelmetCaptures.Run -captureDir <dossier> -captureTag avant|apres
 //   … [-captureOnly homme|femme|nell] [-captureColour menthe|noir|blanc|rouge|bleu|jaune|std]
@@ -51,7 +51,7 @@ namespace ChMickair.EditorTools
                 }
                 else inv = new Inventory { PilotSex = id == "homme" ? PilotSex.Man : PilotSex.Woman };
                 string art = "helmet_pro_" + colour;
-                if (colour != "std")   // « std » : casque d'origine (contrôle du casque ouvert de Nell)
+                if (colour != "std")   // « std » : casque d'origine (contrôle du casque ouvert de Jimena)
                 {
                     inv.GrantArticle(art);
                     inv.Equip(art);

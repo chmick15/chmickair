@@ -8,13 +8,15 @@
 
 ## 1. Personnage pilote — identité (✅ acté)
 
-- **Nom** : le pilote s'appelle **JIMENA JULEZ** (et non « Nell Vergara » — ce nom n'existe pas
-  dans le dépôt : le chercher là où il apparaît en jeu — scène/préfab, écran de profil, fiches
-  itch — et le remplacer partout).
-- **Pas d'âge** : aucune mention d'âge du personnage, nulle part (ce n'est pas important).
+- **Nom** : le pilote s'appelle **JIMENA JULEZ** (et non « Nell Vergara » — coquille du retour ; le personnage s'appelait « Nell Varga »
+  depuis la v30). **✅ 2026-12-13 : renommé partout** (textes `strings.csv` fr/en/es, code, docs courantes ; les
+  jalons et le CHANGELOG historiques gardent l'ancien nom, avec une note).
+- **Pas d'âge** : aucune mention d'âge du personnage, nulle part (ce n'est pas important). **✅ 2026-12-13** : « 17 ans » retiré de la fiche (fr/en/es) ; aucun âge ailleurs.
 - **Tenue** : style **Kim Possible** — haut noir moulant à col montant, gants noirs, pantalon
   cargo kaki/beige, chaussures baskets, cheveux roux attachés. À appliquer au modèle/pilote
-  affiché en jeu (et aux captures promotionnelles le cas échéant).
+  affiché en jeu (et aux captures promotionnelles le cas échéant). **✅ 2026-12-13 (partiel)** : gants noirs, pantalon
+  cargo kaki/beige, col montant moulant du haut noir. **À vérifier à l'écran** : cheveux roux *attachés* (la chevelure
+  longue libre de la v32 est inchangée), baskets (chaussures noires actuelles).
 
 ## 2. UI/UX — passe complète sur chaque menu (renforce le chantier 2)
 
@@ -26,6 +28,16 @@
   école, missions, carte, HUD, dialogues, fin de manche — vérifier lecture (lisibilité, tailles,
   contraste), chevauchements, troncatures, navigation au clavier/manette, et cohérence i18n
   FR/EN/ES sur chaque écran. Livrable : liste écran par écran des anomalies + corrections.
+
+## Statut du chantier 7 (2026-12-13)
+
+| § | Statut |
+|---|---|
+| 3a–3e secours | ✅ code + tests (voir ci-dessous) ; rendu à vérifier à l'écran |
+| 4 états du pilote | ✅ machine à états (`PilotPhaseNow`, événements `PilotDown/Recover/Ready`), gardes, couché ≥ 2,5 s ; **lac : récupération rapide** ✅ |
+| 1 identité | ✅ nom, âge ; tenue ✅ partielle (voir § 1) |
+| 5 leçons à hauteur suffisante | ✅ `LessonHeights` + `LessonStep.MinAglM`, brief, « remonte d'abord » |
+| 6 mobile du pilote | 🔜 reporté (pas dans ce lot) |
 
 ## 3. Parachute de secours — refonte (prioritaire)
 
@@ -44,9 +56,20 @@ pilote incliné anormalement.
 - **3d — Comportement couplé** : à l'ouverture du secours, la **voile principale doit se
   dégonfler/se détacher** (couloir, traînée qui freine), pas rester pendante au-dessus du
   pilote ; gestion de la descente (pente d'avancement, oscillation) et de l'atterrissage.
+- **Réalisé (2026-12-13)** — `RescueChute` : lancer 0,8 s (`Stage.Throw`, coupole non dessinée, message « Secours lancé »,
+  statut HUD « SECOURS LANCÉ » puis « OUVERTURE »), gonflage jusqu'à 3 s (`DomeInflationAt` : la coupole sort du sac
+  à 1,2 m au-dessus des épaules, monte à 4,6 m et se gonfle), **voile principale qui se dégonfle** en 2,5 s
+  (`MainDeflationAt` : écrasée par la vue, elle retombe derrière le pilote, puis n'est plus dessinée), pilote
+  **redressé** en 1,5 s (plus d'inclinaison héritée) puis oscillation amortie (`SwayAt`, période 2,8 s, τ 4 s), contrôle
+  directionnel limité (freins : 0,35 rad/s au plus, avancée 0,8 m/s). **3a** : `RepackRescueRefusal` donne la raison
+  du refus (en vol, déjà rangé, pas posé) ; bug corrigé : un « Recommencer » pendant que le secours était ouvert ou
+  posé le laissait ouvert (`Rescue.Reset()` à tout nouveau départ en vol, `PackAway`, et garde dans `Step`) ; maintien de R :
+  message dès le début du maintien (`RESCUE_HOLD`). **Reste** : son du lancer (pas de fichier audio dédié), lecture à
+  l'écran de la coupole (échelle, suspentes).
 - **3e — Cohérence** : aligner avec les évolutions déjà proposées dans `voiles-par-discipline.md`
   (secours dimensionné au poids, `rescue_lite`) ; conserver les 16 tests `RescueChute` et les
-  étendre à la refonte.
+  étendre à la refonte. **✅ tests** : les 16 d'origine conservés, 10 ajoutés (`RescueTests`). **Reste** : secours dimensionné
+  au poids / `rescue_lite` (chantier voiles, non fait ici).
 
 ## 4. États du pilote et incidents (machine à états)
 
@@ -57,8 +80,12 @@ pilote incliné anormalement.
   décollage possible tant que le pilote n'est pas debout** ; la voile reste rangée/affaissée
   pendant ce temps ; transition propre et testée (événements `PilotDown/Recover/Ready`).
 - **Atterrissage dans le lac** : gérer l'amerrissage (froissement, pilote à l'eau, récupération
-  — nage vers la rive / téléportation au posé / fin de vol avec reprise au déco) — ❓ choix du
-  client entre nage jouable et récupération rapide.
+  — nage vers la rive / téléportation au posé / fin de vol avec reprise au déco) — ✅ **décision client : récupération rapide**
+  (pas de nage). **Réalisé (2026-12-13)** : posé sur l'eau (`OnWater`), 3 s plus tard `RecoverToShore` remet le pilote debout
+  sur la berge sèche la plus proche (`FindShore`), voile étalée à re-ranger, secours rangé ; messages `EVENT_WATER_*`.
+  **Machine à états** : `PilotPhaseNow` (Airborne/Down/Recovering/Ready), événements `PilotDown/PilotRecover/PilotReady`,
+  couché au moins `CrashMinDownS` = 2,5 s ; ni étalage, ni relance, ni gonflage tant que le pilote n'est pas debout
+  (déjà fait en v33 : `ClearGroundPose`, tests `V33RetryPose*`).
 
 ## 5. Leçons — toujours une action, à hauteur suffisante (renforce le § 2 sexies)
 
@@ -67,7 +94,10 @@ pilote incliné anormalement.
 - **Nouveau** : s'assurer que les actions en vol ne se déclenchent et ne réussissent qu'
   **à une hauteur suffisante** — ajouter une **altitude minimale par étape** (comme `AcroMinAglM`)
   et, au brief, l'affichage de la hauteur requise ; si le pilote descend sous le seuil utile,
-  la leçon le dit tôt (« remonte d'abord ») au lieu d'échouer tard.
+  la leçon le dit tôt (« remonte d'abord ») au lieu d'échouer tard. **✅ 2026-12-13** : `Sim/Missions/LessonHeights.cs`
+  (fermetures provoquées 100 m, figures 70 m, oreilles 80 m, secours 30 m ; toutes ≥ `AcroMinAglM` + 30 m) ; l'étape
+  n'est ni déclenchée (la fermeture n'est pas provoquée) ni validée plus bas ; elle reste « armée » une fois la hauteur atteinte ;
+  fiche de la leçon : « Hauteur requise » ; HUD : « Remonte d'abord… ». Tests : `sim-tests-missions/LessonHeightTests.cs`.
 
 ## 6. Le mobile du pilote (nouvelle fonction)
 

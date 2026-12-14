@@ -100,6 +100,7 @@ namespace ChMickair.Game
         public MissionController Missions { get; private set; }
         /// <summary>Commande « Lancer le secours » : R (ou Select + A) tenu 1 s (v19).</summary>
         readonly HoldKey _rescueKey = new HoldKey();
+        bool _rescueHoldShown;
         /// <summary>Compétitions contre IA (jalon 6) : section « Compétitions » de l'onglet « Missions ».</summary>
         public CompetitionController Competitions { get; private set; }
 
@@ -667,6 +668,10 @@ namespace ChMickair.Game
                     if (input.GroundMenuPressed && !resultUp) _ground.Toggle(Parapente);   // Tab : menu « Au sol » au sol
                     // Lancer le secours (v19) : R (ou Select + A) tenu 1 s, une fois. Refusé avec la raison à l'écran.
                     if (_rescueKey.Update(dt, input.TravelHeld)) TryDeployRescue();
+                    // Retour au maintien (retours de vol 10/12, § 3b) : un message dès que R est tenu, tant qu'il peut s'ouvrir.
+                    bool rescueHolding = _rescueKey.Progress > 0f && Parapente.Rescue.CanDeploy(Parapente.CurrentState == Paraglider.State.Flying, Parapente.HeightAboveGround());
+                    if (rescueHolding && !_rescueHoldShown) _hud.Message(PlayTexts.Get("RESCUE_HOLD"), 1.5f);
+                    _rescueHoldShown = rescueHolding;
                     // Check-list pré-vol (leçon 1, v19) : Entrée (ou A) coche la case en cours.
                     if ((input.SkipPressed || input.MenuAcceptPressed) && !_ground.IsOpen && Missions?.Task is LessonTask lesson)
                         lesson.Confirm();
@@ -1157,6 +1162,7 @@ namespace ChMickair.Game
                     break;
                 case ChMickair.Sim.GroundAction.Rescue:
                     if (pg.RepackRescue()) _hud.Message(PlayTexts.Get("RESCUE_PACKED"), 4f);
+                    else _hud.Message(PlayTexts.Get(pg.RepackRescueRefusal() is string why && why.Length > 0 ? why : "RESCUE_REPACK_GROUND"), 4f);
                     break;
                 case ChMickair.Sim.GroundAction.Relaunch:
                     if (pg.CanRelaunchFromLanded)

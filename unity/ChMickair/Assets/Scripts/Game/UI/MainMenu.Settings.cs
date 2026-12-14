@@ -233,13 +233,13 @@ namespace ChMickair.Game.UI
                 foreach (var item in new Selectable[] { _speed.Button, _fatigue.Button, _bag.Button, _sens, _stickSens, _brakeCap, _speedbarCap, _pilotKg.Button, _hud.Button, _saveCard,
                                                         _master, _ambience, _gameMusic.Button, _gameMusicVol, _quality.Button, _displayBtn,
                                                         _windUnit.Button, _lang.Button, _ips.Button, _fov, _miniMap.Button, _miniNorth.Button,
-                                                        _pilotName, _secretField, _secretOk, _specialNormal, _specialNell })
+                                                        _pilotName, _secretField, _secretOk, _specialNormal, _specialJimena })
                     UiKit.AddScrollFollow(item, pageScroll);
 
             var colA = new Selectable[] { _speed.Button, _fatigue.Button, _bag.Button, _sens, _stickSens, _brakeCap, _speedbarCap, _pilotKg.Button, _hud.Button, _saveCard,
                                           _master, _ambience, _gameMusic.Button, _gameMusicVol };
             var colB = new Selectable[] { _quality.Button, _displayBtn, _windUnit.Button, _lang.Button, _ips.Button, _fov,
-                                          _miniMap.Button, _miniNorth.Button, _pilotName, _secretField, _secretOk, _specialNormal, _specialNell };
+                                          _miniMap.Button, _miniNorth.Button, _pilotName, _secretField, _secretOk, _specialNormal, _specialJimena };
             if (s)
             {
                 // Une colonne : la navigation suit l'ordre de lecture (haut en bas).
@@ -309,7 +309,7 @@ namespace ChMickair.Game.UI
         }
 
         /// <summary>Groupe « Personnages spéciaux » (v30) : visible seulement après le code « kim_possible ». Deux choix, le
-        /// pilote normal ou Nell Varga (voile Rufus), une fiche de deux lignes. Le choix est sauvegardé (HikeFlyGame).</summary>
+        /// pilote normal ou Jimena Julez (voile Rufus), une fiche de deux lignes. Le choix est sauvegardé (HikeFlyGame).</summary>
         void BuildSpecialCard(RectTransform page, KitFlow f)
         {
             // Conteneur masquable : le panneau et ses boutons y vivent (SetActive selon le déblocage).
@@ -328,21 +328,21 @@ namespace ChMickair.Game.UI
             _specialNormal = UiKit.Button(box, "", UiTheme.Size(TextSize.Body), TL, TL, V(f.X + 16f, f.Y + 4f), new Vector2(bw, 40f), () => ChooseSpecial(false));
             Widgets.Style(_specialNormal, Role.Normal);
             _texts.Add((_specialNormal.GetComponentInChildren<TextMeshProUGUI>(), "SPECIAL_CHARS_NORMAL_BTN"));
-            _specialNell = UiKit.Button(box, "", UiTheme.Size(TextSize.Body), TL, TL, V(f.X + 24f + bw, f.Y + 4f), new Vector2(bw, 40f), () => ChooseSpecial(true));
-            Widgets.Style(_specialNell, Role.Normal);
-            _texts.Add((_specialNell.GetComponentInChildren<TextMeshProUGUI>(), "SPECIAL_CHARS_NELL_BTN"));
+            _specialJimena = UiKit.Button(box, "", UiTheme.Size(TextSize.Body), TL, TL, V(f.X + 24f + bw, f.Y + 4f), new Vector2(bw, 40f), () => ChooseSpecial(true));
+            Widgets.Style(_specialJimena, Role.Normal);
+            _texts.Add((_specialJimena.GetComponentInChildren<TextMeshProUGUI>(), "SPECIAL_CHARS_NELL_BTN"));
             f.Y += 50f;
             var fiche = UiKit.Paragraph(box, "Fiche", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TL, TL, V(f.X + 16f, f.Y + 4f), f.W - 32f);
             UiKit.SetText(fiche, Loc.Get("SPECIAL_NELL_FICHE"));
             _texts.Add((fiche, "SPECIAL_NELL_FICHE"));
             f.Y += 72f;
-            _specialNormal.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = _specialNell };
-            _specialNell.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = _specialNormal };
+            _specialNormal.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnRight = _specialJimena };
+            _specialJimena.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnLeft = _specialNormal };
             KitClose(g, f, top);
             RefreshSpecialCard();
         }
 
-        /// <summary>Choisit le personnage (vrai : Nell Varga) ou le pilote normal (faux), puis rafraîchit la carte.</summary>
+        /// <summary>Choisit le personnage (vrai : Jimena Julez) ou le pilote normal (faux), puis rafraîchit la carte.</summary>
         void ChooseSpecial(bool special)
         {
             _owner.SetSpecialCharacter?.Invoke(special);
@@ -357,8 +357,8 @@ namespace ChMickair.Game.UI
             bool unlocked = SpecialPilot.Unlocked(inv);
             _specialBox.gameObject.SetActive(unlocked);
             if (!unlocked) return;
-            bool nell = SpecialPilot.Active(inv);
-            UiKit.SetText(_specialStatus, Loc.Get(nell ? "SPECIAL_CHARS_STATUS_NELL" : "SPECIAL_CHARS_STATUS_NORMAL"));
+            bool jimena = SpecialPilot.Active(inv);
+            UiKit.SetText(_specialStatus, Loc.Get(jimena ? "SPECIAL_CHARS_STATUS_NELL" : "SPECIAL_CHARS_STATUS_NORMAL"));
         }
 
         /// <summary>Nom du pilote saisi dans les Réglages (v22) : nettoyé (16 caractères au plus), écrit dans la progression.</summary>

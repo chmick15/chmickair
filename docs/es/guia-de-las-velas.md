@@ -153,7 +153,7 @@ Repasa la progresión de arriba y elige tu siguiente vela, justificando la elecc
 
 ## 6. Fuera de gama: la vela Rufus (personaje especial)
 
-Esta vela no está en la tienda. Está reservada a **Nell Varga**, personaje especial que se desbloquea con un código secreto que hay que encontrar en el juego (se introduce en Ajustes). El personaje se elige en la tarjeta «Personajes especiales» (Ajustes); el piloto normal sigue disponible en todo momento.
+Esta vela no está en la tienda. Está reservada a **Jimena Julez**, personaje especial que se desbloquea con un código secreto que hay que encontrar en el juego (se introduce en Ajustes). El personaje se elige en la tarjeta «Personajes especiales» (Ajustes); el piloto normal sigue disponible en todo momento.
 
 ### 🧠 Explicación
 
@@ -161,11 +161,11 @@ La ficha de la Rufus es la de una vela de ocio **EN-B**: segura y agradable. Ent
 
 ### 🛠️ Práctica
 
-Introduce el código secreto en Ajustes (sin distinguir mayúsculas, acentos, ni espacio o guion bajo), y luego elige a Nell Varga en «Personajes especiales». Mientras el personaje esté elegido, vuela con la vela Rufus, que no se puede cambiar. Volver al piloto normal devuelve su vela habitual.
+Introduce el código secreto en Ajustes (sin distinguir mayúsculas, acentos, ni espacio o guion bajo), y luego elige a Jimena Julez en «Personajes especiales». Mientras el personaje esté elegido, vuela con la vela Rufus, que no se puede cambiar. Volver al piloto normal devuelve su vela habitual.
 
 ### ✏️ Ejercicio
 
-Vuela una vez con tu vela habitual y otra con Nell Varga, con el mismo viento. Compara la velocidad de trim y el comportamiento en pérdida: di cuál de las dos perdona más un error de pilotaje, y por qué importa para un piloto que aprende.
+Vuela una vez con tu vela habitual y otra con Jimena Julez, con el mismo viento. Compara la velocidad de trim y el comportamiento en pérdida: di cuál de las dos perdona más un error de pilotaje, y por qué importa para un piloto que aprende.
 
 ## 7. Arneses, niveles y equipo (v30)
 
@@ -196,6 +196,22 @@ Los accesorios también tienen nivel: variómetro base (incluido), variómetro d
 ### ✏️ Ejercicio
 
 Equípate con el arnés estándar y luego con el capullo cross, y vuela a la misma velocidad de trim. Anota el planeo que muestra la ficha del arnés («planeo +0,2»). Compra después el arnés de competición y compara el planeo, el peso en tu marcha y la protección. Di cuál elegirías para una excursión de cinco horas y cuál para un cross de 60 km.
+
+## 8. Salir de una pérdida con un parakite (Nanard)
+
+### 🧠 Explicación
+
+Un parakite tiene un recorrido de freno corto: entra en pérdida pronto (de 40 a 56 cm de mano según el modelo y la talla, frente a 60-70 cm en una vela de cross) y de golpe. En pérdida se hunde, a 3-5 m/s. Su perfil grueso y réflex la hace volver a volar en cuanto se sueltan los frenos: cabecea hacia delante (abatida de 18-22°), recupera velocidad en menos de un segundo y luego sube por encima del piloto (ressource). Esta recuperación es más brusca que en una vela de escuela: hay que amortiguarla.
+
+### 🛠️ Práctica
+
+1. **Soltar**: sube los dos frenos a la vez y con decisión (suelta Mayús y las teclas). No los dejes a medias.
+2. **Dejar que cabecee**: la vela se adelanta. No frenes durante la abatida: volvería a entrar en pérdida.
+3. **Amortiguar**: cuando la vela vuelve por encima de ti y empieza a subir, frena un 30 % durante un segundo y suelta. En menos de 5 s la vela vuela normal.
+
+### ✏️ Ejercicio
+
+Con una Nanard Mini a más de 150 m sobre el suelo, métela en pérdida (Mayús y los dos frenos), cuenta hasta dos y suéltalo todo. Anota el tiempo hasta volver al vuelo normal (debe quedar por debajo de 5 s) y la altura perdida. Repite amortiguando con un 30 % de freno: la vela debe calmarse antes, sin una segunda pérdida.
 
 ## Referencias
 

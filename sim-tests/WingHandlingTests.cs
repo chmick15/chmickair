@@ -254,12 +254,12 @@ namespace ChMickair.Sim.Tests
 
         // ------------------------------------------------------------------ E5 : récupération du décrochage
 
-        static IEnumerable<string> NonParakiteModels() => WingRange.Models.Where(m => m.Gamme != "Nanard").Select(m => m.Key);
-
-        // Les six parakites Nanard NE se rattrapent PAS en lâchant tout : mesuré au banc, ils restent en décrochage parachutal
-        // stable (vitesse air 12 m/s, chute 9,5 m/s) pendant plus de 30 s (comportement existant, hors périmètre M1-M5 : la
-        // physique mesurée reste la référence, E6). Pilote : il faut amortir activement au frein (cahier M4, guide des voiles).
-        [Test, TestCaseSource(nameof(NonParakiteModels))]
+        // E5 sur les 24 modèles. Avant la correction du 13/12/2026, les six parakites Nanard restaient en décrochage parachutal
+        // stable en lâchant tout (banc : incidence 45°, vitesse air 12 m/s, chute 9,5 m/s, plus de 30 s) : force décrochée normale
+        // à la corde (plaque plane) et forte traînée de profil (Cd0 0,032-0,044) s'équilibraient sans composante vers l'avant.
+        // Correctif : WingSpec.StallForceTilt (0,10 rad sur les Nanard, 0 ailleurs, les 18 autres modèles inchangés au bit près).
+        // Parakite : la voile pique du nez (abattée), se rattrape en moins de 5 s et vole encore 10 s après la relâche.
+        [Test, TestCaseSource(nameof(AllModels))]
         public void E5_ReleasingEverythingRecoversFromAStall(string key)
         {
             var spec = WingRange.SpecOf(key, "M");
@@ -270,14 +270,21 @@ namespace ChMickair.Sim.Tests
             for (int i = 0; i < guard && !pg.Stalled; i++) { c.Apply(pg, FlightBench.Dt, false, full); pg.Step(FlightBench.Dt); }
             Assert.IsTrue(pg.Stalled, key + " : décrochage obtenu avec Maj");
             var free = new FlightInput();
-            bool recovered = false;
-            for (int i = 0; i < (int)(30f / FlightBench.Dt); i++)
+            float recoveredAt = -1f, minPitch = float.MaxValue;
+            int steps = (int)(30f / FlightBench.Dt), after = (int)(10f / FlightBench.Dt);
+            for (int i = 0; i < steps; i++)
             {
                 c.Apply(pg, FlightBench.Dt, false, free);
                 pg.Step(FlightBench.Dt);
-                if (IncidentBench.Flying(pg)) { recovered = true; break; }
+                minPitch = MathF.Min(minPitch, pg.PitchDeg);
+                if (recoveredAt < 0f && IncidentBench.Flying(pg)) recoveredAt = (i + 1) * FlightBench.Dt;
+                if (recoveredAt >= 0f && i >= after) break;
             }
-            Assert.IsTrue(recovered, key + " : lâcher tout rend le vol normal en moins de 30 s");
+            Assert.That(recoveredAt, Is.GreaterThanOrEqualTo(0f), key + " : lâcher tout rend le vol normal en moins de 30 s");
+            if (WingRange.Find(key).Gamme != "Nanard") return;
+            Assert.That(recoveredAt, Is.LessThan(5f), key + " : parakite rattrapé en moins de 5 s");
+            Assert.That(minPitch, Is.LessThan(-10f), key + " : la voile pique du nez (abattée) avant de reprendre le vol");
+            Assert.IsTrue(IncidentBench.Flying(pg), key + " : toujours en vol normal 10 s après la relâche (pas de retour en parachutal)");
         }
 
         // ------------------------------------------------------------------ textes (3 langues, pas de % nu)

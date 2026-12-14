@@ -148,8 +148,8 @@ namespace ChMickair.Game.Glider
         Material _pantsPatch, _harnSmooth, _rubber, _jacket, _pants, _skin, _hair, _lips, _glasses, _glove, _boot, _sole, _harn, _harnAcc, _web, _metal, _plastic, _screen, _toggle;
         Material _helmetFull, _helmetDark, _helmetLiner;   // v33 : casque intégral (coque mate, aérations, garnissage)
         Material _helmet, _helmetLogo, _cap, _stickRed, _stickYellow, _stickBlue, _sunLens;
-        Material _eyeWhite, _iris, _pupil, _gadget;     // v32 : yeux, émetteur de la ceinture de Nell
-        Material _belt;                                  // v32, passe 2 : ceinture brune de Nell (la sellette garde sa couleur)
+        Material _eyeWhite, _iris, _pupil, _gadget;     // v32 : yeux, émetteur de la ceinture de Jimena
+        Material _belt;                                  // v32, passe 2 : ceinture brune de Jimena (la sellette garde sa couleur)
         Transform _eyes, _strands;                       // v32 : yeux et mèches en rubans (pièces fines de la tête, LOD)
         Transform _hairVol;                              // v32, passe 2 : coque de la longue chevelure (pliée au vent)
         HeadModel _hm;                                   // v32, passe 2 : forme de la tête (visage par déformation)
@@ -250,7 +250,7 @@ namespace ChMickair.Game.Glider
             }
             foreach (int side in new[] { -1, 1 })
                 k.RoundBox(new Vector3(side * (ax + 0.006f), BeltY - 0.004f, zo - 0.01f), new Vector3(0.007f, 0.022f, 0.020f), Quaternion.identity, 4f, 10, 6);
-            // Émetteur de Nell (v32, original) : petit boîtier vert au centre de la ceinture, antenne et écran.
+            // Émetteur de Jimena (v32, original) : petit boîtier vert au centre de la ceinture, antenne et écran.
             float fz = Front(0f);
             k.Sub = 1;
             k.RoundBox(new Vector3(0f, BeltY + 0.004f, fz + 0.010f), new Vector3(0.016f, 0.022f, 0.010f), Quaternion.identity, 4f, 12, 8);
@@ -260,7 +260,7 @@ namespace ChMickair.Game.Glider
             return k;
         }
 
-        /// <summary>v30 : couleur des cheveux du personnage spécial (Nell Varga : roux). Alpha 0 = couleur de départ (le champ
+        /// <summary>v30 : couleur des cheveux du personnage spécial (Jimena Julez : roux). Alpha 0 = couleur de départ (le champ
         /// Hair). Partagée par tous les pilotes et randonneurs de la scène, comme le sexe.</summary>
         public static Color HairOverride = new Color(0f, 0f, 0f, 0f);
 
@@ -383,13 +383,13 @@ namespace ChMickair.Game.Glider
             _hair = GliderMaterials.Lit("HairStreak", hairCol, 0.48f, 0f, 0);
             _hair.SetTexture("_BaseMap", HairStreaks());
             _hair.SetColor("_BaseColor", hairCol);
-            _belt = GliderMaterials.Lit("NellBelt", new Color(0.42f, 0.26f, 0.13f), 0.32f, 0f, 3, 10f, 0.8f);
+            _belt = GliderMaterials.Lit("JimenaBelt", new Color(0.42f, 0.26f, 0.13f), 0.32f, 0f, 3, 10f, 0.8f);
             _hm = new HeadModel(Woman);
             _eyeWhite = GliderMaterials.Lit("EyeWhite", new Color(0.92f, 0.90f, 0.87f), 0.85f);
             _iris = GliderMaterials.Lit("Iris", EyeColour, 0.75f);
             _iris.SetColor("_BaseColor", EyeColour);
             _pupil = GliderMaterials.Lit("Pupil", new Color(0.02f, 0.02f, 0.025f), 0.9f);
-            _gadget = GliderMaterials.Lit("Gadget", new Color(0.18f, 0.72f, 0.36f), 0.55f);   // émetteur vert de Nell (v32)
+            _gadget = GliderMaterials.Lit("Gadget", new Color(0.18f, 0.72f, 0.36f), 0.55f);   // émetteur vert de Jimena (v32)
             _lips = GliderMaterials.Lit("Lips", Lips, 0.5f, 0f, 0, 1f, 1f);
             _glasses = GliderMaterials.Lit("Glasses", new Color(0.12f, 0.30f, 0.55f), 0.95f, 0.5f, 0, 1f, 1f, true);   // v29 : visière miroir bleutée
             _helmet = GliderMaterials.Lit("Helmet", new Color(0.92f, 0.92f, 0.89f), 0.7f);
@@ -452,7 +452,7 @@ namespace ChMickair.Game.Glider
             if (Accessories.Flask) AddAccessory(_seatAcc, "Gourde", FlaskKit(), _plastic, _toggle);
             _softshell = st.Softshell == ClothingStyle.SoftNone ? null : BuildSoftshell(st.Softshell);
             _head = BuildHead(!Hiker, st.Helmet == ClothingStyle.HelmetFull);
-            // v32 : yeux (pièce à part, enfant de la tête). Passe 2 : longue chevelure (femme, Nell) = coque + mèches en
+            // v32 : yeux (pièce à part, enfant de la tête). Passe 2 : longue chevelure (femme, Jimena) = coque + mèches en
             // rubans, enfants de la tête, pliées au vent par déformation (BendHair) ; les rubans disparaissent au loin (LOD).
             _eyes = PartOn(_head, "Eyes", EyesKit(_hm), _eyeWhite, _iris, _pupil);
             _eyes.gameObject.SetActive(_fineOn);
@@ -488,7 +488,7 @@ namespace ChMickair.Game.Glider
                 float ak = Woman ? 0.90f : 1f;
                 _upper[i] = Limb("UpperArm" + Side(i), UpperArm, 0.050f * ak, 0.045f * ak, 0.040f * ak, 0.038f * ak, _jacket, true, true);
                 _fore[i] = Limb("Forearm" + Side(i), Forearm, 0.039f * ak, 0.036f * ak, 0.030f * ak, 0.027f * ak, _jacket, true, false, true);
-                _hand[i] = BuildGlove("Hand" + Side(i), side, st.Gloves, CharacterLook);   // v32 : Nell, gants sans doigts
+                _hand[i] = BuildGlove("Hand" + Side(i), side, st.Gloves, CharacterLook);   // v32 : Jimena, gants sans doigts
                 if (i == 0 && Accessories.WristVario) AddAccessory(_hand[i], "VarioPoignet", WristVarioKit(), _plastic, _screen);
                 _handle[i] = _hand[i].Find("Poignee");
                 _thigh[i] = BuildThigh("Thigh" + Side(i), side, st.Pants);
@@ -773,9 +773,9 @@ namespace ChMickair.Game.Glider
         {
             var k = new MeshKit(3);
             k.Sub = 0;
-            // v32, passe 2 : haut court de Nell : col rond bas (le cou se voit) ; sinon col montant de la veste.
+            // Retours de vol 10/12 : haut noir moulant à col montant pour Jimena Julez (plus ajusté que la veste standard).
             if (CharacterLook)
-                k.LoftZ(new[] { 0.030f, 0.048f, 0.060f }, new[] { new Vector2(0.056f, 0.054f), new Vector2(0.050f, 0.049f), new Vector2(0.043f, 0.043f) }, 22, 2f,
+                k.LoftZ(new[] { 0f, 0.04f, 0.085f }, new[] { new Vector2(0.060f, 0.057f), new Vector2(0.054f, 0.052f), new Vector2(0.047f, 0.046f) }, 22, 2f,
                         null, false, false);
             else
                 k.LoftZ(new[] { 0f, 0.04f, 0.085f }, new[] { new Vector2(0.066f, 0.062f), new Vector2(0.063f, 0.060f), new Vector2(0.058f, 0.056f) }, 22, 2f,
@@ -947,14 +947,14 @@ namespace ChMickair.Game.Glider
 
         /// <summary>Tête (v32, passe 2) : peau d'un seul tenant, obtenue par DÉFORMATION d'une tête lisse (HeadModel : ovale,
         /// mâchoire, menton, pommettes, arcades, nez, orbites, paupières) ; lèvres modelées (arc de Cupidon), sourcils fins,
-        /// oreilles (homme), calotte de cheveux ; Nell : frange balayée et mèches qui encadrent le visage. La longue chevelure
-        /// (coque et mèches en rubans) est une pièce à part, pliée au vent (HairFlow). Casque fermé, casque ouvert de Nell
+        /// oreilles (homme), calotte de cheveux ; Jimena : frange balayée et mèches qui encadrent le visage. La longue chevelure
+        /// (coque et mèches en rubans) est une pièce à part, pliée au vent (HairFlow). Casque fermé, casque ouvert de Jimena
         /// (coque fine à bord épais, petite visière, jugulaire fine) ou casquette. Sous-maillages : 0 peau, 1 lèvres, 2 cheveux,
         /// 3 visière, 4 sangle, 5 coque, 6-8 autocollants, 9 logo, 10 verres.</summary>
         Transform BuildHead(bool helmet, bool full)
         {
             bool nell = CharacterLook;
-            // v33 : Nell porte son casque ouvert, sauf si l'intégral est équipé (il s'ajuste aussi à sa tête).
+            // v33 : Jimena porte son casque ouvert, sauf si l'intégral est équipé (il s'ajuste aussi à sa tête).
             bool open = nell && helmet && !full;
             var h = _hm;
             var k = new MeshKit(Accessories.Glasses ? 11 : 10);
@@ -970,7 +970,7 @@ namespace ChMickair.Game.Glider
                 }
             // Sub 1 : lèvres ; sub 4 : fente de la bouche (sombre, à peine visible entre les lèvres).
             LipsMesh(k, h);
-            // Sub 2 : cheveux. Calotte (ligne de cheveux), sourcils fins ; Nell : frange et mèches du visage.
+            // Sub 2 : cheveux. Calotte (ligne de cheveux), sourcils fins ; Jimena : frange et mèches du visage.
             k.Sub = 2;
             if (h.Woman)
                 k.Ellipsoid(ShellC, ShellR, Quaternion.identity, 32, 10, 0f, 90f, lon => Curve(HairlineLon, HairlineW, LonDeg(lon)));
@@ -983,7 +983,7 @@ namespace ChMickair.Game.Glider
             bool perched = helmet && !open && !full;   // v33 : l'intégral a une large ouverture : lunettes sur le nez   // lunettes sur la coque (casque fermé) ou sur le nez (sans casque, casque ouvert)
             if (open)
             {
-                // Casque ouvert et fin (Nell) : coque arrondie à bord épais, posée sur les cheveux (sous-maillage 5), petite
+                // Casque ouvert et fin (Jimena) : coque arrondie à bord épais, posée sur les cheveux (sous-maillage 5), petite
                 // visière, aérations, jugulaire fine (4), deux autocollants (6-7). La chevelure sort dessous, à l'arrière.
                 k.Sub = 4;
                 JawStrap(k, h);
@@ -1195,7 +1195,7 @@ namespace ChMickair.Game.Glider
             ThickSheet(k, P, th, uv, (r, s) => Vector3.up);
         }
 
-        // Casque ouvert de Nell : centre et rayons intérieurs de la coque ; bord (latitude, °) selon la longitude (°, 0 = devant).
+        // Casque ouvert de Jimena : centre et rayons intérieurs de la coque ; bord (latitude, °) selon la longitude (°, 0 = devant).
         static readonly Vector3 OpenHelmetC = new Vector3(0f, 0.018f, -0.012f);
         static readonly Vector3 OpenHelmetR = new Vector3(0.095f, 0.119f, 0.117f);
         static readonly float[] OpenRimLon = { 0f, 50f, 80f, 100f, 140f, 180f };
@@ -1569,7 +1569,7 @@ namespace ChMickair.Game.Glider
             return 0.5f * (2f * p1 + (-p0 + p2) * s + (2f * p0 - 5f * p1 + 4f * p2 - p3) * s2 + (-p0 + 3f * p1 - 3f * p2 + p3) * s3);
         }
 
-        /// <summary>Frange de Nell balayée sur le côté : rubans larges posés sur le front, de la raie (côté gauche) vers la
+        /// <summary>Frange de Jimena balayée sur le côté : rubans larges posés sur le front, de la raie (côté gauche) vers la
         /// tempe droite ; ils couvrent une partie du front sans descendre sur les yeux.</summary>
         static void Fringe(MeshKit k, HeadModel h, float liftScale = 1f)
         {
@@ -1913,7 +1913,7 @@ namespace ChMickair.Game.Glider
             return _skinGradient;
         }
 
-        /// <summary>Couleur des yeux (v32) : brun par défaut ; Nell a les yeux verts. Partagée par tous les pilotes (le matériau
+        /// <summary>Couleur des yeux (v32) : brun par défaut ; Jimena a les yeux verts. Partagée par tous les pilotes (le matériau
         /// de l'iris est partagé : la couleur vaut tout de suite pour tous).</summary>
         public static Color EyeColour = new Color(0.30f, 0.20f, 0.11f);
 
@@ -1925,7 +1925,7 @@ namespace ChMickair.Game.Glider
         }
 
         /// <summary>Niveau de détail à distance (v32) : au-delà de cette distance de la caméra principale, les pièces fines de la
-        /// tête (yeux, mèches de Nell) sont masquées. Vérifié toutes les 0,5 s ; sans caméra, le pilote reste complet.</summary>
+        /// tête (yeux, mèches de Jimena) sont masquées. Vérifié toutes les 0,5 s ; sans caméra, le pilote reste complet.</summary>
         public const float FarDetailM = 120f;
         bool _fineOn = true;
         float _lodTimer;
@@ -2450,7 +2450,7 @@ namespace ChMickair.Game.Glider
         Transform BuildGlove(string name, int side, ClothingStyle style, bool fingerless = false)
         {
             // Repère main : origine au poignet, +Z vers la poignée, +Y dos de la main, paume vers −Y.
-            // Sans doigts (Nell, v32) : le gant couvre les doigts jusqu'aux phalanges médianes ; les bouts restent nus (peau, sous-maillage 3).
+            // Sans doigts (Jimena, v32) : le gant couvre les doigts jusqu'aux phalanges médianes ; les bouts restent nus (peau, sous-maillage 3).
             var k = new MeshKit(4);
             k.Sub = 0;
             k.Cylinder(new Vector3(0, 0, -0.055f), new Vector3(0, 0, 0.012f), 0.035f, 0.032f, 14);

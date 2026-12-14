@@ -127,9 +127,9 @@ Tout est dessiné pour Ch'Mickair :
 
 **Rien n'est repris** : aucune image, aucun modèle 3D, aucun logo, nom, motif graphique ni texte TSG. Aucun fichier n'est téléchargé. Licence : Projet Ch'Mickair.
 
-## Personnage spécial Nell Varga et voile Rufus (v30, livrée v32) — hommage original
+## Personnage spécial Jimena Julez (anciennement « Nell Varga ») et voile Rufus (v30, livrée v32) — hommage original
 
-Le personnage Nell Varga (cheveux roux, tenue de randonneuse, devise « rien n'est hors de portée »), sa voile « Rufus » et le petit rat-taupe dessiné sur l'extrados sont un **hommage original**, sans lien avec une œuvre existante. Aucun nom, logo, réplique, dessin ni élément protégé d'une œuvre existante n'est repris : tout est écrit et dessiné pour Ch'Mickair (modèle procédural, textes originaux). Aucun fichier externe n'est téléchargé pour ce personnage. Le code secret qui le débloque est un mot de passe du jeu.
+Le personnage Jimena Julez (nom définitif du client, 2026-12-10 ; anciennement « Nell Varga ») (cheveux roux, tenue de randonneuse, devise « rien n'est hors de portée »), sa voile « Rufus » et le petit rat-taupe dessiné sur l'extrados sont un **hommage original**, sans lien avec une œuvre existante. Aucun nom, logo, réplique, dessin ni élément protégé d'une œuvre existante n'est repris : tout est écrit et dessiné pour Ch'Mickair (modèle procédural, textes originaux). Aucun fichier externe n'est téléchargé pour ce personnage. Le code secret qui le débloque est un mot de passe du jeu.
 
 **v32 (lot NELL)** : le personnage garde son caractère, dessiné pour Ch'Mickair. Ajouts et choix : longue chevelure auburn en
 mèches (deux couches, frange balayée, pivot au vent en vol), yeux verts, casque ouvert et fin (calotte, sans visière), gants

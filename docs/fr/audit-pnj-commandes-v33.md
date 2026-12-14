@@ -10,7 +10,7 @@ Limites : audit statique (lecture du code et des textes). Rien n'a été joué d
 
 ## 0. Résumé
 
-- **21 PNJ** placés dans la vallée (plus Nell Varga, personnage spécial qui n'est pas placé dans le monde). Note moyenne de plus-value : **2,9 / 5**.
+- **21 PNJ** placés dans la vallée (plus Jimena Julez, personnage spécial qui n'est pas placé dans le monde). Note moyenne de plus-value : **2,9 / 5**.
 - Les deux pôles forts sont **Théo** (boutique, 5/5) et **Julien** (école, 5/5). Les mieux notés ensuite : Marcel, Hélène (4/5).
 - Le contenu est **redondant** : trois mécaniques de « photo de survol » ou de « conseil de site » ou de « objet perdu » sont dupliquées par plusieurs PNJ. Quatre « défis » ne font qu'envelopper des missions déjà présentes au catalogue.
 - Côté commandes : le **regard est impossible au clavier seul**, la **photo (O) n'est pas liée à la manette**, les **freins et l'accélérateur n'ont pas de dosage intermédiaire au clavier**, **F** a deux fonctions en compétition, et **I** sert à la fois à plier la voile et à ouvrir le sac. Aucun remappage n'existe.
@@ -46,7 +46,7 @@ Lieu = point d'intérêt de référence de `Npcs.Places`, distance et angle. Uti
 | 19 | Julia (`julia`) | Mont Venturi (130 m) | Récit de la vallée ; indice sur les lieux cachés (« suivre le vent ») | Histoire, indice | Répétable | Marcel, Anna (indices secrets) | 3 |
 | 20 | Flavie (`flavie`) | Port-Thermique (60 m) | Conseils sur le lac et les vents du col (texte fixe) | Conseil | Répétable | Ramón, bulletin | 2 |
 | 21 | Lima (`lima`) | Atterrissage du Lac (60 m) | Troc d'objets de collection : carte postale contre barre, quartz contre gourde | Échange | Tant que l'objet existe | Nieves (barre), Lucie et Anna (eau) | 2 |
-| — | Nell Varga (perso spécial) | Non placée (choisie dans la carte) | Répliques en vol : décollage, thermique, posé, crash (`SPECIAL_LINE_*`) | Personnalité | En vol | — | 4 (ambiance) |
+| — | Jimena Julez (perso spécial) | Non placée (choisie dans la carte) | Répliques en vol : décollage, thermique, posé, crash (`SPECIAL_LINE_*`) | Personnalité | En vol | — | 4 (ambiance) |
 
 **Moyenne des 21 PNJ : 2,9 / 5.**
 
@@ -70,7 +70,7 @@ Lieu = point d'intérêt de référence de `Npcs.Places`, distance et angle. Uti
 
 ### 1.3 Ce qui manque à chaque PNJ
 
-Les dialogues sont en une ou deux phrases, sans portrait ni voix, et aucun PNJ n'a de personnalité distincte (Nell Varga est la seule exception). Les améliorations sont classées par impact.
+Les dialogues sont en une ou deux phrases, sans portrait ni voix, et aucun PNJ n'a de personnalité distincte (Jimena Julez est la seule exception). Les améliorations sont classées par impact.
 
 | PNJ | Ce qui manque | Amélioration 1 | Amélioration 2 | Amélioration 3 |
 |---|---|---|---|---|
@@ -78,7 +78,7 @@ Les dialogues sont en une ou deux phrases, sans portrait ni voix, et aucun PNJ n
 | Marcel | Une seule quête ; la carte thermique n'est pas réutilisée | Second indice quand la carte thermique est ouverte | Une petite phrase qui reconnaît la météo du jour | Une récompense répétable (un objet à chercher chaque semaine de jeu) |
 | Anna | Deux objets seulement, récompense faible (4 pièces) | Donner le bulletin du jour par la radio (les messages radio existent déjà, `RADIO_STORM`) | Récompense plus forte pour le secret de la corniche | Une question de trajet (« tu vas où ? ») |
 | Théo | Pas de conseil sur le choix d'une voile | Option « conseil pour mon niveau » | Aperçu 3D tournable au clavier (voir § 2, boutique) | Mention des voiles déjà essayées |
-| Julien | Pas de suivi visible de la progression dans sa fenêtre | Afficher la leçon suivante et le niveau atteint | Une réplique par leçon réussie (comme Nell Varga) | Lien avec les défis de vol (SIV) |
+| Julien | Pas de suivi visible de la progression dans sa fenêtre | Afficher la leçon suivante et le niveau atteint | Une réplique par leçon réussie (comme Jimena Julez) | Lien avec les défis de vol (SIV) |
 | Hélène | Pas de rappel des conditions d'inscription | Afficher les meilleurs temps du joueur à côté du palmarès | Indiquer la licence requise dans la liste | Une réplique après une victoire |
 | Matylde | Une seule étape ; la règle « fragile, pas avec la gourde » n'est pas visible | Appliquer réellement la règle (le colis s'abîme si la gourde est lourde), ou la retirer du texte | Ajouter un lieu de remise de colis plus parlant | Un petit remerciement dans la carte |
 | Ramón | Conseils répétés du bulletin ; aucune personnalité | Fusion avec Flavie (voir § 1.2) | Conseil qui parle du vol du joueur (« tu as décollé à 12 h, le vent a tourné ») | Une phrase d'accueil selon le jour |
@@ -95,7 +95,7 @@ Les dialogues sont en une ou deux phrases, sans portrait ni voix, et aucun PNJ n
 | Julia | Une seule histoire, deux textes ; pas de suite | Une suite de récits débloquée par les secrets trouvés | Donner la carte des secrets (à la place de la phrase « suivre le vent ») | Une voix ou un ton plus marqué |
 | Flavie | Conseils fixes, sans lien avec le jour | Fusion avec Ramón (voir § 1.2) | Ou : phrase qui évolue avec la saison | — |
 | Lima | Troc sans histoire ; faible intérêt tant que les objets de collection sont rares | Un tableau des objets de collection avec leur valeur | Récompense rare (une gourde spéciale) | Lier le troc aux secrets |
-| Nell Varga | Personnage spécial sans lieu dans la vallée | Une présence à un point de la vallée (lieu, dialogue) | Des répliques dans les menus | — |
+| Jimena Julez | Personnage spécial sans lieu dans la vallée | Une présence à un point de la vallée (lieu, dialogue) | Des répliques dans les menus | — |
 
 ### 1.4 Ce qui manque à la vallée
 
@@ -108,7 +108,7 @@ Constats vérifiés dans le code et les textes :
 | Sponsor, petite carrière | Le cahier (B.5) prévoit des sponsors légers ; aucune clé `sponsor` dans `strings.csv` | Un agent de sponsor qui propose un contrat par niveau |
 | Secouriste pédagogue | Le cahier (B.6) demande des procédures de récupération réelles ; le secours existe (`RESCUE_PACKED`) mais aucun PNJ ne l'enseigne | Un secouriste qui explique la cravate, la vrille, la fermeture |
 | Rival ou pilote de référence | Les compétitions ont des IA mais aucun personnage qui les incarne | Un rival qui raconte ses défaites et lance un défi |
-| Personnalité commune | Textes en une phrase, pas de voix, pas de portrait ; seule Nell Varga a des répliques propres | Donner à chaque PNJ une phrase signature et une manière de parler |
+| Personnalité commune | Textes en une phrase, pas de voix, pas de portrait ; seule Jimena Julez a des répliques propres | Donner à chaque PNJ une phrase signature et une manière de parler |
 
 ---
 

@@ -892,6 +892,8 @@ namespace ChMickair.Game.Missions
                 Loc.Get("MS_FACT_MONITOR"),
             };
             if (d.Licence != "") lines.Add(Loc.F("MS_FACT_LICENCE", Loc.Get(MissionText.LicenceKey(d.Licence))));
+            float minAgl = LessonHeights.RequiredFor(LessonCatalog.Build(d));          // retours de vol 10/12, § 5 : hauteur requise
+            if (minAgl > 0f) lines.Add(Loc.F("MS_FACT_MIN_HEIGHT", Mathf.RoundToInt(minAgl)));
             if (LessonCatalog.LendsRescue(d)) lines.Add(Loc.Get("V33N2_FACT_RESCUE"));          // V33-LECONS
             if (LessonCatalog.LentWingModel(d) != "") lines.Add(Loc.Get("V33N2_FACT_WING"));
             if (d.RewardCoins > 0)
@@ -1104,6 +1106,8 @@ namespace ChMickair.Game.Missions
                 Loc.F("ST_FACT_LEVELS", sp.PassedIn(se.StageId, StageCatalog.All()), LevelCount(se.StageId)),
                 Loc.F("MS_FACT_LESSON_COINS", se.RewardCoins),
             };
+            float stageAgl = LessonHeights.RequiredFor(StageCatalog.Build(se, StageCatalog.LandingOf(se, _owner.Region), StageCatalog.PointsOf(se, _owner.Region), site));
+            if (stageAgl > 0f) lines.Add(Loc.F("MS_FACT_MIN_HEIGHT", Mathf.RoundToInt(stageAgl)));
             if (se.NeedsRescue) lines.Add(Loc.Get("ST_FACT_RESCUE"));
             if (se.StageId == StageIds.Speedfly) lines.Add(Loc.F("ST_FACT_GEAR", GearSummary()));
             if (sp.Passed(se.Id)) lines.Add(Loc.Get("MS_STATUS_DONE"));

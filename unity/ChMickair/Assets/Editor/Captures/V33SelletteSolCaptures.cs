@@ -11,11 +11,11 @@ using UnityEngine.Rendering.Universal;
 using SN = System.Numerics;
 
 // Captures v33 (lot V33-SELLETTE-SOL) : la sellette quand on ne vole pas. Pour chaque sellette (école, légère hike & fly,
-// course, et quelques combinaisons : Femme + secours + GPS + radio + gourde, Nell en airbag, cocon), vues de dos et de trois
+// course, et quelques combinaisons : Femme + secours + GPS + radio + gourde, Jimena en airbag, cocon), vues de dos et de trois
 // quarts dos : à pied voile pliée (marche), assis au télésiège, étalage (genoux), voile étalée debout, gonflage, après le posé,
 // pliage (genoux) et fin de pliage. Journal : triangles du randonneur et du pilote (pièces actives).
 //   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.V33SelletteSolCaptures.Run -captureDir <dossier> -captureTag avant|apres
-//   … [-captureOnly ecole|legere|course|femme|nell|cocon]
+//   … [-captureOnly ecole|legere|course|femme|jimena|cocon]
 // Rendu GPU requis (sans --nographics). Sortie : <tag>_<sellette>_<phase>_<vue>.png, 1600 × 900.
 namespace ChMickair.EditorTools
 {
@@ -68,7 +68,7 @@ namespace ChMickair.EditorTools
                     new Variant { Id = "legere", Make = () => Harness("harness_light", "orange", PilotSex.Man), Full = true },
                     new Variant { Id = "course", Make = () => Harness("harness_race", "bleu", PilotSex.Man), Full = true },
                     new Variant { Id = "femme", Make = FemmeAcc },
-                    new Variant { Id = "nell", Make = NellAirbag },
+                    new Variant { Id = "jimena", Make = JimenaAirbag },
                     new Variant { Id = "cocon", Make = () => Harness("harness_cocoon", "noir", PilotSex.Man) },
                 };
                 foreach (var v in variants)
@@ -107,7 +107,7 @@ namespace ChMickair.EditorTools
             return inv;
         }
 
-        static Inventory NellAirbag()
+        static Inventory JimenaAirbag()
         {
             var inv = Harness("harness_airbag", "orange", PilotSex.Woman);
             SpecialPilot.Unlock(inv);

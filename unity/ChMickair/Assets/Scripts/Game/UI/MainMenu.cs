@@ -95,9 +95,9 @@ namespace ChMickair.Game.UI
         TMP_InputField _secretField;
         Button _secretOk;
         TextMeshProUGUI _secretStatus;
-        // v30 : carte « Personnages spéciaux » (visible après le code « kim_possible ») : pilote normal ou Nell Varga.
+        // v30 : carte « Personnages spéciaux » (visible après le code « kim_possible ») : pilote normal ou Jimena Julez.
         RectTransform _specialBox;
-        Button _specialNormal, _specialNell;
+        Button _specialNormal, _specialJimena;
         TextMeshProUGUI _specialStatus;
         UiKit.Slider01 _vario, _sens, _fov, _master, _ambience, _gameMusicVol;
         UiKit.Picker _preset, _hour, _clock, _speed, _lang, _quality, _bag, _windUnit, _hud, _pilotKg;

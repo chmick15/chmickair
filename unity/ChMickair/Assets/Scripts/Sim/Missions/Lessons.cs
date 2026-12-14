@@ -44,6 +44,9 @@ namespace ChMickair.Sim
         public bool Manual;
         /// <summary>Repère de guidage pendant l'étape (v26), ou null.</summary>
         public LessonAim? Aim;
+        /// <summary>Hauteur minimale au-dessus du sol (m) pour déclencher et valider l'étape (0 : aucune ; retours de vol 10/12, § 5,
+        /// LessonHeights). Plus bas, l'étape attend et la leçon dit « remonte d'abord ».</summary>
+        public float MinAglM;
     }
 
     /// <summary>Leçon en cours : étapes successives, réussie après la dernière, échouée sur une étape fatale.</summary>
@@ -51,7 +54,13 @@ namespace ChMickair.Sim
     {
         readonly List<LessonStep> _steps;
         readonly bool _landingIsSuccess;
-        bool _airborne, _entered;
+        bool _airborne, _entered, _armed;
+
+        /// <summary>Le pilote est trop bas pour l'étape courante (hauteur minimale, LessonHeights) : la consigne devient « remonte d'abord ».</summary>
+        public bool NeedHeight { get; private set; }
+        /// <summary>Hauteur requise (m) de l'étape courante quand NeedHeight, et hauteur actuelle du pilote (m).</summary>
+        public float NeedHeightM { get; private set; }
+        public float NeedHeightNowM { get; private set; }
 
         public LessonTask(IList<LessonStep> steps, bool landingIsSuccess)
         {
@@ -79,6 +88,21 @@ namespace ChMickair.Sim
             if (_airborne && !_landingIsSuccess && TaskRules.Ended(pg)) { Fail("LS_FAIL_LANDED"); return; }
             var fatal = _steps[Index].Fatal?.Invoke(pg);
             if (fatal != null) { Fail(fatal); return; }
+            // Hauteur minimale (§ 5) : tant que le pilote n'a pas atteint la hauteur de l'étape, rien n'est déclenché ni validé.
+            NeedHeight = false;
+            float need = _steps[Index].MinAglM;
+            if (need > 0f && !_armed && TaskRules.Flying(pg))
+            {
+                float agl = pg.HeightAboveGround();
+                if (agl < need)
+                {
+                    NeedHeight = true;
+                    NeedHeightM = need;
+                    NeedHeightNowM = agl;
+                    return;
+                }
+                _armed = true;
+            }
             if (!_entered)
             {
                 _entered = true;
@@ -87,6 +111,7 @@ namespace ChMickair.Sim
             if (!_steps[Index].Done(pg, dt)) return;
             Index++;
             _entered = false;
+            _armed = false;
             if (Index >= _steps.Count) Status = TaskStatus.Succeeded;
         }
 
@@ -96,6 +121,7 @@ namespace ChMickair.Sim
             if (Status != TaskStatus.Running || Index >= _steps.Count || !_steps[Index].Manual) return false;
             Index++;
             _entered = false;
+            _armed = false;
             if (Index >= _steps.Count) Status = TaskStatus.Succeeded;
             return true;
         }
@@ -594,6 +620,7 @@ namespace ChMickair.Sim
                     if (!BuildTrack(d, steps, target, pts)) throw new ArgumentException("Leçon inconnue : " + d.Id);   // V33-LECONS
                     break;
             }
+            LessonHeights.Apply(steps);   // § 5 : hauteur minimale par étape
             return new LessonTask(steps, d.LandingIsSuccess);
         }
 

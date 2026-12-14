@@ -507,7 +507,7 @@ namespace ChMickair.Sim
         /// (étape 1 : se relever, puis remettre la voile, puis repartir ou ranger). Le relevé mène à l'état posé.
         /// v28 : pas de relevé pendant une remise demandée (la voile est remise d'abord, le relevé ensuite).</summary>
         public bool CanStandUp => CurrentState == State.Crashed && Stowage == WingStowage.Spread && !_standingUp
-                                  && PilotAtRest && CollapsedFraction >= CanopyDownFraction && RightingProgress <= 0f && !_rightingRequest;
+                                  && CrashTimeS >= CrashMinDownS && PilotAtRest && CollapsedFraction >= CanopyDownFraction && RightingProgress <= 0f && !_rightingRequest;
 
         /// <summary>Phase de décollage : gonflage, course au sol, et premiers mètres (vol sous TakeoffClimbM depuis moins de
         /// TakeoffClimbS). Pendant ce temps, pas de fermeture spontanée (turbulence) et pas de message de fermeture.</summary>
@@ -944,7 +944,10 @@ namespace ChMickair.Sim
         public bool DeployRescue()
         {
             if (!Rescue.CanDeploy(CurrentState == State.Flying, HeightAboveGround())) return false;
-            Rescue.Deploy(MathF.Max(0f, -Pilot.Velocity.Y), new Vector2(Pilot.Velocity.X, Pilot.Velocity.Z));
+            _rescueQ0 = Pilot.Orientation;
+            float tilt = MathF.Acos(SimMath.Clamp(Vector3.Transform(Vector3.UnitY, Pilot.Orientation).Y, -1f, 1f));
+            Rescue.Deploy(MathF.Max(0f, -Pilot.Velocity.Y), new Vector2(Pilot.Velocity.X, Pilot.Velocity.Z),
+                          HeadingDeg * SimMath.Deg2Rad, tilt);
             SetState(State.Rescue);
             EventText = "EVENT_RESCUE_OPEN";
             return true;
@@ -958,19 +961,44 @@ namespace ChMickair.Sim
             return true;
         }
 
+        /// <summary>Raison (clé i18n) pour laquelle le secours ne peut pas être remballé maintenant, ou "" s'il le peut.
+        /// Le remballage se fait au sol uniquement, après un posé sous secours (retours de vol 10/12, § 3a).</summary>
+        public string RepackRescueRefusal()
+        {
+            if (CanRepackRescue) return "";
+            if (Rescue.Open || CurrentState == State.Rescue || CurrentState == State.Flying) return "RESCUE_REPACK_FLYING";
+            if (Rescue.State == RescueChute.Phase.Stowed) return "RESCUE_ALREADY_PACKED";
+            return "RESCUE_REPACK_GROUND";
+        }
+
+        /// <summary>Centre du bord de la coupole du secours (monde) : au-dessus du pilote, dans son axe (elle suit l'oscillation).</summary>
+        public Vector3 RescueDomeWorldPosition()
+            => PilotWorldPosition() + Vector3.Transform(new Vector3(0f, Rescue.DomeLiftNowM, 0f), Pilot.Orientation);
+
+        Quaternion _rescueQ0 = Quaternion.Identity;
+
         /// <summary>Un pas de secours ouvert : le pilote descend et dérive selon RescueChute ; la voile principale n'est
         /// pas simulée (elle est repliée au-dessus du pilote, hors image). Posé quand le repère pilote touche le sol.</summary>
         void StepRescue(float dt)
         {
             EventText = "";
             var wind = Atmosphere != null ? Atmosphere.WindAt(PilotWorldPosition(), (float)TimeS) : Vector3.Zero;
-            Rescue.Advance(dt, new Vector2(wind.X, wind.Z));
+            float steer = SimMath.Clamp(CmdBrakeRight - CmdBrakeLeft, -1f, 1f);
+            Rescue.Advance(dt, new Vector2(wind.X, wind.Z), steer);
             var v = new Vector3(Rescue.Drift.X, -Rescue.Vz, Rescue.Drift.Y);
             Pilot.PrevPosition = Pilot.Position;
+            Pilot.PrevOrientation = Pilot.Orientation;
             Pilot.Position += v * dt;
             Pilot.Velocity = v;
             Pilot.AngularVelocity = Vector3.Zero;
-            var rest = RestCanopyTransform();
+            // Le pilote se redresse sous le secours (plus d'inclinaison héritée de la voile) puis oscille en s'amortissant.
+            float sway = Rescue.SwayRad;
+            var target = Yaw(Rescue.HeadingRad)
+                       * Quaternion.CreateFromAxisAngle(Vector3.UnitX, sway)
+                       * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, sway * 0.6f);
+            Pilot.Orientation = Quaternion.Normalize(Quaternion.Slerp(_rescueQ0, target, Rescue.Upright));
+            // La voile principale se dégonfle : elle retombe derrière le pilote (la vue la montre perdre sa forme puis la masque).
+            var rest = RestCanopyTransform(0f, Rescue.MainDeflation * Spec.LineLength * 0.6f);
             Canopy.Position = Pilot.Position + Vector3.Transform(rest.Origin, Pilot.Orientation);
             Canopy.Orientation = Quaternion.Normalize(Pilot.Orientation * rest.Rotation);
             Canopy.Velocity = v;
@@ -1010,7 +1038,7 @@ namespace ChMickair.Sim
         /// jeu, téléportation, retour à pied. Ensuite BeginSpreading est toujours accepté.</summary>
         public void PackAway(Vector3 worldPos)
         {
-            Rescue.Repack();   // v20 : un secours posé est remballé avec la voile : au départ suivant, il est prêt
+            Rescue.Reset();   // v20 : un secours posé est remballé avec la voile : au départ suivant, il est prêt (refonte : aussi ouvert)
             Stowage = WingStowage.Spread;
             PrepareLaunch(worldPos, 0f);   // reconstruit les suspentes et remet l'état à zéro (Inflating)
             Stowage = WingStowage.Packed;
@@ -1020,6 +1048,7 @@ namespace ChMickair.Sim
         /// <summary>Directement en vol (tests, menus de sites en l'air) : vitesse de trim.</summary>
         public void StartInFlight(Vector3 worldPos, float heading, float speed = 10.5f)
         {
+            Rescue.Reset();   // un secours ouvert ou posé ne survit pas à un nouveau départ en vol (« Recommencer », menus de sites)
             Stowage = WingStowage.Spread;
             FoldProgress = 0f;
             ApplyMasses(Atmosphere.AirDensity(worldPos.Y));
@@ -1163,6 +1192,7 @@ namespace ChMickair.Sim
         {
             if (Stowage == WingStowage.Spread || Stowage == WingStowage.Spreading) return false;
             if (CurrentState == State.Flying || CurrentState == State.Ground) return false;
+            if (!PilotUpright) return false;   // § 4 : pas d'étalage ni de gonflage tant que le pilote est couché ou se relève
             Stowage = WingStowage.Spreading;
             _spreadPos = worldPos;
             _spreadHeading = heading;
@@ -1234,6 +1264,7 @@ namespace ChMickair.Sim
         public void Step(float dt)
         {
             TimeS += dt;
+            if (Rescue.Open && CurrentState != State.Rescue) Rescue.Reset();   // secours resté ouvert sans l'état : remis au repos
             if (Rescue.Open) { StepRescue(dt); return; }   // secours ouvert : la voile principale ne vole plus (v19)
             EventText = "";
             _eventPriority = 0;
@@ -1276,6 +1307,137 @@ namespace ChMickair.Sim
             GuardFinite();
             if (CurrentState == State.Landed || CurrentState == State.Crashed) UpdateRighting(dt);
             UpdateTelemetry(dt);
+            UpdatePilotPhase();
+            UpdateWater(dt);
+        }
+
+        // =====================================================================
+        // Machine à états du pilote au sol (retours de vol 10/12, § 4)
+        // =====================================================================
+
+        /// <summary>Phase du pilote : en l'air (vol, secours, arbre), couché après une chute (Down), en train de se relever
+        /// (Recovering), debout et prêt à gonfler (Ready). Aucun gonflage ni décollage hors de Ready.</summary>
+        public enum PilotPhase { Airborne, Down, Recovering, Ready }
+
+        /// <summary>Événements de la machine : PilotDown (chute), PilotRecover (début du relevé), PilotReady (debout, prêt).</summary>
+        public enum PilotEvent { PilotDown, PilotRecover, PilotReady }
+
+        /// <summary>Une transition de la machine à états du pilote vient d'avoir lieu.</summary>
+        public event Action<PilotEvent> PilotEventRaised;
+
+        /// <summary>Durée minimale (s) pendant laquelle le pilote reste couché après une chute, même s'il est immobile tout de
+        /// suite : on ne se relève pas instantanément (couché réaliste ; le relevé dure ensuite CrashLieS).</summary>
+        public const float CrashMinDownS = 2.5f;
+
+        public PilotPhase PilotPhaseNow
+        {
+            get
+            {
+                switch (CurrentState)
+                {
+                    case State.Crashed: return _standingUp ? PilotPhase.Recovering : PilotPhase.Down;
+                    case State.Flying:
+                    case State.Rescue:
+                    case State.InTree: return PilotPhase.Airborne;
+                    default: return PilotPhase.Ready;
+                }
+            }
+        }
+
+        /// <summary>Le pilote est debout (ni couché ni en train de se relever) : seul cas où gonfler et décoller sont permis.</summary>
+        public bool PilotUpright => PilotPhaseNow != PilotPhase.Down && PilotPhaseNow != PilotPhase.Recovering;
+
+        PilotPhase _prevPhase = PilotPhase.Ready;
+
+        void UpdatePilotPhase()
+        {
+            var now = PilotPhaseNow;
+            if (now == _prevPhase) return;
+            var was = _prevPhase;
+            _prevPhase = now;
+            if (now == PilotPhase.Down) PilotEventRaised?.Invoke(PilotEvent.PilotDown);
+            else if (now == PilotPhase.Recovering) PilotEventRaised?.Invoke(PilotEvent.PilotRecover);
+            else if (now == PilotPhase.Ready && (was == PilotPhase.Down || was == PilotPhase.Recovering)) PilotEventRaised?.Invoke(PilotEvent.PilotReady);
+        }
+
+        // =====================================================================
+        // Amerrissage dans le lac : récupération rapide (décision client 2026-12-10), pas de nage
+        // =====================================================================
+
+        /// <summary>Temps (s) passé au sol sur l'eau avant que le pilote soit remis sur la berge.</summary>
+        public const float WaterRecoverS = 3f;
+        /// <summary>Distance maximale (m) de recherche de la berge.</summary>
+        public const float ShoreSearchMaxM = 1500f;
+        /// <summary>Marge (m) au-dessus du niveau du lac pour que le point soit une berge (au sec).</summary>
+        public const float ShoreDryM = 1.0f;
+
+        /// <summary>Temps passé posé sur l'eau (s).</summary>
+        public float WaterS { get; private set; }
+        /// <summary>Nombre de récupérations sur la berge depuis le début de la session.</summary>
+        public int WaterRecoveries { get; private set; }
+
+        /// <summary>Le pilote est posé (ou tombé) sur le lac.</summary>
+        public bool OnWater => LakeLevel > -1000f && Hf != null && FeetOnGround
+                               && (CurrentState == State.Landed || CurrentState == State.Crashed || CurrentState == State.Settling)
+                               && TerrainUnderPilot() < LakeLevel + 0.3f;
+
+        float TerrainUnderPilot()
+        {
+            var w = PilotWorldPosition();
+            return Hf.Contains(w.X, w.Z) ? Hf.HeightAt(w.X, w.Z) : float.MaxValue;
+        }
+
+        void UpdateWater(float dt)
+        {
+            if (!OnWater) { WaterS = 0f; return; }
+            if (WaterS <= 0f) Raise("EVENT_WATER_LANDING", 9);
+            WaterS += dt;
+            if (WaterS >= WaterRecoverS) RecoverToShore();
+        }
+
+        /// <summary>Berge sèche la plus proche d'un point (monde) : recherche en anneaux, au sec (ShoreDryM) et sans pente
+        /// forte. Faux si aucune berge dans ShoreSearchMaxM. Pure, testée.</summary>
+        public static bool FindShore(Heightfield hf, float lakeLevel, float x, float z, out Vector3 shore)
+        {
+            shore = Vector3.Zero;
+            if (hf == null) return false;
+            for (float r = 4f; r <= ShoreSearchMaxM; r += 4f)
+            {
+                int n = Math.Max(12, (int)(r * 0.5f));
+                if (n > 96) n = 96;
+                float bestH = float.MaxValue;
+                bool found = false;
+                for (int i = 0; i < n; i++)
+                {
+                    float a = i * (2f * MathF.PI / n);
+                    float qx = x + MathF.Cos(a) * r, qz = z + MathF.Sin(a) * r;
+                    if (!hf.Contains(qx, qz, 8f)) continue;
+                    float h = hf.HeightAt(qx, qz);
+                    if (h < lakeLevel + ShoreDryM) continue;
+                    // pas de pente forte ni de berge mouillée à côté : on prend la plus basse (au plus près de l'eau)
+                    if (MathF.Abs(hf.HeightAt(qx + 2f, qz) - h) > 1.2f || MathF.Abs(hf.HeightAt(qx, qz + 2f) - h) > 1.2f) continue;
+                    if (hf.HeightAt(qx - 2f, qz - 2f) < lakeLevel + 0.3f) continue;
+                    if (h < bestH) { bestH = h; shore = new Vector3(qx, h, qz); found = true; }
+                }
+                if (found) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Remet le pilote debout sur la berge la plus proche, voile étalée à côté (à re-ranger), secours rangé :
+        /// pas de nage. Le pilote est face à l'intérieur des terres. Faux si aucune berge n'est trouvée.</summary>
+        public bool RecoverToShore()
+        {
+            var w = PilotWorldPosition();
+            if (!FindShore(Hf, LakeLevel, w.X, w.Z, out var shore)) return false;
+            float heading = MathF.Atan2(shore.X - w.X, -(shore.Z - w.Z));   // du lac vers la berge, comme le cap (0 = nord)
+            Rescue.Reset();
+            Stowage = WingStowage.Spread;
+            PrepareLaunch(shore, heading);
+            WaterS = 0f;
+            WaterRecoveries++;
+            Raise("EVENT_WATER_RECOVERED", 10);
+            return true;
         }
 
         /// <summary>Garde-fou : aucun NaN ni infini ne sort de la simulation. Un corps dont la pose ou la vitesse n'est plus finie
@@ -1701,6 +1863,18 @@ namespace ChMickair.Sim
             float cn = Spec.FlatPlateCn * sa;
             float clFp = cn * ca;
             float cdFp = MathF.Abs(cn * sa) + Spec.Cd0 + 0.5f * Spec.FlapDrag * sf * sf;
+            if (Spec.StallForceTilt != 0f)
+            {
+                // Force décrochée inclinée vers le bord d'attaque (WingSpec.StallForceTilt, parakites) : composante de corde
+                // ct = |cn|·sin δ dirigée vers l'avant ; la traînée de pression reste positive ou nulle (pas de poussée nette).
+                // δ = StallForceTilt·σ : l'inclinaison naît du décollement établi ; au début du décrochage (σ ≈ 0,5) elle ne
+                // déplace presque pas le frein de décrochage (course courte du parakite conservée).
+                float tilt = Spec.StallForceTilt * sigma;
+                float ct = MathF.Abs(cn) * MathF.Sin(tilt);
+                float cnT = cn * MathF.Cos(tilt);
+                clFp = cnT * ca + ct * sa;
+                cdFp = MathF.Max(MathF.Abs(cnT * sa) - ct * ca, 0f) + Spec.Cd0 + 0.5f * Spec.FlapDrag * sf * sf;
+            }
             float xcp = 0.25f + Spec.StallCpShift * MathF.Abs(sa);
             float cmFp = -cn * (xcp - 0.25f);
             cl = clAtt + (clFp - clAtt) * sigma;
@@ -2602,7 +2776,7 @@ namespace ChMickair.Sim
         /// (sol, pas le centre du pilote) et la voile se gonfle comme au départ. Refusé si la voile est à remettre.</summary>
         public bool RelaunchFromLanded(Vector3 groundWorldPos, float heading)
         {
-            if (!CanRelaunchFromLanded) return false;
+            if (!CanRelaunchFromLanded || !PilotUpright) return false;
             return PrepareLaunch(groundWorldPos, heading);
         }
 

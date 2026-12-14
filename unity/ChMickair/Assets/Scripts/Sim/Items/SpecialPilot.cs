@@ -1,13 +1,13 @@
 using System;
 using System.Numerics;
 
-// Personnage spécial « Nell Varga » (v30) : hommage ORIGINAL (aucun élément protégé repris), débloqué par le code
+// Personnage spécial « Jimena Julez » (v30) : hommage ORIGINAL (aucun élément protégé repris), débloqué par le code
 // « kim_possible » saisi dans Réglages, puis choisi dans la carte « Personnages spéciaux ». Elle vole avec une seule voile,
 // « Rufus » (fiche loisir EN-B, sûre et agréable), hors gamme : pas dans la boutique, pas à vendre (prix 0, coloris secret),
 // pas revendable, et équipée d'office tant que le personnage est choisi. Pur : aucune référence au moteur.
 //
 // Sauvegarde (progression, Inventory.Flags) : « code_kim_possible » (vrai une fois le code saisi) et « pilote_special »
-// (« nell_varga » quand le personnage est choisi ; absent pour le pilote normal). La voile Rufus est aussi un article
+// (« jimena_julez » quand le personnage est choisi ; absent pour le pilote normal). La voile Rufus est aussi un article
 // possédé (Articles), pour que la sauvegarde la garde telle quelle.
 namespace ChMickair.Sim
 {
@@ -17,10 +17,12 @@ namespace ChMickair.Sim
         public const string Code = "kim_possible";
         /// <summary>Drapeau de déblocage (vrai une fois le code saisi).</summary>
         public const string UnlockFlag = "code_kim_possible";
-        /// <summary>Drapeau du choix : valeur « nell_varga » si le personnage spécial est choisi, absent sinon.</summary>
+        /// <summary>Drapeau du choix : valeur « jimena_julez » si le personnage spécial est choisi, absent sinon.</summary>
         public const string ChoiceFlag = "pilote_special";
         /// <summary>Valeur du choix pour le personnage spécial.</summary>
-        public const string Nell = "nell_varga";
+        public const string Jimena = "jimena_julez";
+        /// <summary>Ancienne valeur du choix (avant le renommage en Jimena Julez) : toujours reconnue dans les sauvegardes existantes.</summary>
+        public const string LegacyNellValue = "nell_varga";
         /// <summary>Identifiant de l'article de la voile Rufus (un seul exemplaire, hors ShopCatalog.All).</summary>
         public const string WingArticle = "wing_rufus_m_rose_beige";
         /// <summary>Clés de texte des répliques (strings.csv), affichées en messages quand le personnage est choisi.</summary>
@@ -78,7 +80,7 @@ namespace ChMickair.Sim
         public static bool Unlocked(Inventory inv) => inv != null && inv.Flags.TryGetValue(UnlockFlag, out var v) && v is bool b && b;
 
         /// <summary>Le personnage spécial est-il choisi (et débloqué) ? Sinon, le pilote normal.</summary>
-        public static bool Active(Inventory inv) => Unlocked(inv) && inv.FlagString(ChoiceFlag) == Nell;
+        public static bool Active(Inventory inv) => Unlocked(inv) && (inv.FlagString(ChoiceFlag) == Jimena || inv.FlagString(ChoiceFlag) == LegacyNellValue);
 
         /// <summary>Débloque le personnage (code « kim_possible » accepté une seule fois) : le drapeau et la voile Rufus.</summary>
         public static void Unlock(Inventory inv)
@@ -93,7 +95,7 @@ namespace ChMickair.Sim
         public static bool Choose(Inventory inv, bool special)
         {
             if (!Unlocked(inv)) return false;
-            if (special) inv.Flags[ChoiceFlag] = Nell;
+            if (special) inv.Flags[ChoiceFlag] = Jimena;
             else inv.Flags.Remove(ChoiceFlag);
             return true;
         }

@@ -251,7 +251,9 @@ namespace ChMickair.Game.Glider
             if (Wing == null) return;
             // Secours ouvert (v19) : la voile principale ne se montre pas ; la coupole du secours prend sa place.
             bool rescue = Sim != null && Sim.CurrentState == Paraglider.State.Rescue;
-            bool hideWing = Pose.WingPacked || rescue;
+            // Refonte du secours (§ 3d) : la voile principale se dégonfle (écrasée, elle retombe derrière le pilote) puis disparaît.
+            float deflate = rescue ? Sim.Rescue.MainDeflation : 0f;
+            bool hideWing = Pose.WingPacked || (rescue && deflate >= 0.999f);
             if (Wing.gameObject.activeSelf == hideWing) Wing.gameObject.SetActive(!hideWing);
             if (Lines.gameObject.activeSelf == hideWing) Lines.gameObject.SetActive(!hideWing);
             if (rescue)
@@ -300,6 +302,12 @@ namespace ChMickair.Game.Glider
                 wt.localPosition = CanopyLocalPosition;
                 wt.localRotation = CanopyLocalRotation;
             }
+            if (rescue && deflate > 0f)
+            {
+                wt.localScale = new Vector3(1f + 0.15f * deflate, 1f - 0.85f * deflate, 1f - 0.5f * deflate);
+                wt.localPosition += Vector3.down * (3f * deflate);
+            }
+            else if (wt.localScale != Vector3.one) wt.localScale = Vector3.one;
             if (Pose.WingPacked)
             {
                 // Voile rangée : seul le pilote reste à l'écran (la voile est dans le sac).

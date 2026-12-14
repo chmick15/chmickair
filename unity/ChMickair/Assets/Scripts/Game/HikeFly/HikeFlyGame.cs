@@ -488,7 +488,7 @@ namespace ChMickair.Game.HikeFly
             return had ? SecretCodeResult.AlreadyUsed : SecretCodeResult.Bicycle;
         }
 
-        /// <summary>v30 : choisit le personnage spécial (Nell Varga, voile Rufus) ou le pilote normal, depuis la carte
+        /// <summary>v30 : choisit le personnage spécial (Jimena Julez, voile Rufus) ou le pilote normal, depuis la carte
         /// « Personnages spéciaux » du menu. Sans effet tant que le code n'est pas saisi. L'équipement et la voile sont
         /// remis à jour tout de suite (la voile change au prochain passage à pied).</summary>
         public void SetSpecialCharacter(bool special)

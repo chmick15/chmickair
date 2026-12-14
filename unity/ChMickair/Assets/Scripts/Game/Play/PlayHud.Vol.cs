@@ -164,7 +164,9 @@ namespace ChMickair.Game.Play
             string status = "";
             // Fermeture : seulement en vol. Une voile posée (Settling, Landed, Crashed) ou en étalage/pliage/remise n'est pas fermée.
             bool inFlight = pg.CurrentState == Paraglider.State.Flying && pg.Stowage == Paraglider.WingStowage.Spread;
-            if (pg.CurrentState == Paraglider.State.Rescue) status = Loc.Get("FH_RESCUE");
+            if (pg.CurrentState == Paraglider.State.Rescue)
+                status = Loc.Get(pg.Rescue.OpenStage == RescueChute.Stage.Throw ? "FH_RESCUE_THROW"
+                                 : pg.Rescue.OpenStage == RescueChute.Stage.Inflating ? "FH_RESCUE_OPENING" : "FH_RESCUE");
             else if (pg.BigEars) status = Loc.Get("FH_BIG_EARS");
             else if (inFlight && pg.CollapsedFraction > 0.1f) status = Loc.F("FH_COLLAPSED", Mathf.Round(pg.CollapsedFraction * 100f));
             else if (inFlight && pg.Stalled) status = Loc.Get("FH_STALLED");

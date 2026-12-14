@@ -68,19 +68,29 @@ namespace ChMickair.Game.Glider
             }
         }
 
-        /// <summary>Place la coupole au point du secours (monde Unity) et tire les suspentes vers les épaules du pilote.</summary>
+        /// <summary>Place la coupole au-dessus du pilote, dans son axe (elle suit l'oscillation), et tire les suspentes vers ses
+        /// épaules. Refonte (§ 3c) : pendant le lancer elle n'est pas dessinée ; puis elle sort du sac au-dessus des épaules,
+        /// s'élève et se gonfle (échelle de 0,15 à 1) jusqu'à la fin de la phase d'ouverture.</summary>
         public void Sync(Paraglider sim)
         {
             if (sim == null) return;
-            var canopy = Conv.ToUnity(sim.CanopyWorldPosition());
-            var pilot = Conv.ToUnity(sim.PilotWorldPosition()) + Vector3.up * ShoulderY;
-            transform.position = canopy;
+            float infl = sim.Rescue.DomeInflation;
+            bool shown = infl > 0.001f;
+            if (_cap.gameObject.activeSelf != shown) _cap.gameObject.SetActive(shown);
+            for (int i = 0; i < Sectors; i++) if (_lines[i].enabled != shown) _lines[i].enabled = shown;
+            if (!shown) return;
+            var rot = Conv.ToUnity(sim.Pilot.Orientation);
+            var canopy = Conv.ToUnity(sim.RescueDomeWorldPosition());
+            var pilot = Conv.ToUnity(sim.PilotWorldPosition()) + rot * (Vector3.up * ShoulderY);
+            float k = Mathf.Lerp(0.15f, 1f, infl);
+            transform.SetPositionAndRotation(canopy, rot);
+            _cap.localScale = new Vector3(k, Mathf.Lerp(0.5f, 1f, infl), k);
             for (int i = 0; i < Sectors; i++)
             {
                 float th = (i + 0.5f) * Mathf.PI * 2f / Sectors;
-                var rim = canopy + new Vector3(Mathf.Cos(th) * Radius * 0.92f, 0f, Mathf.Sin(th) * Radius * 0.92f);
+                var rim = canopy + rot * new Vector3(Mathf.Cos(th) * Radius * 0.92f * k, 0f, Mathf.Sin(th) * Radius * 0.92f * k);
                 // Les suspentes arrivent aux deux épaules (avant et arrière, côtés alternés).
-                var shoulder = pilot + new Vector3(i % 2 == 0 ? 0.2f : -0.2f, 0f, i < Sectors / 2 ? 0.15f : -0.15f);
+                var shoulder = pilot + rot * new Vector3(i % 2 == 0 ? 0.2f : -0.2f, 0f, i < Sectors / 2 ? 0.15f : -0.15f);
                 _lines[i].SetPosition(0, rim);
                 _lines[i].SetPosition(1, shoulder);
             }

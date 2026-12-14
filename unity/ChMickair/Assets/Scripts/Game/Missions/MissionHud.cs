@@ -261,11 +261,14 @@ namespace ChMickair.Game.Missions
             }
             else
             {
-                UiKit.SetText(_instruction, done ? Loc.Get("LS_PASSED") : Loc.Get(lt.ObjectiveKey));
+                // § 5 : trop bas pour l'étape : « remonte d'abord » à la place de la consigne (une seule zone de texte).
+                UiKit.SetText(_instruction, done ? Loc.Get("LS_PASSED")
+                              : lt.NeedHeight ? Loc.F("LS_NEED_HEIGHT", Mathf.RoundToInt(lt.NeedHeightM), Mathf.RoundToInt(lt.NeedHeightNowM))
+                              : Loc.Get(lt.ObjectiveKey));
                 // V33-RETRY-POSE : consigne à la taille du texte du thème (Body, 18) ; avant 19 px, 28,5 à 150 % (« énorme »).
                 UiKit.SetBaseSize(_instruction, UiTheme.Size(TextSize.Body));
             }
-            _instruction.color = done ? Good : UiKit.Soft;
+            _instruction.color = done ? Good : lt.NeedHeight ? UiKit.Gold : UiKit.Soft;
             // v20 : le bandeau d'étapes se place SOUS le texte (hauteur calculée) et le panneau le contient ; plus de
             // bande qui coupe la check-list (huit cases) ni de hauteur fixe qui laisse un vide ou déborde.
             float textH = Mathf.Ceil(_instruction.preferredHeight);
