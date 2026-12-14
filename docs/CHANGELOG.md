@@ -1645,3 +1645,4 @@ Lot V32-UI : les quatre points restés à l'ancien style après la v31. Guide : 
 - **Tests** : `E5_ReleasingEverythingRecoversFromAStall` sur les 24 modèles (plus d'exclusion) ; parakites : rattrapage < 5 s, abattée, vol normal 10 s après.
 - **Docs** : `docs/fr/cahier-branchage-voiles.md` (E5, journal), `docs/fr/guide-des-voiles.md` § 9 et `docs/es/guia-de-las-velas.md` § 8 (sortir d'un décrochage en parakite).
 - **Fichiers** : `Sim/Flight/WingSpec.cs`, `Sim/Flight/Paraglider.cs` (`Coefficients` seulement), `Sim/Flight/WingStall.cs`, `sim-tests/WingHandlingTests.cs`.
+- **Documentation semaine 1** : nouveaux cours `docs/fr/jalon-10-semaine1-voiles-messages-secours.md` et `docs/es/hito-10-semana1-velas-mensajes-reserva.md` (voiles, parakites Nanard, messages, bilan de vol, secours, corrections ; tests client).
