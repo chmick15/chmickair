@@ -210,7 +210,7 @@ namespace ChMickair.Sim.Tests
             // V33-LECONS : 15 leçons de parcours ajoutées après (index 35 à 49, V33LeconsTests) ; le cursus garde ses 35 leçons.
             var lessons = All.FindAll(d => !LessonCatalog.IsTrack(d.Tier));
             Assert.AreEqual(35, lessons.Count);
-            Assert.AreEqual(50, All.Count);
+            Assert.AreEqual(55, All.Count);   // chantier 9 : + 5 figures (index 50 à 54, V33AcroFigureLessonsTests)
             var ids = lessons.ConvertAll(d => d.Id);
             CollectionAssert.AreEqual(new[] { "prevol", "gonflage", "decollage", "virages", "sellette", "oreilles", "thermique",
                                               "premier_vol", "approche", "brevet_pilote", "siv_asym", "siv_frontale",

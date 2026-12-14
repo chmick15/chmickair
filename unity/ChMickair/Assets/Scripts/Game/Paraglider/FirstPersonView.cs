@@ -30,19 +30,31 @@ namespace ChMickair.Game.Glider
         public float Yaw, Pitch;
         /// <summary>Décalage de la caméra dans le repère de la tête (m), depuis l'œil : léger recul
         /// (≈ 26 cm) : élévateurs visibles en V de chaque côté, mains et cockpit dans le bas du cadre.</summary>
-        public Vector3 EyeOffset = new Vector3(0f, 0.05f, -0.26f);
+        public Vector3 EyeOffset = new Vector3(0f, 0.14f, -0.26f);
         /// <summary>Cadrage en vol normal : inclinaison de la caméra par rapport à la tête (°, négatif = vers le haut).
-        /// +8° (v15) : les deux poings à hauteur du menton tombent dans le bas du cadre, horizon visible au-dessus du
+        /// +16° (chantier 10, avant : +8° v15) : les deux poings à hauteur du menton tombent dans le bas du cadre, horizon visible au-dessus du
         /// centre. (−15° : poings hors cadre, bras invisibles.) La voile reste hors cadre : on la regarde à la souris.
         /// Banc : BodyCaptures, rapport « FP mains » (position des poings dans le cadre).</summary>
-        public float ViewTiltDownDeg = 8f;
+        public float ViewTiltDownDeg = 16f;
         /// <summary>Cadrage (sans effet depuis v14 : toujours centré). Conservé pour l'appelant du cycle V.</summary>
         public CameraSide Side = CameraSide.Centre;
 
         Camera _cam;
 
+        /// <summary>Chantier 10 : posture du corps courante (lecture seule de la simulation : PilotPhaseNow, Acro, AcroDetect).</summary>
+        public ChMickair.Sim.BodyPosture Posture { get; private set; } = ChMickair.Sim.BodyPosture.Seated;
+        /// <summary>Banc seulement : force la posture (le pilote d'affichage des bancs n'a pas d'état de vol).</summary>
+        public ChMickair.Sim.BodyPosture? PostureOverride;
+        /// <summary>Vitesses bornées du changement de cadrage entre postures (lissage : pas de saut, pas de mal de mer).</summary>
+        public const float RigOffsetRateMps = 0.6f, RigTiltRateDegS = 40f;
+        Vector3 _rigOffset; float _rigTilt; bool _rigInit;
+
+        /// <summary>Recale le cadrage sur la posture sans transition (changement de pilote, banc).</summary>
+        public void SnapRig() => _rigInit = false;
+
         void OnEnable()
         {
+            _rigInit = false;
             _cam = GetComponent<Camera>();
             _cam.nearClipPlane = 0.03f;
             SetHeadVisible(false);
@@ -141,7 +153,22 @@ namespace ChMickair.Game.Glider
             else
             {
                 Target.Pilot.EyeWorld(out var pos, out var rot);
-                transform.SetPositionAndRotation(pos + rot * EyeOffset, rot * Quaternion.Euler(ViewTiltDownDeg, 0f, 0f));
+                // Posture du corps (assis / approche / dorsal en figure / debout) : cadrage cible, rejoint à vitesse bornée.
+                float upDot = Target.Pilot.transform.up.y;
+                Posture = PostureOverride ?? (Target.Sim != null ? ChMickair.Sim.PilotPosture.Of(Target.Sim, upDot) : ChMickair.Sim.BodyPosture.Seated);
+                var rig = ChMickair.Sim.PilotPosture.RigFor(Posture);
+                var seat = ChMickair.Sim.PilotPosture.SeatedRig;
+                var tgtOff = EyeOffset + new Vector3(rig.OffsetX - seat.OffsetX, rig.OffsetY - seat.OffsetY, rig.OffsetZ - seat.OffsetZ);
+                float tgtTilt = ViewTiltDownDeg + (rig.TiltDownDeg - seat.TiltDownDeg);
+                if (Posture == ChMickair.Sim.BodyPosture.Seated) tgtTilt += ChMickair.Sim.PilotPosture.BrakeLookDeg(Target.Pose.BrakeLeft, Target.Pose.BrakeRight);
+                if (!_rigInit) { _rigOffset = tgtOff; _rigTilt = tgtTilt; _rigInit = true; }
+                else
+                {
+                    float dt = Mathf.Clamp(Time.deltaTime, 0f, 0.1f);
+                    _rigOffset = Vector3.MoveTowards(_rigOffset, tgtOff, RigOffsetRateMps * dt);
+                    _rigTilt = ChMickair.Sim.PilotPosture.Approach(_rigTilt, tgtTilt, RigTiltRateDegS, dt);
+                }
+                transform.SetPositionAndRotation(pos + rot * _rigOffset, rot * Quaternion.Euler(_rigTilt, 0f, 0f));
             }
             _cam.nearClipPlane = 0.03f;
             // Champ de vision : réglage des Réglages (GameSettings.FirstPersonFov, 75 à 120°) ; HorizontalFov n'est plus lu (sans effet).

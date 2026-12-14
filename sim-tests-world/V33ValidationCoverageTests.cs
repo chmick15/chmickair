@@ -13,7 +13,7 @@ namespace ChMickair.Sim.Tests
     public class V33ValidationCoverageTests
     {
         const string LS = "sim-tests-missions/LessonScenarioTests.cs:", VT = "sim-tests-world/V33ValidationTests.cs:",
-                     LC = "sim-tests-missions/V33LeconsTests.cs:", ST = "sim-tests-missions/StageTests.cs:",
+                     LC = "sim-tests-missions/V33LeconsTests.cs:", AF = "sim-tests-missions/V33AcroFigureLessonsTests.cs:", ST = "sim-tests-missions/StageTests.cs:",
                      SP = "sim-tests/V33SpeedflyCorridorTests.cs:", MV = VT + "MissionIsFlownByAScriptedPilotInTheGameConditions";
 
         /// <summary>Tâche (« genre:id ») → test de réussite, ou exemption.</summary>
@@ -64,6 +64,12 @@ namespace ChMickair.Sim.Tests
             { "lesson:acro_wingover_serie", LC + "AcroWingOversAreFlownWithBrakeAndHarness" },
             { "lesson:acro_360", LC + "AcroTwoEngagedTurnsWithTheBrakeAloneThenACleanExit" },
             { "lesson:acro_abattee", LC + "AcroSurgeIsProvokedAndDamped" },
+            // ---- Chantier 9 : figures à régime (looping, spirale, SAT, hélicoptère, infinity) ----
+            { "lesson:acro_looping", AF + "LoopLessonIsPassedWithSpeedThenFullBrakesThenReleaseAndCleanExit" },
+            { "lesson:acro_spirale", AF + "SpiralLessonIsPassedWithSideBrakeHarnessAndSpeedbarThenReleased" },
+            { "lesson:acro_sat", AF + "SatLessonIsPassedWithAWingOverThenFullBrakesAtTheTopThenReleaseAndSpeedbar" },
+            { "lesson:acro_helico", AF + "HelicopterLessonIsPassedWithAStallThenOneBrakeThenReleaseAndSpeedbar" },
+            { "lesson:acro_infinity", AF + "InfinityLessonIsPassedWithTheBrakesHeldThroughTwoCyclesThenReleaseAndSpeedbar" },
             { "lesson:spf_gonflage", LC + "SpeedflyInflationReachesTheKillStepAndTheKillWorks" },
             { "lesson:spf_court", LC + "SpeedflyShortTakeoffAndLanding" },
             { "lesson:spf_pente", LC + "SpeedflyFollowsTheSlopeLow" },

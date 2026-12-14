@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ChMickair.Game.UI.Kit;
 using ChMickair.Sim;
 using TMPro;
 using UnityEngine;
@@ -256,6 +257,14 @@ namespace ChMickair.Game.UI
         /// <summary>Facteur de taille des étiquettes (1 = taille de base) : la carte les agrandit à mesure qu'on zoome.</summary>
         public float LabelScale = 1f;
 
+        /// <summary>Chantier 5 (P1) : colonnes de thermique actives à dessiner (lecture de ThermalField), ou null. Posées par le
+        /// propriétaire de la vue avant Draw ; sans l'équipement « carte des thermiques », elles restent à null.</summary>
+        public IList<ThermalMark> Thermals;
+
+        /// <summary>Couleur des colonnes en montée (jeton du thème : avertissement) et des bulles coupées du sol (texte atténué).</summary>
+        public static Color ThermalRising => UiTheme.StateWarning;
+        public static Color ThermalCut => new Color(UiTheme.TextMuted.r, UiTheme.TextMuted.g, UiTheme.TextMuted.b, 0.85f);
+
         public RegionMapView(Transform parent, RegionData region, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size, bool clip)
         {
             _region = region;
@@ -384,6 +393,8 @@ namespace ChMickair.Game.UI
                 for (int i = routeFrom; i < route.Count; i++) _buf[k++] = ToWorld(route[i].X, route[i].Z);
                 _ov.Polyline(_buf, n, new Color(1f, 0.85f, 0.1f, 1f), 4f);
             }
+            // Chantier 5 (P1) : colonnes actives (sous les icônes) : pied, force, dérive, montée ou coupée du sol.
+            if (Thermals != null) DrawThermals(viewSize);
             // Trace du vol : points colorés par le vario (repérer les thermiques).
             if (showTrack && track != null)
                 foreach (var p in track)
@@ -512,6 +523,39 @@ namespace ChMickair.Game.UI
                 _screen.Triangle(c - nUp * 11f, c + Rotate(new Vector2(4f, 2f)), c + Rotate(new Vector2(-4f, 2f)), new Color(0.9f, 0.9f, 0.9f));
             }
             _screen.End();
+        }
+
+        /// <summary>Colonnes actives (P1) : disque plein (en montée) ou anneau (coupée du sol), au rayon croissant avec la force,
+        /// cerclé de noir ; flèche de dérive (chemin de 4 minutes, borné) ; la colonne qui a atteint le plafond a un point clair.</summary>
+        void DrawThermals(Vector2 viewSize)
+        {
+            var dark = new Color(0f, 0f, 0f, 0.6f);
+            foreach (var t in Thermals)
+            {
+                Vector2 w = ToWorld(t.X, t.Z);
+                Vector2 v = _offset + Rotate(w);
+                if (Mathf.Abs(v.x) > viewSize.x * 0.5f + 60f || Mathf.Abs(v.y) > viewSize.y * 0.5f + 60f) continue;
+                Color c = t.Cut ? ThermalCut : ThermalRising;
+                float r = ThermalMarks.MarkerRadiusPx(t.Strength);
+                float len = ThermalMarks.ArrowLengthM(t.DriftX, t.DriftZ);
+                if (len > 0f)
+                {
+                    float sp = Mathf.Sqrt(t.DriftX * t.DriftX + t.DriftZ * t.DriftZ);
+                    Vector2 tip = ToWorld(t.X + t.DriftX / sp * len, t.Z + t.DriftZ / sp * len);
+                    Vector2 d = (tip - w).normalized;
+                    Vector2 n = new Vector2(-d.y, d.x);
+                    EnsureBuf(2);
+                    _buf[0] = w; _buf[1] = tip;
+                    _ov.Polyline(_buf, 2, dark, 4.5f);
+                    _ov.Polyline(_buf, 2, c, 2f);
+                    _ov.Triangle(tip + d * 7f, tip + n * 4.5f, tip - n * 4.5f, dark);
+                    _ov.Triangle(tip + d * 5.5f, tip + n * 3.2f, tip - n * 3.2f, c);
+                }
+                _ov.Disk(w, r + 1.5f, dark);
+                _ov.Disk(w, r, c);
+                if (t.Cut) _ov.Disk(w, r * 0.55f, new Color(0.05f, 0.06f, 0.07f, 0.9f));   // anneau : coupée du sol
+                else if (t.AtCeiling) _ov.Disk(w, r * 0.35f, new Color(1f, 1f, 1f, 0.9f));    // point clair : a atteint le plafond
+            }
         }
 
         /// <summary>Flèche du pilote (pointe devant, cap), de taille `k` fois la taille de base.</summary>

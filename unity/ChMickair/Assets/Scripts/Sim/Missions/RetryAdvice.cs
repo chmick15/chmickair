@@ -9,7 +9,7 @@ using System.Collections.Generic;
 namespace ChMickair.Sim
 {
     /// <summary>Cause d'un échec, regroupée (plusieurs clés d'échec donnent la même cause).</summary>
-    public enum RetryCause { Crash, Tree, LandedEarly, Far, Low, Spiral, NotAtLaunch, Packed, Generic, Stall, LongRun, HardLanding, Collapse, Gate }
+    public enum RetryCause { Crash, Tree, LandedEarly, Far, Low, Spiral, NotAtLaunch, Packed, Generic, Stall, LongRun, HardLanding, Collapse, Gate, WingRefused, LoopSpeed, Dorsal, Parachutal, EarlyRelease }
 
     /// <summary>Thème de l'exercice : la deuxième moitié du conseil.</summary>
     public enum RetryTopic { Ground, Launch, Manoeuvre, Thermal, Landing, Incidents, Acro, Ridge, Speedfly, Cross, Precision, HikeFly }
@@ -24,14 +24,16 @@ namespace ChMickair.Sim
         public static readonly RetryCause[] AllCauses =
             { RetryCause.Crash, RetryCause.Tree, RetryCause.LandedEarly, RetryCause.Far, RetryCause.Low, RetryCause.Spiral,
               RetryCause.NotAtLaunch, RetryCause.Packed, RetryCause.Generic, RetryCause.Stall, RetryCause.LongRun, RetryCause.HardLanding,
-              RetryCause.Collapse, RetryCause.Gate };
+              RetryCause.Collapse, RetryCause.Gate, RetryCause.WingRefused, RetryCause.LoopSpeed, RetryCause.Dorsal, RetryCause.Parachutal,
+              RetryCause.EarlyRelease };
 
         /// <summary>Clés d'échec connues (Lessons, Stages, Tasks, HikeFlyTask) et abandon par pliage.</summary>
         public static readonly string[] KnownFailKeys =
             { "LS_FAIL_CRASH", "LS_FAIL_TREE", "LS_FAIL_LANDED", "LS_FAIL_FAR", "LS_FAIL_LOW", "LS_FAIL_SPIRAL",
               "MS_FAIL_CRASH", "MS_FAIL_LANDED", "MS_FAIL_PRECISION_FAR", "MS_FAIL_NOT_AT_LAUNCH", PackedFailKey, "",
               LessonCatalog.FailOverbank, LessonCatalog.FailStall, LessonCatalog.FailRun, LessonCatalog.FailHard,
-              LessonCatalog.FailCollapse, LessonCatalog.FailGate };
+              LessonCatalog.FailCollapse, LessonCatalog.FailGate, LessonCatalog.FailWingRefused, LessonCatalog.FailLoopSpeed,
+              LessonCatalog.FailDorsal, LessonCatalog.FailParachutal, LessonCatalog.FailEarlyRelease };
 
         public static RetryCause CauseOf(string failKey)
         {
@@ -52,6 +54,11 @@ namespace ChMickair.Sim
                 case LessonCatalog.FailHard: return RetryCause.HardLanding;
                 case LessonCatalog.FailCollapse: return RetryCause.Collapse;   // chantier 1b (L2)
                 case LessonCatalog.FailGate: return RetryCause.Gate;
+                case LessonCatalog.FailWingRefused: return RetryCause.WingRefused;   // chantier 9 : figures à régime
+                case LessonCatalog.FailLoopSpeed: return RetryCause.LoopSpeed;
+                case LessonCatalog.FailDorsal: return RetryCause.Dorsal;
+                case LessonCatalog.FailParachutal: return RetryCause.Parachutal;
+                case LessonCatalog.FailEarlyRelease: return RetryCause.EarlyRelease;
                 case "MS_FAIL_NOT_AT_LAUNCH": return RetryCause.NotAtLaunch;
                 case PackedFailKey: return RetryCause.Packed;
                 default: return RetryCause.Generic;
@@ -76,6 +83,11 @@ namespace ChMickair.Sim
                 case RetryCause.HardLanding: return "V33N2_CAUSE_HARD";
                 case RetryCause.Collapse: return "V33N3_CAUSE_COLLAPSE";
                 case RetryCause.Gate: return "V33N3_CAUSE_GATE";
+                case RetryCause.WingRefused: return "V33N4_CAUSE_WING";
+                case RetryCause.LoopSpeed: return "V33N4_CAUSE_LOOP_SPEED";
+                case RetryCause.Dorsal: return "V33N4_CAUSE_DORSAL";
+                case RetryCause.Parachutal: return "V33N4_CAUSE_PARACHUTAL";
+                case RetryCause.EarlyRelease: return "V33N4_CAUSE_EARLY";
                 default: return "SCH_ADV_GENERIC";
             }
         }

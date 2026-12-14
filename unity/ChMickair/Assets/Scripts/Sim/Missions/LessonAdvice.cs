@@ -58,6 +58,9 @@ namespace ChMickair.Sim
             { "pf_arrondi", "niko_ecole" }, { "pf_plier", "niko_ecole" },
             { "acro_roulis", "chmick_acro" }, { "acro_tangage", "chmick_acro" }, { "acro_wingover", "chmick_acro" },
             { "acro_wingover_serie", "chmick_acro" }, { "acro_360", "chmick_acro" }, { "acro_abattee", "chmick_acro" },
+            // Chantier 9 : figures à régime, voile prêtée (Ch'Mick Acro, taille M ; Pivot et Vortex 3 ont les mêmes régimes)
+            { "acro_looping", "chmick_acro" }, { "acro_spirale", "chmick_acro" }, { "acro_sat", "chmick_acro" },
+            { "acro_helico", "chmick_acro" }, { "acro_infinity", "chmick_acro" },
             { "spf_gonflage", LessonCatalog.SpeedflyWingModel }, { "spf_court", LessonCatalog.SpeedflyWingModel },
             { "spf_pente", LessonCatalog.SpeedflyWingModel }, { "spf_slalom", LessonCatalog.SpeedflyWingModel },
             { "spf_balises", LessonCatalog.SpeedflyWingModel }, { "spf_vitesse", LessonCatalog.SpeedflyWingModel },

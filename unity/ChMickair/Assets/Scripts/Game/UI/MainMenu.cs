@@ -100,7 +100,7 @@ namespace ChMickair.Game.UI
         Button _specialNormal, _specialJimena;
         TextMeshProUGUI _specialStatus;
         UiKit.Slider01 _vario, _sens, _fov, _master, _ambience, _gameMusicVol;
-        UiKit.Picker _preset, _hour, _clock, _speed, _lang, _quality, _bag, _windUnit, _hud, _pilotKg;
+        UiKit.Picker _preset, _hour, _clock, _speed, _lang, _quality, _bag, _windUnit, _hud, _pilotKg, _thermViz;
         RectTransform _sitesContent, _bulletinContent;
         RectTransform _sitesViewport, _sitesFade;   // v25 : la liste remonte quand la ligne « Reprendre » est masquée
         ScrollRect _sitesScroll;
@@ -576,6 +576,7 @@ namespace ChMickair.Game.UI
             for (int i = 0; i < pilotKgs.Length; i++) pilotKgs[i] = (GameSettings.PilotKgMin + i * GameSettings.PilotKgStep) + " kg";
             _pilotKg.SetOptions(pilotKgs, GameSettings.PilotKgIndex);
             _windUnit.SetOptions(new[] { Loc.Get("WIND_KMH"), Loc.Get("WIND_MS") }, GameSettings.WindKmh ? 0 : 1);
+            RefreshThermVizPicker();   // chantier 5 (P7) : libellés des modes de visualisation des colonnes
             RefreshHudPicker();   // libellés essentiel / complet / masqué (UI lot 1)
             UiKit.Refresh(_ips);
             UiKit.SetText(_ips.Text, Loc.Get("MENU_IPS"));

@@ -189,6 +189,7 @@ namespace ChMickair.Game.HikeFly
             _boot = boot;
             _savePath = savePath;
             boot.AnemometerOwned = () => Inv != null && Inv.HasAccessory("acc_anemo");
+            boot.ThermalMapOwned = () => Inv != null && Inv.HasGear("thermal_map");   // chantier 5 (P1)
             boot.SaveGame = Save;   // v22 : sauvegarde manuelle (menu Échap, Réglages)
             boot.EnterSecretCode = EnterSecretCode;   // v23 : code secret saisi dans Réglages
             boot.SpecialLine = SpecialLine;   // v30 : répliques du personnage spécial (vol)
@@ -1714,7 +1715,7 @@ namespace ChMickair.Game.HikeFly
                 var triggers = new List<ThermalTrigger>(_boot.Weather.Thermals.Triggers);
                 triggers.Sort((a, b) => b.Soil.CompareTo(a.Soil));
                 for (int i = 0; i < triggers.Count && i < 40; i++)
-                    _markers.Add(new MapMarker(triggers[i].X, triggers[i].Z, new Color(1f, 0.55f, 0.1f, 0.8f), ""));
+                    _markers.Add(new MapMarker(triggers[i].X, triggers[i].Z, new Color(ChMickair.Game.UI.Kit.UiTheme.StateWarning.r, ChMickair.Game.UI.Kit.UiTheme.StateWarning.g, ChMickair.Game.UI.Kit.UiTheme.StateWarning.b, 0.4f), ""));   // chantier 5 (P1) : déclencheurs discrets, en fond des colonnes actives
             }
             return _markers;
         }

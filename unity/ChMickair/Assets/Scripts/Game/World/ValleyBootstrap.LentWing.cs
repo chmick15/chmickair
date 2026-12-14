@@ -12,18 +12,18 @@ namespace ChMickair.Game
     public sealed partial class ValleyBootstrap
     {
         /// <summary>Modèle de voile prêtée en ce moment (« » : la voile du joueur).</summary>
-        string _lentWing = "";
+        string _lentWing = "", _lentSize = "";
 
         /// <summary>Voile prêtée en ce moment, ou « ».</summary>
         public string LentWing => _lentWing;
 
         /// <summary>Comme PlaceForLesson, avec la voile de la leçon : `model` prêté (« » : la voile du joueur). Le parapente est
         /// refait à pied, voile au sac, avant l'étalage.</summary>
-        public bool PlaceForLessonWithWing(ChMickair.Sim.Poi p, WingStart start, string model)
+        public bool PlaceForLessonWithWing(ChMickair.Sim.Poi p, WingStart start, string model, string size = "")
         {
             if (!TeleportAllowedNow()) return false;
             PutAt(p);
-            SwapLentWing(model ?? "");
+            SwapLentWing(model ?? "", size ?? "");
             _hud.Teleported(p);
             if (start == WingStart.Spread) SpreadAt(Walker.Position, p.HeadingDeg * Mathf.Deg2Rad, true);
             return true;
@@ -33,14 +33,14 @@ namespace ChMickair.Game
         public void ReturnLentWingIfIdle(bool lessonNeedsIt)
         {
             if (_lentWing == "" || lessonNeedsIt || !CanChangeWing) return;
-            SwapLentWing("");
+            SwapLentWing("", "");
         }
 
-        void SwapLentWing(string model)
+        void SwapLentWing(string model, string size)
         {
-            if (model == _lentWing || Parapente == null) return;
+            if ((model == _lentWing && size == _lentSize) || Parapente == null) return;
             var inv = PlayerInventory.Shared;
-            WingSpec spec = model == "" ? ShopCatalog.SimulatedWing(inv) : WingRange.SpecOf(model, LentSize(model, inv));
+            WingSpec spec = model == "" ? ShopCatalog.SimulatedWing(inv) : WingRange.SpecOf(model, size != "" ? size : LentSize(model, inv));
             bool incidents = Parapente.IncidentsEnabled;
             bool rescue = Parapente.Rescue.Equipped;
             Parapente = MakeGlider(spec, inv);
@@ -48,9 +48,15 @@ namespace ChMickair.Game
             Parapente.Rescue.Equipped = rescue;
             Parapente.Atmosphere = Weather;
             _lentWing = model;
+            _lentSize = size;
             WingBackInBag();
             DestroyWing();
-            if (model != "") _hud.Message(Loc.Get("V33N2_WING_LENT"), 5f);
+            if (model != "")
+            {
+                var m = WingRange.Find(model);
+                _hud.Message(model == ChMickair.Sim.LessonCatalog.SpeedflyWingModel || m == null ? Loc.Get("V33N2_WING_LENT")
+                             : Loc.F("V33N4_WING_LENT", Loc.Get(m.NameKey), size), 5f);   // chantier 9 : voile de voltige prêtée, taille M
+            }
         }
 
         /// <summary>Taille de la voile prêtée : celle dont la plage de PTV contient la masse en vol du pilote (M à défaut).</summary>

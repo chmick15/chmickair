@@ -39,6 +39,15 @@ namespace ChMickair.Game.UI
             _hud.SetOptions(new[] { Loc.Get("UI1_HUD_ESSENTIAL"), Loc.Get("UI1_HUD_COMPLETE"), Loc.Get("UI1_HUD_MASKED") }, GameSettings.HudSetting);
         }
 
+        /// <summary>Chantier 5 (P7) : libellés des quatre modes de visualisation des colonnes de thermique (aucune, marqueurs, colonnes,
+        /// complet). Changer ce réglage ne touche ni la musique ni le vol : c'est un affichage local.</summary>
+        void RefreshThermVizPicker()
+        {
+            if (_thermViz == null) return;
+            _thermViz.SetOptions(new[] { Loc.Get("THERMIVIZ_OFF"), Loc.Get("THERMIVIZ_MARKERS"), Loc.Get("THERMIVIZ_COLUMNS"), Loc.Get("THERMIVIZ_FULL") },
+                                 (int)GameSettings.ThermalViz);
+        }
+
         /// <summary>Hauteur d'une ligne de réglage (libellé à gauche, commande à droite).</summary>
         const float KitRowH = 56f;   // retour client du 14/12/2026 : lignes plus hautes (zones cliquables ≥ 40 px, ici 56)
         /// <summary>Hauteur d'un curseur : valeur sur la ligne du libellé, piste dessous.</summary>
@@ -173,6 +182,8 @@ namespace ChMickair.Game.UI
                                       TL, TL, V(a.X + 16f, a.Y - 6f), new Vector2(a.W - 32f, 22f));
             _texts.Add((hudHint, "UI3_HUD_HINT"));
             a.Y += 22f;
+            _thermViz = KitPicker(page, a, "THERMIVIZ_LABEL", new[] { "" }, 0, i => GameSettings.SetThermalViz(i), 272f);
+            RefreshThermVizPicker();
             // Sauvegarde (v19) : « Dernière sauvegarde » et sa date ; un clic ouvre « Sauvegarde et progression ».
             _saveCard = KitButtonRow(page, a, "SAVE_CARD", OpenSave);
             _saveCard.GetComponentInChildren<TextMeshProUGUI>().margin = new Vector4(12f, 0f, 170f, 0f);
@@ -230,13 +241,13 @@ namespace ChMickair.Game.UI
             page.sizeDelta = new Vector2(page.sizeDelta.x, Math.Max(a.Y, b.Y) + 16f);
             var pageScroll = page.parent != null ? page.parent.GetComponent<ScrollRect>() : null;
             if (pageScroll != null)
-                foreach (var item in new Selectable[] { _speed.Button, _fatigue.Button, _bag.Button, _sens, _stickSens, _brakeCap, _speedbarCap, _pilotKg.Button, _hud.Button, _saveCard,
+                foreach (var item in new Selectable[] { _speed.Button, _fatigue.Button, _bag.Button, _sens, _stickSens, _brakeCap, _speedbarCap, _pilotKg.Button, _hud.Button, _thermViz.Button, _saveCard,
                                                         _master, _ambience, _gameMusic.Button, _gameMusicVol, _quality.Button, _displayBtn,
                                                         _windUnit.Button, _lang.Button, _ips.Button, _fov, _miniMap.Button, _miniNorth.Button,
                                                         _pilotName, _secretField, _secretOk, _specialNormal, _specialJimena })
                     UiKit.AddScrollFollow(item, pageScroll);
 
-            var colA = new Selectable[] { _speed.Button, _fatigue.Button, _bag.Button, _sens, _stickSens, _brakeCap, _speedbarCap, _pilotKg.Button, _hud.Button, _saveCard,
+            var colA = new Selectable[] { _speed.Button, _fatigue.Button, _bag.Button, _sens, _stickSens, _brakeCap, _speedbarCap, _pilotKg.Button, _hud.Button, _thermViz.Button, _saveCard,
                                           _master, _ambience, _gameMusic.Button, _gameMusicVol };
             var colB = new Selectable[] { _quality.Button, _displayBtn, _windUnit.Button, _lang.Button, _ips.Button, _fov,
                                           _miniMap.Button, _miniNorth.Button, _pilotName, _secretField, _secretOk, _specialNormal, _specialJimena };

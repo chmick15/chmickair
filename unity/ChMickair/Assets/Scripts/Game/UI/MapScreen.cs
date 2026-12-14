@@ -116,7 +116,7 @@ namespace ChMickair.Game.UI
         Vector2 _pressAt, _pressLocal, _lastMouse;
         float _zoomRepeatT;
         Image _scaleBar;
-        TextMeshProUGUI _scaleTxt;
+        TextMeshProUGUI _scaleTxt, _thermLegend;   // chantier 5 (P1) : légende des colonnes de thermique (bas droite de la carte)
         int _mask, _zone = ZoneMap, _fi, _listTop, _rowCount = ListPool;
         string _selKey = "", _ficheKey = "";
         Button _lastFocus;
@@ -159,6 +159,11 @@ namespace ChMickair.Game.UI
             _scaleTxt = UiKit.Label(_map.Viewport, "EchelleTexte", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
                                     new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(300f, 22f));
             _scaleTxt.raycastTarget = false;
+            // Légende des thermiques (P1) : jetons du thème (avertissement = en montée, atténué = coupée du sol), visible seulement
+            // quand la carte les montre (équipement « carte des thermiques »).
+            _thermLegend = UiKit.Backed(_map.Viewport, "LegendeThermiques", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineRight,
+                                       new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-16f, 12f), new Vector2(460f, 22f));
+            _thermLegend.raycastTarget = false;
 
             BuildFiche(_root);
             BuildFilter(_root);
@@ -541,12 +546,22 @@ namespace ChMickair.Game.UI
             int selMarker = sel != null ? sel.MarkerIndex : -1;
             bool selWp = sel != null && sel.Waypoint;
             var pp = _o.PlayerPosition;
+            _map.Thermals = _o.ThermalMarksForMap();   // chantier 5 (P1)
+            UpdateThermalLegend();
             _map.Draw(pp.X, pp.Z, _o.PlayerHeading, _o.Region.Trails, w.IsFollowing ? w.Route : null, w.IsFollowing ? w.RouteIndex : 0,
                       null, SitePois(), _poiShown, selPoi, true, false, true, MapSize, _markers, wp,
                       _markerShown, MapFilter.Has(_mask, MapCategory.Player), MapFilter.Has(_mask, MapCategory.Waypoint), selMarker, selWp);
             RefreshList();
             UpdateFilterCaption();
             UpdateFocus();
+        }
+
+        /// <summary>Légende des colonnes de thermique : montrée seulement quand elles sont dessinées ; recomposée au changement de langue.</summary>
+        void UpdateThermalLegend()
+        {
+            if (_map.Thermals == null) { UiKit.SetText(_thermLegend, ""); return; }   // texte vide : le fond du texte disparaît avec lui
+            string txt = Loc.F("THERMMAP_LEGEND", ColorUtility.ToHtmlStringRGB(RegionMapView.ThermalRising), ColorUtility.ToHtmlStringRGB(RegionMapView.ThermalCut));
+            if (_thermLegend.text != txt) UiKit.SetText(_thermLegend, txt);
         }
 
         /// <summary>Clavier, souris et manette, lus à chaque image : le dernier périphérique utilisé affiche le cadre de focus.

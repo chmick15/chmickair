@@ -215,6 +215,7 @@ namespace ChMickair.Game.UI
             _map.Frame(pos.X, pos.Z, Zooms[_zoom], true, heading, new Vector2(0f, -MapH * 0.15f));
             bool following = !flying && w.IsFollowing;
             Vector2? wp = _o.Target.IsSet ? new Vector2(_o.Target.X, _o.Target.Z) : (Vector2?)null;
+            _map.Thermals = _o.ThermalMarksForMap();   // chantier 5 (P1)
             _map.Draw(pos.X, pos.Z, heading, _o.Region.Trails, following ? w.Route : null, following ? w.RouteIndex : 0,
                       _track, _o.Region.Pois, _visible, null, true, true, true, new Vector2(320f, MapH), _o.AllMapMarkers(), wp);
         }

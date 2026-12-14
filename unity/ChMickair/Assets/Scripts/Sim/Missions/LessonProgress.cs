@@ -6,7 +6,7 @@ using System;
 namespace ChMickair.Sim
 {
     /// <summary>Unité d'une mesure d'objectif : secondes tenues, mètres (gain, distance), degrés tournés, compte d'éléments.</summary>
-    public enum MeasureUnit { Seconds, Meters, Degrees, Count }
+    public enum MeasureUnit { Seconds, Meters, Degrees, Count, MetersPerSecond, G, Percent }
 
     /// <summary>Mesure en direct d'un objectif chiffré : `Value` sur `Target`. `Within` : la valeur est une distance à ramener sous
     /// la cible (posé : « 42/25 m » = 42 m de la zone, rayon de 25 m ; balise : distance au repère sur le rayon du cylindre).</summary>
@@ -45,6 +45,9 @@ namespace ChMickair.Sim
                 case MeasureUnit.Seconds: return Whole(Value, false) + "/" + Whole(Target, true) + " s";
                 case MeasureUnit.Degrees: return Whole(Value, false) + "/" + Whole(Target, true) + "°";
                 case MeasureUnit.Count: return Whole(Value, false) + "/" + Whole(Target, true);
+                case MeasureUnit.Percent: return Whole(Value, false) + "/" + Whole(Target, true) + " %";
+                case MeasureUnit.MetersPerSecond: return TextFormat.Decimal(Math.Floor(Math.Min(Value, Target) * 10f) / 10f, 1, langCode) + "/" + TextFormat.Decimal(Target, 1, langCode) + " m/s";
+                case MeasureUnit.G: return TextFormat.Decimal(Math.Floor(Math.Min(Value, Target) * 10f) / 10f, 1, langCode) + "/" + TextFormat.Decimal(Target, 1, langCode) + " G";
                 default:
                     if (Within) return Whole(Value, true) + "/" + Whole(Target, true) + " m";
                     if (Target >= 2000f)

@@ -36,6 +36,10 @@ namespace ChMickair.Sim
             // Leçons d'acrobatie (V33-LECONS)
             { "V33N2_ACRO_ROULIS_SWING", FigureM }, { "V33N2_ACRO_TANGAGE_SWING", FigureM }, { "V33N2_ACRO_WO_SWING", FigureM },
             { "V33N2_ACRO_SERIE_SWING", FigureM }, { "V33N2_ACRO_360_TURN", FigureM }, { "V33N2_ACRO_ABATTEE_SLOW", FigureM },
+            // Figures à régime (chantier 9) : la hauteur minimale de la spec, sur la première étape (préparer).
+            { "V33N4_ACRO_LOOP_SPEED", LessonCatalog.LoopMinM }, { "V33N4_ACRO_SPIRAL_PREP", LessonCatalog.SpiralMinM },
+            { "V33N4_ACRO_SAT_SWING", LessonCatalog.SatMinM }, { "V33N4_ACRO_HELI_STALL", LessonCatalog.HeliMinM },
+            { "V33N4_ACRO_INF_SWING", LessonCatalog.InfinityMinM },
         };
 
         /// <summary>Clés de consigne qui ont une hauteur minimale (contrôle de la table par les tests).</summary>

@@ -168,7 +168,7 @@ namespace ChMickair.Game.Missions
             // Refusé pendant un trajet (navette, téléphérique) : rien ne démarre, et la leçon en cours reste (v20, v25.5).
             _starting = true;
             // V33-LECONS : voile prêtée par l'école (speedfly : Cometa 1) ; la voile du joueur sinon.
-            bool placed = _o.PlaceForLessonWithWing(site, LessonCatalog.StartWingOf(d), LessonCatalog.LentWingModel(d));
+            bool placed = _o.PlaceForLessonWithWing(site, LessonCatalog.StartWingOf(d), LessonCatalog.LentWingModel(d), LessonCatalog.LentWingSize(d));
             _starting = false;
             if (!placed) { _retrying = false; return; }
             Stop(null);                         // la leçon précédente (ou son essai) s'arrête ici, après la remise en place

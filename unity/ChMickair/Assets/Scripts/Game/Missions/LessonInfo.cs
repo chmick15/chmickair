@@ -14,8 +14,11 @@ namespace ChMickair.Game.Missions
         /// modèle est inconnu. Pour une voile prêtée par l'école : la ligne de prêt.</summary>
         public static string WingLine(string wingKey, bool lent)
         {
-            if (lent) return Loc.Get("V33N2_FACT_WING");
             var model = WingRange.Find(wingKey);
+            // Chantier 9 : voile de voltige prêtée en taille M pour les leçons de figures (la Cometa du speedfly garde sa ligne).
+            if (lent && wingKey != LessonCatalog.SpeedflyWingModel && model != null)
+                return Loc.F("V33N4_FACT_WING_LENT", Loc.Get(model.NameKey), LessonCatalog.AcroLentSize);
+            if (lent) return Loc.Get("V33N2_FACT_WING");
             if (model == null) return "";
             var inv = PlayerInventory.Shared;
             string size = WingFit.Advise(inv, wingKey, GameSettings.PilotKg).Size;
@@ -27,6 +30,35 @@ namespace ChMickair.Game.Missions
         {
             var a = LessonAdvice.Of(d);
             return WingLine(a.WingKey, a.WingLent);
+        }
+
+        /// <summary>Chantier 9 : lignes de la fiche d'une leçon de figure (physique mesurée, erreurs classiques) ; vide pour les autres leçons.</summary>
+        public static List<string> FigureLines(LessonDef d)
+        {
+            var lines = new List<string>();
+            string key = LessonCatalog.FigureTextKey(d.Id);
+            if (key == "") return lines;
+            lines.Add(Loc.Get(key + "_PHYS"));
+            lines.Add(Loc.Get(key + "_MISTAKES"));
+            return lines;
+        }
+
+        /// <summary>Mesure en direct d'une leçon de figure (G lissé et pic, rotation, hauteur et marge, rappel de la sortie), ou « » :
+        /// sous la consigne du panneau de leçon. `step` : index de l'étape courante.</summary>
+        public static string AcroLiveText(LessonDef d, int step, Paraglider pg)
+        {
+            var r = LessonAcroLive.Read(d, step, pg);
+            if (!r.Show) return "";
+            var parts = new List<string>
+            {
+                Loc.F("V33N4_LIVE_G", ChMickair.Sim.TextFormat.Decimal(r.G, 1, Loc.Code), ChMickair.Sim.TextFormat.Decimal(r.GPeak, 1, Loc.Code)),
+            };
+            if (r.RotationDeg >= 1f) parts.Add(Loc.F("V33N4_LIVE_ROT", Mathf.RoundToInt(r.RotationDeg)));
+            parts.Add(r.BelowMin && step == 0 ? Loc.F("V33N4_LIVE_HEIGHT_LOW", Mathf.RoundToInt(r.HeightM), Mathf.RoundToInt(r.MinHeightM))
+                                              : Loc.F("V33N4_LIVE_HEIGHT", Mathf.RoundToInt(r.HeightM), Mathf.RoundToInt(r.MarginM)));
+            string text = string.Join("  ·  ", parts);
+            if (r.ReminderKey != "") text += "\n" + Loc.Get(r.ReminderKey);
+            return text;
         }
 
         /// <summary>Ce que le brevet délivré par la leçon ouvre : les missions et les compétitions, par leur nom (lignes vides si rien).</summary>

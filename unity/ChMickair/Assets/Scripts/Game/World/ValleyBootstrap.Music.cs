@@ -1,0 +1,45 @@
+using ChMickair.Game.Audio;
+using ChMickair.Sim.Audio;
+using ChMickair.Sim;
+using UnityEngine;
+
+// Chantier 6 (d) : appels SetTrack selon l'état de jeu (§ 5.0 du cahier de branchage). Le choix vit dans MusicRouter (Sim,
+// testé) ; ici on ne fait que lire l'état et transmettre la piste. Les indicateurs multijoueur sont prêts pour plus tard :
+// le futur lobby mettra MusicMultiLobby, les manches MusicMultiRound (→ « dale »).
+namespace ChMickair.Game
+{
+    public sealed partial class ValleyBootstrap
+    {
+        readonly MusicRouter _musicRouter = new MusicRouter();
+        InGameMusic _inGameMusic;
+        string _musicTrack;
+
+        /// <summary>Lobby / salle d'attente multijoueur (piste « veridis » ; repli « ciel-bemol » si elle est retirée de MusicTracks.Available). Mis par le futur multijoueur.</summary>
+        public bool MusicMultiLobby;
+        /// <summary>Manche multijoueur en cours (piste « dale »). Mis par le futur multijoueur.</summary>
+        public bool MusicMultiRound;
+
+        void UpdateMusicTrack(float dt, bool menu)
+        {
+            if (_inGameMusic == null) _inGameMusic = GetComponent<InGameMusic>();
+            if (_inGameMusic == null) return;
+            var pg = Parapente;
+            bool flying = CurrentMode == PlayMode.Glider && pg != null && pg.CurrentState == Paraglider.State.Flying;
+            var ctx = new MusicContext
+            {
+                InMenu = menu,
+                InFlight = flying,
+                AirspeedMs = flying ? pg.Airspeed : 0f,
+                SpeedflyWing = flying && pg.Spec != null && pg.Spec.Model == "Cometa 1",
+                CompetitionRound = Competitions != null && Competitions.Active && !Competitions.Finished,
+                MultiLobby = MusicMultiLobby,
+                MultiRound = MusicMultiRound,
+            };
+            string track = _musicRouter.Update(dt, ctx);
+            _inGameMusic.SetLevel(_musicRouter.Level);   // 0,40 pendant une manche de compétition, 0,30 sinon
+            if (track == _musicTrack) return;
+            _musicTrack = track;
+            _inGameMusic.SetTrack(track);
+        }
+    }
+}

@@ -64,7 +64,7 @@ namespace ChMickair.Sim.Tests
         public void EveryLessonHasAWingFromTheRangeAndALicenceStory()
         {
             var all = LessonCatalog.All();
-            Assert.That(all.Count, Is.EqualTo(50), "50 leçons dans le jeu (pas 18)");
+            Assert.That(all.Count, Is.EqualTo(55), "55 leçons dans le jeu (pas 18) : 50 + 5 figures (chantier 9)");
             foreach (var d in all)
             {
                 var a = LessonAdvice.Of(d, all);
@@ -122,7 +122,7 @@ namespace ChMickair.Sim.Tests
                 Assert.AreEqual(lent != "", a.WingLent, d.Id);
                 if (lent != "") Assert.AreEqual(lent, a.WingKey, d.Id);
             }
-            Assert.AreEqual(7, LessonCatalog.All().Count(d => LessonAdvice.Of(d).WingLent), "les sept leçons du speedfly");
+            Assert.AreEqual(12, LessonCatalog.All().Count(d => LessonAdvice.Of(d).WingLent), "les sept leçons du speedfly et les cinq figures à régime (Acro M prêtée)");
         }
 
         [Test]

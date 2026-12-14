@@ -73,6 +73,12 @@ namespace ChMickair.Game
         public IHikeExtension Extension { get; set; }
         /// <summary>Anémomètre possédé (fiche de site : vent au sol lu au capteur, sinon « manche à air »). Fourni par HikeFlyGame.</summary>
         public System.Func<bool> AnemometerOwned { get; set; }
+        /// <summary>Chantier 5 (P1) : le joueur porte la carte des thermiques (équipement « thermal_map »).</summary>
+        public System.Func<bool> ThermalMapOwned { get; set; }
+        /// <summary>Colonnes actives pour la carte, le GPS et la mini-carte : lecture de ThermalField à l'instant courant ; null sans
+        /// l'équipement ou sans météo.</summary>
+        public System.Collections.Generic.IList<ChMickair.Sim.ThermalMark> ThermalMarksForMap()
+            => Weather != null && ThermalMapOwned != null && ThermalMapOwned() ? ChMickair.Sim.ThermalMarks.Strongest(ChMickair.Sim.ThermalMarks.Active(Weather.Thermals), ChMickair.Sim.ThermalMarks.MapMax) : null;
         /// <summary>Sauvegarde manuelle (v22, menu Échap et Réglages) : Hike &amp; Fly écrit la progression et la position ; renvoie vrai si écrite.</summary>
         public System.Func<bool> SaveGame { get; set; }
         /// <summary>Code secret saisi dans Réglages (v23) : fourni par HikeFlyGame (« bicicleta » débloque le vélo).</summary>
@@ -209,6 +215,8 @@ namespace ChMickair.Game
             GameSettings.Changed -= ApplySettings;
             _hud?.Dispose();
             _beacon?.Destroy();
+            _thermViz?.Dispose();
+            _thermBirds?.Dispose();
             if (Instance == this) Instance = null;
         }
 
@@ -572,6 +580,7 @@ namespace ChMickair.Game
             bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal);
             Rewards.Frame(menu);   // chantier 11 : Entrée ferme le bilan de vol
             Clock.Paused = menu;
+            UpdateMusicTrack(dt, menu);   // chantier 6 (d) : piste d'ambiance selon l'état (menu, vol, vitesse, compétition)
             // Curseur verrouillé et masqué en jeu (le regard suit la souris sans clic) ; libre dans les menus et fenêtres.
             SetCursorLock(!menu);
             if (!menu)
@@ -726,12 +735,33 @@ namespace ChMickair.Game
             if (CurrentMode == PlayMode.Hike && !menu) RefreshFreeLaunch(dt);
 
             UpdateVisuals(dt);
+            UpdateThermalAids(dt, menu);   // chantier 5 : oiseaux en thermique (P2) et visualisation des colonnes (P7)
             UpdateCamera(dt);
             UpdateTarget();
             if (Extension != null) Extension.Render(dt);
             _hud.Refresh(dt);
             Missions?.Frame(dt);
             Competitions?.Frame(dt);
+        }
+
+        ThermalViz _thermViz;
+        ThermalBirdsView _thermBirds;
+        /// <summary>Visualisation des colonnes (essais, captures).</summary>
+        public ThermalViz ThermalVizView => _thermViz;
+        /// <summary>Oiseaux en thermique (essais, captures).</summary>
+        public ThermalBirdsView ThermalBirds => _thermBirds;
+
+        /// <summary>Chantier 5 : lecture de l'air, rendu seulement. Oiseaux (P2) : visibles à pied comme en vol ; colonnes (P7) : en vol,
+        /// sans menu, selon le réglage local. Rien n'est écrit dans la simulation.</summary>
+        void UpdateThermalAids(float dt, bool menu)
+        {
+            if (Weather == null || Cam == null) return;
+            _thermBirds ??= new ThermalBirdsView();
+            _thermViz ??= new ThermalViz(GroundHeightAt);
+            var viewer = PlayerPosition;
+            _thermBirds.Tick(Weather, viewer, true);
+            bool flying = CurrentMode == PlayMode.Glider && Parapente != null && Parapente.CurrentState == Paraglider.State.Flying;
+            _thermViz.Tick(dt, Weather, viewer, Cam, flying && !menu && !_hud.Modal, GameSettings.AccessibleFlight);
         }
 
         /// <summary>Repère (v12) : la balise 3D le suit (à pied comme en vol) ; à pied, il est atteint à moins de 30 m : message,
@@ -1335,7 +1365,7 @@ namespace ChMickair.Game
         {
             if (!TeleportAllowedNow()) return false;
             PutAt(p);
-            SwapLentWing("");   // V33-LECONS : la voile prêtée par l'école ne sert qu'à ses leçons
+            SwapLentWing("", "");   // V33-LECONS : la voile prêtée par l'école ne sert qu'à ses leçons
             _hud.Teleported(p);
             if (start == WingStart.Spread) SpreadAt(Walker.Position, p.HeadingDeg * Mathf.Deg2Rad, true);
             return true;

@@ -60,6 +60,9 @@ L'IA « triche » : `AiPilot.cs:22` sonde l'air à 25 m de part et d'autre pour 
 
 ### P1 — Voir les thermiques actifs sur la carte `thermal_map` (petit, fort effet)
 
+> **Statut (14/12/2026) : ✅ fait.** `Sim/Weather/ThermalViews.cs` (`ThermalMarks`), `RegionMapView.DrawThermals`, légende `THERMMAP_LEGEND` ; carte, GPS et mini-carte ; 48 colonnes les plus fortes (lisibilité), déclencheurs gardés en fond. Écart : le branchage est dans `ValleyBootstrap.ThermalMarksForMap` / `RegionMap.cs` (et non dans le bloc de `HikeFlyGame.cs`, qui ne garde que les déclencheurs) ; tests dans `sim-tests-weather` (`ThermalAirTests`)**
+
+
 - **Objectif** : la carte passe de « points figés » à « air vivant ».
 - **Contenu** : afficher les **colonnes actives** (`ThermalField.Active`) au lieu des seuls déclencheurs : pied de colonne, + force (taille/teinte du marqueur), + **flèche de dérive** (`Drift`), + distinction « montée du sol » vs « coupé du sol » (`EndAge > 0`, contour grisé). Garder les déclencheurs en fond (points discrets).
 - **Fichiers** : `HikeFlyGame.cs` (bloc `thermal_map` :1115) + `Sim/Weather/ThermalField.cs` (rien à changer, l'état public existe déjà : `Active`, `Drift`, `EndAge`, `CloudAge`).
@@ -68,6 +71,9 @@ L'IA « triche » : `AiPilot.cs:22` sonde l'air à 25 m de part et d'autre pour 
 
 ### P2 — Oiseaux en thermique (petit, immersion forte, 0 €)
 
+> **Statut (14/12/2026) : ✅ fait.** `ThermalBirds` (pur, testé) + `Game/World/ThermalBirdsView.cs` ; 3 à 5 oiseaux par colonne active, ils montent avec la bulle. Écart : l'audio des oiseaux n'est pas lié aux colonnes (laissé de côté, optionnel) ; les silhouettes sont agrandies (4,5 m d'envergure) pour se lire de loin**
+
+
 - **Objectif** : lire l'air **en vol** comme en vrai : les oiseaux marquent les ascendances.
 - **Contenu** : petits oiseaux procéduraux (3–5 par colonne active, sans texture : formes simples animées) tournant autour du cœur de la colonne à mi-hauteur, position tirée **de la sim** (`Active`, `CenterAt`), visibles de loin. Les oiseaux audio existent déjà — les lier aux colonnes proches (volume selon distance).
 - **Fichiers** : nouveau `Game/World/ThermalBirds.cs` (ou extension `SkyRig`), lecture seule de `Weather.Thermals`.
@@ -75,6 +81,9 @@ L'IA « triche » : `AiPilot.cs:22` sonde l'air à 25 m de part et d'autre pour 
 - **Effort** : ~1 j. **Risque** : perf (5 oiseaux × colonnes proches seulement, budget : colonnes dans un rayon de 3 km). **Effet** : les thermiques bleus deviennent lisibles dans le ciel (comble M1 en partie).
 
 ### P3 — Sonde d'air (moyen, équitable par construction)
+
+> **Statut (14/12/2026) : ✅ fait.** `AirProbe` / `AirProbeState`, `PlayHud.Probe.cs`, zone `Sonde` de la charte. Écarts : touche **U** (T est déjà le bulletin), pas de raccourci manette ; la sonde lit `ThermalField.VerticalAt` (l'air thermique), pas le vent complet**
+
 
 - **Objectif** : laisser le joueur faire ce que fait l'IA : **sonder l'air autour de lui** avant de s'engager.
 - **Contenu** : touche dédiée (ex. `T`) : mesure le vario simulé (`Weather.WindAt`) en 4 points autour du pilote (±25 m, comme `AiPilot`), affiche un « +x,x m/s à droite / −x,x à gauche » pendant 3 s (HUD discret, clé i18n). Pas de portée magique : seulement ce que l'IA sonde. Consommation : aucune (c'est de la lecture d'instrument), mais cadence limitée (1 sonde / 2 s).
@@ -107,6 +116,9 @@ L'IA « triche » : `AiPilot.cs:22` sonde l'air à 25 m de part et d'autre pour 
 - **Effort** : ~1 j. **Risque** : moyen — touche tout le vol ; à plafonner (l'aérologie actuelle est bien équilibrée et testée). **Effet** : les longues manches ne se ressemblent plus.
 
 ### P7 — Voir les colonnes en vol : visualisation au choix du joueur (décision client : oui, en option)
+
+> **Statut (14/12/2026) : ✅ fait.** `ThermalVizPolicy` (pur, testé), `Game/World/ThermalViz.cs`, `GameSettings.ThermalViz` (`cm.thermviz`), sélecteur des Réglages (groupe jeu). Écarts : le fichier de réglage est `Game/UI/GameSettings.cs` ; le marqueur est posé à l'altitude du pilote (borné à la colonne) et non au pied ; le rendu « colonne de fumée » est fait de disques translucides tournés vers la caméra (au plus ~5 000 sommets)**
+
 
 **Décision actée** : le pilote pourra voir les colonnes de thermique en vol, avec **le mode d'apparition choisi dans les options**. Le réglage est un sélecteur à quatre positions (une clé `GameSettings`, persistée comme les autres réglages) :
 

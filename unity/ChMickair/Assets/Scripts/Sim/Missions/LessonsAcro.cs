@@ -39,6 +39,7 @@ namespace ChMickair.Sim
 
         static bool BuildAcro(LessonDef d, List<LessonStep> steps)
         {
+            if (BuildAcroFigure(d, steps)) return true;   // chantier 9 : figures à régime (LessonsAcroFigures.cs)
             switch (d.Id)
             {
                 case "acro_roulis":

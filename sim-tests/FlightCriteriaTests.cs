@@ -600,7 +600,7 @@ namespace ChMickair.Sim.Tests
         // Budget de calcul (hors critères § 12)
         // =====================================================================
 
-        [Test]
+        [Test, NonParallelizable]   // v34 : mesure de temps — seule, sinon les tests voisins faussent le chronomètre
         public void StepTimeBudget()   // consigne : < 0,3 ms par tick de 1/120 s
         {
             var pg = FlightBench.Make(Spec);

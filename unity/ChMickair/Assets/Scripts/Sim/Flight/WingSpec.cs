@@ -63,6 +63,8 @@ namespace ChMickair.Sim
         /// traînée de profil des parakites (Cd0 0,032-0,044) tient la voile dans un parachutal stable (banc E5 : α 45°,
         /// chute 9,5 m/s). 0 = comportement historique, au bit près.</summary>
         public float StallForceTilt = 0f;
+        /// <summary>Figures de voltige permises (régimes AcroRegime). None : la voile n'a aucun régime, le vol est celui du modèle seul.</summary>
+        public AcroFigures AcroSet = AcroFigures.None;
 
         // --- Freins (bord de fuite) ---
         public float BrakeFreePlayCm = 10f;    // garde avant que les freins n'agissent [C] (manuel Windtech)
@@ -186,6 +188,7 @@ namespace ChMickair.Sim
         /// 4,2-4,6 kg), allongement réduit à 5,0 pour la stabilité au profit de la réactivité.</summary>
         public static WingSpec Acro() => new WingSpec
         {
+            AcroSet = AcroFigures.All,   // chantier 9 : régimes de voltige (looping, SAT, hélicoptère, infinity), AcroRegime
             BrakeAsymGain = 1f,   // réglée sur ses propres critères de virage (§ 15.19 : surcroît asymétrique réservé aux voiles EN-A à EN-D)
             Brand = "Ch'Mick", Model = "Acro", Size = "M", Certification = "Non homologuée", Cells = 48,
             FlatArea = 17.0f, ProjectedArea = 14.3f, FlatSpan = 9.2f, ProjectedSpan = 7.6f,
@@ -299,6 +302,7 @@ namespace ChMickair.Sim
         /// de la gamme (360° à 30 % en ~15 s, contre ~17 s pour l'Acro). Aérodynamique de l'Acro ; allongement 5,0.</summary>
         public static WingSpec Pivot() => new WingSpec
         {
+            AcroSet = AcroFigures.All,   // chantier 9 : régimes de voltige (looping, SAT, hélicoptère, infinity), AcroRegime
             BrakeAsymGain = 1f,   // réglée sur ses propres critères de virage (§ 15.19 : surcroît asymétrique réservé aux voiles EN-A à EN-D)
             BigEarsSpan = 0.18f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
             Brand = "Ch'Mick", Model = "Pivot", Size = "M", Certification = "Non homologuée", Cells = 50,
@@ -432,6 +436,7 @@ namespace ChMickair.Sim
         /// pour apprendre les figures simples. Calage : trim 40, accéléré 52, finesse 7,5, chute mini 1,4 m/s.</summary>
         public static WingSpec Vortex() => new WingSpec
         {
+            AcroSet = AcroFigures.All,   // chantier 9 : régimes de voltige (looping, SAT, hélicoptère, infinity), AcroRegime
             BrakeAsymGain = 1f,   // réglée sur ses propres critères (voir Acro)
             BigEarsSpan = 0.18f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
             Brand = "Ch'Mick", Model = "Vortex 3", Size = "M", Certification = "Non homologuée", Cells = 46,

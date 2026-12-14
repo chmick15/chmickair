@@ -13,13 +13,13 @@ using System.Collections.Generic;
 namespace ChMickair.Sim.Hud
 {
     /// <summary>Rôle d'un message à l'écran, par priorité croissante.</summary>
-    public enum MessageRole { KeyHint = 0, Tip = 1, Toast = 2, Progress = 3, FlightEvent = 4, Safety = 5 }
+    public enum MessageRole { KeyHint = 0, Tip = 1, Toast = 2, Progress = 3, FlightEvent = 4, Safety = 5, Probe = 6 }
 
     /// <summary>Rôles actifs à un instant (bits).</summary>
     [Flags]
     public enum ActiveRoles
     {
-        None = 0, KeyHint = 1, Tip = 2, Toast = 4, Progress = 8, FlightEvent = 16, Safety = 32
+        None = 0, KeyHint = 1, Tip = 2, Toast = 4, Progress = 8, FlightEvent = 16, Safety = 32, Probe = 64
     }
 
     public static class MessageArbiter
@@ -74,6 +74,9 @@ namespace ChMickair.Sim.Hud
         public const float StackLeft = 352f, StackRight = 1264f;
         public const float StackGap = Tight;
         public const float HelpHeight = 48f, StatusHeight = 32f;
+        // --- Sonde d'air (chantier 5, P3) : lecture éphémère (3 s) de l'air à 25 m, colonne de gauche, à mi-hauteur : hors de la pile
+        // centrale, du bilan de vol, des zones du bas et de la colonne de droite (vario). Sa propre zone : rien ne la fait taire.
+        public const float ProbeLeft = 24f, ProbeTop = 360f, ProbeWidth = 296f, ProbeHeight = 144f;
 
         // --- Bilan de vol (chantier 11) : panneau après le posé, centré, entre la pile du haut (bord bas 168) et les zones du bas
         // (la plus haute, le conseil, commence à 540). Ce n'est pas un message éphémère : il reste jusqu'à « Continuer ».
@@ -81,6 +84,9 @@ namespace ChMickair.Sim.Hud
 
         /// <summary>Boîte du bilan de vol (repère 1600 × 900).</summary>
         public static HudBox Bilan() => new HudBox((RefW - BilanWidth) * 0.5f, BilanTop, BilanWidth, BilanHeight);
+
+        /// <summary>Boîte de la sonde d'air (repère 1600 × 900).</summary>
+        public static HudBox Probe() => new HudBox(ProbeLeft, ProbeTop, ProbeWidth, ProbeHeight);
 
         static HudBox FromBottom(float cx, float w, float bottom, float h) => new HudBox(cx - w * 0.5f, RefH - bottom - h, w, h);
 
@@ -100,6 +106,7 @@ namespace ChMickair.Sim.Hud
                 (MessageRole.Progress, "Progression", FromBottom(cx, ProgressWidth, ProgressBottom, ProgressHeight)),
                 (MessageRole.Tip, "Conseil", FromBottom(cx, TipWidth, TipBottomFlight, TipHeight)),
                 (MessageRole.Toast, "Ramassage", new HudBox(18f, RefH - ToastBottomFlight - ToastHeight, ToastWidth, ToastHeight)),
+                (MessageRole.Probe, "Sonde", Probe()),
             };
         }
 

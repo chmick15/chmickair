@@ -29,6 +29,10 @@ namespace ChMickair.Sim
     public sealed class Paraglider
     {
         public const int Substeps = 5;
+        /// <summary>Régime de voltige (looping, SAT, hélicoptère, infinity) : inactif hors des voiles de voltige (WingSpec.Acro).</summary>
+        public readonly AcroRegime Acro = new AcroRegime();
+        /// <summary>Détection des figures (wing over, looping, spirale, SAT, hélicoptère, infinity), G lissé, pics : pure mesure.</summary>
+        public readonly AcroDetect AcroDetect = new AcroDetect();
         public const int Panels = 16;
         public const float G = 9.81f;
         public const float OriginRecenter = 0.5f;   // Recentrage de l'origine flottante (m)
@@ -1128,6 +1132,8 @@ namespace ChMickair.Sim
             _pilotVelValid = false;
             _gustAccel = Vector3.Zero;
             GLoad = 1f;
+            Acro.Reset();
+            AcroDetect.Reset();
             for (int i = 0; i < _contactPrev.Length; i++) _contactPrev[i] = false;
         }
 
@@ -1294,6 +1300,7 @@ namespace ChMickair.Sim
                         if (LaunchAssist) AssistGroundHandling();
                     }
                     PrepareTick();
+                    Acro.Tick(this, dt);
                     float h = dt / Substeps;
                     _aeroEnergy = 0.0;
                     for (int s = 0; s < Substeps; s++) { Substep(h); GuardFinite(); }
@@ -1311,6 +1318,7 @@ namespace ChMickair.Sim
             GuardFinite();
             if (CurrentState == State.Landed || CurrentState == State.Crashed) UpdateRighting(dt);
             UpdateTelemetry(dt);
+            AcroDetect.Update(this, dt);
             UpdatePilotPhase();
             UpdateWater(dt);
         }
@@ -1670,6 +1678,7 @@ namespace ChMickair.Sim
                 power += Vector3.Dot(force, Canopy.PointVelocity(p14) - _wind[i]) + Vector3.Dot(fold, Canopy.PointVelocity(pMid) - _wind[i]) + Vector3.Dot(moment, omega);
             }
             Stalled = stalledCount >= Panels / 2;
+            Acro.Substep(this, h);
             // Amortissement structurel de la voile (WingSpec.AngularDamping) : couple −k·I·ω sur le roulis (axe
             // de corde, z) et le tangage (axe d'envergure, x) seulement ; le lacet (axe y) reste libre pour le virage.
             // Amortissement de roulis transmis par la sellette (v30, Harness.RollDamping) : couple −k·Iz·ω sur l'axe de corde.

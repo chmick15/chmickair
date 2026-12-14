@@ -1,0 +1,121 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using ChMickair.Game;
+using ChMickair.Game.HikeFly;
+using ChMickair.Game.Play;
+using ChMickair.Game.UI;
+using ChMickair.Game.World;
+using ChMickair.Sim;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using SN = System.Numerics;
+
+// Captures du chantier 5 (météo / thermiques) : carte avec les thermiques actifs (P1), oiseaux (P2), sonde d'air (P3) et les
+// quatre modes de visualisation des colonnes (P7). Journée de cross, 14 h, graine 5 ; carte des thermiques dans l'inventaire.
+//   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.Chantier5Captures.Run -captureDir <dossier>
+// Images : <dossier>/c5_*.png (1600 × 900). Inventaire d'essai, aucune sauvegarde.
+namespace ChMickair.EditorTools
+{
+    public static class Chantier5Captures
+    {
+        const float Dt = 1f / 60f;
+        const int W = 1600, H = 900;
+        static string _dir;
+
+        public static void Run()
+        {
+            _dir = Arg("-captureDir") ?? "Captures/c5";
+            Directory.CreateDirectory(_dir);
+            var inv = new Inventory { Coins = 40 };
+            inv.Add("thermal_map");
+            PlayerInventory.UseForTests(inv);
+            EditorSceneManager.OpenScene("Assets/Scenes/Vallee.unity");
+            var boot = UnityEngine.Object.FindAnyObjectByType<ValleyBootstrap>();
+            boot.EnsureInit();
+            // Hors lecture dans l'éditeur, la musique en vol n'est pas initialisée (InGameMusic.SetTrack : source nulle) : on la coupe ici.
+            var music = boot.GetComponent<ChMickair.Game.Audio.InGameMusic>();
+            if (music != null) UnityEngine.Object.DestroyImmediate(music);
+            HikeFlyGame.Install(boot, Path.Combine(Application.temporaryCachePath, "progress_c5.json"));
+            boot.ApplyEquipment(inv);
+            boot.TeleportTo(boot.Region.Poi("deco_alpages"));
+            boot.SetWeatherOverride("cross_day", 14f, 5);
+            int oldViz = (int)GameSettings.ThermalViz;
+            try
+            {
+                GameSettings.SetThermalViz(0);
+                Frames(boot, 1.0f);
+                // P1 : la carte plein écran.
+                boot.Hud.ShowMap();
+                Frames(boot, 0.5f);
+                Shot(boot.Cam, "carte_thermiques");
+                
+                CloseMap(boot);
+                Frames(boot, 0.3f);
+
+                // Vol : le pilote se place à 450 m d'une colonne forte, à mi-hauteur, cap sur elle.
+                var th = boot.Weather.Thermals.Active.Where(t => t.EndAge <= 0f && t.Strength > 2f && t.Top - t.Bottom > 250f)
+                              .OrderByDescending(t => t.Strength).First();
+                float y = (th.Bottom + th.Top) * 0.5f;
+                var c = ThermalField.CenterAt(th, y);
+                var start = new SN.Vector3(c.X - 450f, y, c.Y);   // à l'ouest de la colonne, cap est
+                boot.StartFlightAt(start, 90f);
+                Frames(boot, 0.4f);
+                foreach (var (mode, name) in new[] { (0, "mode0_aucune"), (1, "mode1_marqueurs"), (2, "mode2_colonnes"), (3, "mode3_complet") })
+                {
+                    GameSettings.SetThermalViz(mode);
+                    Frames(boot, 0.3f);
+                    Debug.Log("[Ch'Mickair] c5 " + name + " : colonnes=" + boot.ThermalVizView.ColumnCount + " sommets=" + boot.ThermalVizView.VertexCount
+                              + " oiseaux=" + boot.ThermalBirds.Count);
+                    Shot(boot.Cam, name);
+                }
+                // P2 : les oiseaux, vus de près (90 m avant le centre de la colonne, à la hauteur des oiseaux).
+                GameSettings.SetThermalViz(0);
+                Frames(boot, 0.1f);
+                var b0 = boot.ThermalBirds.Poses[0];
+                boot.StartFlightAt(new SN.Vector3(b0.Pos.X + 45f, b0.Pos.Y + 3f, b0.Pos.Z + 80f), 0f);   // l'oiseau est devant, à gauche du parapente
+                Frames(boot, 0.05f);
+                Shot(boot.Cam, "oiseaux");
+                Debug.Log("[Ch'Mickair] c5 oiseaux : " + boot.ThermalBirds.Count + " vp=" + boot.Cam.WorldToViewportPoint(Conv.ToUnity(b0.Pos)));
+                // P3 : la sonde (touche U) au bord de la colonne.
+                GameSettings.SetThermalViz(0);
+                Frames(boot, 0.2f);
+                var probe = typeof(PlayHud).GetMethod("ProbeAir", BindingFlags.NonPublic | BindingFlags.Instance);
+                probe.Invoke(boot.Hud, null);
+                Frames(boot, 0.3f);
+                Shot(boot.Cam, "sonde");
+                Debug.Log("[Ch'Mickair] c5 HUD : chevauchements=" + boot.Hud.HudOverlapCount("c5"));
+            }
+            finally { GameSettings.SetThermalViz(oldViz); }
+        }
+
+        static void CloseMap(ValleyBootstrap boot)
+        {
+            var f = typeof(PlayHud).GetField("_map", BindingFlags.NonPublic | BindingFlags.Instance);
+            var map = (MapScreen)f.GetValue(boot.Hud);
+            if (map.IsOpen) map.Close();
+        }
+
+        static void Frames(ValleyBootstrap boot, float seconds)
+        {
+            int n = Mathf.Max(1, Mathf.RoundToInt(seconds / Dt));
+            for (int i = 0; i < n; i++) boot.Frame(Dt, new PlayInput());
+        }
+
+        static void Shot(Camera cam, string name)
+        {
+            var tex = HudCapture.Frame(cam, W, H);
+            File.WriteAllBytes(Path.Combine(_dir, "c5_" + name + ".png"), tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+        }
+
+        static string Arg(string name)
+        {
+            var a = Environment.GetCommandLineArgs();
+            for (int i = 0; i < a.Length - 1; i++)
+                if (a[i] == name) return a[i + 1];
+            return null;
+        }
+    }
+}

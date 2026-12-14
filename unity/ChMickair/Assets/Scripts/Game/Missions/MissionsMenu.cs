@@ -927,6 +927,7 @@ namespace ChMickair.Game.Missions
             float minAgl = LessonHeights.RequiredFor(LessonCatalog.BuildFor(d, _owner.Region));          // retours de vol 10/12, § 5 : hauteur requise
             if (minAgl > 0f) lines.Add(Loc.F("MS_FACT_MIN_HEIGHT", Mathf.RoundToInt(minAgl)));
             if (LessonCatalog.LendsRescue(d)) lines.Add(Loc.Get("V33N2_FACT_RESCUE"));          // V33-LECONS
+            lines.AddRange(LessonInfo.FigureLines(d));   // chantier 9 : physique mesurée et erreurs classiques de la figure
             if (d.RewardCoins > 0)
                 lines.Add(d.LicenceBonus > 0 ? Loc.F("MS_FACT_LESSON_REWARD", d.RewardCoins, d.LicenceBonus) : Loc.F("MS_FACT_LESSON_COINS", d.RewardCoins));
             if (progress.LessonPassed(d.Id)) lines.Add(Loc.Get("MS_STATUS_DONE"));

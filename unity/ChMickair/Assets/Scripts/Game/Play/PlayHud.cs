@@ -226,6 +226,7 @@ namespace ChMickair.Game.Play
                                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(700f, 44f), true);
             _sinkBanner.gameObject.SetActive(false);
             BuildProgress(_flightGroup);
+            BuildProbe(_flightGroup);   // chantier 5 (P3) : sonde d'air
             BuildRecovery(_flightGroup);
             _windDial.Build(r);
             _walkCompass.Build(r);
@@ -322,6 +323,7 @@ namespace ChMickair.Game.Play
             Reg("Message", _message.rectTransform);
             Reg("Technique", _tech.rectTransform);
             Reg("Progression", _progress);
+            Reg("Sonde", _probeBox);
             Reg("VentBoussole", _windDial.Block);
             Reg("Cap", _walkCompass.Block);
             Reg("Toast", _pickupBox);
@@ -568,6 +570,7 @@ namespace ChMickair.Game.Play
                 if (_bulletinTimer > 2f) RefreshBulletin();
             }
             if (hike) RefreshHike(dt); else RefreshFlight(dt);
+            RefreshProbe(hike);
             TrackEnergyAdvice(dt, !hike);
             RefreshWindDial(!hike, modal);
             RefreshWalkCompass(hike, modal);            // v26 : boussole à pied (GPS de poignet)
@@ -587,6 +590,7 @@ namespace ChMickair.Game.Play
             // v25.3 : pendant la saisie d'un texte (code secret, nom), les lettres n'ouvrent ni carte, ni bulletin, ni interface.
             if (UiKit.TextEntry) return;
             var kb = Keyboard.current;
+            if (kb != null && kb.uKey.wasPressedThisFrame && !MenuOpen && !Modal) ProbeAir();   // chantier 5 (P3) : U = sonde d'air
             // Raccourcis manette (v18) : Select seul = carte ; Select + croix = GPS, bulletin, interface (PlayInput).
             var pin = PlayInputReader.Read();
             bool k = kb != null;

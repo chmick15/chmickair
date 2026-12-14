@@ -83,9 +83,14 @@ namespace ChMickair.Sim
         public static bool LendsRescue(LessonDef d) => d != null && d.Tier == TierAcro;
 
         /// <summary>Modèle de voile prêté le temps de la leçon (speedfly : Cometa 1), ou « » : la voile du joueur.</summary>
-        public static string LentWingModel(LessonDef d) => d != null && d.Tier == TierSpeedfly ? SpeedflyWingModel : "";
+        public static string LentWingModel(LessonDef d)
+            => d == null ? "" : d.Tier == TierSpeedfly ? SpeedflyWingModel : FigureOf(d.Id) != AcroFigures.None ? AcroLentModel : "";
 
-        /// <summary>Les quinze leçons des parcours ajoutés, dans l'ordre des index (35 à 49).</summary>
+        /// <summary>Taille imposée de la voile prêtée (« » : celle de la plage de poids du pilote). Les figures à régime se volent en
+        /// taille M, celle des bancs (les tailles S et L sortent des bornes de sortie ou de G).</summary>
+        public static string LentWingSize(LessonDef d) => d != null && FigureOf(d.Id) != AcroFigures.None ? AcroLentSize : "";
+
+        /// <summary>Les vingt leçons des parcours ajoutés, dans l'ordre des index (35 à 54).</summary>
         static IEnumerable<LessonDef> TrackLessons()
         {
             // ---- Compléments du cursus : ouverts après l'approche (leçon 9), dans l'ordre pédagogique ----
@@ -99,6 +104,7 @@ namespace ChMickair.Sim
                 LandingIsSuccess = true, RewardCoins = 3 };
             foreach (var d in AcroLessons()) yield return d;
             foreach (var d in SpeedflyLessons()) yield return d;
+            foreach (var d in AcroFigureLessons()) yield return d;   // chantier 9 : looping, spirale, SAT, hélicoptère, infinity (index 50 à 54)
         }
 
         /// <summary>Étapes d'une leçon des parcours ajoutés ; faux si la leçon n'en fait pas partie.</summary>

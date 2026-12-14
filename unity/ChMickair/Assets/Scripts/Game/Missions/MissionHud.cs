@@ -282,6 +282,9 @@ namespace ChMickair.Game.Missions
                 string main = lt.NeedHeight ? Loc.F("LS_NEED_HEIGHT", Mathf.RoundToInt(lt.NeedHeightM), Mathf.RoundToInt(lt.NeedHeightNowM))
                             : LessonInfo.ObjectiveText(lt.Steps[Mathf.Min(lt.Index, n - 1)]);
                 if (!lt.NeedHeight && meas != "") main += "\n<color=#" + MeasureHex + ">" + meas + "</color>";
+                // Chantier 9 : leçons de figures : G, rotation, hauteur et rappel de sortie en direct.
+                string live = ctl.Lesson != null ? LessonInfo.AcroLiveText(ctl.Lesson, lt.Index, pg) : "";
+                if (live != "") main += "\n<color=#" + MeasureHex + ">" + live + "</color>";
                 UiKit.SetText(_instruction, main);
                 rest = CompactList(lt);
             }

@@ -163,6 +163,11 @@ namespace ChMickair.Sim
                 case "LS_FAIL_SPIRAL": return "V33T_CAUSE_SPIRAL";   // chantier 1b (L2) : avait le conseil générique
                 case LessonCatalog.FailCollapse: return "V33N3_CAUSE_COLLAPSE";   // chantier 1b (L2)
                 case LessonCatalog.FailGate: return "V33N3_CAUSE_GATE";
+                case LessonCatalog.FailWingRefused: return "V33N4_CAUSE_WING";   // chantier 9 : figures à régime
+                case LessonCatalog.FailLoopSpeed: return "V33N4_CAUSE_LOOP_SPEED";
+                case LessonCatalog.FailDorsal: return "V33N4_CAUSE_DORSAL";
+                case LessonCatalog.FailParachutal: return "V33N4_CAUSE_PARACHUTAL";
+                case LessonCatalog.FailEarlyRelease: return "V33N4_CAUSE_EARLY";
                 default: return "SCH_ADV_GENERIC";
             }
         }
