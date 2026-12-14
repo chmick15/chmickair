@@ -76,7 +76,7 @@ namespace ChMickair.Sim.Hud
         public const float HelpHeight = 48f, StatusHeight = 32f;
         // --- Sonde d'air (chantier 5, P3) : lecture éphémère (3 s) de l'air à 25 m, colonne de gauche, à mi-hauteur : hors de la pile
         // centrale, du bilan de vol, des zones du bas et de la colonne de droite (vario). Sa propre zone : rien ne la fait taire.
-        public const float ProbeLeft = 24f, ProbeTop = 360f, ProbeWidth = 296f, ProbeHeight = 144f;
+        public const float ProbeLeft = 24f, ProbeTop = 360f, ProbeWidth = 296f, ProbeHeight = 176f;
 
         // --- Bilan de vol (chantier 11) : panneau après le posé, centré, entre la pile du haut (bord bas 168) et les zones du bas
         // (la plus haute, le conseil, commence à 540). Ce n'est pas un message éphémère : il reste jusqu'à « Continuer ».

@@ -252,14 +252,16 @@ namespace ChMickair.Game.UI.Kit
                 if (t != null && reserveRight > 0f) t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x - reserveRight, t.rectTransform.sizeDelta.y);
             // Même taille pour tous les titres et toutes les lignes d'état : retour à la ligne (deux lignes au plus) plutôt que
             // réduction ; la carte grandit de 24 px par ligne ajoutée.
-            int tl = Lines(titleT, TextSize.Body), sl = Lines(subT, TextSize.Caption);
-            if (tl + sl > 2)
+            // 2026-12-14 : hauteurs MESURÉES (texte réel à la taille du réglage, 150 % compris) et non 24 px par ligne : la carte suit le texte,
+            // rien ne déborde ni ne se chevauche (« 1. Revisión previa y viento » en ES à 150 %).
+            float th = Measure(titleT, TextSize.Body), sh = Measure(subT, TextSize.Caption);
+            if (th + sh + 16f > sz.y)
             {
-                h = Mathf.Ceil((24f * (tl + sl) + 8f) / 8f) * 8f;
+                h = Mathf.Ceil((th + sh + 16f) / 8f) * 8f;
                 rt.sizeDelta = new Vector2(sz.x, h);
-                float top = h / 2f - 4f;
-                Lay(titleT, top - tl * 12f, tl);
-                Lay(subT, top - tl * 24f - sl * 12f, sl);
+                float top = h / 2f - 8f;
+                Lay(titleT, top - th / 2f, th);
+                Lay(subT, top - th - sh / 2f, sh);
             }
             var bar = UiKit.Box(rt, "Barre d'etat", selected ? UiTheme.Ink : c, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero,
                                 new Vector2(UiTheme.AccentBar, h));
@@ -267,27 +269,28 @@ namespace ChMickair.Game.UI.Kit
             return b;
         }
 
-        /// <summary>Nombre de lignes (1 à 3) d'un texte de carte à sa taille de thème, sans réduction (V33-LISIBILITE).</summary>
-        static int Lines(TMP_Text t, TextSize size)
+        /// <summary>Hauteur réelle (px) d'un texte de carte à sa taille de thème, sans réduction, trois lignes au plus (V33-LISIBILITE).</summary>
+        static float Measure(TMP_Text t, TextSize size)
         {
-            if (t == null || string.IsNullOrEmpty(t.text)) return t == null ? 0 : 1;
+            if (t == null) return 0f;
+            if (string.IsNullOrEmpty(t.text)) return 24f;
             UiKit.Fixed(t, UiTheme.Size(size));
             // Retour client du 14/12/2026 : plus de « … » dans les listes ; le nom passe sur trois lignes au plus, la carte grandit.
             t.overflowMode = TextOverflowModes.Overflow;
             t.maxVisibleLines = 3;
             t.lineSpacing = -12f;
-            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, 200f);
+            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, 300f);
             t.ForceMeshUpdate();
-            int n = t.textInfo != null ? Mathf.Clamp(t.textInfo.lineCount, 1, 3) : 1;
-            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, 24f * n);
-            return n;
+            float h = Mathf.Max(24f, Mathf.Ceil(t.preferredHeight));
+            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, h);
+            return h;
         }
 
-        static void Lay(TMP_Text t, float centerY, int lines)
+        static void Lay(TMP_Text t, float centerY, float height)
         {
             if (t == null) return;
             t.rectTransform.anchoredPosition = new Vector2(t.rectTransform.anchoredPosition.x, centerY);
-            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, 24f * lines);
+            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, height);
         }
 
         /// <summary>Titre de groupe avec compteur à droite (« 3 / 7 faits ») : titre de section doré, compteur secondaire, filet.
@@ -307,7 +310,8 @@ namespace ChMickair.Game.UI.Kit
             {
                 var n = Text(parent, "Compteur", counter, TextSize.Caption, UiKit.TopLeft, UiKit.TopLeft, new Vector2(pos.x + width - 136f, pos.y),
                              new Vector2(128f, 32f), TextAlignmentOptions.MidlineRight, UiTheme.TextSecondary);
-                UiKit.Shrinkable(n, 0.8f);
+                UiKit.Shrinkable(n, 0.7f);
+                n.textWrappingMode = TextWrappingModes.NoWrap;   // « 0 / 23 hechos » sur une ligne à 150 % (2026-12-14)
                 created?.Invoke(n.gameObject);
             }
             var rule = UiKit.Box(parent, "Filet", UiTheme.Rule, UiKit.TopLeft, UiKit.TopLeft, new Vector2(pos.x, pos.y - th), new Vector2(width, 1f), UiKit.Pixel);

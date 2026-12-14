@@ -19,6 +19,11 @@ namespace ChMickair.Sim
     /// Crash : alerte (chute, arbre, échec), jamais abandonnée quand la file déborde.</summary>
     public enum MessageKind { Welcome = 0, Toast = 1, Event = 2, Objective = 3, Crash = 4 }
 
+    /// <summary>Portée d'un message (V34, retour client « conseils de sol en vol ») : un message qui porte une invite d'action à pied
+    /// (« E : étaler la voile ») n'est vrai qu'à pied. Any : toujours valable (défaut). OnFoot : seulement à pied. InFlight :
+    /// seulement en mode parapente (voile au sol, gonflage, vol).</summary>
+    public enum MessageScope { Any = 0, OnFoot = 1, InFlight = 2 }
+
     /// <summary>Style d'affichage de la ligne du haut (v27) : information dorée, alerte rouge-orange, objectif cyan.</summary>
     public enum MessageStyle { Info, Alert, Objective }
 
@@ -80,6 +85,40 @@ namespace ChMickair.Sim
             public float Left;
             /// <summary>Étiquette libre du message (v26) : sert à l'affichage (icône), sans effet sur la file.</summary>
             public int Tag;
+            /// <summary>Portée (V34) : hors de son contexte, le message est retiré, jamais affiché ni ressuscité.</summary>
+            public MessageScope Scope;
+        }
+
+        /// <summary>Contexte courant (V34) : Any tant que l'interface ne l'a pas dit. Un message hors portée est refusé à la pose.</summary>
+        public MessageScope Context { get; private set; } = MessageScope.Any;
+
+        static bool InScope(MessageScope scope, MessageScope ctx) => scope == MessageScope.Any || ctx == MessageScope.Any || scope == ctx;
+
+        /// <summary>Change le contexte (à pied / en vol). À chaque changement, les messages d'une autre portée sont retirés
+        /// (courant et en attente), qu'une fenêtre ait figé leur minuteur ou non ; les Any (alertes, objectifs) restent.</summary>
+        public void SetContext(MessageScope ctx)
+        {
+            if (ctx == Context) return;
+            Context = ctx;
+            ClearWhere(q => !InScope(q.Scope, ctx));
+        }
+
+        /// <summary>Retire les messages d'une portée donnée (courant et en attente).</summary>
+        public void ClearScope(MessageScope scope) => ClearWhere(q => q.Scope == scope);
+
+        /// <summary>Téléportation ou changement de lieu (V34) : retire les messages éphémères (accueil, toasts, événements) ; les alertes
+        /// (Crash) et les objectifs de mission ou de leçon restent.</summary>
+        public void ClearTransient() => ClearWhere(q => q.Kind == MessageKind.Welcome || q.Kind == MessageKind.Toast || q.Kind == MessageKind.Event);
+
+        void ClearWhere(Predicate<Item> match)
+        {
+            if (Current != null && match(Current)) Current = null;
+            _queue.RemoveAll(match);
+            if (Current == null && _queue.Count > 0)
+            {
+                Current = _queue[0];
+                _queue.RemoveAt(0);
+            }
         }
 
         readonly List<Item> _queue = new List<Item>();
@@ -93,19 +132,20 @@ namespace ChMickair.Sim
 
         /// <summary>Ajoute un message (affiché tout de suite si la file est vide ou s'il est plus prioritaire). La durée
         /// demandée est allongée selon ReadingTime (v27) : un long message ou une alerte reste lisible.</summary>
-        public void Post(string text, float seconds, MessageKind kind, int tag = 0)
+        public void Post(string text, float seconds, MessageKind kind, int tag = 0, MessageScope scope = MessageScope.Any)
         {
             if (string.IsNullOrEmpty(text) || seconds <= 0f) return;
+            if (!InScope(scope, Context)) return;   // V34 : une invite de marche n'est pas posée en vol (ni l'inverse)
             if (Current != null && Current.Text == text) return;
             foreach (var q in _queue) if (q.Text == text) return;
             seconds = ReadingTime.Seconds(text, seconds, kind == MessageKind.Crash);
-            var item = new Item { Text = text, Kind = kind, Total = seconds, Left = seconds, Tag = tag };
+            var item = new Item { Text = text, Kind = kind, Total = seconds, Left = seconds, Tag = tag, Scope = scope };
             if (Current == null) { Current = item; return; }
             if (kind > Current.Kind)
             {
                 // Le message courant reprend après celui-ci, avec le temps qui lui reste (v27 : il n'est plus abandonné).
                 if (Current.Left > 0f)
-                    Insert(new Item { Text = Current.Text, Kind = Current.Kind, Total = Current.Total, Left = Current.Left, Tag = Current.Tag });
+                    Insert(new Item { Text = Current.Text, Kind = Current.Kind, Total = Current.Total, Left = Current.Left, Tag = Current.Tag, Scope = Current.Scope });
                 Current = item;
                 return;
             }

@@ -561,6 +561,12 @@ namespace ChMickair.Game.UI
         {
             if (_map.Thermals == null) { UiKit.SetText(_thermLegend, ""); return; }   // texte vide : le fond du texte disparaît avec lui
             string txt = Loc.F("THERMMAP_LEGEND", ColorUtility.ToHtmlStringRGB(RegionMapView.ThermalRising), ColorUtility.ToHtmlStringRGB(RegionMapView.ThermalCut));
+            // V34 : liste vide (matin, thermiques trop faibles) : la légende dit pourquoi la carte ne montre rien.
+            if (_map.Thermals.Count == 0)
+            {
+                string why = ChMickair.Sim.ThermalAvailability.KeyOf(_o.ThermalAvailabilityNow());
+                if (why.Length > 0) txt = Loc.Get(why);
+            }
             if (_thermLegend.text != txt) UiKit.SetText(_thermLegend, txt);
         }
 

@@ -72,7 +72,7 @@ SPEED_REAL,Réaliste (≈ 5 km/h),Realistic (≈ 5 km/h),Realista (≈ 5 km/h)
 SPEED_FAST,Rapide (× 3),Fast (× 3),Rápida (× 3)
 SPEED_EXPRESS,Express (× 8),Express (× 8),Exprés (× 8)
 TOAST_WELCOME,Bienvenue dans la vallée du Mickair ! {c:menu|Échap} : menu.,Welcome to the Mickair valley! {c:menu|Esc}: menu.,¡Bienvenido al valle del Mickair! {c:menu|Esc}: menú.
-TOAST_TAKEOFF_REACHED,Décollage atteint ! {k:e} : étaler la voile et décoller.,Take-off reached! {k:e}: lay out the wing and launch.,¡Despegue alcanzado! {k:e}: extender la vela y despegar.
+TOAST_TAKEOFF_REACHED,Décollage atteint !,Take-off reached!,¡Despegue alcanzado!
 TOAST_SUMMIT_REACHED,Sommet atteint !,Summit reached!,¡Cumbre alcanzada!
 TOAST_SECRET_FOUND,Décollage secret découvert : %s !,Secret take-off found: %s!,¡Despegue secreto descubierto: %s!
 TOAST_TOO_STEEP,Trop raide pour monter ici : cherche un sentier,Too steep to climb here: look for a trail,Demasiado empinado para subir aquí: busca un sendero
@@ -2790,3 +2790,20 @@ DAILY_PORT_NAME,Balises de Port-Thermique,Thermal Port gates,Balizas de Puerto T
 DAILY_PORT_BRIEF,"Décolle de la Brise, passe la balise de Port-Thermique puis celle de l'atterrissage du Lac, dans cet ordre.","Take off from the Brise, cross the Thermal Port gate then the Lake landing field gate, in that order.","Despega de la Brisa, cruza la baliza de Puerto Térmico y luego la del aterrizaje del Lago, en ese orden."
 DAILY_ALPAGES_NAME,Des Alpages à Saint-Aile,From the Alpine Meadows to Saint-Aile,De los Alpages a Saint-Aile
 DAILY_ALPAGES_BRIEF,"Décolle des Alpages par matinée calme et franchis la balise de l'atterrissage de Saint-Aile : la voile ne tient pas toute seule, pilote vers la balise.","Take off from the Alpine Meadows on a calm morning and cross the Saint-Aile landing gate: the wing won't get there by itself, steer towards the gate.","Despega de los Alpages en una mañana tranquila y cruza la baliza del aterrizaje de Saint-Aile: la vela no llega sola, pilota hacia la baliza."
+THERMAV_NOSUN,"Pas de thermique à cette heure : le soleil n'a pas encore chauffé le sol (compte vers 10 h).","No thermals at this hour: the sun has not heated the ground yet (expect them from about 10:00).","Sin térmicas a esta hora: el sol aún no ha calentado el suelo (cuenta con ellas hacia las 10:00)."
+THERMAV_WEAK,"Thermiques trop faibles pour l'instant : la convection démarre à peine.","Thermals too weak for now: convection is only just starting.","Térmicas demasiado débiles por ahora: la convección apenas empieza."
+THERMAV_NONE,"Aucun thermique actif à moins de 3 km : cherche plus loin, ou près d'un versant au soleil.","No active thermal within 3 km: look further, or near a sunlit slope.","Ninguna térmica activa a menos de 3 km: busca más lejos, o cerca de una ladera soleada."
+PROBE_NOT_FLYING,Sonde utilisable en vol.,The probe works in flight only.,La sonda solo funciona en vuelo.
+THERMIVIZ_HINT,Thermiques dès 10 h environ : le matin rien ne s'affiche.,Thermals from about 10:00: nothing shows in the morning.,Térmicas desde las 10:00 aprox.: por la mañana no se ve nada.
+V34_MUSIC_TRACK,Musique,Music,Música
+V34_MUSIC_AUTO,Automatique,Automatic,Automática
+V34_MUSIC_CIEL,Ciel Bémol,Ciel Bémol,Ciel Bémol
+V34_MUSIC_VALLEE,Vallée,Valley,Valle
+V34_MUSIC_VALLEE_UP,Vallée (montée),Valley (climb),Valle (ascenso)
+V34_MUSIC_VOLT,Volt,Volt,Volt
+V34_MUSIC_VERIDIS,Veridis Futura,Veridis Futura,Veridis Futura
+V34_MUSIC_DALE,Dale Tiempo al Tiempo,Dale Tiempo al Tiempo,Dale Tiempo al Tiempo
+V34_SET_SEC_GAME,Jeu,Game,Juego
+V34_SET_SEC_SOUND,Son,Sound,Sonido
+V34_SET_SEC_DISPLAY,Affichage,Display,Pantalla
+V34_SET_SEC_PILOT,Pilote et code,Pilot and code,Piloto y código

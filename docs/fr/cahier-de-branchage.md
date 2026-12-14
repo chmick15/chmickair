@@ -327,6 +327,12 @@ de vol » (mockup à proposer au client pendant le chantier 2) et les décisions
 - Musique : ✅ tous les appels `SetTrack` actés — menu → « ciel-bemol », vol tranquille →
   « vallee », cross/vitesse → « vallee-montee », speedfly + compétitions en ligne → « volt »,
   lobby multi → « veridis », **manches multi → « dale »** (§ 5.0, `musique-ambiances.md`).
+- Musique, **décision client du 2026-12-14** : (1) **rotation au menu pause** : une piste différente à chaque
+  ouverture parmi « ciel-bemol », « veridis », « dale », « volt » (`MusicRotation.Next`), en mode Automatique seulement ;
+  (2) **« Musique en vol » ALLUMÉE par défaut** (0,50 ; un joueur qui l'avait éteinte la garde éteinte) ;
+  (3) réglage **« Musique : Automatique / piste »** dans Réglages > Son (`MusicRouter` : `MusicContext.Forced`,
+  prime sur tout, y compris la rotation) avec aperçu dans l'onglet Réglages (musique allumée : la piste du jeu joue,
+  le générique `TitleMusic` seulement musique éteinte).
 - Musique « Volt » : ✅ nom, usages (speedfly/compétitions en ligne) et mix 0,40 en manche actés
   le 2026-12-09. « Volt — Calme » : **reportée**.
 - Musique « Veridis Futura » : ✅ usage acté — lobby/salle d'attente multijoueur = « veridis ».

@@ -34,3 +34,17 @@ météo, le glossaire, le bilan de vol et le menu « Au sol ». Code pur : `Sim/
 ## 3. Espacements et tailles
 Grille de 8 px, espacements 8 / 16 / 32 ; couleurs et tailles de texte : les tokens de `docs/fr/ui-guide.md` (palette 60 / 30 / 10, `UiTheme`).
 Aucun nom tronqué « … » : retour à la ligne ou colonne unique.
+
+## 5. Menu pause : place conservée et sections (retour client, 2026-12-14)
+
+- **Un réglage ne déplace jamais la page ni le focus.** Curseur, bascule ou liste : seules les valeurs de la page active sont relues, en place
+  (`MainMenu.RefreshValues`) ; aucune reconstruction, sauf langue, taille du texte ou disposition du clavier, et alors l'onglet, le défilement
+  de chaque zone et le contrôle sélectionné sont rétablis (`MainMenu.CaptureView/RestoreView`, `Sim/Hud/TextScaleRebuild.cs`, `MenuViewMemory`).
+- **Le défilement suit le clavier et la manette, pas la souris** (`UiKit.ScrollFollow`, `MenuNavigation.ShouldRevealOnSelect`) : un clic ou un
+  glissement sur un curseur laisse la page où elle est. Même suivi sur Réglages, Pilotage, Missions, Équipement, Aller à, boutique et sac.
+- **À l'ouverture, « Reprendre » (action principale, accent) est sélectionné** quand une partie est en cours (Entrée reprend le jeu) ; sinon l'onglet courant.
+- **Réglages** : barre de sections **Jeu / Son / Affichage / Pilote et code** au-dessus de la page défilante ; ← → entre sections, Entrée défile
+  jusqu'à la section (en place, le focus reste sur la section), ↓ entre dans les réglages, ↑ remonte à l'onglet. Un seul Échap par niveau (`MenuStack`).
+- **Musique** : l'onglet Réglages joue la piste du jeu (aperçu) quand la musique est allumée ; « Musique : Automatique / piste » juste sous le volume.
+- Limite connue : la colonne de navigation à gauche (Reprendre / Aller à / … / Quitter) n'est pas faite : la mise en page à deux colonnes de 440 px de
+  chaque onglet (≈ 70 constantes de largeur, Missions comprises) n'y tient pas sans réécriture ; les onglets restent en haut.

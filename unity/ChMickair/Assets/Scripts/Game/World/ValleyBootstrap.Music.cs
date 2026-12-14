@@ -1,5 +1,6 @@
 using ChMickair.Game.Audio;
 using ChMickair.Sim.Audio;
+using ChMickair.Game.UI;
 using ChMickair.Sim;
 using UnityEngine;
 
@@ -19,6 +20,25 @@ namespace ChMickair.Game
         /// <summary>Manche multijoueur en cours (piste « dale »). Mis par le futur multijoueur.</summary>
         public bool MusicMultiRound;
 
+        // Rotation du menu pause (décision client du 2026-12-14) : une piste différente à chaque ouverture (MusicRotation.Next) ; le rang
+        // est mémorisé d'une session à l'autre pour que le premier menu change aussi.
+        bool _pauseWasOpen;
+        int _menuOpens = -1;
+        string _menuTrack;
+
+        string MenuRotationTrack(bool pauseOpen)
+        {
+            if (_menuOpens < 0) _menuOpens = PlayerPrefs.GetInt("cm.menuopens", 0);
+            if (pauseOpen && !_pauseWasOpen)
+            {
+                _menuOpens++;
+                PlayerPrefs.SetInt("cm.menuopens", _menuOpens);
+                _menuTrack = MusicRotation.Next(_menuOpens);
+            }
+            _pauseWasOpen = pauseOpen;
+            return pauseOpen ? _menuTrack : null;
+        }
+
         void UpdateMusicTrack(float dt, bool menu)
         {
             if (_inGameMusic == null) _inGameMusic = GetComponent<InGameMusic>();
@@ -34,6 +54,8 @@ namespace ChMickair.Game
                 CompetitionRound = Competitions != null && Competitions.Active && !Competitions.Finished,
                 MultiLobby = MusicMultiLobby,
                 MultiRound = MusicMultiRound,
+                MenuTrack = MenuRotationTrack(_hud != null && _hud.MenuOpen),
+                Forced = GameSettings.GameMusicTrack,   // Réglages > Son : la piste choisie prime ; null = Automatique
             };
             string track = _musicRouter.Update(dt, ctx);
             _inGameMusic.SetLevel(_musicRouter.Level);   // 0,40 pendant une manche de compétition, 0,30 sinon

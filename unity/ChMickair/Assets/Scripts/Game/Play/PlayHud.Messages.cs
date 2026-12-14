@@ -59,7 +59,7 @@ namespace ChMickair.Game.Play
 
         /// <summary>Conseil du moniteur (v26) : bandeau du bas, à pied. Sa propre file ; un conseil reste lisible sept secondes.
         /// V33-RETRY-POSE : `anyMode` : conseil de reprise, montré aussi en mode parapente (au-dessus des invites de la voile).</summary>
-        public void Advice(string text, float seconds = 7f, bool anyMode = false) => _advice.Post(text, seconds, MessageKind.Event, anyMode ? 1 : 0);
+        public void Advice(string text, float seconds = 7f, bool anyMode = false) => _advice.Post(text, seconds, MessageKind.Event, anyMode ? 1 : 0, anyMode ? MessageScope.Any : MessageScope.OnFoot);
 
         /// <summary>V33-RETRY-POSE : Échap / B referment le conseil affiché. Renvoie vrai si la touche a servi.</summary>
         public bool DismissAdvice()
@@ -172,12 +172,23 @@ namespace ChMickair.Game.Play
 
         /// <summary>Message de l'écran (une seule file, v18) : accueil, toast ou événement. `kind` règle la priorité : un message
         /// plus important interrompt l'autre, qui reprend ensuite ; un « Crash » est retiré quand on revole.</summary>
-        public void Message(string text, float seconds = 4f, MessageKind kind = MessageKind.Toast)
+        public void Message(string text, float seconds = 4f, MessageKind kind = MessageKind.Toast, MessageScope scope = MessageScope.Any)
         {
-            _queue.Post(text, seconds, kind);
+            _queue.Post(text, seconds, kind, 0, scope);
             _message.text = _queue.Text;
         }
 
+
+        /// <summary>V34 : le pilote change de lieu (téléportation, départ de leçon) : les messages éphémères d'avant (accueil, toasts, événements)
+        /// et les conseils de marche sont retirés ; les alertes (Crash) et les objectifs restent.</summary>
+        public void Relocated()
+        {
+            _queue.SetContext(MessageScope.OnFoot);   // le pilote est remis à pied : le toast d'arrivée posé juste après est de portée À pied
+            _advice.SetContext(MessageScope.OnFoot);
+            _queue.ClearTransient();
+            _advice.ClearScope(MessageScope.OnFoot);
+            _message.text = _queue.Text;
+        }
 
         /// <summary>Efface le message affiché et ceux en attente (v25.4 : au redémarrage d'une leçon ou d'une mission, l'ancien
         /// résultat ne reste pas à l'écran).</summary>

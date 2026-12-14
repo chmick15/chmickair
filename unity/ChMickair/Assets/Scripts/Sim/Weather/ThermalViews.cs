@@ -295,4 +295,50 @@ namespace ChMickair.Sim
 
         public void Reset() { _last = double.NegativeInfinity; Has = false; }
     }
+
+    // ---------------------------------------------------------------------------------------------- V34 : disponibilité
+
+    /// <summary>Pourquoi on voit (ou non) des thermiques maintenant. NoSun : le soleil n'a pas chauffé le sol (avant 9 h, ou le soir) ;
+    /// TooWeak : la convection existe mais reste sous le seuil (matinée, préréglage faible) ; NoneNearby : il y en a, mais pas à moins de
+    /// 3 km ; Active : au moins une colonne dans le rayon.</summary>
+    public enum ThermalAvail { Active = 0, NoSun = 1, TooWeak = 2, NoneNearby = 3 }
+
+    public static class ThermalAvailability
+    {
+        /// <summary>Seuil de ThermalField.Update : sous cette force du jour, aucun thermique n'est produit.</summary>
+        public const float MinDayStrength = 0.2f;
+
+        /// <summary>Lecture pure (heure, force du jour, colonnes actives) : même logique que ThermalField.Update.</summary>
+        public static ThermalAvail Of(Weather w, Vector3 pilot, float rangeM = ThermalVizPolicy.RangeM)
+        {
+            if (w == null) return ThermalAvail.NoSun;
+            if (w.Diurnal() <= 0.001f) return ThermalAvail.NoSun;
+            if (w.ThermalStrengthNow() < MinDayStrength) return ThermalAvail.TooWeak;
+            if (ThermalVizPolicy.Select(w.Thermals, pilot, true, rangeM, 1).Count > 0) return ThermalAvail.Active;
+            return w.Thermals.Active.Count == 0 ? ThermalAvail.TooWeak : ThermalAvail.NoneNearby;
+        }
+
+        /// <summary>Clé de texte qui explique l'absence de thermique ; "" si Active.</summary>
+        public static string KeyOf(ThermalAvail a)
+            => a == ThermalAvail.NoSun ? "THERMAV_NOSUN" : a == ThermalAvail.TooWeak ? "THERMAV_WEAK" : a == ThermalAvail.NoneNearby ? "THERMAV_NONE" : "";
+    }
+
+    /// <summary>Limiteur du message « pas de thermique » quand la visualisation est activée : une fois par vol, puis pas avant MinGapS.
+    /// Horloge fournie par l'appelant.</summary>
+    public sealed class ThermalNotice
+    {
+        public const double MinGapS = 60.0;
+        double _last = double.NegativeInfinity;
+        bool _toldThisFlight;
+
+        /// <summary>Vrai (une fois) si le message doit être posé maintenant.</summary>
+        public bool ShouldTell(double now, bool flying, bool vizOn, ThermalAvail avail)
+        {
+            if (!flying) { _toldThisFlight = false; return false; }
+            if (!vizOn || avail == ThermalAvail.Active || _toldThisFlight || now - _last < MinGapS) return false;
+            _toldThisFlight = true;
+            _last = now;
+            return true;
+        }
+    }
 }

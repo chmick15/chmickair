@@ -38,6 +38,11 @@ namespace ChMickair.Sim.Audio
         public static MusicAction ForOptionsMusic(bool playing, bool wanted)
             => wanted == playing ? MusicAction.None : (wanted ? MusicAction.Start : MusicAction.Stop);
 
+        /// <summary>Décision client du 2026-12-14 : dans l'onglet Réglages, musique allumée ⇒ l'ambiance du jeu (InGameMusic) joue la piste
+        /// choisie (aperçu) ; le générique (TitleMusic) ne joue que musique éteinte. Même règle : jamais de relance si elle joue déjà.</summary>
+        public static MusicAction ForOptionsMusic(bool titlePlaying, bool inSettings, bool gameMusicOn)
+            => ForOptionsMusic(titlePlaying, inSettings && !gameMusicOn);
+
         /// <summary>Déduit le changement d'un réglage de musique : activation, volume ou rien.</summary>
         public static MusicChange Diff(bool wasOn, float wasVolume, bool isOn, float isVolume)
         {

@@ -79,6 +79,12 @@ namespace ChMickair.Game
         /// l'équipement ou sans météo.</summary>
         public System.Collections.Generic.IList<ChMickair.Sim.ThermalMark> ThermalMarksForMap()
             => Weather != null && ThermalMapOwned != null && ThermalMapOwned() ? ChMickair.Sim.ThermalMarks.Strongest(ChMickair.Sim.ThermalMarks.Active(Weather.Thermals), ChMickair.Sim.ThermalMarks.MapMax) : null;
+        /// <summary>V34 : pourquoi il y a (ou non) des thermiques autour du joueur maintenant (matin, trop faibles, aucun à moins de 3 km).</summary>
+        public ChMickair.Sim.ThermalAvail ThermalAvailabilityNow()
+        {
+            var p = PlayerPosition;
+            return ChMickair.Sim.ThermalAvailability.Of(Weather, new SN.Vector3(p.X, p.Y, p.Z));
+        }
         /// <summary>Sauvegarde manuelle (v22, menu Échap et Réglages) : Hike &amp; Fly écrit la progression et la position ; renvoie vrai si écrite.</summary>
         public System.Func<bool> SaveGame { get; set; }
         /// <summary>Code secret saisi dans Réglages (v23) : fourni par HikeFlyGame (« bicicleta » débloque le vélo).</summary>
@@ -745,6 +751,7 @@ namespace ChMickair.Game
         }
 
         ThermalViz _thermViz;
+        ChMickair.Sim.ThermalNotice _thermNotice;
         ThermalBirdsView _thermBirds;
         /// <summary>Visualisation des colonnes (essais, captures).</summary>
         public ThermalViz ThermalVizView => _thermViz;
@@ -762,6 +769,12 @@ namespace ChMickair.Game
             _thermBirds.Tick(Weather, viewer, true);
             bool flying = CurrentMode == PlayMode.Glider && Parapente != null && Parapente.CurrentState == Paraglider.State.Flying;
             _thermViz.Tick(dt, Weather, viewer, Cam, flying && !menu && !_hud.Modal, GameSettings.AccessibleFlight);
+            // V34 : visualisation activée mais aucun thermique : un message par vol (puis pas avant 60 s) dit pourquoi, au lieu du silence.
+            _thermNotice ??= new ChMickair.Sim.ThermalNotice();
+            bool vizOn = ChMickair.Sim.ThermalVizPolicy.Effective(GameSettings.ThermalViz, GameSettings.AccessibleFlight) != ChMickair.Sim.ThermalVizMode.Off;
+            var avail = flying && vizOn ? ChMickair.Sim.ThermalAvailability.Of(Weather, viewer) : ChMickair.Sim.ThermalAvail.Active;
+            if (_thermNotice.ShouldTell(Time.unscaledTimeAsDouble, flying, vizOn, avail))
+                _hud.Message(Loc.Get(ChMickair.Sim.ThermalAvailability.KeyOf(avail)), 7f, MessageKind.Toast, MessageScope.InFlight);
         }
 
         /// <summary>Repère (v12) : la balise 3D le suit (à pied comme en vol) ; à pied, il est atteint à moins de 30 m : message,
@@ -774,7 +787,7 @@ namespace ChMickair.Game
                 if (Target.Reached(d))
                 {
                     Target.Clear();
-                    _hud.Message(PlayTexts.Get("TOAST_WP_REACHED"), 5f);
+                    _hud.Message(PlayTexts.Get("TOAST_WP_REACHED"), 5f, MessageKind.Toast, MessageScope.OnFoot);
                 }
             }
             _beacon ??= new WaypointBeacon();
@@ -1093,14 +1106,14 @@ namespace ChMickair.Game
                 // ne bloquent que le décollage (§ 15.16). Refus : hors carte, eau, dans un bâtiment, dans un véhicule.
                 if (Extension != null && Extension.HidesHiker)
                 {
-                    _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f);
+                    _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f, MessageKind.Toast, MessageScope.OnFoot);
                     return;
                 }
                 if (!SpreadAllowed(_freeVerdict))
                 {
                     // Refus loin d'un décollage (v21) : un seul message, le motif. Où aller (« Échap : Aller à… ») est dit une
                     // seule fois, par l'invite du bas (PromptText, PROMPT_NO_TAKEOFF).
-                    _hud.Message(PlayTexts.Get(LaunchMessageKey(_freeVerdict)), 5f);
+                    _hud.Message(PlayTexts.Get(LaunchMessageKey(_freeVerdict)), 5f, MessageKind.Toast, MessageScope.OnFoot);
                     return;
                 }
                 heading = _freeVerdict == LaunchVerdict.Ok ? _freeHeading : WindHeading(pos);
@@ -1115,7 +1128,7 @@ namespace ChMickair.Game
             // (« Décoller quand même ? »), une seconde dans les 8 s décolle.
             if (!_foehnGate.TryLaunch(Weather != null && Weather.Preset.Foehn, Time.unscaledTimeAsDouble))
             {
-                _hud.Message(PlayTexts.Get("LAUNCH_FOEHN_CONFIRM"), 6f);
+                _hud.Message(PlayTexts.Get("LAUNCH_FOEHN_CONFIRM"), 6f, MessageKind.Toast, MessageScope.OnFoot);
                 return;
             }
             SpreadAt(pos, heading, false);
@@ -1138,7 +1151,7 @@ namespace ChMickair.Game
             bool ok = instant ? Parapente.SpreadNow(pos, heading) : Parapente.BeginSpreading(pos, heading);
             if (!ok)
             {
-                _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f);
+                _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f, MessageKind.Toast, MessageScope.OnFoot);
                 return false;
             }
             Started = true;
@@ -1353,7 +1366,7 @@ namespace ChMickair.Game
             }
             if (!TeleportAllowedNow()) return false;
             PutAt(p);
-            _hud.Message(PlayTexts.F("TOAST_ARRIVED", Loc.PlaceName(p.Id, p.Name)), 5f);
+            _hud.Message(PlayTexts.F("TOAST_ARRIVED", Loc.PlaceName(p.Id, p.Name)), 5f, MessageKind.Toast, MessageScope.OnFoot);
             _hud.Teleported(p);
             return true;
         }
@@ -1377,6 +1390,7 @@ namespace ChMickair.Game
         {
             Missions?.OnTeleport();   // une mission en cours part de son propre décollage : elle s'arrête ici
             Competitions?.OnTeleport();
+            _hud.Relocated();   // V34 : les messages du lieu quitté ne suivent pas (alertes et objectifs restent)
             float face = p.HeadingDeg * Mathf.Deg2Rad;
             float back = p.Type == "takeoff" ? BackOffset : 0f;
             var xz = new SN.Vector2(p.X, p.Z) + new SN.Vector2(-Mathf.Sin(face), Mathf.Cos(face)) * back;

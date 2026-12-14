@@ -295,5 +295,71 @@ namespace ChMickair.Sim.Tests
             }
             Assert.Fail("aucune bulle coupée trouvée dans la journée");
         }
-    }
+    
+        // ------------------------------------------------------------------ V34 : disponibilité des thermiques
+
+        [Test]
+        public void V34_Morning0755_IsNoSun_ForEveryPreset_AndFieldIsEmpty()
+        {
+            foreach (var id in new[] { "blue_morning", "cross_day", "post_frontal", "valley_breeze", "foehn", "calm", "soaring" })
+            {
+                if (WeatherPreset.ById(id) == null) continue;
+                var w = MakeWeather(id, 7.92f, 5, 100.0);
+                Assert.AreEqual(0, w.Thermals.Active.Count, id);
+                Assert.AreEqual(ThermalAvail.NoSun, ThermalAvailability.Of(w, new Vector3(0f, 1700f, 0f)), id);
+                Assert.AreEqual("THERMAV_NOSUN", ThermalAvailability.KeyOf(ThermalAvail.NoSun));
+            }
+        }
+
+        [Test]
+        public void V34_Noon_IsActive_NearAColumn_AndNoneNearbyFarAway()
+        {
+            var w = Cross();
+            var col = w.Thermals.Active[0];
+            Assert.AreEqual(ThermalAvail.Active, ThermalAvailability.Of(w, new Vector3(col.X, col.Base + 100f, col.Z)));
+            Assert.AreEqual(ThermalAvail.NoneNearby, ThermalAvailability.Of(w, new Vector3(1e6f, 1500f, 1e6f)));
+            Assert.AreEqual("", ThermalAvailability.KeyOf(ThermalAvail.Active));
+        }
+
+        [Test]
+        public void V34_WeakConvection_IsTooWeak()
+        {
+            var p = WeatherPreset.ById("cross_day");
+            p.StartHour = 10f; p.ThermalMs = 0.8f;   // Diurnal(10 h) = 0,16 : force du jour 0,13 < 0,2
+            var w = new Weather(TestData.Region, p, 5) { Dynamic = false };
+            w.Update(100.0);
+            Assert.AreEqual(ThermalAvail.TooWeak, ThermalAvailability.Of(w, Vector3.Zero));
+        }
+
+        [Test]
+        public void V34_EmptyField_GivesNoViewsAndNoException()
+        {
+            var w = MakeWeather("cross_day", 7.92f, 5, 100.0);
+            Assert.That(ThermalVizPolicy.Select(w.Thermals, Vector3.Zero, true), Is.Empty);
+            Assert.That(ThermalBirds.Poses(w.Thermals, 5, 10.0, Vector3.Zero), Is.Empty);
+        }
+
+        [Test]
+        public void V34_Probe_Morning_ReadsZeroEverywhere_NotWorth()
+        {
+            var w = MakeWeather("cross_day", 7.92f, 5, 100.0);
+            var r = AirProbe.Sample(w.Thermals, new Vector3(0f, 1700f, 0f), 0f, false);
+            Assert.AreEqual(0f, r.Here); Assert.AreEqual(0f, r.Front); Assert.AreEqual(0f, r.Left);
+            Assert.IsFalse(r.Worth);
+        }
+
+        [Test]
+        public void V34_Notice_OncePerFlight_Then60Seconds()
+        {
+            var n = new ThermalNotice();
+            Assert.IsFalse(n.ShouldTell(0, false, true, ThermalAvail.NoSun), "au sol : rien");
+            Assert.IsFalse(n.ShouldTell(1, true, false, ThermalAvail.NoSun), "visualisation éteinte : rien");
+            Assert.IsFalse(n.ShouldTell(2, true, true, ThermalAvail.Active), "thermique présent : rien");
+            Assert.IsTrue(n.ShouldTell(3, true, true, ThermalAvail.NoSun));
+            Assert.IsFalse(n.ShouldTell(4, true, true, ThermalAvail.NoSun), "une seule fois par vol");
+            n.ShouldTell(5, false, true, ThermalAvail.NoSun);   // posé : le vol suivant peut reparler...
+            Assert.IsFalse(n.ShouldTell(10, true, true, ThermalAvail.NoSun), "... mais pas avant 60 s");
+            Assert.IsTrue(n.ShouldTell(70, true, true, ThermalAvail.NoSun));
+        }
+}
 }

@@ -13,7 +13,7 @@ using UnityEngine;
 using SN = System.Numerics;
 
 // Captures du chantier 5 (météo / thermiques) : carte avec les thermiques actifs (P1), oiseaux (P2), sonde d'air (P3) et les
-// quatre modes de visualisation des colonnes (P7). Journée de cross, 14 h, graine 5 ; carte des thermiques dans l'inventaire.
+// quatre modes de visualisation des colonnes (P7). Journée de cross, 12 h (V34 : midi ; matin 07:55 en fin de scénario), graine 5 ; carte des thermiques dans l'inventaire.
 //   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.Chantier5Captures.Run -captureDir <dossier>
 // Images : <dossier>/c5_*.png (1600 × 900). Inventaire d'essai, aucune sauvegarde.
 namespace ChMickair.EditorTools
@@ -40,7 +40,7 @@ namespace ChMickair.EditorTools
             HikeFlyGame.Install(boot, Path.Combine(Application.temporaryCachePath, "progress_c5.json"));
             boot.ApplyEquipment(inv);
             boot.TeleportTo(boot.Region.Poi("deco_alpages"));
-            boot.SetWeatherOverride("cross_day", 14f, 5);
+            boot.SetWeatherOverride("cross_day", 12f, 5);   // V34 : midi (convection établie)
             int oldViz = (int)GameSettings.ThermalViz;
             try
             {
@@ -55,7 +55,7 @@ namespace ChMickair.EditorTools
                 Frames(boot, 0.3f);
 
                 // Vol : le pilote se place à 450 m d'une colonne forte, à mi-hauteur, cap sur elle.
-                var th = boot.Weather.Thermals.Active.Where(t => t.EndAge <= 0f && t.Strength > 2f && t.Top - t.Bottom > 250f)
+                var th = boot.Weather.Thermals.Active.Where(t => t.EndAge <= 0f && t.Strength > 1.5f && t.Top - t.Bottom > 250f)
                               .OrderByDescending(t => t.Strength).First();
                 float y = (th.Bottom + th.Top) * 0.5f;
                 var c = ThermalField.CenterAt(th, y);
@@ -86,6 +86,50 @@ namespace ChMickair.EditorTools
                 Frames(boot, 0.3f);
                 Shot(boot.Cam, "sonde");
                 Debug.Log("[Ch'Mickair] c5 HUD : chevauchements=" + boot.Hud.HudOverlapCount("c5"));
+            }
+            finally { GameSettings.SetThermalViz(oldViz); }
+            Morning(boot);
+        }
+
+        static string HudMessage(ValleyBootstrap boot)
+        {
+            var f = typeof(PlayHud).GetField("_message", BindingFlags.NonPublic | BindingFlags.Instance);
+            return ((TMPro.TextMeshProUGUI)f.GetValue(boot.Hud)).text;
+        }
+
+        /// <summary>V34 : (1) toast de lieu à pied puis décollage : le toast ne suit pas en vol ; (2) matin 07:55, visualisation « Complet » :
+        /// message explicatif unique, sonde (U) avec la ligne qui dit pourquoi, hors vol : « Sonde utilisable en vol ».</summary>
+        static void Morning(ValleyBootstrap boot)
+        {
+            int oldViz = (int)GameSettings.ThermalViz;
+            try
+            {
+                boot.SetWeatherOverride("cross_day", 12f, 5);
+                boot.PlaceForLesson(boot.Region.Poi("deco_cumulus"), WingStart.Packed);   // remet le pilote à pied (le vol précédent est quitté)
+                Frames(boot, 0.2f);
+                // Le toast que poste HikeFlyGame.PlaceText à l'arrivée à un décollage : portée « à pied ».
+                boot.Hud.Message("Décollage du Cumulus — 2050 m\nDécollage atteint !", 6f, MessageKind.Toast, MessageScope.OnFoot);
+                Frames(boot, 0.4f);
+                Debug.Log("[Ch'Mickair] v34 a pied : message='" + HudMessage(boot).Replace("\n", " / ") + "'");
+                Shot(boot.Cam, "v34_toast_a_pied");
+                boot.StartFlightAt(new SN.Vector3(boot.Walker.Position.X, boot.Walker.Position.Y + 60f, boot.Walker.Position.Z), 0f);
+                Frames(boot, 0.4f);
+                Debug.Log("[Ch'Mickair] v34 en vol : message='" + HudMessage(boot).Replace("\n", " / ") + "'");
+                Shot(boot.Cam, "v34_vol_sans_toast");
+
+                boot.SetWeatherOverride("cross_day", 7.92f, 5);
+                GameSettings.SetThermalViz(3);
+                var p = boot.Parapente.PilotWorldPosition();
+                boot.StartFlightAt(new SN.Vector3(p.X, p.Y, p.Z), 0f);
+                Frames(boot, 0.5f);
+                Debug.Log("[Ch'Mickair] v34 matin : actifs=" + boot.Weather.Thermals.Active.Count + " dispo=" + boot.ThermalAvailabilityNow()
+                          + " message='" + HudMessage(boot).Replace("\n", " / ") + "'");
+                Shot(boot.Cam, "v34_matin_message");
+                GameSettings.SetThermalViz(0);
+                typeof(PlayHud).GetMethod("ProbeAir", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(boot.Hud, null);
+                Frames(boot, 0.4f);
+                Shot(boot.Cam, "v34_matin_sonde");
+                Debug.Log("[Ch'Mickair] v34 HUD matin : chevauchements=" + boot.Hud.HudOverlapCount("v34"));
             }
             finally { GameSettings.SetThermalViz(oldViz); }
         }

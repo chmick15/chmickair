@@ -65,6 +65,8 @@ namespace ChMickair.Sim.Audio
         public bool CompetitionRound;     // manche de compétition en cours
         public bool MultiLobby;           // lobby / salle d'attente multijoueur (pas encore branché)
         public bool MultiRound;           // manche multijoueur (pas encore branché)
+        public string MenuTrack;          // piste de la rotation du menu pause (MusicRotation.Next) ; null = « ciel-bemol »
+        public string Forced;             // piste imposée par le joueur (Réglages > Son) ; null ou vide = Automatique
     }
 
     public sealed class MusicRouter
@@ -82,10 +84,11 @@ namespace ChMickair.Sim.Audio
         /// <summary>Piste voulue par l'état, avant disponibilité et avant délai.</summary>
         public static string Wanted(in MusicContext c)
         {
+            if (!string.IsNullOrEmpty(c.Forced)) return MusicTracks.Normalize(c.Forced);   // le choix du joueur prime sur tout
             if (c.MultiRound) return MusicTracks.Dale;
             if (c.MultiLobby) return MusicTracks.Veridis;
             if (c.CompetitionRound) return MusicTracks.Volt;
-            if (c.InMenu) return MusicTracks.CielBemol;
+            if (c.InMenu) return string.IsNullOrEmpty(c.MenuTrack) ? MusicTracks.CielBemol : MusicTracks.Normalize(c.MenuTrack);   // rotation du menu (2026-12-14)
             if (c.InFlight && c.SpeedflyWing) return MusicTracks.Volt;
             if (c.InFlight && c.AirspeedMs >= FastMs) return MusicTracks.ValleeMontee;
             return MusicTracks.Vallee;
@@ -127,7 +130,8 @@ namespace ChMickair.Sim.Audio
         public string Update(float dt, in MusicContext ctx)
         {
             string want = MusicTracks.Resolve(Wanted(ctx), _available);
-            if (_current == null) { _current = want; _candidate = want; }
+            // Piste imposée : changement immédiat (le joueur vient de la choisir, il veut l'entendre tout de suite).
+            if (_current == null || !string.IsNullOrEmpty(ctx.Forced)) { _current = want; _candidate = want; _candidateS = 0f; }
             else if (want == _current) { _candidate = want; _candidateS = 0f; }
             else
             {

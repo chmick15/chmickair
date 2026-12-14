@@ -729,7 +729,7 @@ namespace ChMickair.Game.UI
 
         /// <summary>Curseur horizontal 0..1 : la piste reçoit les clics et les glissements ; les flèches gauche et
         /// droite le déplacent quand il a le focus.</summary>
-        public sealed class Slider01 : Selectable, IDragHandler
+        public sealed class Slider01 : Selectable, IDragHandler, IBeginDragHandler, IEndDragHandler, IInitializePotentialDragHandler
         {
             public RectTransform Track;
             public RectTransform Fill;
@@ -753,6 +753,12 @@ namespace ChMickair.Game.UI
             }
 
             public void OnDrag(PointerEventData e) => Drag(e);
+
+            // 2026-12-14 : le curseur consomme tout le geste. Sans ces gestionnaires vides, le début de glissement remontait jusqu'au
+            // ScrollRect de la page (parent) qui pouvait faire défiler la page pendant qu'on règle une valeur.
+            public void OnInitializePotentialDrag(PointerEventData e) { e.useDragThreshold = false; }
+            public void OnBeginDrag(PointerEventData e) { }
+            public void OnEndDrag(PointerEventData e) { }
 
             public override void OnMove(AxisEventData e)
             {
@@ -801,6 +807,8 @@ namespace ChMickair.Game.UI
             track.raycastTarget = true;
             var handle = Box(track.transform, "Curseur", new Color(0.8f, 0.88f, 0.85f, 0.7f), new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(size.x, size.y * 0.3f));
             handle.raycastTarget = true;
+            // La hauteur du curseur vient des ancres (Scrollbar) : une hauteur propre s'y AJOUTAIT (curseur dépassant sa piste de 30 %).
+            handle.rectTransform.sizeDelta = new Vector2(size.x, 0f);
             var sb = track.gameObject.AddComponent<Scrollbar>();
             sb.transition = Selectable.Transition.None;
             sb.direction = Scrollbar.Direction.BottomToTop;
@@ -865,6 +873,9 @@ namespace ChMickair.Game.UI
             /// <summary>Remplace les options (langue, préréglages…) ; la liste sera reconstruite à l'ouverture.</summary>
             public void SetOptions(string[] options, int selected)
             {
+                // Rien n'a changé : on ne touche à rien (la liste ouverte et le focus restent, pas de reconstruction).
+                if (options != null && options.Length > 0 && Options != null && Options.Length == options.Length
+                    && System.Linq.Enumerable.SequenceEqual(Options, options) && Selected == Mathf.Clamp(selected, 0, Options.Length - 1)) return;
                 if (options != null && options.Length > 0) Options = options;
                 Selected = Mathf.Clamp(selected, 0, Options.Length - 1);
                 Caption.text = Options[Selected];
@@ -1003,7 +1014,19 @@ namespace ChMickair.Game.UI
         {
             public ScrollRect Scroll;
 
-            public void OnSelect(BaseEventData e) => Reveal();
+            // Le défilement ne suit que le clavier et la manette : une sélection due à la souris (clic, glissement d'un curseur)
+            // ne déplace JAMAIS la page (exigence du client, 2026-12-14).
+            public void OnSelect(BaseEventData e)
+            {
+                if (!ChMickair.Sim.Hud.MenuNavigation.ShouldRevealOnSelect(KeyboardNav, PointerActive())) return;
+                Reveal();
+            }
+
+            static bool PointerActive()
+            {
+                var m = UnityEngine.InputSystem.Mouse.current;
+                return m != null && (m.leftButton.isPressed || m.leftButton.wasPressedThisFrame || m.leftButton.wasReleasedThisFrame);
+            }
 
             void Reveal()
             {

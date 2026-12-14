@@ -155,8 +155,9 @@ namespace ChMickair.Game.Play
             Loc.DeviceChanged += OnDeviceChanged;
             _settingsChanged = () =>
             {
-                if (GameSettings.TextScaleIndex != _builtScale) _rebuildPending = true;
-                if (_menu != null && _menu.IsOpen) _menu.Refresh();
+                if (ChMickair.Sim.Hud.TextScaleRebuild.Needed(_builtScale, GameSettings.TextScaleIndex)) _rebuildPending = true;
+                // Un réglage change : mise à jour en place des valeurs de la page active (ni reconstruction, ni défilement, ni focus déplacés).
+                if (_menu != null && _menu.IsOpen) _menu.RefreshValues();
             };
             GameSettings.Changed += _settingsChanged;
         }
@@ -185,6 +186,7 @@ namespace ChMickair.Game.Play
 
         void Build()
         {
+            _builtScale = GameSettings.TextScaleIndex;   // sans cette ligne, toute modification de réglage reconstruisait l'interface à 125/150 % (retour client 2026-12-14)
             _hudBlocks.Clear();
             _canvasGo = new GameObject("PlayCanvas");
             var canvas = _canvasGo.AddComponent<Canvas>();
@@ -358,11 +360,12 @@ namespace ChMickair.Game.Play
         {
             bool menuOpen = _menu != null && _menu.IsOpen;
             var tab = _menu != null ? _menu.CurrentTab : MainMenu.Tab.Weather;
+            var view = menuOpen ? _menu.CaptureView() : null;   // onglet, défilement et focus : conservés à la reconstruction
             bool mapOpen = _map != null && _map.IsOpen;
             bool bulletinOpen = _bulletinOpen;
             if (_canvasGo != null) { _canvasGo.SetActive(false); UnityEngine.Object.Destroy(_canvasGo); }   // éteint tout de suite : l'ancienne mise en page ne reste pas affichée
             Build();
-            if (menuOpen) _menu.Open(_owner.Started, tab);
+            if (menuOpen) { _menu.Open(_owner.Started, tab); _menu.RestoreView(view); }
             if (bulletinOpen) { _bulletinOpen = false; OpenBulletin(); }
             if (mapOpen) _map.Open(_owner.CurrentMode == ValleyBootstrap.PlayMode.Glider);
         }
@@ -526,6 +529,10 @@ namespace ChMickair.Game.Play
             HandleKeys();
 
             // v27 : un menu ou une fenêtre cache le HUD : le message ne s'écoule pas pendant qu'on ne le voit pas.
+            // V34 : portée des messages (à pied / mode parapente) : un message d'une autre portée est retiré avant d'être affiché, même
+            // si une fenêtre figeait son minuteur.
+            _queue.SetContext(_owner.CurrentMode == ValleyBootstrap.PlayMode.Hike ? MessageScope.OnFoot : MessageScope.InFlight);
+            _advice.SetContext(_owner.CurrentMode == ValleyBootstrap.PlayMode.Hike ? MessageScope.OnFoot : MessageScope.InFlight);
             if (!Modal) _queue.Tick(dt);
             // Message : fondu en 0,25 s à l'apparition, en 0,8 s à la disparition (le texte ne bouge pas).
             var cur = _queue.Current;

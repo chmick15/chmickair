@@ -258,6 +258,15 @@ $: note("<a4 e5 c5 b4 a4 g4 e5 c5>")
   manches de compétition en ligne → « volt »**.
 - **✅ Mix** : niveau discret conservé (0,30 par défaut, réglage « Musique en vol » inchangé) ;
   **un cran au-dessus (0,40) pendant les manches chronométrées** — acté par le client.
+- **✅ Décision client du 2026-12-14 (« je n'entends pas les nouvelles musiques »)** : *rotation au menu* (une piste différente à
+  chaque ouverture du menu pause : ciel-bemol, veridis, dale, volt ; `MusicRotation` dans `Sim/Audio/MusicRotation.cs`, rang mémorisé
+  d'une session à l'autre ; en mode Automatique seulement) ; *musique allumée par défaut* à 0,50 (clé `cm.gmusic2`, l'ancienne
+  clé `cm.gmusic` éteinte explicitement est respectée : `MusicChoice.MusicOn`) ; *choix de la piste* dans Réglages > Son
+  (« Automatique » ou une des 6 pistes ; clé `cm.gmusictrack` ; `MusicContext.Forced` prime sur toutes les règles, changement
+  immédiat sans délai). Aperçu : dans l'onglet Réglages, musique allumée, c'est `InGameMusic` qui joue la piste (le générique
+  `TitleMusic` ne joue que musique éteinte ; `MusicPolicy.ForOptionsMusic(titre, réglages, musiqueAllumée)`, jamais relancé au
+  changement de volume). *WebGL* : le bloc 0 d'une piste par blocs est encore rendu de façon synchrone sur le fil principal au
+  premier `SetTrack` (≈ 0,6 s) ; non corrigé (le fil audio Web n'a pas de tâche de fond) — à surveiller à l'écoute.
 - **P5 — Perf** : 12 couches × ≈ 1,5 M d'échantillons (31 s à 48 kHz) rendues une fois puis
   mises en cache comme les autres pistes (~quelques secondes au premier besoin) — acceptable ;
   si besoin, rendre la piste en arrière-plan au chargement du menu compétitions.

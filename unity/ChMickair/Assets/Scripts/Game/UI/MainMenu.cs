@@ -38,6 +38,7 @@ namespace ChMickair.Game.UI
         const float PanelW = ChMickair.Sim.Hud.MenuMetrics.MainW, PanelH = ChMickair.Sim.Hud.MenuMetrics.MainH;   // logique ; agrandi de MenuScale (1,25) à l'écran
         const float Pad = 36f;                       // marge intérieure du panneau
         const float ContentY = 184f, ContentW = PanelW - 2f * 36f, ContentH = 352f;   // pages : bas à 536, 16 px au-dessus du pied (séparateur 552)
+        const float SectionBarH = 50f;               // 2026-12-14 : barre de sections des Réglages (Jeu / Son / Affichage / Pilote), au-dessus de la page défilante
         const float SitesViewH = 248f;               // hauteur de la liste « Partir » (sous le but du jeu et l'indice, v19)
         const float ColW = 440f, Col2 = 468f;        // deux colonnes (même grille dans tous les onglets)
         const float FullW = ContentW - 16f;          // v20 : une colonne (au-delà de 100 %), barre de défilement à droite
@@ -100,7 +101,7 @@ namespace ChMickair.Game.UI
         Button _specialNormal, _specialJimena;
         TextMeshProUGUI _specialStatus;
         UiKit.Slider01 _vario, _sens, _fov, _master, _ambience, _gameMusicVol;
-        UiKit.Picker _preset, _hour, _clock, _speed, _lang, _quality, _bag, _windUnit, _hud, _pilotKg, _thermViz;
+        UiKit.Picker _musicTrack, _preset, _hour, _clock, _speed, _lang, _quality, _bag, _windUnit, _hud, _pilotKg, _thermViz;
         RectTransform _sitesContent, _bulletinContent;
         RectTransform _sitesViewport, _sitesFade;   // v25 : la liste remonte quand la ligne « Reprendre » est masquée
         ScrollRect _sitesScroll;
@@ -232,7 +233,7 @@ namespace ChMickair.Game.UI
             BuildFlight(PageArea(_pages[(int)Tab.Flight], Stacked ? 730f : 420f, scrollAtFullSize: true, viewH: ContentH - 10f));   // lignes plus hautes : la page défile aussi à 100 %
             // v25.3 : la liste va jusqu'à la carte du code secret (1598 px une colonne, 838 px deux colonnes) + une marge.
             // La zone s'arrête 10 px au-dessus de la ligne de l'ancien pied : la barre reste dans la liste.
-            BuildSettings(PageArea(_pages[(int)Tab.Settings], Stacked ? 1612f : 852f, scrollAtFullSize: true, viewH: ContentH - 10f));
+            BuildSettings(PageArea(_pages[(int)Tab.Settings], Stacked ? 1612f : 852f, scrollAtFullSize: true, viewH: ContentH - 10f - SectionBarH, topInset: SectionBarH));
             BuildConfirm();
             BuildWelcome(_pages[(int)Tab.Sites]);
             BuildGlossary();
@@ -289,10 +290,19 @@ namespace ChMickair.Game.UI
         /// <summary>Aide du pied : touches de jeu, puis navigation (touches manette si une manette est branchée), sur une ligne.</summary>
         void RefreshFooterHelp()
         {
-            UiKit.SetText(_footer, Loc.Get("MENU_FOOTER") + "   ·   " + Loc.Get(_padNav ? "MENU_NAV_PAD" : "MENU_NAV"));
+            // Une seule ligne, jamais deux (elle mordait sur le séparateur à 150 %) : au-delà de 100 % on ne garde que la navigation
+            // (les touches de jeu sont aussi dans l'onglet Pilotage).
+            string nav = Loc.Get(_padNav ? "MENU_NAV_PAD" : "MENU_NAV");
+            string full = Loc.Get("MENU_FOOTER") + "   ·   " + nav;
+            // Texte complet seulement à 100 % ET s'il tient (le français, plus long, touchait le bord) ; sinon la navigation seule.
+            UiKit.SetText(_footer, GameSettings.TextScaleIndex >= FooterNavOnlyFrom || full.Length > FooterMaxChars ? nav : full);
+            _footer.textWrappingMode = TextWrappingModes.NoWrap;
+            _footer.overflowMode = TextOverflowModes.Overflow;
         }
 
         const float GlossBtnW = 144f;
+        const int FooterMaxChars = 125;   // au-delà (français), le pied n'affiche que la navigation
+        const int FooterNavOnlyFrom = 1;   // taille du texte (index) à partir de laquelle le pied n'affiche que la navigation
 
         /// <summary>Interrupteur à libellé long (v20) : le texte passe à la ligne au lieu de chevaucher l'interrupteur.</summary>
         static UiKit.Check Wrap(UiKit.Check c)
@@ -413,14 +423,14 @@ namespace ChMickair.Game.UI
 
         /// <summary>Au-delà de 100 % (v20) : la page défile dans sa zone (barre à droite) ; sinon, la page elle-même.
         /// Renvoie le contenu à remplir (sa hauteur `contentH` règle la plage de défilement).</summary>
-        RectTransform PageArea(RectTransform page, float contentH, bool scrollAtFullSize = false, float viewH = ContentH)
+        RectTransform PageArea(RectTransform page, float contentH, bool scrollAtFullSize = false, float viewH = ContentH, float topInset = 0f)
         {
             // v23 : les Réglages défilent aussi à 100 % (deux colonnes, pleine largeur de la carte) : les cartes du bas
             // (mini-carte, nom du pilote, code secret) sortaient du cadre. Barre dans la marge du panneau.
             bool narrow = !Stacked && scrollAtFullSize;
             if (!Stacked && !narrow) return page;
             float viewW = narrow ? ContentW : ContentW - 12f;
-            var viewport = UiKit.Obj(page, "Zone défilante", TL, TL, Vector2.zero, new Vector2(viewW, viewH));
+            var viewport = UiKit.Obj(page, "Zone défilante", TL, TL, V(0f, topInset), new Vector2(viewW, viewH));
             viewport.gameObject.AddComponent<RectMask2D>();
             var vimg = viewport.gameObject.AddComponent<Image>();
             vimg.color = new Color(0f, 0f, 0f, 0.001f);
@@ -432,7 +442,7 @@ namespace ChMickair.Game.UI
             sr.vertical = true;
             sr.movementType = ScrollRect.MovementType.Clamped;
             sr.scrollSensitivity = 30f;
-            sr.verticalScrollbar = UiKit.VScrollbar(page, "Défilement page", TL, TL, narrow ? V(ContentW + 4f, 0f) : V(ContentW - 6f, 0f), new Vector2(6f, viewH));
+            sr.verticalScrollbar = UiKit.VScrollbar(page, "Défilement page", TL, TL, narrow ? V(ContentW + 4f, topInset) : V(ContentW - 6f, topInset), new Vector2(6f, viewH));
             sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             return content;
         }
@@ -480,8 +490,9 @@ namespace ChMickair.Game.UI
             SetTab(tab);
             ApplyFade();
             // Clavier et manette : l'onglet courant reçoit le focus ; flèches pour naviguer, Entrée pour valider.
+            // 2026-12-14 : « Reprendre » (action principale) est sélectionné à l'ouverture quand une partie est en cours ; Entrée reprend le jeu.
             var es = UiKit.Events;
-            if (es != null) es.SetSelectedGameObject(_tabButtons[(int)tab].gameObject);
+            if (es != null) es.SetSelectedGameObject(_canResume ? _resume.gameObject : _tabButtons[(int)tab].gameObject);
             UiKit.SnapTree(_root);
         }
 
@@ -499,6 +510,71 @@ namespace ChMickair.Game.UI
             if (es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject.transform.IsChildOf(_root))
                 es.SetSelectedGameObject(null);
             _root.gameObject.SetActive(false);
+        }
+
+        // ------------------------------------------------------------------
+        // Vue du menu conservée à la reconstruction (langue, taille du texte, disposition du clavier) : onglet, défilement de
+        // chaque zone et contrôle ayant le focus. Retour client du 2026-12-14 : on ne perd jamais sa place.
+        // ------------------------------------------------------------------
+
+        string PathOf(Transform t)
+        {
+            var parts = new List<string>();
+            for (; t != null && t != _root; t = t.parent) parts.Add(t.name + "#" + t.GetSiblingIndex());
+            parts.Reverse();
+            return string.Join("/", parts);
+        }
+
+        Transform FindPath(string path)
+        {
+            var t = (Transform)_root;
+            foreach (var part in path.Split('/'))
+            {
+                int hash = part.LastIndexOf('#');
+                string name = hash >= 0 ? part.Substring(0, hash) : part;
+                int idx = hash >= 0 && int.TryParse(part.Substring(hash + 1), out var i) ? i : -1;
+                Transform found = null;
+                if (idx >= 0 && idx < t.childCount && t.GetChild(idx).name == name) found = t.GetChild(idx);
+                else
+                    for (int c = 0; c < t.childCount && found == null; c++)
+                        if (t.GetChild(c).name == name) found = t.GetChild(c);
+                if (found == null) return null;
+                t = found;
+            }
+            return t;
+        }
+
+        /// <summary>Onglet, position de défilement de chaque zone et contrôle sélectionné (à appeler avant la reconstruction).</summary>
+        public ChMickair.Sim.Hud.MenuViewMemory CaptureView()
+        {
+            var v = new ChMickair.Sim.Hud.MenuViewMemory();
+            var es = UiKit.Events;
+            string focus = null;
+            if (es != null && es.currentSelectedGameObject != null && es.currentSelectedGameObject.transform.IsChildOf(_root))
+                focus = PathOf(es.currentSelectedGameObject.transform);
+            v.Capture((int)_tab, focus);
+            foreach (var sr in _root.GetComponentsInChildren<ScrollRect>(true))
+                if (sr.content != null) v.SetScroll(PathOf(sr.transform), sr.content.anchoredPosition.y);
+            return v;
+        }
+
+        /// <summary>Remet la vue capturée sur ce menu (neuf, déjà ouvert) : défilement de chaque zone (borné) puis focus.</summary>
+        public void RestoreView(ChMickair.Sim.Hud.MenuViewMemory v)
+        {
+            if (v == null || !_open) return;
+            foreach (var sr in _root.GetComponentsInChildren<ScrollRect>(true))
+            {
+                if (sr.content == null || !v.TryGetScroll(PathOf(sr.transform), out var off)) continue;
+                float viewH = sr.viewport != null ? sr.viewport.rect.height : ((RectTransform)sr.transform).rect.height;
+                sr.StopMovement();
+                sr.content.anchoredPosition = new Vector2(sr.content.anchoredPosition.x,
+                    ChMickair.Sim.Hud.MenuViewMemory.KeepOffset(off, sr.content.rect.height, viewH));
+            }
+            var es = UiKit.Events;
+            if (es == null || string.IsNullOrEmpty(v.Focus)) return;
+            var t = FindPath(v.Focus);
+            var sel = t != null ? t.GetComponent<Selectable>() : null;
+            if (sel != null && sel.gameObject.activeInHierarchy) es.SetSelectedGameObject(sel.gameObject);
         }
 
         public void SetTab(Tab tab)
@@ -521,6 +597,7 @@ namespace ChMickair.Game.UI
             }
             if (tab == Tab.Gear) RefreshGear();
             if (tab == Tab.Weather) RefreshBulletin();
+            if (_open) RefreshValues();   // la page qu'on affiche relit les réglages (changés depuis une autre page)
             _stage?.SetVisible(_open && tab == Tab.Gear);
             UpdateNav();
         }
@@ -539,6 +616,38 @@ namespace ChMickair.Game.UI
             _resume.gameObject.SetActive(_canResume);
             LayoutHeader();
 
+            RefreshWeatherPage();
+            RefreshFlightPage();
+            RefreshSettingsPage();
+            if (_tab == Tab.Sites) RebuildSites();
+            if (_tab == Tab.Missions) _missions.Refresh();
+            if (_tab == Tab.Gear) RefreshGear();
+            RefreshBulletin();
+        }
+
+        /// <summary>Noms du sélecteur « Musique » (Réglages > Son) : Automatique, puis les pistes (index de MusicChoice.Tracks).</summary>
+        static string[] MusicTrackNames() => new[]
+        {
+            Loc.Get("V34_MUSIC_AUTO"), Loc.Get("V34_MUSIC_CIEL"), Loc.Get("V34_MUSIC_VALLEE"), Loc.Get("V34_MUSIC_VALLEE_UP"),
+            Loc.Get("V34_MUSIC_VOLT"), Loc.Get("V34_MUSIC_VERIDIS"), Loc.Get("V34_MUSIC_DALE"),
+        };
+
+        /// <summary>Un RÉGLAGE change (curseur, bascule, liste) : on ne met à jour QUE les valeurs de la page active, en place. Jamais de
+        /// reconstruction, jamais de défilement ni de focus déplacés (retour client du 2026-12-14). Sites, Équipement et Missions
+        /// ne dépendent pas des réglages : ils ne sont pas retouchés.</summary>
+        public void RefreshValues()
+        {
+            switch (_tab)
+            {
+                case Tab.Weather: RefreshWeatherPage(); break;
+                case Tab.Flight: RefreshFlightPage(); break;
+                case Tab.Settings: RefreshSettingsPage(); break;
+            }
+            if (_display != null && _display.gameObject.activeSelf) RefreshDisplay();
+        }
+
+        void RefreshWeatherPage()
+        {
             // Météo
             var presets = WeatherPreset.All();
             var names = new string[presets.Count];
@@ -555,6 +664,10 @@ namespace ChMickair.Game.UI
             _hour.SetOptions(hours, hi);
             _clock.SetOptions(new[] { Loc.Get("MENU_CLOCK_FROZEN"), Loc.Get("MENU_CLOCK_REAL"), "×10", "×30", "×60" }, GameSettings.ClockIndex);
 
+        }
+
+        void RefreshFlightPage()
+        {
             // Pilotage
             UiKit.Refresh(_accessible);
             UiKit.SetText(_accessible.Text, Loc.Get("MENU_ACCESSIBLE"));
@@ -563,6 +676,10 @@ namespace ChMickair.Game.UI
             _vario.Set(GameSettings.VarioVolume);
             UiKit.SetText(_varioValue, Percent(GameSettings.VarioVolume));
 
+        }
+
+        void RefreshSettingsPage()
+        {
             // Réglages
             _speed.SetOptions(new[] { Loc.Get("SPEED_REAL"), Loc.Get("SPEED_FAST"), Loc.Get("SPEED_EXPRESS") }, GameSettings.WalkSpeedIndex);
             UiKit.Refresh(_fatigue);
@@ -604,10 +721,9 @@ namespace ChMickair.Game.UI
             // Musique éteinte : le volume reste réglable, et la valeur dit pourquoi on n'entend rien (une ligne, pas de bouton grisé).
             UiKit.SetText(_gameMusicValue, GameSettings.GameMusic ? Percent(GameSettings.GameMusicVolume) : Loc.Get("V34_MUSIC_OFF"));
             UiKit.SetText(_gameMusic.Text, Loc.Get("MENU_GAME_MUSIC"));
-            if (_tab == Tab.Sites) RebuildSites();
-            if (_tab == Tab.Missions) _missions.Refresh();
-            if (_tab == Tab.Gear) RefreshGear();
-            RefreshBulletin();
+            _gameMusic.On = GameSettings.GameMusic;
+            UiKit.Refresh(_gameMusic);
+            _musicTrack.SetOptions(MusicTrackNames(), GameSettings.GameMusicTrackIndex);
         }
 
         /// <summary>Fondu d'ouverture (0,15 s) et rafraîchissement du bulletin toutes les 2 s (onglet Météo).</summary>
@@ -627,6 +743,8 @@ namespace ChMickair.Game.UI
             }
             UpdateInputMode();
             CycleTabsFromKeys();
+            UpdateSectionHighlight();
+            OptionsMusic(_tab == Tab.Settings);   // musique allumée/éteinte pendant qu'on est dans Réglages : l'aperçu suit (MusicPolicy)
             // v23 : le focus clavier ne se perd jamais : si rien d'actif n'a le focus, l'onglet courant le reprend.
             var es = UiKit.Events;
             if (UiKit.KeyboardNav && es != null && (es.currentSelectedGameObject == null || !es.currentSelectedGameObject.activeInHierarchy))

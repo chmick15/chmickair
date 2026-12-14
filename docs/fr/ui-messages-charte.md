@@ -72,3 +72,16 @@ position définitive de la zone « événements de vol » (haut centre, choix fa
   repartir ou ranger), marquée « Conseillé » et déjà sélectionnée ; les lignes impossibles sont grisées avec **une seule** ligne d'explication
   sous les lignes (`GroundMenu.SingleReasonKey`), jamais répétée par bouton. Le chevron ne recouvre plus le texte : le libellé s'écrit dans le
   « Titre » de la carte (à droite de l'icône), plus dans le « Texte » du bouton. Grille de 8 px, espacements 8 / 16 / 32.
+
+## 8. Une aide n'est affichée que si son état est vrai maintenant (retour client 2026-12-14, « conseils de sol en vol »)
+
+**Jamais d'invite d'action (« E : étaler la voile », « Espace : plier »…) dans un message à durée.** Les invites vivent dans une zone recalculée chaque
+image à partir de l'état réel (`_invite`, `_help`, `WingGroundPrompt`) : table pure `Sim/Hud/AidRules.cs`, tests `sim-tests/V34AidScopeTests.cs`.
+- Les toasts de lieu (`PlaceText`, `TOAST_ARRIVED`…) ne portent que le nom, l'altitude et un constat (« Décollage atteint ! »), sans touche.
+- Chaque message a une **portée** (`MessageScope` : `Any`, `OnFoot`, `InFlight`, `Sim/Hud/MessageQueue.cs`). Les messages de marche sont `OnFoot` ;
+  à la bascule marche / vol (`MessageQueue.SetContext`, appelé à chaque image par `PlayHud.Refresh`), à pied comme dans la file des conseils, tout
+  message d'une autre portée est retiré, même si une fenêtre figeait son minuteur ; un message hors contexte est refusé à la pose.
+- Téléportation (`ValleyBootstrap.PutAt` → `PlayHud.Relocated`) : accueil, toasts et événements d'avant sont retirés ; **alertes (Crash) et objectifs
+  (Objective) restent**, ainsi que ce que la mission pose juste après.
+- Même esprit pour les thermiques : aucune touche ni option muette. Sans thermique (matin, trop faible, rien à 3 km) : la sonde (U) le dit
+  (`THERMAV_*`), un message par vol (60 s mini entre deux) quand la visualisation est activée, la légende de la carte et l'aide des Réglages aussi.

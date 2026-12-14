@@ -26,6 +26,10 @@ namespace ChMickair.Sim.Hud
         }
 
         /// <summary>Une option indisponible est grisée et donne UNE ligne d'explication ; une option disponible n'en donne aucune.</summary>
+        /// <summary>Le défilement suit-il une sélection ? Oui seulement au clavier ou à la manette, jamais pendant une action de souris
+        /// (clic ou glissement d'un curseur : la page reste où elle est). Retour client du 2026-12-14.</summary>
+        public static bool ShouldRevealOnSelect(bool keyboardNav, bool pointerActive) => keyboardNav && !pointerActive;
+
         public static string ReasonOrNull(bool available, string reason) => available ? null : reason;
     }
 }

@@ -103,7 +103,8 @@ namespace ChMickair.Game.Missions
                 _secBtns[i] = b;
                 _secLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
                 _secLabels[i].margin = new Vector4(40f, 0f, 8f, 0f);
-                UiKit.Shrinkable(_secLabels[i], 0.8f);
+                UiKit.Shrinkable(_secLabels[i], 0.6f);   // « Compétitions 0/11 » sur UNE ligne à 150 % (2026-12-14)
+                _secLabels[i].textWrappingMode = TextWrappingModes.NoWrap;
                 var icon = Widgets.Icon(b.transform, SectionIcons[i], UiTheme.TextPrimary, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                                         new Vector2(12f, 0f), new Vector2(20f, 20f));
                 Widgets.FollowFocus(b, icon);
@@ -168,9 +169,11 @@ namespace ChMickair.Game.Missions
         void LayoutList()
         {
             if (_viewport == null || _next == null) return;
+            // Hauteur MESURÉE du texte (2 lignes à 100 %, jusqu'à 3 à 150 % / en espagnol) : la liste commence dessous, jamais de chevauchement
+            // avec le titre de groupe (retour 2026-12-14).
+            _next.rectTransform.sizeDelta = new Vector2(ColW - 34f, 200f);
             _next.ForceMeshUpdate();
-            int lines = _next.textInfo != null ? Mathf.Clamp(_next.textInfo.lineCount, 1, 2) : 1;
-            float nextH = lines > 1 ? 48f : 24f;
+            float nextH = Mathf.Max(24f, Mathf.Ceil(_next.preferredHeight / 4f) * 4f);
             UiKit.Resize(_next.rectTransform, new Vector2(ColW - 34f, nextH));
             float y = SubH + UiTheme.Space.Tight + nextH + UiTheme.Space.Tight;
             _viewH = ViewY + ViewH - y;

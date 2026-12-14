@@ -343,27 +343,13 @@ namespace ChMickair.Game.Play
         static string GliderHelp(Paraglider pg)
         {
             // Charte des messages : étalage et pliage ont leur progression (centre) et leur touche (rangée du bas) ; l'aide du haut
-            // ne les répète plus (avant : « Maintenir Espace : plus vite » en haut et en bas, par-dessus la progression).
-            if (pg.Stowage == Paraglider.WingStowage.Spreading || pg.Stowage == Paraglider.WingStowage.Folding) return "";
-            // v29 : cobra en cours (voile devant le pilote) : ce qu'il faut faire à chaque étape.
-            if (pg.CobraOn && pg.CurrentState == Paraglider.State.Inflating) return Loc.Get("HELP_COBRA");
-            switch (pg.CurrentState)
-            {
-                case Paraglider.State.Inflating:
-                case Paraglider.State.Ground: return Loc.Get("HELP_FLIGHT_INFLATE");
-                case Paraglider.State.Flying:
-                    return Loc.Get("HELP_FLIGHT") + (GameSettings.Incidents ? "   ·   " + Loc.Get("HELP_COLLAPSES") : "")
-                        + (GearLoadout.HasRescue(PlayerInventory.Shared) && !pg.Rescue.Used ? "   ·   " + Loc.Get("HELP_RESCUE_KEY") : "")
-                        + "   ·   " + Loc.Get("V32U_KEY_PHOTO");   // v32 : touche O (défis photo), en vol
-                case Paraglider.State.Rescue: return Loc.Get("HELP_RESCUE");
-                case Paraglider.State.Landed: return Loc.Get(pg.CanRelaunchFromLanded ? "HELP_LANDED" : "HELP_LANDED_NO");
-                case Paraglider.State.Settling: return Loc.Get("HELP_SETTLING");
-                case Paraglider.State.Aborted: return Loc.Get("HELP_ABORTED");
-                case Paraglider.State.InTree: return Loc.Get("HELP_TREE");
-                case Paraglider.State.Crashed:
-                    return Loc.Get(pg.CollapsedFraction < Paraglider.CanopyDownFraction ? "HELP_CRASH_LOWER" : "HELP_CRASH");
-            }
-            return "";
+            // ne les répète plus. V34 : la table état -> clé est dans Sim/Hud/AidRules (testée).
+            string key = AidRules.GliderKey(pg.CurrentState, pg.Stowage, pg.CobraOn, pg.CanRelaunchFromLanded, pg.CollapsedFraction < Paraglider.CanopyDownFraction);
+            if (key.Length == 0) return "";
+            if (key != "HELP_FLIGHT") return Loc.Get(key);
+            return Loc.Get(key) + (GameSettings.Incidents ? "   ·   " + Loc.Get("HELP_COLLAPSES") : "")
+                + (GearLoadout.HasRescue(PlayerInventory.Shared) && !pg.Rescue.Used ? "   ·   " + Loc.Get("HELP_RESCUE_KEY") : "")
+                + "   ·   " + Loc.Get("V32U_KEY_PHOTO");   // v32 : touche O (défis photo), en vol
         }
     }
 }

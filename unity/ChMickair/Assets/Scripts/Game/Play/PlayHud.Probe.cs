@@ -17,6 +17,7 @@ namespace ChMickair.Game.Play
         readonly AirProbeState _probe = new AirProbeState();
         RectTransform _probeBox;
         TextMeshProUGUI _probeTxt;
+        ThermalAvail _probeAvail;
 
         void BuildProbe(Transform g)
         {
@@ -26,7 +27,7 @@ namespace ChMickair.Game.Play
             _probeBox = img.rectTransform;
             _probeTxt = UiKit.Label(_probeBox, "Texte", "", UiTheme.Size(TextSize.Caption), UiTheme.TextPrimary, TextAlignmentOptions.TopLeft, tl, tl,
                                     new Vector2(UiTheme.Space.Default, -UiTheme.Space.Tight), new Vector2(box.W - 2f * UiTheme.Space.Default, box.H - 2f * UiTheme.Space.Tight), false);
-            _probeTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            _probeTxt.textWrappingMode = TextWrappingModes.Normal;   // V34 : la ligne explicative (pas de thermique) passe à la ligne
             _probeBox.gameObject.SetActive(false);
         }
 
@@ -34,10 +35,18 @@ namespace ChMickair.Game.Play
         void ProbeAir()
         {
             var pg = _owner.Parapente;
-            if (pg == null || pg.CurrentState != ChMickair.Sim.Paraglider.State.Flying || _owner.Weather == null) return;
+            if (pg == null || _owner.Weather == null) return;
+            if (pg.CurrentState != ChMickair.Sim.Paraglider.State.Flying)
+            {
+                Message(Loc.Get("PROBE_NOT_FLYING"), 2.5f);   // V34 : jamais une touche muette
+                return;
+            }
             var p = pg.PilotWorldPosition();
-            _probe.TryProbe(Time.unscaledTimeAsDouble, _owner.Weather.Thermals, new System.Numerics.Vector3(p.X, p.Y, p.Z),
-                            pg.HeadingDeg * Mathf.Deg2Rad, _owner.Weather.Preset.Humid);
+            var here = new System.Numerics.Vector3(p.X, p.Y, p.Z);
+            var avail = ThermalAvailability.Of(_owner.Weather, here);
+            if (_probe.TryProbe(Time.unscaledTimeAsDouble, _owner.Weather.Thermals, new System.Numerics.Vector3(p.X, p.Y, p.Z),
+                            pg.HeadingDeg * Mathf.Deg2Rad, _owner.Weather.Preset.Humid))
+                _probeAvail = avail;   // l'explication suit la lecture affichée (une sonde refusée par la cadence ne la change pas)
         }
 
         static string HexOf(Color c) => ColorUtility.ToHtmlStringRGB(c);
@@ -58,7 +67,10 @@ namespace ChMickair.Game.Play
             if (_probeBox.gameObject.activeSelf != show) _probeBox.gameObject.SetActive(show);
             if (!show) return;
             var r = _probe.Reading;
-            string verdict = r.Worth ? Loc.F("PROBE_BEST", Loc.Get(r.Best == ProbeDir.Front ? "PROBE_FRONT" : r.Best == ProbeDir.Back ? "PROBE_BACK" : r.Best == ProbeDir.Left ? "PROBE_LEFT" : "PROBE_RIGHT"))
+            // V34 : sans thermique, la dernière ligne dit POURQUOI l'air est à ±0 (matin, trop faible, rien à moins de 3 km).
+            string whyNone = ThermalAvailability.KeyOf(_probeAvail);
+            string verdict = whyNone.Length > 0 && !r.Worth ? Loc.Get(whyNone)
+                           : r.Worth ? Loc.F("PROBE_BEST", Loc.Get(r.Best == ProbeDir.Front ? "PROBE_FRONT" : r.Best == ProbeDir.Back ? "PROBE_BACK" : r.Best == ProbeDir.Left ? "PROBE_LEFT" : "PROBE_RIGHT"))
                                          : Loc.Get("PROBE_NONE");
             string txt = "<color=#" + HexOf(UiTheme.Accent) + ">" + Loc.Get("PROBE_TITLE") + "</color>\n"
                        + ProbeLine(ProbeDir.Front, r) + "\n" + ProbeLine(ProbeDir.Back, r) + "\n" + ProbeLine(ProbeDir.Left, r) + "\n" + ProbeLine(ProbeDir.Right, r)

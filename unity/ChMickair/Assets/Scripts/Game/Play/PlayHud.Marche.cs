@@ -386,7 +386,7 @@ namespace ChMickair.Game.Play
             HelpLayout(true);
             // v33 : en remontée ou dans le minibus, les invites du véhicule (regard, vitesse du trajet, arriver), pas celles de la marche.
             bool vehicle = _owner.InLift || w.VehicleSpeed > 0f;
-            string walkHelp = Loc.Get(vehicle ? "HELP_VEHICLE" : w.Riding ? "HELP_RIDE" : "HELP_HIKE");   // v24 : à vélo, Maj pédale fort
+            string walkHelp = Loc.Get(AidRules.WalkKey(vehicle, w.Riding));   // v24 : à vélo, Maj pédale fort
             if (!w.Riding && !vehicle) walkHelp += "   ·   " + Loc.Get("V32U_KEY_PHOTO");   // v32 : touche O (défis photo), à pied
             UiKit.SetText(_help, WithLessonRestart(walkHelp));
             _help.gameObject.SetActive(!Modal && (WindowOpen == null || !WindowOpen()));   // l'aide des touches se retire sous le menu (lot 7)

@@ -588,3 +588,9 @@ Entrée / A pour valider, Échap / B pour revenir puis fermer, focus visible en 
 bas de chaque menu. Pile des menus (`Sim/Hud/MenuStack.cs`) : jamais deux menus visibles, un seul Échap par image. Réglages : la musique ne
 redémarre plus au changement d'une option (`MusicPolicy`, § 15) ; volume de la musique éteinte : « Éteinte » à la place du pourcentage.
 
+
+## 17. Menu pause : sections des Réglages et vue conservée (retour client, 2026-12-14)
+- Barre de sections (4 boutons du kit, hauteur 38 px, `SectionBarH` = 46) au-dessus de la zone défilante des Réglages ; palette 60 / 30 / 10 inchangée
+  (boutons `Role.Normal`, focus doré), libellés réduits jusqu'à 75 % plutôt que tronqués.
+- « Reprendre » (accent) reçoit le focus à l'ouverture. Aucun texte tronqué : les noms de pistes du sélecteur « Musique » se réduisent (14-18 pt).
+- Règle : un contrôle n'agit que sur sa valeur (jamais défilement, focus ni reconstruction) ; voir `ui-navigation.md` § 5.

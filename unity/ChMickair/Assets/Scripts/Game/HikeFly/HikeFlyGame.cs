@@ -1401,7 +1401,7 @@ namespace ChMickair.Game.HikeFly
             // v28 : un hameau n'est pas un POI de la région ; son lieu vient de la liste des hameaux.
             var hamlet = HamletSheet.Find(_boot.Hamlets, id);
             var p = _boot.Region.Poi(id) ?? (hamlet != null ? HamletSheet.PoiOf(hamlet) : null);
-            if (p != null) Toast(PlaceText(p), 6f);
+            if (p != null) ToastOnFoot(PlaceText(p), 6f);
         }
 
         /// <summary>Entrée : arrivée immédiate. Le temps passe quand même (objets qui réapparaissent).</summary>
@@ -1583,7 +1583,7 @@ namespace ChMickair.Game.HikeFly
                     string head = p.Type == "refuge"
                         ? Loc.F("V33R_SECRET_REFUGE", Loc.PlaceName(p.Id, p.Name))
                         : Loc.F("TOAST_SECRET_FOUND", Loc.PlaceName(p.Id, p.Name)) + "\n" + Loc.Get("TOAST_TAKEOFF_REACHED");
-                    Toast(head + "  +" + CoinsText(2), 7f);
+                    ToastOnFoot(head + "  +" + CoinsText(2), 7f);
                 }
                 else if (!_reached.Contains(p.Id) && (p.Type == "takeoff" || p.Type == "summit") && d < SummitRadius)
                 {
@@ -1600,7 +1600,7 @@ namespace ChMickair.Game.HikeFly
                             if (!Inv.HasFlag("summit_" + q.Id)) { all = false; break; }
                         if (all && Inv.Add("summit_badge")) extra += "\n" + Loc.Get("TOAST_SUMMIT_BADGE");
                     }
-                    Toast(PlaceText(p) + extra, 6f);
+                    ToastOnFoot(PlaceText(p) + extra, 6f);
                 }
             }
         }
@@ -1885,6 +1885,9 @@ namespace ChMickair.Game.HikeFly
 
         void Toast(string text, float seconds) => _boot.Hud.Message(text, seconds);
 
+        /// <summary>V34 : toast de marche (lieu atteint, découverte) : valable à pied seulement, retiré dès le décollage.</summary>
+        void ToastOnFoot(string text, float seconds) => _boot.Hud.Message(text, seconds, MessageKind.Toast, MessageScope.OnFoot);
+
         /// <summary>Nom affiché d'un arrêt de navette (lieu ou hameau), dans la langue courante.</summary>
         string StopName(string id) => Loc.PlaceName(id, _boot.Shuttle.Stops[id].Name);
 
@@ -1899,6 +1902,8 @@ namespace ChMickair.Game.HikeFly
         static string PlaceText(Poi p)
         {
             string t = Loc.PlaceName(p.Id, p.Name) + " — " + Math.Round(p.Y).ToString("0", CultureInfo.InvariantCulture) + " m";
+            // V34 : nom et altitude, puis le constat (« Décollage atteint ! ») ; jamais l'invite d'action : « E : étaler la voile »
+            // vit dans l'invite de marche, recalculée chaque image (charte des messages).
             if (p.Type == "takeoff") t += "\n" + Loc.Get("TOAST_TAKEOFF_REACHED");
             else if (p.Type == "summit") t += "\n" + Loc.Get("TOAST_SUMMIT_REACHED");
             return t;
