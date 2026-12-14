@@ -72,6 +72,7 @@
       <div><b>Accélérateur</b><span id="hBar">–</span></div>
     </div>
     <div id="state" class="ok">Vol stable — agis sur les commandes.</div>
+  <div id="capLine" class="help"></div>
 
     <div id="polarWrap"><canvas id="polar"></canvas></div>
 
@@ -80,8 +81,8 @@
       <table>
         <tr><td><kbd>↑</kbd> (ou <kbd>Z</kbd>)</td><td>accélérateur — comme dans le jeu, piqûre progressive (0,7 s)</td></tr>
         <tr><td><kbd>↓</kbd> (ou <kbd>S</kbd>)</td><td>freins des deux mains — ralentir ; avec <kbd>Maj</kbd> seulement : décrocher</td></tr>
-        <tr><td><kbd>←</kbd>/<kbd>→</kbd> (ou <kbd>Q</kbd>/<kbd>D</kbd>)</td><td>frein gauche / droit — virer ; une touche seule plafonne à 60 % (virage stabilisé)</td></tr>
-        <tr><td><kbd>Maj</kbd></td><td>freins à fond : lève le plafond de 60 % à 100 % (c’est aussi vrai dans le jeu)</td></tr>
+        <tr><td><kbd>←</kbd>/<kbd>→</kbd> (ou <kbd>Q</kbd>/<kbd>D</kbd>)</td><td>frein gauche / droit — virer ; une touche seule s’arrête au plafond clavier de la voile (ligne ci-dessous)</td></tr>
+        <tr><td><kbd>Maj</kbd></td><td>freins à fond : lève le plafond clavier, course complète (c’est aussi vrai dans le jeu)</td></tr>
         <tr><td><kbd>A</kbd> / <kbd>E</kbd></td><td>sellette (touches physiques Q/E du jeu) : pencher le corps à gauche / à droite</td></tr>
         <tr><td><kbd>R</kbd></td><td>remettre à plat et remonter à 1 500 m</td></tr>
         <tr><td><kbd>P</kbd></td><td>pause</td></tr>
@@ -89,7 +90,7 @@
       Essaie : <i>frein à fond d’un seul côté</i> (décrochage en rotation), <i>deux freins à fond</i> (pendule avant),
       <i>accélérateur + freins</i> (fermeture frontale sur les voiles nerveuses), <i>pencher sans frein</i> (virage poids du corps).
       Sans <kbd>Maj</kbd>, impossible de décrocher au clavier : c’est exactement le comportement du jeu (rampes de frein 0,6 s,
-      retour 0,4 s, plafond 60 %, accélérateur monté en 1,4 s).
+      retour 0,4 s, plafond clavier de la voile = 0,9 × frein de décrochage, accélérateur monté en 1,4 s).
     </div>
 
     <div class="sliders">
@@ -109,6 +110,8 @@
 <footer>
   Les polaires (vitesse, chute, finesse, frein de décrochage, accéléré, virage à 30 %) sont <b>mesurées au banc du jeu</b>
   (<code>FlightBench</code>, 1 000 m ISA, PTV 85 kg, air calme) — les mêmes chiffres que la soufflerie et la boutique.
+  Plafond clavier : 0,9 × frein de décrochage de la taille choisie, par voile (comme le jeu). Le jeu bride une touche de frein
+  seule un peu plus bas sur certaines voiles (frein d’un côté) ; le visualiseur applique le plafond commun, la donnée n’étant pas exportée.
   Le document lit <code>docs/fr/voiles-data.js</code> : le modèle de vol latéral (roulis, spirale, déplacement du corps) est
   une reconstruction simplifiée calée sur le virage mesuré à 30 % — fidèle aux ordres de grandeur, pas un substitut au simulateur.
   Ouvrir ce fichier dans un navigateur (double-clic) ou via <code>python3 tools/serve_web.py</code>.
@@ -127,6 +130,21 @@ function sizeData() { return wing().sizes[ui.size]; }
 function wing() { return WINGS.find(w => w.key === ui.wing); }
 function polarCruise(sz) { return sz.polar.filter(p => !p.stalled); }
 function stallCm(sz) { return sz.stallCm < 0 ? Infinity : sz.stallCm; }
+// plafond clavier PAR VOILE et PAR TAILLE, comme le jeu (WingStall.KeyCap) : 0,9 × frein de décrochage, en cm de main
+// (valeurs exportées par le banc : keyCapCm / sideKeyCapCm ; repli 0,9 × stallCm pour un ancien voiles-data.js)
+function keyCapCm(sz) {
+  const st = stallCm(sz), hand = wing().handTravelCm;
+  if (typeof sz.keyCapCm === "number" && sz.keyCapCm > 0) return Math.min(hand, sz.keyCapCm);
+  return st === Infinity ? hand : Math.min(hand, 0.9 * st);
+}
+// une seule touche de frein : plafond plus bas sur les voiles qui décrochent plus tôt d'un côté (WingStall.SideKeyCap)
+function sideKeyCapCm(sz) {
+  if (typeof sz.sideKeyCapCm === "number" && sz.sideKeyCapCm > 0) return Math.min(keyCapCm(sz), sz.sideKeyCapCm);
+  return keyCapCm(sz);
+}
+function keyCap(sz) { return keyCapCm(sz) / wing().handTravelCm; }   // fraction de la course (0..1)
+function sideKeyCap(sz) { return sideKeyCapCm(sz) / wing().handTravelCm; }
+function fr1(n) { return n % 1 === 0 ? String(n) : n.toFixed(1).replace(".", ","); }   // nombre à la française, 58,5
 
 function interpPolar(sz, cm) {
   const pts = polarCruise(sz);
@@ -162,11 +180,14 @@ function step(dt) {
   const leftK = keys.has("KeyA") || keys.has("ArrowLeft");
   const rightK = keys.has("KeyD") || keys.has("ArrowRight");
   const full = keys.has("ShiftLeft") || keys.has("ShiftRight");
-  const cap = full ? 1 : 0.6;                        // une touche seule plafonne à 60 % (virage stabilisé) ; Maj donne 100 %
-  sim.brakeCap = cap;
-  const ramp = (v, held) => { const t = held ? cap : 0; const r = t > v ? 1 / 0.6 : 1 / 0.4; return v + clamp(t - v, -r * dt, r * dt); };
-  sim.bL = clamp(ramp(sim.bL, leftK || both), 0, 1);
-  sim.bR = clamp(ramp(sim.bR, rightK || both), 0, 1);
+  // sans Maj : plafond de la voile et de la taille portées (0,9 × frein de décrochage) ; Maj : course complète
+  const cap = full ? 1 : keyCap(sz);
+  sim.brakeCap = cap; sim.brakeFull = full;
+  // une touche seule (sans S ni Maj) : plafond d'un côté, plus bas sur certaines voiles (comme le jeu)
+  const sideCap = full ? 1 : sideKeyCap(sz);
+  const ramp = (v, held, c) => { const t = held ? c : 0; const r = t > v ? 1 / 0.6 : 1 / 0.4; return v + clamp(t - v, -r * dt, r * dt); };
+  sim.bL = clamp(ramp(sim.bL, leftK || both, both ? cap : sideCap), 0, 1);
+  sim.bR = clamp(ramp(sim.bR, rightK || both, both ? cap : sideCap), 0, 1);
   sim.bar = clamp(sim.bar + (barKey ? 0.7 : -1.5) * dt, 0, 1);
   const shiftTarget = (keys.has("KeyE") ? 1 : 0) - (keys.has("KeyQ") ? 1 : 0);
   const shiftAway = Math.abs(shiftTarget) > Math.abs(sim.shift);
@@ -499,8 +520,12 @@ function hud() {
   set("hBank", sim.phi.toFixed(0) + "°");
   set("hHead", ((sim.psi * 57.29578 % 360 + 360) % 360).toFixed(0) + "°");
   set("hBrakes", Math.round(sim.bL * 100) + " % / " + Math.round(sim.bR * 100) + " %" +
-      (sim.brakeCap === 1 ? " — Maj : à fond" : ""));
+      (sim.brakeFull ? " — Maj : à fond" : ""));
   set("hBar", Math.round(sim.bar * 100) + " %");
+  const sz = sizeData(), hand = wing().handTravelCm, st = stallCm(sz), cap = keyCapCm(sz);
+  document.getElementById("capLine").textContent =
+    (st === Infinity ? "Ne décroche pas." : "Frein de décrochage : " + fr1(st) + " cm (" + Math.round(st / hand * 100) + " % de la course). ") +
+    "Plafond clavier : " + fr1(cap) + " cm (" + Math.round(cap / hand * 100) + " %) ; avec Maj : " + hand + " cm (100 %).";
   const el = document.getElementById("state");
   if (sim.landed) { el.textContent = "Posé — R pour remonter à 1 500 m."; el.className = "warn"; }
   else if (sim.stalled) { el.textContent = "DÉCROCHAGE — lâche les touches et attends la ressource."; el.className = "warn"; }

@@ -82,7 +82,7 @@ namespace ChMickair.Sim
                         TextKey = "V33N2_ACRO_ABATTEE_SLOW",
                         Enter = pg => pitch.Take(pg),
                         Fatal = pg => AcroGuard(pg) ?? (TaskRules.Flying(pg) && pg.Stalled ? FailStall : null),
-                        Done = (pg, dt) => slow.Update(TaskRules.Flying(pg) && pg.BrakeLeft >= 0.5f && pg.BrakeRight >= 0.5f, dt),
+                        Measure = HoldMeasure(slow), Done = (pg, dt) => slow.Update(TaskRules.Flying(pg) && pg.BrakeLeft >= 0.5f && pg.BrakeRight >= 0.5f, dt),
                     });
                     steps.Add(SurgeStep("V33N2_ACRO_ABATTEE_SURGE", pitch, 15f, 8f));
                     steps.Add(DampStep("V33N2_ACRO_DAMP", pitch, 5f, 3f));
@@ -123,6 +123,7 @@ namespace ChMickair.Sim
             {
                 TextKey = key,
                 Fatal = AcroGuard,
+                Measure = pg => new LessonProgress(n, count, MeasureUnit.Count),
                 Enter = pg => { n = 0; last = 0; since = 0f; sinceL = sinceR = 99f; },
                 Done = (pg, dt) =>
                 {
@@ -155,7 +156,7 @@ namespace ChMickair.Sim
             {
                 TextKey = key,
                 Fatal = AcroGuard,
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && MathF.Abs(pg.LoadLeanDeg) < 10f && pg.BrakeLeft < 0.1f && pg.BrakeRight < 0.1f
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && MathF.Abs(pg.LoadLeanDeg) < 10f && pg.BrakeLeft < 0.1f && pg.BrakeRight < 0.1f
                                             && MathF.Abs(pg.WeightShift) < 0.3f && pg.CollapsedFraction < 0.05f && !pg.Stalled, dt),
             };
         }
@@ -169,6 +170,7 @@ namespace ChMickair.Sim
             {
                 TextKey = key,
                 Fatal = AcroGuard,
+                Measure = pg => new LessonProgress(n, count, MeasureUnit.Count),
                 Enter = pg => { pitch.Take(pg); n = 0; last = 0; },
                 Done = (pg, dt) =>
                 {
@@ -191,7 +193,7 @@ namespace ChMickair.Sim
             {
                 TextKey = key,
                 Fatal = AcroGuard,
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && MathF.Abs(pitch.Rel(pg)) <= tolDeg && pg.BrakeLeft <= 0.5f && pg.BrakeRight <= 0.5f
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && MathF.Abs(pitch.Rel(pg)) <= tolDeg && pg.BrakeLeft <= 0.5f && pg.BrakeRight <= 0.5f
                                             && pg.CollapsedFraction < 0.05f && !pg.Stalled && MathF.Abs(pg.LoadLeanDeg) < 15f, dt),
             };
         }
@@ -234,6 +236,7 @@ namespace ChMickair.Sim
                     if (g != null) return g;
                     return TaskRules.Flying(pg) && pg.Vario < -SpiralSinkMs ? "LS_FAIL_SPIRAL" : null;
                 },
+                Measure = pg => new LessonProgress(MathF.Min(acc, deg), deg, MeasureUnit.Degrees),
                 Enter = pg => { prev = pg.HeadingDeg; acc = 0f; sank = false; },
                 Done = (pg, dt) =>
                 {

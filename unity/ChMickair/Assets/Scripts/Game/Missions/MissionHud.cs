@@ -18,7 +18,12 @@ namespace ChMickair.Game.Missions
         static readonly Color Good = new Color(0.6f, 1f, 0.7f, 1f);
         static readonly Color Bad = new Color(1f, 0.6f, 0.5f, 1f);
         static readonly Color Todo = new Color(0.4f, 0.44f, 0.48f, 1f);
-        const int MaxSteps = 4;
+        /// <summary>Couleurs des lignes de la check-list (texte riche : validé, en cours, à venir) et de la mesure en direct.</summary>
+        static readonly string GoodHex = ColorUtility.ToHtmlStringRGB(new Color(0.6f, 1f, 0.7f, 1f)),
+                               TodoHex = ColorUtility.ToHtmlStringRGB(new Color(0.55f, 0.6f, 0.65f, 1f)),
+                               MeasureHex = ColorUtility.ToHtmlStringRGB(new Color(0.55f, 0.9f, 1f, 1f));
+        /// <summary>Objectifs à venir montrés sous la consigne en vol (le reste est compté) ; à pied, toute la liste.</summary>
+        const int NextShown = 2;
 
         readonly GameObject _go;
         readonly RectTransform _mission, _lesson, _result;
@@ -28,11 +33,12 @@ namespace ChMickair.Game.Missions
         const float ResultW = 620f;
         readonly Image _bar, _barFill, _resultBg;
         bool _glider;
-        readonly RectTransform _stepRow;
+        /// <summary>Panneau de leçon : objectifs à venir (en vol) et barre d'avancement (étapes faites + mesure de l'étape).</summary>
+        readonly TextMeshProUGUI _list;
+        readonly Image _lessonBar, _lessonFill;
         // Infobulle du panneau de leçon (v18, lot A) : mots du vol utiles, affichée au survol du panneau.
         readonly RectTransform _tip;
         readonly TextMeshProUGUI _tipText;
-        readonly Image[] _steps = new Image[MaxSteps];
         bool _shown;
 
         public MissionHud()
@@ -69,9 +75,10 @@ namespace ChMickair.Game.Missions
             _header = UiKit.Label(_lesson, "Entete", "", 15f, UiKit.Muted, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(42f, -10f), new Vector2(382f, 20f), true);
             UiKit.Box(_lesson, "Anneau", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -12f), new Vector2(18f, 18f), UiKit.RingOf(0.2f)).raycastTarget = false;
             _instruction = UiKit.Paragraph(_lesson, "Consigne", UiTheme.Size(TextSize.Body), UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -34f), 408f);
-            _stepRow = UiKit.Obj(_lesson, "Etapes", UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -124f), new Vector2(408f, 10f));
-            for (int i = 0; i < MaxSteps; i++)
-                _steps[i] = UiKit.Box(_stepRow, "Etape" + (i + 1), Todo, UiKit.TopLeft, UiKit.TopLeft, new Vector2(i * 104f, 0f), new Vector2(98f, 10f));
+            _list = UiKit.Paragraph(_lesson, "Objectifs", 16f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -80f), 408f);
+            _lessonBar = UiKit.Box(_lesson, "Barre", new Color(0f, 0f, 0f, 0.5f), UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -124f), new Vector2(408f, 8f));
+            _lessonFill = UiKit.Box(_lessonBar.transform, "Niveau", UiKit.Gold, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 8f));
+            _lessonFill.rectTransform.pivot = new Vector2(0f, 0.5f);
 
             _tip = UiKit.Panel(_lesson, "Infobulle", UiKit.TopLeft, UiKit.TopLeft, new Vector2(0f, -158f), new Vector2(440f, 196f), 0.94f).rectTransform;
             _tipText = UiKit.Paragraph(_tip, "Texte", 15f, UiKit.Soft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(12f, -10f), 416f);
@@ -116,7 +123,6 @@ namespace ChMickair.Game.Missions
             _result.gameObject.SetActive(false);
             _tipPinned = false;
             _tip.gameObject.SetActive(false);
-            for (int i = 0; i < MaxSteps; i++) _steps[i].color = Todo;
         }
 
         /// <summary>Bord bas du bandeau de résultat, en pixels au-dessus du centre de l'écran (repère 1600 × 900), ou NaN s'il
@@ -169,7 +175,7 @@ namespace ChMickair.Game.Missions
             _mission.gameObject.SetActive(!lesson);
             _lesson.gameObject.SetActive(lesson);
             if (!lesson) UpdateMission(ctl, glider, distToTarget);   // y règle le titre (une ligne en vol)
-            else { UiKit.SetText(_title, ctl.Title); UpdateLesson(ctl, (LessonTask)task, glider); }
+            else { UiKit.SetText(_title, ctl.Title); UpdateLesson(ctl, (LessonTask)task, glider, pg); }
 
             // V33-ECOLE-FLUX : le bandeau ne reste pas : renvoyé (Échap / B, choix), expiré ou remplacé par la fenêtre de résultat.
             if (!finished || !ctl.BannerVisible) _result.gameObject.SetActive(false);
@@ -239,55 +245,91 @@ namespace ChMickair.Game.Missions
             _barFill.rectTransform.sizeDelta = new Vector2(408f * Mathf.Clamp01(task.Progress), 8f);
         }
 
-        void UpdateLesson(MissionController ctl, LessonTask lt, bool glider)
+        /// <summary>Panneau de leçon (chantier 1b, prévisualisation des objectifs, décision client) : à pied, TOUTES les objectifs de la
+        /// leçon (cochés [x], en cours &gt;, à venir [ ]) avec la mesure en direct sur l'objectif chiffré (« 18/30 m ») ; en vol, la
+        /// consigne courante et sa mesure, les deux prochains objectifs, le compte des validés (la liste complète reste au sol, ui-guide § 4).</summary>
+        void UpdateLesson(MissionController ctl, LessonTask lt, bool glider, Paraglider pg)
         {
             int n = lt.Count;
             bool done = lt.Status == TaskStatus.Succeeded;
             // Le rappel de l'infobulle (Survol / Select + B) suit l'étape : clavier ou manette, selon le dernier périphérique (v19).
             UiKit.SetText(_header, MissionText.F("LS_HUD_STEP", Mathf.Min(lt.Index + 1, n), n) + "   ·   " + Loc.Get("LESSON_TIP_HINT"));
-            // Check-list pré-vol (v19) : toutes les cases, cochées une à une ; la case en cours est marquée « > ».
-            bool checklist = false;
-            foreach (var st in lt.Steps) if (st.Manual) checklist = true;
-            if (checklist && !done && !glider)   // la check-list pré-vol se lit au sol ; en vol, la consigne tient en une ligne
+            var measure = lt.CurrentMeasure(pg);
+            string meas = LessonInfo.MeasureText(measure);
+            string rest = "";
+            if (done) UiKit.SetText(_instruction, Loc.Get("LS_PASSED"));
+            else if (!glider)
             {
+                // À pied : la liste complète, une ligne par objectif (la check-list du pré-vol en fait partie).
                 var sb = new System.Text.StringBuilder();
-                for (int i = 0; i < lt.Count; i++)
+                for (int i = 0; i < n; i++)
                 {
-                    sb.Append(i < lt.Index ? "[x] " : i == lt.Index ? "> " : "[ ] ").Append(Loc.Get(lt.Steps[i].TextKey));
-                    if (i < lt.Count - 1) sb.Append('\n');
+                    string text = LessonInfo.ObjectiveText(lt.Steps[i]);
+                    if (i < lt.Index) sb.Append("<color=#").Append(GoodHex).Append(">[x] ").Append(text).Append("</color>");
+                    else if (i == lt.Index)
+                    {
+                        sb.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(UiKit.Gold)).Append(">> ").Append(text).Append("</color>");
+                        if (meas != "") sb.Append("  <color=#").Append(MeasureHex).Append(">").Append(meas).Append("</color>");
+                    }
+                    else sb.Append("<color=#").Append(TodoHex).Append(">[ ] ").Append(text).Append("</color>");
+                    if (i < n - 1) sb.Append('\n');
                 }
                 UiKit.SetText(_instruction, sb.ToString());
-                UiKit.SetBaseSize(_instruction, 16f);   // V33-RETRY-POSE : par le kit (suit « Taille du texte », sans le contourner)
             }
             else
             {
                 // § 5 : trop bas pour l'étape : « remonte d'abord » à la place de la consigne (une seule zone de texte).
-                UiKit.SetText(_instruction, done ? Loc.Get("LS_PASSED")
-                              : lt.NeedHeight ? Loc.F("LS_NEED_HEIGHT", Mathf.RoundToInt(lt.NeedHeightM), Mathf.RoundToInt(lt.NeedHeightNowM))
-                              : Loc.Get(lt.ObjectiveKey));
-                // V33-RETRY-POSE : consigne à la taille du texte du thème (Body, 18) ; avant 19 px, 28,5 à 150 % (« énorme »).
-                UiKit.SetBaseSize(_instruction, UiTheme.Size(TextSize.Body));
+                string main = lt.NeedHeight ? Loc.F("LS_NEED_HEIGHT", Mathf.RoundToInt(lt.NeedHeightM), Mathf.RoundToInt(lt.NeedHeightNowM))
+                            : LessonInfo.ObjectiveText(lt.Steps[Mathf.Min(lt.Index, n - 1)]);
+                if (!lt.NeedHeight && meas != "") main += "\n<color=#" + MeasureHex + ">" + meas + "</color>";
+                UiKit.SetText(_instruction, main);
+                rest = CompactList(lt);
             }
+            // Taille à la taille du texte du thème (Body, 18) en vol ; 16 px pour la liste complète à pied (V33-RETRY-POSE : par le kit).
+            UiKit.SetBaseSize(_instruction, !glider && !done ? 16f : UiTheme.Size(TextSize.Body));
             _instruction.color = done ? Good : lt.NeedHeight ? UiKit.Gold : UiKit.Soft;
-            // v20 : le bandeau d'étapes se place SOUS le texte (hauteur calculée) et le panneau le contient ; plus de
-            // bande qui coupe la check-list (huit cases) ni de hauteur fixe qui laisse un vide ou déborde.
+            // v20 : la liste et la barre se placent SOUS le texte (hauteur calculée) et le panneau les contient : aucune hauteur fixe.
             float textH = Mathf.Ceil(_instruction.preferredHeight);
-            // V33-ECOLE-FLUX : le cadre du texte suit sa hauteur (il gardait la hauteur d'une ligne : texte « coupé » à la mesure).
             _instruction.rectTransform.sizeDelta = new Vector2(_instruction.rectTransform.sizeDelta.x, textH);
-            float barY = -(34f + textH + 12f);
-            _stepRow.anchoredPosition = new Vector2(16f, barY);
-            _lesson.sizeDelta = new Vector2(440f, -barY + 10f + 14f);
-            float w = n > 0 ? (408f - 6f * (n - 1)) / n : 408f;
-            for (int i = 0; i < MaxSteps; i++)
+            float y = 34f + textH + 8f;
+            UiKit.SetText(_list, rest);
+            _list.gameObject.SetActive(rest != "");
+            if (rest != "")
             {
-                bool on = i < n;
-                _steps[i].gameObject.SetActive(on);
-                if (!on) continue;
-                var rt = _steps[i].rectTransform;
-                rt.sizeDelta = new Vector2(w, 10f);
-                rt.anchoredPosition = new Vector2(i * (w + 6f), 0f);
-                _steps[i].color = done || i < lt.Index ? Good : i == lt.Index ? UiKit.Gold : Todo;
+                float listH = Mathf.Ceil(_list.preferredHeight);
+                _list.rectTransform.anchoredPosition = new Vector2(16f, -y);
+                _list.rectTransform.sizeDelta = new Vector2(_list.rectTransform.sizeDelta.x, listH);
+                y += listH + 8f;
             }
+            _lessonBar.rectTransform.anchoredPosition = new Vector2(16f, -y);
+            _lesson.sizeDelta = new Vector2(440f, y + 8f + 16f);
+            _tip.anchoredPosition = new Vector2(0f, -(_lesson.sizeDelta.y + 8f));   // l'infobulle suit le bas du panneau (liste haute)
+            // Avancement global : étapes validées + part de l'objectif chiffré en cours (jamais un posé, dont la distance fluctue).
+            float within = measure.Has && !measure.Within ? measure.Fraction : 0f;
+            float frac = done ? 1f : n > 0 ? Mathf.Clamp01((lt.Index + within) / n) : 0f;
+            _lessonFill.rectTransform.sizeDelta = new Vector2(408f * frac, 8f);
+            _lessonFill.color = done ? Good : UiKit.Gold;
+        }
+
+        /// <summary>Sous la consigne en vol : le compte des objectifs validés, les `NextShown` suivants, puis le nombre restant.</summary>
+        static string CompactList(LessonTask lt)
+        {
+            var sb = new System.Text.StringBuilder();
+            int n = lt.Count;
+            if (lt.Index > 0)
+                sb.Append("<color=#").Append(GoodHex).Append(">[x] ").Append(MissionText.F("V33N3_HUD_DONE_MORE", lt.Index, n)).Append("</color>");
+            int last = Mathf.Min(n, lt.Index + 1 + NextShown);
+            for (int i = lt.Index + 1; i < last; i++)
+            {
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append("<color=#").Append(TodoHex).Append(">[ ] ").Append(LessonInfo.ObjectiveText(lt.Steps[i])).Append("</color>");
+            }
+            if (last < n)
+            {
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append("<color=#").Append(TodoHex).Append(">[ ] ").Append(MissionText.F("V33N3_HUD_MORE_TODO", n - last)).Append("</color>");
+            }
+            return sb.ToString();
         }
 
         void UpdateResult(MissionController ctl)

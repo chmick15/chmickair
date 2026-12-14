@@ -454,6 +454,8 @@ Freno y silla (silla del lado frenado, 20 s, en pérdida o no): freno 30 % + sil
 
 #### 15.12.4 Cambio retenido: tope de teclado del 60 % (Mayús para el 100 %)
 
+**Actualización 2026-12-14**: el tope fijo del 60 % se sustituye por un tope **por vela y por talla** = 0,9 × freno de pérdida (`WingStall.KeyCap`, decidido el 2026-12-13, M1 de `docs/fr/cahier-branchage-voiles.md`). Sin Mayús, un freno de teclado se detiene en ese tope (un solo freno de un lado queda más bajo, `WingStall.SideKeyCap`); Mayús da siempre el recorrido completo. El visualizador (`docs/fr/visualiseur-voiles.html`) aplica el mismo tope. El texto siguiente describe el ajuste inicial, conservado por historial.
+
 `FlightControls.KeyBrakeMax` = 0,6: una tecla de freno (A/D, flechas, S) sube hasta el 60 % y se detiene. `FlightInput.BrakeFullKey` (Mayús mantenida) lleva el tope al 100 %. La velocidad de subida sigue siendo la del § 15.9 (1/0,6 por s, es decir, 60 % en 0,36 s). `PlayInput.cs` lee Mayús (`leftShiftKey`, `rightShiftKey`). Sin cambios para el mando (gatillos analógicos) ni para la simulación.
 
 **Pruebas**: `KeyboardControlsRamp` y `KeyboardBrakeRampTimes` adaptadas al tope; `KeyboardBrakeFullOnlyWithShift` añadida. `OneSideBrakeHeldNeverStalls` (25-35 % y 50-60 %, 60 s) pasa. Ignoradas, con la medida: `OneSideBrake30TurnsInTime` (33,9 s; 6,1°; objetivo 15-20 s, 15-25°), `OneSideBrake50TurnsTight` (17,0 s; objetivo 7-10 s), `SpiralWithWeightShiftHoldsWithoutStall` (en pérdida a 13,7 s, 13,6 m/s a 10 s, 7,1 G máx.). `V6` (salida de espiral, 1 596°) sigue ignorada.

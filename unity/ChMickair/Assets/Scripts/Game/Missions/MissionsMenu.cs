@@ -33,7 +33,7 @@ namespace ChMickair.Game.Missions
         // La liste (ViewH) laisse la place à l'objectif et aux idées de pièces sous elle ; page de 362 px.
         // Retour client du 14/12/2026 : liste plus large (noms de leçons entiers, retour à la ligne), état sur sa propre ligne.
         const float ColW = 480f, Col2 = 512f, PageW = 908f, SubH = 40f, ViewH = 208f, ViewY = 104f, RowH = 64f, RowStep = 72f;
-        const int FactCount = 10;
+        const int FactCount = 16;   // chantier 1b : objectifs, voile conseillée et déblocages s'ajoutent aux faits d'une leçon
         enum Section { School = 0, Missions = 1, Competitions = 2, Stages = 3 }   // v30 : Stages, quatrième sous-onglet
         static readonly string[] SectionKeys = { "MS_SECTION_SCHOOL", "MS_SECTION_MISSIONS", "MS_SECTION_COMP", "MS_SECTION_STAGES" };
         static readonly IconKind[] SectionIcons = { IconKind.School, IconKind.Map, IconKind.Trophy, IconKind.Mountain };
@@ -910,18 +910,23 @@ namespace ChMickair.Game.Missions
             UiKit.SetText(_brief, Loc.Get(d.BriefKey));
             var lessons = LessonCatalog.All();
             var site = LessonCatalog.SiteOf(d, _owner.Region);
+            var advice = LessonAdvice.Of(d, lessons);
             var lines = new List<string>
             {
                 Loc.F("MS_FACT_LAUNCH", site != null ? Loc.PlaceName(site.Id, site.Name) : d.Site),
                 Loc.F("MS_FACT_WEATHER", WeatherName(d.Preset)),
-                Loc.F("MS_FACT_STEPS", LessonCatalog.Build(d).Count),
+                // Chantier 1b (prévisualisation, décision client) : TOUS les objectifs avant de commencer, cochés si la leçon est réussie.
+                LessonInfo.ObjectivesBlock(d, _owner.Region, progress.LessonPassed(d.Id)),
                 Loc.Get("MS_FACT_MONITOR"),
             };
+            string wing = LessonInfo.WingLine(advice.WingKey, advice.WingLent);   // L1 : voile conseillée (ou prêtée), taille selon le poids
+            if (wing != "") lines.Add(wing);
+            if (advice.LicenceRequired != "") lines.Add(Loc.F("MS_LOCKED_LICENCE", Loc.Get(MissionText.LicenceKey(advice.LicenceRequired))));
             if (d.Licence != "") lines.Add(Loc.F("MS_FACT_LICENCE", Loc.Get(MissionText.LicenceKey(d.Licence))));
-            float minAgl = LessonHeights.RequiredFor(LessonCatalog.Build(d));          // retours de vol 10/12, § 5 : hauteur requise
+            lines.AddRange(LessonInfo.UnlockLines(advice));   // L1 : missions et compétitions ouvertes par le brevet
+            float minAgl = LessonHeights.RequiredFor(LessonCatalog.BuildFor(d, _owner.Region));          // retours de vol 10/12, § 5 : hauteur requise
             if (minAgl > 0f) lines.Add(Loc.F("MS_FACT_MIN_HEIGHT", Mathf.RoundToInt(minAgl)));
             if (LessonCatalog.LendsRescue(d)) lines.Add(Loc.Get("V33N2_FACT_RESCUE"));          // V33-LECONS
-            if (LessonCatalog.LentWingModel(d) != "") lines.Add(Loc.Get("V33N2_FACT_WING"));
             if (d.RewardCoins > 0)
                 lines.Add(d.LicenceBonus > 0 ? Loc.F("MS_FACT_LESSON_REWARD", d.RewardCoins, d.LicenceBonus) : Loc.F("MS_FACT_LESSON_COINS", d.RewardCoins));
             if (progress.LessonPassed(d.Id)) lines.Add(Loc.Get("MS_STATUS_DONE"));
@@ -944,6 +949,9 @@ namespace ChMickair.Game.Missions
             if (m.Licence != "") lines.Add(Loc.F("MS_LOCKED_LICENCE", Loc.Get(MissionText.LicenceKey(m.Licence))));
             lines.Add(Loc.F("MS_FACT_REWARD", ChMickair.Sim.TextFormat.Coins(m.RewardCoins, Loc.Get)));
             lines.Add(Loc.Get("MS_FACT_ONCE"));   // v19 : une seule fois
+            lines.Add(Loc.Get("V33N3_FACT_NOFREE"));   // MS3 : pas de double paiement (le vol libre ne paie rien pendant la mission)
+            string wing = LessonInfo.WingLine(LessonAdvice.WingOfMission(m.Id), false);   // MS1 : voile conseillée
+            if (wing != "") lines.Add(wing);
             double best = progress.Best(m.Id);
             lines.Add(double.IsNaN(best) ? Loc.Get("MS_NO_BEST") : Loc.F("MS_FACT_BEST", BestText(m, best)));
             if (progress.Tries(m.Id) > 0) lines.Add(Loc.F("MS_FACT_TRIES", progress.Tries(m.Id)));

@@ -1187,6 +1187,8 @@ Frein et sellette (sellette du côté freiné, 20 s, décroché ou non) : frein 
 
 #### 15.12.4 Changement retenu : plafond clavier de 60 % (Maj pour 100 %)
 
+**Mise à jour 2026-12-14** : le plafond fixe de 60 % est remplacé par un plafond **par voile et par taille** = 0,9 × frein de décrochage (`WingStall.KeyCap`, décidé le 2026-12-13, M1 de `docs/fr/cahier-branchage-voiles.md`). Sans Maj, une touche de frein s'arrête à ce plafond (une touche seule d'un côté reste plus bas, `WingStall.SideKeyCap`) ; Maj donne toujours la course complète. Le visualiseur (`docs/fr/visualiseur-voiles.html`) applique le même plafond. Le texte ci-dessous décrit le réglage initial, conservé pour l'historique.
+
 `FlightControls.KeyBrakeMax` = 0,6 : une touche de frein (A/D, flèches, S) monte jusqu'à 60 % puis s'arrête. `FlightInput.BrakeFullKey` (Maj tenue) rend le plafond de 100 %. La vitesse de montée reste celle du § 15.9 (1/0,6 par s, donc 60 % en 0,36 s). `PlayInput.cs` lit Maj (`leftShiftKey`, `rightShiftKey`). Pas de changement pour la manette (gâchettes en direct) ni pour la simulation.
 
 **Tests** : `KeyboardControlsRamp` et `KeyboardBrakeRampTimes` adaptés au plafond ; `KeyboardBrakeFullOnlyWithShift` ajouté. `OneSideBrakeHeldNeverStalls` (25-35 % et 50-60 %, 60 s) passe. Ignorés, avec la mesure : `OneSideBrake30TurnsInTime` (33,9 s ; 6,1° ; cible 15-20 s, 15-25°), `OneSideBrake50TurnsTight` (17,0 s ; cible 7-10 s), `SpiralWithWeightShiftHoldsWithoutStall` (décroché 13,7 s, 13,6 m/s à 10 s, 7,1 G max). `V6` (sortie de spirale, 1 596°) reste ignoré.

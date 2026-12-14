@@ -43,7 +43,7 @@ namespace ChMickair.Game.World
         static string CoinsWord(int n) => ChMickair.Sim.TextFormat.Coins(n, Loc.Get);
 
         /// <summary>Vrai pendant une leçon, une mission ou une compétition : le vol ne rapporte alors aucune pièce.</summary>
-        bool Suspended => _o.Missions.Active || _o.Competitions.Active;
+        bool Suspended => !FlightRewardValues.FreeFlightPays(_o.Missions.Active, _o.Competitions.Active);   // MS3 : règle pure, testée
 
         // ------------------------------------------------------------------ en vol
 

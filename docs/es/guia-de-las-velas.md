@@ -201,7 +201,7 @@ Equípate con el arnés estándar y luego con el capullo cross, y vuela a la mis
 
 ### 🧠 Explicación
 
-Un parakite tiene un recorrido de freno corto: entra en pérdida pronto (de 40 a 56 cm de mano según el modelo y la talla, frente a 60-70 cm en una vela de cross) y de golpe. En pérdida se hunde, a 3-5 m/s. Su perfil grueso y réflex la hace volver a volar en cuanto se sueltan los frenos: cabecea hacia delante (abatida de 18-22°), recupera velocidad en menos de un segundo y luego sube por encima del piloto (ressource). Esta recuperación es más brusca que en una vela de escuela: hay que amortiguarla.
+Un parakite tiene un recorrido de freno corto: entra en pérdida pronto (de 40 a 60 cm de mano según el modelo y la talla, frente a 65-75 cm en una vela de escuela o de cross) y de golpe. En pérdida se hunde, a 3-5 m/s. Su perfil grueso y réflex la hace volver a volar en cuanto se sueltan los frenos: cabecea hacia delante (abatida de 18-22°), recupera velocidad en menos de un segundo y luego sube por encima del piloto (ressource). Esta recuperación es más brusca que en una vela de escuela: hay que amortiguarla.
 
 ### 🛠️ Práctica
 
@@ -212,6 +212,49 @@ Un parakite tiene un recorrido de freno corto: entra en pérdida pronto (de 40 a
 ### ✏️ Ejercicio
 
 Con una Nanard Mini a más de 150 m sobre el suelo, métela en pérdida (Mayús y los dos frenos), cuenta hasta dos y suéltalo todo. Anota el tiempo hasta volver al vuelo normal (debe quedar por debajo de 5 s) y la altura perdida. Repite amortiguando con un 30 % de freno: la vela debe calmarse antes, sin una segunda pérdida.
+
+## 9. Controlar tu vela
+
+### 🧠 Explicación
+
+El recorrido del freno de una vela se mide en centímetros de mano (80 cm de recorrido total). El **freno de pérdida** es el recorrido a partir del cual la vela entra en pérdida. Con el teclado, un freno nunca llega a ese punto: se detiene al **90 % del freno de pérdida**, para la vela y la talla que llevas (el tope del teclado). Así el giro mantenido es estable. Para entrar en pérdida hay que mantener <kbd>Mayús</kbd>, que da el recorrido completo.
+
+Tope del teclado sin <kbd>Mayús</kbd>, por familia, en la talla M (las demás tallas están en la tienda):
+
+| Familia | Velas | Freno de pérdida (M) | Tope del teclado (M) | Con Mayús |
+|---|---|---|---|---|
+| **Niko** (EN-A / EN-B) | École 2, Tranquila 2, Zenith 2, Bio, Prado 2, Duo 40 | 65 a 75 cm | 58,5 a 67,5 cm (73 a 84 %) | 80 cm (100 %) |
+| **Piej y Ch'Mick EN-C / EN-D** | Cross 5, Ruta 3, Vieja 4, Randa 2, Alizé 4, Borée 2, Épure 2, Javelot 2 | 65 cm (70 cm en la L de Cross 5 y Alizé 4) | 58,5 cm (73 %) | 80 cm (100 %) |
+| **Ch'Mick sin homologar** | Acro, Pivot, Vortex 3 | 55 cm | 49,5 cm (62 %) | 80 cm (100 %) |
+| **Ch'Mick Cometa 1** | Cometa 1 | 70 cm | 63 cm (79 %) | 80 cm (100 %) |
+| **Nanard** (parakites) | Mini, Soar, Brisa 16, Zéphyr 22, Sprint 11, Volta 13 | 45 a 55 cm | 40,5 a 49,5 cm (51 a 62 %) | 80 cm (100 %) |
+
+Cifras de la talla M, PTV 85 kg, 1 000 m. La talla cambia el freno de pérdida según la vela: la Nanard Volta S entra en pérdida a 40 cm (tope 36 cm), la M a 45 cm. En el conjunto de los parakites, el tope va de 36 a 54 cm, es decir, del 45 al 68 % del recorrido.
+
+### 🛠️ Práctica
+
+**Evitar la pérdida**
+
+1. **No mantengas nunca <kbd>Mayús</kbd> en vuelo normal.** Es la única tecla que sale del tope.
+2. **Frena a golpes, no a fondo y durante mucho tiempo.** El tope de un parakite está entre el 45 y el 62 % del recorrido. Dos frenos mantenidos sin <kbd>Mayús</kbd> se detienen en ese tope: la vela no entra en pérdida, pero ya está muy frenada.
+3. **Vigila el margen.** El visualizador (con su texto en francés) muestra « Proche du décrochage » cuando el freno se acerca al freno de pérdida (a menos de 10 cm).
+4. **Un solo freno mantenido hace girar la vela.** En muchas velas, un freno solo entra en pérdida en rotación antes que los dos juntos: mantén un solo freno moderado y suéltalo pronto.
+
+**Orejas: ¿sí o no?**
+
+- **Sí, en todas las velas.** Desde la corrección del 13 de diciembre, ninguna vela entra en pérdida con las orejas en la prueba de 30 segundos. Una vela estándar desciende entonces unos 2,6 m/s.
+- **Parakites Nanard: orejas reducidas.** Pliegan el 12 % de la envergadura, frente al 32 % antes de la corrección. El descenso se mantiene entre 2,2 y 3,5 m/s. Las orejas sirven para bajar suavemente, no para corregir una trayectoria errónea.
+- **Ch'Mick Pivot y Vortex 3: orejas reducidas.** Pliegan el 18 % de la envergadura. Misma lógica, con algo más de envergadura conservada.
+
+**Corregir una pérdida**
+
+Si la vela entra en pérdida, sigue el procedimiento de la sección 8: suelta los dos frenos de golpe y a la vez, deja que la vela cabecee sin frenar y luego amortigua la recuperación con un 30 % de freno durante un segundo.
+
+### ✏️ Ejercicio
+
+Abre el visualizador con la **Nanard Volta 13 M** y luego con la **Niko École 2 M**. Lee la línea « Plafond clavier » de cada una (en francés en el visualizador): 40,5 cm en la Volta, 63 cm en la École. Mantén los dos frenos sin <kbd>Mayús</kbd>: la Volta se detiene en 40,5 cm, sin entrar nunca en pérdida. Ahora mantén <kbd>Mayús</kbd>: entra en pérdida al pasar su freno de pérdida de 45 cm.
+
+Pregunta: ¿cuál es el tope del teclado de la Volta 13 en talla S, y por qué es más bajo que en M? Compruébalo en el visualizador (36 cm, porque la talla S entra en pérdida antes, a 40 cm).
 
 ## Referencias
 

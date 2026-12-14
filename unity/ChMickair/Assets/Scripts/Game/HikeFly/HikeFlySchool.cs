@@ -151,6 +151,9 @@ namespace ChMickair.Game.HikeFly
                 text = Loc.F("SCH_OFFER_RETRY", LessonName(offer.LessonId)) + "\n" + Loc.F("SCH_ADVICE", Loc.Get(offer.AdviceKey));
             else
                 text = _game.Text(AllPassed(progress, lessons) ? "SCH_HELLO_DONE" : "SCH_HELLO");
+            // Chantier 1b (L1) : le moniteur dit aussi la voile conseillée pour la leçon proposée (taille selon le poids du pilote).
+            var offered = offer != null ? School.Find(offer.LessonId, lessons) : null;
+            if (offered != null) text += "\n" + LessonInfo.WingLine(offered);
             _text.text = text;
 
             ClearRows(_options);
@@ -196,6 +199,7 @@ namespace ChMickair.Game.HikeFly
                 {
                     var next = School.Find(r.Offer.LessonId, LessonCatalog.All());
                     text += "\n" + Loc.F("SCH_RES_NEXT", LessonTitle(next), PlaceName(next));
+                    text += "\n" + LessonInfo.WingLine(next);   // chantier 1b (L1)
                     Button(Loc.Get("SCH_BTN_GO"), () => StartLesson(r.Offer.LessonId), Role.Primary);
                     Button(Loc.Get("SCH_BTN_PLUS_TARD"), () => _game.CloseWindow(), Role.Ghost);
                 }

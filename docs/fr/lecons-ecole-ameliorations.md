@@ -4,6 +4,11 @@
 > `meteo-thermiques-ameliorations.md` et `cahier-branchage-voiles.md` : état réel vérifié dans le
 > code, manques, propositions chiffrées L1–L6 — Claude n'a plus qu'à vérifier et brancher.
 
+> **Statut (2026-12-14) — semaine 1 branchée, à valider à l'écran :** L1, L2, L3, prévisualisation des objectifs, MS1, MS2, MS3
+> (détail et adaptations au § 6 ci-dessous). Restent reportés : L4, L5, L6, MS4, MS5, défi du jour. **Attention : le jeu compte
+> maintenant 50 leçons** (cursus de 35 + 15 des parcours acro, speedfly et compléments), pas les 18 de ce document ; les § 1 à 2 sexies
+> décrivent les 18 premières, le § 6 donne l'état réel des 50.
+
 ## 1. État réel (vérifié dans le code)
 
 | Élément | Où | Constat |
@@ -33,7 +38,7 @@
 
 ## 2. Propositions (chiffrées, à brancher dans l'ordre)
 
-### L1 — Recommandation de voile par leçon (~0,5 j)
+### L1 — Recommandation de voile par leçon (~0,5 j) — ✅ branché 2026-12-14 (§ 6)
 Champ `WingKey` (clé de gamme/voile conseillée) sur `LessonDef` pour les 18 leçons (école →
 `niko_ecole`, thermique/cross → `piej_cross` ou l'Épure, SIV/acro → voile tolérante, speedfly →
 `nanard_sprint`/`volta`, longue/triangle → `piej_boree`/`javelot`) ; affichage dans le brief et le
@@ -42,7 +47,7 @@ boutique si non possédée (réutilise l'écran d'achat M3).
 Fichiers : `Lessons.cs`, `HikeFlySchool.cs`, `MissionHud.cs`, `strings.csv` (~20 clés).
 Tests : chaque `WingKey` existe dans le catalogue ; le conseil s'affiche ; i18n 3 langues.
 
-### L2 — Conseils d'échec enrichis (~0,5 j)
+### L2 — Conseils d'échec enrichis (~0,5 j) — ✅ branché 2026-12-14 (§ 6)
 Nouvelles causes et conseils : décrochage (`LS_FAIL_STALL` → « lâche les freins, laisse la voile
 reprendre de la vitesse, reprends ~30 % à la ressurge »), fermeture (`LS_FAIL_COLLAPSE` →
 « contre-tire doucement du côté ouvert, cap vers le terrain »), balise manquée / hors délai
@@ -51,7 +56,7 @@ cause → conseil) et les tasks qui posent les `FailKey`.
 Fichiers : `Lessons.cs` (tasks), `School.cs`, `strings.csv` (~10 clés × 3 langues).
 Tests : mapping exhaustif (toute `FailKey` émise a un conseil) ; V21/V22 restent verts.
 
-### L3 — Briefs mis à jour après M1/M2 (~0,25 j)
+### L3 — Briefs mis à jour après M1/M2 (~0,25 j) — ✅ branché 2026-12-14 (§ 6)
 Virages : enseigner le frein par impulsions et le plafond de frein (« une touche seule = virage
 stabilisé ; Maj = décrochage volontaire ») ; oreilles : avertissement parakites (« sur une
 mini-voile, préfère l'accélérateur ») et descente attendue par famille ; cohérence avec le guide
@@ -152,7 +157,7 @@ Chaque étape = clé `LS_*` affichée + condition vérifiée ; l'échec garde se
 (crash, arbre, posé prématuré, trop loin, trop bas). Le branchage ne doit **pas réduire** ce
 détail : toute nouvelle leçon (L5 « choisir sa voile ») suit le même format, au moins 3 actions.
 
-### Prévisualisation et progression des objectifs (décision client — à brancher)
+### Prévisualisation et progression des objectifs (décision client) — ✅ branché 2026-12-14 (§ 6)
 
 Décision du client : **tous les objectifs d'une leçon sont visibles AVANT de la commencer**, puis
 la liste se coche au fur et à mesure, avec la mesure en direct sur les objectifs chiffrés. C'est
@@ -195,11 +200,11 @@ une exigence d'affichage, pas une refonte des étapes (elles existent déjà, §
 
 Actualisations à brancher (avec les leçons) :
 
-- **MS1 — Voile recommandée par mission** : même mécanique que L1 (`WingKey` sur `MissionDef`,
+- **MS1 ✅ 2026-12-14 — Voile recommandée par mission** : même mécanique que L1 (`WingKey` sur `MissionDef`,
   badge dans le menu) — ~0,25 j.
-- **MS2 — Briefs mis à jour après M1/M2** : les missions SIV et les posés de précision
+- **MS2 ✅ 2026-12-14 — Briefs mis à jour après M1/M2** : les missions SIV et les posés de précision
   enseignent le frein par impulsions et la récupération E5 — ~0,25 j.
-- **MS3 — Cohérence récompenses** : aligner les pièces des missions sur la nouvelle économie
+- **MS3 ✅ 2026-12-14 — Cohérence récompenses** : aligner les pièces des missions sur la nouvelle économie
   (leçon L5 ajoutée, bonus de licence inchangés) — revue simple, ~0,25 j.
 - **MS4 — Gain d'altitude = nouveau kind `Altitude`** : les 2 missions Lift passent sur le kind
   prévu par les disciplines en ligne (même score = gain maximal sur durée) — ~0,5 j, à faire
@@ -294,3 +299,104 @@ défis ≈ 1–1,5 j.
   du jour », streak 3/7/30 jours conseillé) ; seule la valeur en pièces reste ajustable à MS3.
 - Le comportement des voiles cité (plafond de frein, oreilles parakites) est documenté dans
   `cahier-branchage-voiles.md` § 3 (mesures au banc du 2026-12-09).
+
+## 6. Branchage semaine 1 (2026-12-14) — état réel pour les 50 leçons
+
+Chantier 1b, partie semaine 1 : L1, L2, L3, prévisualisation des objectifs, MS1, MS2, MS3. **Ne réduit aucune étape existante** (156
+étapes sur 50 leçons, vérifiées par `V33Chantier1bTests`). Code : voir l'entrée du `CHANGELOG.md` du 2026-12-14.
+
+### 6.1 Adaptations à la spécification
+
+- **50 leçons, pas 18** : cursus d'origine de 35 leçons (index 0 à 34) puis parcours « Compléments » (2), « Acro au-dessus du lac » (6) et
+  « Speedfly » (7). La voile conseillée se lit dans une table par identifiant de leçon (`LessonAdvice`), pas dans un champ de `LessonDef`
+  (trois fichiers de leçons, un seul endroit à relire) ; un test interdit une leçon sans voile.
+- **Voile prêtée** : les sept leçons du speedfly prêtent la Cometa 1 (`LessonCatalog.LentWingModel`) ; la fiche l'affiche comme voile
+  conseillée sans renvoi boutique. Les autres : taille du modèle calculée du poids équipé du pilote (`WingFit.Advise`) et « tu l'as » ou
+  « à la boutique ». L'école n'impose jamais la voile (achat hors PTV jamais bloqué).
+- **Brevet exigé déduit, jamais écrit à la main** : `LessonAdvice.RequiredLicence` remonte la chaîne des leçons à réussir (précédente du
+  cursus ou du parcours, leçons exigées). Toutes les leçons après la formation SIV exigent le brevet `siv` (le cursus est une chaîne) ;
+  les parcours speedfly exigent le brevet de pilote, l'acro le SIV, les compléments le brevet initial.
+- **Brevets et pièces** (inchangés) : `decollage` à `premier_vol` (+10), `cross` à `brevet_pilote` (+20), `siv` à `siv_frontale` (+30) ;
+  les 47 autres leçons donnent 2 à 5 pièces et aucun brevet. Le brevet ouvre 8 missions + 5 compétitions (`decollage`), 8 + 4 (`cross`),
+  2 + 2 (`siv`) : listées par nom dans la fiche de la leçon qui le délivre.
+- **Physique enseignée** (L3) = celle d'aujourd'hui, pas celle des briefs d'avant M1/M2 : sans Maj, un frein plafonne à 0,9 × le frein de
+  décrochage de la voile (une touche seule : stabilisé) ; Maj = course complète = décrochage volontaire ; oreilles jamais fatales (≈ 2,6 m/s
+  sur voile standard, 2,2 à 3,5 sur parakite) mais peu utiles sur une mini-voile ; relâcher les oreilles avant de freiner.
+- **L2 déjà en partie fait** (lot V33-RETRY-POSE : conseil par cause × exercice, décrochage, spirale, course, posé dur sur les parcours
+  ajoutés). Ajouté ici : décrochage, fermeture et balise manquée **dans toutes les leçons**, plus `LS_FAIL_SPIRAL` qui avait encore le
+  conseil générique. Pas de « hors délai » : aucune leçon n'a de limite de temps.
+- **HUD** : la règle « une ligne en vol » du guide d'interface (§ 4) cède à la décision client : en vol, le panneau montre la consigne et
+  sa mesure, les deux objectifs suivants et le compte des validés (la liste complète reste à pied, avant le départ).
+
+### 6.2 Recommandation de voile par leçon (L1)
+
+| # | Leçon | Voile conseillée | Brevet exigé | Obtenu / pièces | Étapes (chiffrées) |
+|---|---|---|---|---|---|
+| 1 | `prevol` | Niko École 2 | — | 2 | 9 (2) |
+| 2 | `gonflage` | Niko École 2 | — | 2 | 3 (2) |
+| 3 | `decollage` | Niko École 2 | — | 2 | 3 (2) |
+| 4 | `virages` | Niko École 2 | — | 2 | 3 (2) |
+| 5 | `sellette` | Niko École 2 | — | 2 | 3 (2) |
+| 6 | `oreilles` | Niko École 2 | — | 2 | 3 (2) |
+| 7 | `thermique` | Piej Cross 5 | — | 3 | 3 (2) |
+| 8 | `premier_vol` | Niko Bio | — | **décollage** 3+10 | 3 (2) |
+| 9 | `approche` | Niko Bio | décollage | 3 | 2 (1) |
+| 10 | `brevet_pilote` | Piej Cross 5 | décollage | **cross** 3+20 | 3 (2) |
+| 11 | `siv_asym` | Niko Bio | cross | 3 | 5 (2) |
+| 12 | `siv_frontale` | Niko Bio | cross | **siv** 3+30 | 5 (3) |
+| 13 | `pente` | Ch'Mick Épure 2 | siv | 3 | 2 (1) |
+| 14 | `soaring` | Piej Cross 5 | siv | 3 | 4 (3) |
+| 15 | `acro` | Ch'Mick Acro | siv | 4 | 3 (3) |
+| 16 | `speedfly` | Nanard Sprint 11 | siv | 4 | 3 (2) |
+| 17 | `longue` | Piej Borée 2 | siv | 5 | 3 (2) |
+| 18 | `triangle` | Ch'Mick Javelot 2 | siv | 5 | 4 (3) |
+| 19 | `descente` | Niko Bio | siv | 4 | 4 (4) |
+| 20 | `centrage` | Piej Cross 5 | siv | 4 | 4 (3) |
+| 21 | `manche` | Niko Bio | siv | 5 | 2 (2) |
+| 22 | `vent` | Piej Cross 5 | siv | 4 | 2 (2) |
+| 23 | `plouf` | Piej Cross 5 | siv | 4 | 3 (2) |
+| 24 à 27 | `pil_droit`, `pil_virages`, `pil_freins`, `pil_approche_u` | Niko École 2 | siv | 3 | 2 à 3 |
+| 28 | `pil_huit` | Niko Bio | siv | 4 | 4 (2) |
+| 29 | `pil_tangage` | Niko École 2 | siv | 4 | 2 (2) |
+| 30 | `pil_accel` | Piej Cross 5 | siv | 4 | 3 (2) |
+| 31 | `pil_approche_s` | Niko Bio | siv | 4 | 3 (3) |
+| 32, 33 | `av_engage`, `av_wingover` | Ch'Mick Épure 2 | siv | 5 | 2 et 4 (tout chiffré) |
+| 34 | `av_fermeture` | Niko Bio | siv | 5 | 5 (2) |
+| 35 | `av_courte` | Piej Cross 5 | siv | 5 | 2 (1) |
+| 36, 37 | `pf_arrondi`, `pf_plier` | Niko École 2 | décollage | 3 | 3 |
+| 38 à 43 | `acro_*` (6) | Ch'Mick Acro | siv | 4 à 5 | 2 à 3 (tout chiffré) |
+| 44 à 50 | `spf_*` (7) | Ch'Mick Cometa 1, prêtée | cross | 3 à 5 | 2 à 5 |
+
+Règles vérifiées par les tests : chaque voile est dans la gamme de 24 ; niveau du vendeur ≤ brevet exigé + 2 ; un parakite n'est conseillé
+qu'après le SIV ou prêté ; ni oreilles ni descente rapide sur parakite ; fermetures provoquées sur voile de la famille douce ; voltige sur
+voile de la famille acro.
+
+### 6.3 Prévisualisation et progression (décision client)
+
+- **Avant la leçon** : la fiche (menu Missions / École) liste « Objectifs (n) : » puis une ligne par étape réelle (`LessonPreview`, cochée
+  si la leçon est réussie) ; les balises d'un même parcours sont numérotées « (1/3) ».
+- **Pendant la leçon** : à pied, la liste complète (`[x]` validé, `>` en cours, `[ ]` à venir) ; en vol, la consigne, la mesure en direct
+  (`LessonStep.Measure`, `LessonProgress`) et les deux objectifs suivants. Unités : secondes tenues, mètres (gain, parcours, distance),
+  degrés (virage), compte (balancements), distance à ramener sous le rayon pour un posé ou une balise (« 42/25 m »).
+- **Couverture** : 102 objectifs chiffrés sur 156, dans 48 leçons ; les étapes binaires (case, fermeture provoquée, pliage) restent
+  cochées ou non.
+
+### 6.4 Missions (MS1 à MS3)
+
+- **MS1** : voile conseillée par mission (table `LessonAdvice`), ligne dans la fiche : Niko Prado 2 (distances et durée du brevet initial),
+  Niko Bio (précision), Piej Randa 2 (hike & fly), Piej Cross 5 / Ruta 3 (cross), Ch'Mick Épure 2 (gain en thermique), Piej Vieja 4
+  (course de balises du SIV). Jamais un parakite ni une voile de voltige.
+- **MS2** : briefs de précision (freiner par petites impulsions, arrondir à Maj près du sol) et de turbulence (Venturi, Brise,
+  Alpages post-frontal : fermeture puis décrochage, récupération E5 ~30 pour cent).
+- **MS3, revue** : barème par brevet inchangé et testé (décollage 5-12, cross 10-15, siv 20-25 ; leçons 2-5 ; brevets +10/+20/+30). Une
+  mission paie au moins le bilan de vol libre du même effort. **Pas de double paiement** : le bilan et le bonus de posé précis ne paient
+  pas pendant une leçon, une mission, un défi de personnage ou une compétition (`FlightRewardValues.FreeFlightPays`), qui paient chacun
+  une seule fois (`firstPay`). **Incohérence trouvée et corrigée** : le volet « idées de pièces » (`MS_TIPS`) et `LOAD_TIP_12` annonçaient
+  encore l'ancienne paie (1 pièce par 5 km et par 150 m, plafond 20) : ils décrivent maintenant les paliers du bilan (2, 5, 10 ; plafond 30).
+  Le montant du défi du jour (10 pièces) reste ajustable ici.
+
+### 6.5 Reste à voir à l'écran
+
+Fiche d'une leçon à 100, 125 et 150 % (13 lignes, liste d'objectifs de 9 lignes pour le pré-vol) ; panneau de leçon à pied et en vol
+(liste, mesure colorée, barre, infobulle sous le panneau) ; offre du moniteur avec la ligne de voile ; fiche d'une mission (voile,
+mention « le vol libre ne paie rien »).

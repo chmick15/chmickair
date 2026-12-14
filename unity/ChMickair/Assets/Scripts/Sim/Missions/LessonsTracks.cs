@@ -39,6 +39,10 @@ namespace ChMickair.Sim
         public const string FailOverbank = "V33N2_FAIL_OVERBANK", FailStall = "V33N2_FAIL_STALL", FailRun = "V33N2_FAIL_RUN",
                             FailHard = "V33N2_FAIL_HARD";
 
+        /// <summary>Chantier 1b (L2) : fermeture non rattrapée (écrasement ou posé prématuré peu après une fermeture), balise manquée
+        /// (posé avant d'avoir passé toutes les balises).</summary>
+        public const string FailCollapse = "V33N3_FAIL_COLLAPSE", FailGate = "V33N3_FAIL_GATE";
+
         /// <summary>Vrai pour un parcours ajouté (déblocage dans le parcours).</summary>
         public static bool IsTrack(string tier) => tier == TierComplements || tier == TierAcro || tier == TierSpeedfly;
 
@@ -146,7 +150,7 @@ namespace ChMickair.Sim
                     steps.Add(new LessonStep
                     {
                         TextKey = "V33N2_PF_PLIER_KILL",
-                        Done = (pg, dt) => kill.Update(!TaskRules.Flying(pg) && pg.CurrentState != Paraglider.State.Crashed
+                        Measure = HoldMeasure(kill), Done = (pg, dt) => kill.Update(!TaskRules.Flying(pg) && pg.CurrentState != Paraglider.State.Crashed
                                                        && pg.BrakeLeft > 0.9f && pg.BrakeRight > 0.9f, dt),
                     });
                     steps.Add(new LessonStep

@@ -41,9 +41,11 @@ namespace ChMickair.Sim.Tests
                         }).ToList();
                     var top = FlightBench.Steady(spec, 0, 0, 1);
                     var turn = FlightBench.Turn(spec, 0.3f);
-                    int stallCm = -1;
-                    foreach (var p in FlightBench.BrakePolar(spec, 80f, 5f))
-                        if (p.Stalled) { stallCm = (int)p.BrakeCm; break; }
+                    // v34 : frein de décrochage EXACT, celui du jeu (table cuite WingStall, mesurée au cm), au lieu du
+                    // premier pas de 5 cm décroché de la polaire ; plafonds clavier exportés tels que le jeu les applique.
+                    var stallCm = Round(WingStall.StallCm(spec), 1);
+                    var keyCapCm = Round(WingStall.KeyCapCm(spec), 1);
+                    var sideKeyCapCm = Round(WingStall.SideKeyCapCm(spec), 1);
                     sizes[size] = new
                     {
                         area = Round(spec.FlatArea), projArea = Round(spec.ProjectedArea),
@@ -53,7 +55,7 @@ namespace ChMickair.Sim.Tests
                         loading = Round(FlightBench.DefaultPtv / spec.FlatArea, 2),
                         trimKmh = Round(FlightBench.Steady(spec, 0, 0, 0).Kmh),
                         topKmh = Round(top.Kmh), topSink = Round(top.Sink), topGlide = Round(top.Glide),
-                        stallCm, alpha0 = Round(spec.AlphaZero, 3), collapseAlpha = Round(spec.CollapseAlpha, 3),
+                        stallCm, keyCapCm, sideKeyCapCm, alpha0 = Round(spec.AlphaZero, 3), collapseAlpha = Round(spec.CollapseAlpha, 3),
                         polar,
                         turn30 = new { period = Round(turn.Period, 1), bank = Round(turn.Bank, 1), sink = Round(turn.Sink, 2), speed = Round(turn.Speed, 1), g = Round(turn.G, 2) },
                     };

@@ -131,7 +131,7 @@ Règles de l'écran de vol :
 - **GPS** : plus d'heure (elle est au vario) ni de vent (au compas) ; en vol, finesse air, finesse sol et vitesse sol. Le libellé « GPS 3D » du vario est retiré.
 - **Messages** : en vol, le toast d'objet est dans une colonne en bas à gauche, au-dessus de la pastille ; la ligne de messages reste une zone haute, jamais devant le pilote.
 - **Compétition** : classement compact en vol (trois lignes, haut à gauche, sous les messages), repliable avec − / +.
-- **Mission et leçon en vol** : une ligne (titre · valeur) ; la consigne de leçon sans check-list (la check-list reste au sol).
+- **Mission et leçon en vol** : une ligne (titre · valeur) pour une mission. **Leçon (chantier 1b, décision client du 2026-12-09)** : la consigne et sa mesure en direct (« 18/30 m »), les deux objectifs suivants et le compte des validés ; la liste complète des objectifs (`[x]` / `>` / `[ ]`) reste à pied, avant le départ. Panneau haut gauche, hauteur calculée, infobulle sous le panneau.
 
 ### À pied (marche)
 Livré (lot 2) : un seul bloc « randonnée » en bas à gauche (lieu, altitude, dénivelé, temps, distance, vitesse, sentier, énergie et tendance, trajet) ; vent et cap dans un même cadran, verdict de décollage en une ligne sous le cadran (anémomètre emporté) ; invites du sol (décoller, cobra…) en pastilles « touche : action » en bas au centre, une ou deux à la fois. Détail : § 8, lots 2 et 9.

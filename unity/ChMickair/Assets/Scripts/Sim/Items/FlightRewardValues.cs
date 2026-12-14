@@ -43,6 +43,11 @@ namespace ChMickair.Sim
         /// <summary>Gain minimal d'une montée pour être comptée comme ascendance exploitée (m).</summary>
         public const float ThermalMinGainM = 50f;
 
+        // --- Pas de double paiement (chantier 1b, MS3) ---
+        /// <summary>Un vol libre ne rapporte (bilan à paliers, bonus de posé précis) que HORS leçon, mission, défi de personnage et
+        /// compétition : ceux-ci paient leur propre récompense, une seule fois. Règle unique, lue par RegionRewards.Suspended.</summary>
+        public static bool FreeFlightPays(bool lessonOrMissionActive, bool competitionActive) => !lessonOrMissionActive && !competitionActive;
+
         // --- Affichage ---
         /// <summary>Un vol plus court n'ouvre pas de bilan (décollage avorté) (s).</summary>
         public const float MinFlightS = 30f;

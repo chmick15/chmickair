@@ -210,4 +210,4 @@ Chaque étape se livre avec sa régression (`dotnet test`) avant la suivante, co
 - `unity/ChMickair/Assets/Scripts/Sim/Competition/CompetitionCatalog.cs`, `CompetitionProgress.cs`, `Game/Competition/CompetitionController.cs`
 - `unity/ChMickair/Assets/Scripts/Sim/Items/ShopCatalog.cs`, `ClothingRange.cs`, `SecretCodes.cs`
 - `unity/ChMickair/Assets/Scripts/Sim/Flight/RescueChute.cs`, `sim-tests/RescueTests.cs`
-- `docs/fr/guide-des-voiles.md`, `docs/cahier-des-charges.md` § 15 (physique), § 15.12 (plafond 60 %)
+- `docs/fr/guide-des-voiles.md`, `docs/cahier-des-charges.md` § 15 (physique), § 15.12.4 (plafond clavier par voile depuis 2026-12-13, 0,9 × frein de décrochage)

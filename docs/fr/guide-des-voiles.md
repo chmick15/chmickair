@@ -219,8 +219,7 @@ accélérateur monté en 1,4 s) : <kbd>↑</kbd> (ou <kbd>Z</kbd>) accélérateu
 <kbd>A</kbd>/<kbd>E</kbd> sellette (touches physiques <kbd>Q</kbd>/<kbd>E</kbd> du jeu) · <kbd>R</kbd> remonter · <kbd>P</kbd> pause.
 Le bouton « Comparer les voiles » affiche le tableau de la soufflerie (taille et PTV au choix).
 
-Le plafond de frein du jeu s’applique tel quel : une touche seule s’arrête à **60 %** (virage stabilisé, impossible de décrocher),
-seule <kbd>Maj</kbd> donne les 100 % qui permettent le décrochage — la même règle que le § 15.12 du cahier des charges.
+Le plafond de frein du jeu s’applique tel quel : sans <kbd>Maj</kbd>, une touche s’arrête au **plafond clavier de la voile et de la taille** (0,9 × frein de décrochage, voir § 10 ; impossible de décrocher), seule <kbd>Maj</kbd> donne la course complète qui permet le décrochage — la même règle que le § 15.12.4 de `docs/recherche/physique-reference.md`, mise à jour le 2026-12-14. Une bande sous les commandes affiche le frein de décrochage et le plafond en cm et en % de course.
 
 À essayer : décrochage symétrique (deux freins à fond), décrochage en rotation (un seul frein), spirale (grande inclinaison sans frein),
 fermeture frontale (accélérateur + freins sur une voile nerveuse), virage au poids du corps.
@@ -244,7 +243,7 @@ puis décroche-les (deux freins à fond). La Borée vole plus vite et décroche 
 
 ### 🧠 Explication
 
-Une parakite a une course de frein courte : elle décroche tôt (40 à 56 cm de main selon le modèle et la taille, contre 60 à 70 cm sur une voile de cross) et vite. Décrochée, elle s'enfonce, à 3 à 5 m/s. Son profil épais et réflexe la fait repartir dès que les freins sont relâchés : elle pique du nez (abattée de 18 à 22°), reprend de la vitesse en moins d'une seconde, puis remonte au-dessus du pilote (ressource). Ce rattrapage est plus brutal que sur une voile d'école : la ressource doit être amortie.
+Une parakite a une course de frein courte : elle décroche tôt (40 à 60 cm de main selon le modèle et la taille, contre 65 à 75 cm sur une voile d'école ou de cross) et vite. Décrochée, elle s'enfonce, à 3 à 5 m/s. Son profil épais et réflexe la fait repartir dès que les freins sont relâchés : elle pique du nez (abattée de 18 à 22°), reprend de la vitesse en moins d'une seconde, puis remonte au-dessus du pilote (ressource). Ce rattrapage est plus brutal que sur une voile d'école : la ressource doit être amortie.
 
 ### 🛠️ Pratique
 
@@ -255,6 +254,49 @@ Une parakite a une course de frein courte : elle décroche tôt (40 à 56 cm de 
 ### ✏️ Exercice
 
 Avec une Nanard Mini à plus de 150 m sol, décroche-la (Maj et les deux freins), compte jusqu'à deux, puis lâche tout. Note le temps jusqu'au retour en vol normal (il doit rester sous 5 s) et l'altitude perdue. Recommence en amortissant la ressource avec 30 % de frein : la voile doit se calmer plus vite, sans un deuxième décrochage.
+
+## 10. Commander sa voile
+
+### 🧠 Explication
+
+La course de frein d'une voile se mesure en centimètres de main (80 cm de course totale). Le **frein de décrochage** est la course au-delà de laquelle la voile décroche. Au clavier, un frein ne va jamais jusqu'à ce point : il s'arrête à **90 % du frein de décrochage**, pour la voile et la taille portées (le plafond clavier). Le virage tenu reste donc stable. Pour décrocher, il faut tenir <kbd>Maj</kbd>, qui donne la course complète.
+
+Plafond clavier sans <kbd>Maj</kbd>, par famille, sur la taille M (les autres tailles sont dans la boutique) :
+
+| Famille | Voiles | Frein de décrochage (M) | Plafond clavier (M) | Avec Maj |
+|---|---|---|---|---|
+| **Niko** (EN-A / EN-B) | École 2, Tranquila 2, Zenith 2, Bio, Prado 2, Duo 40 | 65 à 75 cm | 58,5 à 67,5 cm (73 à 84 %) | 80 cm (100 %) |
+| **Piej et Ch'Mick EN-C / EN-D** | Cross 5, Ruta 3, Vieja 4, Randa 2, Alizé 4, Borée 2, Épure 2, Javelot 2 | 65 cm (70 cm pour la L de Cross 5 et Alizé 4) | 58,5 cm (73 %) | 80 cm (100 %) |
+| **Ch'Mick non homologuées** | Acro, Pivot, Vortex 3 | 55 cm | 49,5 cm (62 %) | 80 cm (100 %) |
+| **Ch'Mick Cometa 1** | Cometa 1 | 70 cm | 63 cm (79 %) | 80 cm (100 %) |
+| **Nanard** (parakites) | Mini, Soar, Brisa 16, Zéphyr 22, Sprint 11, Volta 13 | 45 à 55 cm | 40,5 à 49,5 cm (51 à 62 %) | 80 cm (100 %) |
+
+Chiffres de la taille M, PTV 85 kg, 1 000 m. La taille change le frein de décrochage selon la voile : la Nanard Volta S décroche à 40 cm (plafond 36 cm), la M à 45 cm. Sur l'ensemble des parakites, le plafond va de 36 à 54 cm, soit 45 à 68 % de la course.
+
+### 🛠️ Pratique
+
+**Éviter le décrochage**
+
+1. **Ne tiens jamais <kbd>Maj</kbd> en vol normal.** C'est la seule touche qui sort de la limite du plafond.
+2. **Freine par à-coups, pas à fond et longtemps.** Le plafond d'une parakite se situe entre 45 et 62 % de course. Deux freins tenus sans <kbd>Maj</kbd> s'arrêtent à ce plafond : la voile ne décroche pas, mais elle est déjà très freinée.
+3. **Surveille la marge.** Le visualiseur affiche « Proche du décrochage » quand le frein approche du frein de décrochage (à moins de 10 cm).
+4. **Un seul frein tenu fait tourner la voile.** Sur de nombreuses voiles, un frein seul fait décrocher en rotation plus tôt que les deux freins ensemble : garde un seul frein modéré et relâche tôt.
+
+**Oreilles : oui ou non ?**
+
+- **Oui, sur toutes les voiles.** Depuis la correction du 13 décembre, aucune voile ne décroche aux oreilles au test de 30 secondes. Une voile standard descend alors à environ 2,6 m/s.
+- **Parakites Nanard : oreilles réduites.** Elles replient 12 % de l'envergure, contre 32 % avant la correction. La descente reste de 2,2 à 3,5 m/s. Les oreilles servent à descendre doucement, pas à rattraper une mauvaise trajectoire.
+- **Ch'Mick Pivot et Vortex 3 : oreilles réduites.** Elles replient 18 % de l'envergure. Même logique, un peu plus d'envergure gardée.
+
+**Corriger un décrochage**
+
+Si la voile décroche, suis la procédure du § 9 : lâche les deux freins franchement et ensemble, laisse la voile piquer sans freiner, puis amortis la ressource à 30 % de frein pendant une seconde.
+
+### ✏️ Exercice
+
+Ouvre le visualiseur sur la **Nanard Volta 13 M**, puis sur la **Niko École 2 M**. Lis la ligne « Plafond clavier » de chacune : 40,5 cm pour la Volta, 63 cm pour l'École. Tiens les deux freins sans <kbd>Maj</kbd> : la Volta s'arrête à 40,5 cm, sans jamais décrocher. Maintenant tiens <kbd>Maj</kbd> : elle décroche en passant son frein de décrochage de 45 cm.
+
+Question : quel est le plafond clavier de la Volta 13 en taille S, et pourquoi est-il plus bas qu'en M ? Vérifie la réponse dans le visualiseur (36 cm, car la taille S décroche plus tôt, à 40 cm).
 
 ## Références
 
