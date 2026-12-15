@@ -50,7 +50,7 @@ namespace ChMickair.Game.UI
             if (_welcome == null) return;
             bool on = PlayerInventory.FirstLaunch && _welcomeOpen;
             _welcome.gameObject.SetActive(on);
-            if (_welcomeGo != null) _welcomeGo.interactable = _owner.CurrentMode == ValleyBootstrap.PlayMode.Hike;
+            if (_welcomeGo != null) UiKit.SetInteractable(_welcomeGo, _owner.CurrentMode == ValleyBootstrap.PlayMode.Hike);
         }
 
 
@@ -72,7 +72,7 @@ namespace ChMickair.Game.UI
             bool hasPlace = place != null;
             _resumeRow.gameObject.SetActive(hasPlace);
             if (hasPlace) UiKit.SetText(_resumeText, Loc.F("RESUME_BUTTON", place));
-            _resumeRow.interactable = _sitesOnFoot && hasPlace;
+            UiKit.SetInteractable(_resumeRow, _sitesOnFoot && hasPlace);
             if (_firstSite != null) UiKit.Link(_resumeRow, null, _firstSite, null, null);
             if (_sitesViewport == null || _sitesFade == null || _sitesBar == null) return;
             // Zone de la liste : sous la ligne (vy) ou, sans ligne, à sa place, un ResumeRowH plus haute.
@@ -265,7 +265,7 @@ namespace ChMickair.Game.UI
                     // Secret non découvert : carte verrouillée (cadenas, condition écrite), sans action ; hors de la chaîne ↑/↓.
                     var locked = Widgets.StatusCard(_sitesContent, "???", Loc.Get("V33L_SECRET_LOCKED"), ItemStatus.Locked, null, false,
                                                     TL, TL, V(x, cy), new Vector2(w, SiteCardH), () => { });
-                    locked.interactable = false;
+                    UiKit.SetInteractable(locked, false);
                     KeepReadableWhenDisabled(locked);
                     _sitesWidgets.Add(locked.gameObject);
                     cy += SiteCardH + SiteGap;
@@ -284,7 +284,7 @@ namespace ChMickair.Game.UI
                                        new Vector2(-UiTheme.Space.Default, 0f), 144f);
                 }
                 // Hors marche (en vol, voile étalée) : lieux grisés, la raison est écrite en tête de la liste.
-                b.interactable = _sitesOnFoot;
+                UiKit.SetInteractable(b, _sitesOnFoot);
                 KeepReadableWhenDisabled(b);
                 UiKit.AddScrollFollow(b, _sitesScroll);
                 _sitesWidgets.Add(b.gameObject);

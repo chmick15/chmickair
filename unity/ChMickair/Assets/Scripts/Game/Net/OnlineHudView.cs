@@ -207,7 +207,7 @@ namespace ChMickair.Game.Net
             bool host = client.IsHost;
             _rNext.gameObject.SetActive(!final);
             _rReplay.gameObject.SetActive(final && host);
-            _rNext.interactable = host;
+            UiKit.SetInteractable(_rNext, host);
             _rNextText.text = Loc.Get(host ? "NET_NEXT_ROUND" : "NET_WAITING_HOST");
             _rReplayText.text = Loc.Get("NET_REPLAY");
             _rLeaveText.text = Loc.Get("NET_LEAVE");

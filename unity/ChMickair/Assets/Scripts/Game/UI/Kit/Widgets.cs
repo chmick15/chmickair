@@ -23,6 +23,7 @@ namespace ChMickair.Game.UI.Kit
             // Filet : un cadre un peu plus grand, placé derrière (un Outline éclaircirait le fond translucide).
             var edge = UiKit.Box(parent, name + " filet", UiTheme.PanelEdge, anchor, pivot, pos, size + new Vector2(2f, 2f));
             var img = UiKit.Box(parent, name, UiTheme.Panel, anchor, pivot, pos, size);
+            UiKit.Soften(img);   // bloc 3 : dégradé doux (le bas plus sombre)
             FitEdge(edge.rectTransform, img.rectTransform);
             if (accent.HasValue)
                 UiKit.Box(img.rectTransform, "Accent", UiTheme.ToneColor(accent.Value), UiKit.TopLeft, UiKit.TopLeft, Vector2.zero,

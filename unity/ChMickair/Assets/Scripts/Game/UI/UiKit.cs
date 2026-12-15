@@ -24,9 +24,11 @@ namespace ChMickair.Game.UI
         public static readonly Color Cyan = Kit.UiTheme.ToneObjective;
         public static readonly Color Warm = Kit.UiTheme.ToneAlert;
         public static readonly Color PanelColor = Kit.UiTheme.Panel;
-        public static readonly Color ButtonIdle = new Color(0.2f, 0.25f, 0.23f, 0.97f);
-        public static readonly Color ButtonHigh = new Color(0.32f, 0.42f, 0.38f, 1f);
-        public static readonly Color ButtonPress = new Color(0.13f, 0.17f, 0.16f, 1f);
+        /// <summary>Bouton courant : valeurs À L'ÉCRAN (ardoise de la charte, image × teinte d'état), pour les fonds posés tels quels
+        /// (touches du clavier virtuel). Un bouton du kit passe par `Tint` avec Kit.UiTheme.SurfaceIdle/High/Press : même rendu.</summary>
+        public static readonly Color ButtonIdle = Kit.UiTheme.Shown(Kit.UiTheme.SurfaceIdle, Kit.UiTheme.SurfaceIdle);
+        public static readonly Color ButtonHigh = Kit.UiTheme.Shown(Kit.UiTheme.SurfaceIdle, Kit.UiTheme.SurfaceHigh);
+        public static readonly Color ButtonPress = Kit.UiTheme.Shown(Kit.UiTheme.SurfaceIdle, Kit.UiTheme.SurfacePress);
         /// <summary>Focus (v23) : fond doré clair, texte sombre, cadre doré : identique dans toutes les fenêtres
         /// (clavier, manette, et survol souris pour le fond « ButtonHigh »).</summary>
         public static readonly Color FocusFill = Kit.UiTheme.Focus;
@@ -39,11 +41,11 @@ namespace ChMickair.Game.UI
         public static readonly Color DangerHigh = Kit.UiTheme.DangerHigh;
         public static readonly Color DangerPress = Kit.UiTheme.DangerPress;
         /// <summary>Fond d'une carte de réglage ; encart sombre (bulletin) ; filet de séparation.</summary>
-        public static readonly Color CardFill = new Color(1f, 1f, 1f, 0.06f);
+        public static readonly Color CardFill = new Color(1f, 1f, 1f, 0.08f);
         public static readonly Color InsetFill = Kit.UiTheme.Inset;
         public static readonly Color LineColor = Kit.UiTheme.Rule;
         public static readonly Color SwitchOn = Kit.UiTheme.AccentDeep;   // 10 % : l'accent or (plus de vert)
-        public static readonly Color SwitchOff = new Color(0.28f, 0.32f, 0.31f, 1f);
+        public static readonly Color SwitchOff = Kit.UiTheme.SwitchOff;
 
         /// <summary>Coin haut gauche : ancre et pivot des éléments placés depuis le haut du panneau.</summary>
         public static readonly Vector2 TopLeft = new Vector2(0f, 1f);
@@ -610,13 +612,104 @@ namespace ChMickair.Game.UI
             colors.highlightedColor = high;
             colors.pressedColor = press;
             colors.selectedColor = FocusFill;   // v23 : l'élément qui a le focus est doré, quel que soit le style du bouton
-            colors.disabledColor = new Color(0.4f, 0.4f, 0.4f, 0.6f);
+            colors.disabledColor = Color.white;   // bloc 3 : le fond désactivé est posé par DisabledStyle (lisible), pas par une teinte
             colors.colorMultiplier = 1f;
             colors.fadeDuration = 0f;   // v23 : changement de couleur immédiat (focus clavier net, captures identiques au jeu)
             b.colors = colors;
             // v24 : un bouton qui a le focus garde sa couleur dorée (et son texte sombre) même si on le repeint (changement de langue).
             var focus = b.GetComponent<FocusLabel>();
             if (b.targetGraphic != null) b.targetGraphic.color = focus != null && focus.IsOn ? FocusFill : idle;
+            var ds = b.GetComponent<DisabledStyle>() ?? b.gameObject.AddComponent<DisabledStyle>();
+            ds.Owner = b;
+            ds.Reapply();
+        }
+
+        /// <summary>Bouton désactivé lisible (bloc 3) : fond ardoise éteinte et libellé clair à 85 % (AA), au lieu d'une teinte grise
+        /// multipliée (un bouton principal teal devenait un teal sombre sous une encre illisible). Surveille `interactable` du bouton
+        /// lui-même (le groupe de la fenêtre, lui, n'éteint pas l'apparence : les dialogues gardent leurs boutons).</summary>
+        public sealed class DisabledStyle : MonoBehaviour
+        {
+            public Button Owner;
+            bool _off;
+            TMP_Text[] _texts = Array.Empty<TMP_Text>();
+            Color[] _saved = Array.Empty<Color>();
+
+            void LateUpdate() { if (Owner != null && Owner.interactable == _off) Reapply(); }
+
+            public void Reapply()
+            {
+                if (Owner == null) return;
+                bool off = !Owner.interactable;
+                if (off == _off && !off) return;
+                var g = Owner.targetGraphic;
+                if (off)
+                {
+                    if (!_off)
+                    {
+                        _texts = Array.FindAll(Owner.GetComponentsInChildren<TMP_Text>(true), t => t.GetComponent<KeepColor>() == null);
+                        _saved = new Color[_texts.Length];
+                        for (int i = 0; i < _texts.Length; i++) _saved[i] = _texts[i].color;
+                    }
+                    _off = true;
+                    if (g != null) g.color = Kit.UiTheme.DisabledFill;
+                    for (int i = 0; i < _texts.Length; i++) if (_texts[i] != null) _texts[i].color = Kit.UiTheme.DisabledText;
+                }
+                else if (_off)
+                {
+                    _off = false;
+                    var focus = Owner.GetComponent<FocusLabel>();
+                    if (g != null) g.color = focus != null && focus.IsOn ? FocusFill : Owner.colors.normalColor;
+                    for (int i = 0; i < _texts.Length; i++) if (_texts[i] != null) _texts[i].color = _saved[i];
+                }
+            }
+        }
+
+        /// <summary>Active ou désactive un bouton ET applique tout de suite son apparence désactivée (sans attendre une image :
+        /// les captures d'éditeur ne font pas tourner LateUpdate).</summary>
+        public static void SetInteractable(Button b, bool on)
+        {
+            if (b == null) return;
+            b.interactable = on;
+            var ds = b.GetComponent<DisabledStyle>();
+            if (ds != null) ds.Reapply();
+        }
+
+        /// <summary>Dégradé doux d'un fond sombre (bloc 3), SANS texture : le bas du maillage est assombri (BrandPalette.GradientBottom).
+        /// Les fonds clairs (focus or, onglet choisi, bouton principal : texte encre) restent à plat, pour que les contrastes prouvés
+        /// (encre sur or, 4,6:1) ne baissent jamais ; un fond translucide (carte de réglage) s'éclaircit seulement en haut.</summary>
+        [RequireComponent(typeof(Graphic))]
+        public sealed class SoftGradientFx : BaseMeshEffect
+        {
+            readonly List<UIVertex> _v = new List<UIVertex>();
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (!IsActive() || graphic == null) return;
+                var c = graphic.color;
+                float lum = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+                bool translucent = c.a < 0.5f;
+                if (!translucent && lum > 0.45f) return;
+                var r = graphic.rectTransform.rect;
+                if (r.height < 1f) return;
+                vh.GetUIVertexStream(_v);
+                float bottom = (float)BrandPalette.GradientBottom;
+                for (int i = 0; i < _v.Count; i++)
+                {
+                    var v = _v[i];
+                    float t = Mathf.Clamp01(Mathf.InverseLerp(r.yMax, r.yMin, v.position.y));
+                    float k = Mathf.Lerp(1f, translucent ? bottom * 0.6f : bottom, t);
+                    if (translucent) v.color.a = (byte)(v.color.a * k);
+                    else { v.color.r = (byte)(v.color.r * k); v.color.g = (byte)(v.color.g * k); v.color.b = (byte)(v.color.b * k); }
+                    _v[i] = v;
+                }
+                vh.Clear();
+                vh.AddUIVertexTriangleStream(_v);
+            }
+        }
+
+        /// <summary>Ajoute le dégradé doux à un fond (avant FocusFrame : le contour de focus ne reçoit pas le dégradé).</summary>
+        public static void Soften(Graphic g)
+        {
+            if (g != null && g.GetComponent<SoftGradientFx>() == null) g.gameObject.AddComponent<SoftGradientFx>();
         }
 
         /// <summary>Bouton sobre : fond arrondi, texte centré, survol, sélection clavier (cadre doré) et clic.</summary>
@@ -628,7 +721,8 @@ namespace ChMickair.Game.UI
             img.type = Image.Type.Sliced;
             var btn = rt.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
-            Tint(btn, ButtonIdle, ButtonHigh, ButtonPress);
+            Tint(btn, Kit.UiTheme.SurfaceIdle, Kit.UiTheme.SurfaceHigh, Kit.UiTheme.SurfacePress);
+            Soften(img);
             FocusFrame.Add(img, btn);
             btn.onClick.AddListener(() => onClick?.Invoke());
             var t = Label(rt, "Texte", label, size, Soft, align, Vector2.zero, Vector2.zero, Vector2.zero, sz, true);
@@ -735,6 +829,7 @@ namespace ChMickair.Game.UI
             var btn = row.gameObject.AddComponent<Button>();
             btn.targetGraphic = bg;
             Tint(btn, CardFill, new Color(1f, 1f, 1f, 0.13f), new Color(1f, 1f, 1f, 0.2f));
+            Soften(bg);
             FocusFrame.Add(bg, btn);
             c.Button = btn;
             c.Text = Label(row, "Libelle", label, size, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(width - 164f, height - 8f));
@@ -821,7 +916,7 @@ namespace ChMickair.Game.UI
             var root = Obj(parent, "Curseur", anchor, pivot, pos, size);
             var s = root.gameObject.AddComponent<Slider01>();
             s.transition = Selectable.Transition.None;
-            var track = Box(root, "Piste", new Color(0f, 0f, 0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(size.x, 10f));
+            var track = Box(root, "Piste", Kit.UiTheme.Track, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(size.x, 10f));
             track.raycastTarget = true;
             var fill = Box(track.transform, "Niveau", Kit.UiTheme.Accent, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 10f));
             var knob = Box(root, "Curseur", Soft, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 32f), Rounded);
@@ -838,9 +933,9 @@ namespace ChMickair.Game.UI
         /// <summary>Barre de défilement verticale (sans bouton) : suit le ScrollRect qui la référence.</summary>
         public static Scrollbar VScrollbar(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
-            var track = Box(parent, name, new Color(1f, 1f, 1f, 0.07f), anchor, pivot, pos, size);
+            var track = Box(parent, name, Kit.UiTheme.ScrollTrack, anchor, pivot, pos, size);
             track.raycastTarget = true;
-            var handle = Box(track.transform, "Curseur", new Color(0.8f, 0.88f, 0.85f, 0.7f), new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(size.x, size.y * 0.3f));
+            var handle = Box(track.transform, "Curseur", Kit.UiTheme.ScrollHandle, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(size.x, size.y * 0.3f));
             handle.raycastTarget = true;
             // La hauteur du curseur vient des ancres (Scrollbar) : une hauteur propre s'y AJOUTAIT (curseur dépassant sa piste de 30 %).
             handle.rectTransform.sizeDelta = new Vector2(size.x, 0f);

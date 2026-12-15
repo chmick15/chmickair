@@ -170,7 +170,7 @@ namespace ChMickair.Game.Play
                 _items[i] = items[i];
                 UiKit.SetText(_labels[i], Loc.Get(LabelKey(items[i].Action)));
                 UiKit.SetText(_badges[i], i == reco ? Loc.Get("GA_NEXT") : "");
-                _buttons[i].interactable = items[i].Enabled;
+                UiKit.SetInteractable(_buttons[i], items[i].Enabled);
                 // Couleur du texte : pas pendant le focus (le texte y est sombre sur fond doré, v23).
                 var fl = _buttons[i].GetComponent<UiKit.FocusLabel>();
                 if (fl == null || !fl.IsOn) _labels[i].color = items[i].Enabled ? UiTheme.TextPrimary : UiTheme.TextMuted;

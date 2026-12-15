@@ -416,11 +416,11 @@ namespace ChMickair.Game.Shop
             var cat = new List<string> { Loc.Get(_group == Group.Wing ? "SHOP_F_ALL_BRANDS" : "SHOP_F_ALL_CATS") };
             cat.AddRange(_catKeys);
             _pCat.SetOptions(cat.ToArray(), _fCat == null ? 0 : _catKeys.IndexOf(_fCat) + 1);
-            _pCat.Button.interactable = hasCats;
+            UiKit.SetInteractable(_pCat.Button, hasCats);
             var lv = new List<string> { Loc.Get("SHOP_F_ALL_LEVELS") };
             lv.AddRange(_levelKeys.Select(l => Loc.Get(GearLevels.LevelKey((GearLevel)l))));
             _pLevel.SetOptions(lv.ToArray(), _fLevel == ShopListing.AllLevels ? 0 : _levelKeys.IndexOf(_fLevel) + 1);
-            _pLevel.Button.interactable = _levelKeys.Count > 1;
+            UiKit.SetInteractable(_pLevel.Button, _levelKeys.Count > 1);
             var sorts = new[] { "SHOP_SORT_DEFAULT", "SHOP_SORT_PRICE_ASC", "SHOP_SORT_PRICE_DESC", "SHOP_SORT_LEVEL_ASC", "SHOP_SORT_LEVEL_DESC", "SHOP_SORT_NAME" };
             _pSort.SetOptions(sorts.Select(Loc.Get).ToArray(), (int)_fSort);
             foreach (var p in new[] { _pCat, _pLevel, _pSort })

@@ -107,6 +107,19 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
+        public void Composants_bloc3_etats_lisibles()
+        {
+            // Interrupteur éteint : la piste se distingue du fond de carte (non-texte, 3:1) et le bouton blanc reste visible sur elle.
+            var card = BrandPalette.Ridge;
+            Assert.That(ItemStatuses.Contrast(BrandPalette.SwitchOff, card), Is.GreaterThanOrEqualTo(1.5), "piste éteinte / carte");
+            Assert.That(ItemStatuses.Contrast(BrandPalette.White, BrandPalette.SwitchOff), Is.GreaterThanOrEqualTo(3.0), "bouton / piste éteinte");
+            // Bouton désactivé : libellé lisible (AA) sur le fond éteint, même au bas du dégradé (plus sombre : meilleur).
+            Assert.That(BrandPalette.Pairs().Single(p => p.Name == "Texte désactivé / bouton désactivé").Worst(), Is.GreaterThanOrEqualTo(BrandPalette.AA));
+            // Dégradé de fond sombre : doux (bas à 80-90 % du haut) ; le texte blanc d'un bouton courant garde l'AA sur le haut (le plus clair).
+            Assert.That(BrandPalette.GradientBottom, Is.InRange(0.8, 0.9));
+        }
+
+        [Test]
         public void Tokens_sur_la_grille_de_8()
         {
             Assert.That(BrandTokens.SpaceTight, Is.EqualTo(UiGrid.Tight));

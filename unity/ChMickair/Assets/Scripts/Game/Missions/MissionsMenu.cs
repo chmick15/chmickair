@@ -851,7 +851,7 @@ namespace ChMickair.Game.Missions
             _restart.gameObject.SetActive(false);
             LayoutFiche();
             _start.gameObject.SetActive(false);   // v24 : « Mes brevets » n'a rien à commencer (plus de « Commencer » grisé)
-            _start.interactable = false;
+            UiKit.SetInteractable(_start, false);
             UiKit.SetText(_startLabel, Loc.Get("MS_START"));
             _startLabel.color = UiKit.Muted;
             _stop.gameObject.SetActive(_owner.Missions.Active || _owner.Competitions.Active);
@@ -888,7 +888,7 @@ namespace ChMickair.Game.Missions
             bool renew = Renewable(_selected);
             bool canStart = open && onFoot && !needsReg;
             _start.gameObject.SetActive(!(_selected is QuestEntry));   // une quête se prend auprès du personnage
-            _start.interactable = canStart || renew;
+            UiKit.SetInteractable(_start, canStart || renew);
             UiKit.SetText(_startLabel, renew ? Loc.F("CP_RENEW_BTN", CompetitionProgress.MaxTries) : Loc.Get("MS_START"));
             _startLabel.color = canStart || renew ? UiTheme.Ink : UiKit.Muted;   // bouton principal : or, texte encre
             _stop.gameObject.SetActive(_owner.Missions.Active || _owner.Competitions.Active);
@@ -1300,7 +1300,7 @@ namespace ChMickair.Game.Missions
             bool show = se != null && se.StageId == StageIds.Speedfly && GearToWear(PlayerInventory.Shared);
             _gear.gameObject.SetActive(show);
             if (!show) return;
-            _gear.interactable = onFoot;
+            UiKit.SetInteractable(_gear, onFoot);
             UiKit.SetText(_gearLabel, Loc.Get("ST_GEAR_EQUIP"));
             UiKit.Link(_gear, _start, _levelBtn, null, _diplomaBtn);
         }

@@ -139,6 +139,14 @@ namespace ChMickair.Sim.Hud
         // ------------------------------------------------------------------ action : teal (bouton principal)
 
         /// <summary>Bouton principal (Commencer, Valider, Y aller) : fond teal, texte encre. Valeurs À L'ÉCRAN.</summary>
+        /// <summary>Bouton désactivé (bloc 3) : fond ardoise éteinte, opaque ; son libellé passe en Brume à 85 % (lisible, AA).</summary>
+        public static readonly Rgb DisabledFill = FromHex("#38434B");
+        public const double DisabledTextAlpha = 0.85;
+        /// <summary>Piste d'un interrupteur éteint (bloc 3).</summary>
+        public static readonly Rgb SwitchOff = FromHex("#566872");
+        /// <summary>Dégradé doux d'un fond sombre (bloc 3) : le bas est multiplié par ce facteur (le haut reste la valeur de la charte :
+        /// les contrastes prouvés valent au plus clair, le bas n'est que plus sombre).</summary>
+        public const double GradientBottom = 0.84;
         public static readonly Rgb Teal = FromHex("#2BB8A8");
         public static readonly Rgb TealHigh = FromHex("#5FD6C8");
         public static readonly Rgb TealPress = FromHex("#1E9A8C");
@@ -312,6 +320,9 @@ namespace ChMickair.Sim.Hud
                 P("Texte principal / bouton courant (survol)", White, TextPrimaryAlpha, Opaque(Shown(Slate, SlateHigh)), aa),
                 P("Texte principal / onglet (repos)", White, TextPrimaryAlpha, Opaque(Shown(Tab, Tab)), aa),
                 P("Texte principal / onglet (survol)", White, TextPrimaryAlpha, Opaque(Shown(Tab, TabHigh)), aa),
+                P("Texte désactivé / bouton désactivé", Mist, DisabledTextAlpha, Opaque(DisabledFill), aa),
+                P("Texte désactivé / carte", Mist, DisabledTextAlpha, new[] { L(DisabledFill) }, aa),
+                P("Oui / Non / interrupteur éteint (carte)", White, TextPrimaryAlpha, CardBg, aa),
                 P("Texte principal / destructif (repos)", White, TextPrimaryAlpha, Opaque(Shown(Brick, Brick)), aa),
                 P("Texte principal / destructif (survol)", White, TextPrimaryAlpha, Opaque(Shown(Brick, Red)), aa),
                 // --- HUD, valeurs, messages : AAA jusqu'à une scène gris moyen, AA sur la neige (borne blanche)

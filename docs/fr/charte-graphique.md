@@ -233,7 +233,7 @@ voisins, cyan = Objectif, chaud = Alerte, panneau = Nuit, bouton principal vert 
 ombre de texte, focus, rayon, plaque `Backed` → tokens.
 
 **Laissé au bloc 3 (refonte des composants)** — valeurs à brancher sur les tokens en redessinant :
-- `UiKit.ButtonIdle/High/Press` (bouton courant presque noir à l'écran une fois multiplié), `SwitchOff`, `CardFill`, `disabledColor` de `Tint` (le bouton principal désactivé devient un teal sombre sous l'encre : « S'équiper » grisé peu lisible).
+- ~~`UiKit.ButtonIdle/High/Press`, `SwitchOff`, `CardFill`, `disabledColor`~~ : traités au bloc 3 (§ 11).
 - `RegionMap` (57 couleurs de carte : POI, relief, tracés), `MapScreen` (fond 97 %, curseur, échelle), `MissionScene` (portes, cibles), `VarioInstrument` (écran LCD de l'instrument), `FlightGauges` (pistes et anneaux à 50 % : AA non garanti sur la neige), `GpsDevice` (bon / mauvais / montée), `GearPreview`, `VirtualKeyboard`, `PilotCreation`, `TitleScreen` (colonne), `MainMenu.Dialogs`, `ShopWindow` (≈ 20 `Color.white`), `PlayHud.Messages` / `.Vol` / `.Marche` (fonds de bulles, pistes), `MissionHud.Todo` (deux gris « à faire » différents).
 - Tailles de police littérales (16, 17, 15, 24, 20…) dans `GpsDevice`, `VirtualKeyboard`, `PlayHud*`, `MissionHud`, `ApproachPanel` → `UiTheme.Size` ; marges et écarts littéraux hors grille (gap 3, 4, 5, 6 ; marges 10, 14, 18, 36) → `Space`.
 - Inventaire complet (fichier:ligne) : rapport du sous-agent du 2026-12-15, résumé dans `docs/CHANGELOG.md`.
@@ -318,3 +318,32 @@ recouvrement, fiche non rognée, légende d'aperçu sans l'envergure (déjà dan
 **Aide du pied contextuelle** : une ligne par onglet (touches utiles à cet onglet), une seule ligne, version courte à 125 / 150 % — voir `ui-navigation.md` § 6.
 
 Preuves : `preuves/2026-12-15-menus-{aller,defis,equipement,meteo,pilotage,reglages}.jpg` (FR, 100 %). Tests : `sim-tests/MenuBlock5Tests.cs`.
+
+## 11. Composants (bloc 3, 2026-12-15)
+
+Tout passe par la fabrique `UiKit` / `Kit.Widgets` : aucun écran n'a été réécrit à la main.
+
+| Composant | Repos | Survol / focus | Pressé | Désactivé |
+|---|---|---|---|---|
+| Bouton courant | ardoise (`SurfaceIdle`, affichée ≈ `#4C5C63`) + dégradé doux | `SurfaceHigh` ; focus clavier = or + cadre blanc 3 px | `SurfacePress` | fond `DisabledFill` `#38434B`, libellé Brume 85 % |
+| Bouton principal | teal (texte encre, plat) | `TealHigh` | `TealPress` | idem (plus de teal sombre sous encre) |
+| Carte de liste | `CardIdle` + dégradé | `CardHigh` | `CardPress` | idem |
+| Interrupteur | piste `SwitchOff` `#566872` / or | focus de la ligne | | |
+| Curseur | piste `Track`, niveau or, poignée blanche | cadre de focus | | |
+| Barre de défilement | piste blanc 10 %, poignée Brume 75 % | | | |
+| Champ de texte | fond noir 42 % | cadre de focus (comme un bouton) | | |
+
+**Dégradés** : aucun sprite ni texture ; `UiKit.SoftGradientFx` (effet de maillage) assombrit le BAS d'un fond sombre de 16 % (`BrandPalette.GradientBottom`
+0,84). Le haut reste la valeur de la charte : les contrastes prouvés valent donc au plus clair. **Interdit** : dégradé sur un fond clair ou texte
+encre (focus or, onglet choisi, bouton principal restent à plat : leur 4,6:1 ne doit pas baisser) ; dégradé hors du haut vers le bas ; animation (aucune
+n'est ajoutée : la réduction des animations n'a rien à couvrir). `UiKit.Soften(graphic)` l'ajoute avant `FocusFrame` (le contour de focus ne le reçoit pas).
+
+**Désactivé lisible** (`UiKit.DisabledStyle`) : fond et libellé posés tels quels (et non une teinte multipliée). Changer `interactable` d'un bouton du kit
+passe par `UiKit.SetInteractable` (appliqué tout de suite, y compris en capture d'éditeur) ; le groupe d'une fenêtre ne l'éteint pas (les dialogues ouverts
+gardent leurs boutons). `UiKit.ButtonIdle/High/Press` = valeurs À L'ÉCRAN, pour les fonds posés tels quels (clavier virtuel).
+
+Mesures : paires ajoutées à `BrandPaletteTests` (texte désactivé / fond désactivé AA ; interrupteur éteint 1,5:1 / carte, bouton / piste 3:1 ; dégradé 0,8 à 0,9).
+
+**Reste (bloc 3, lots 2 et 3)** : en-têtes de dialogues illustrés (vignettes `TabVignetteArt`) ; `Dialogs` n'a reçu que le style des boutons ; hairline
+des champs de texte ; couleurs codées en dur de `ShopWindow`, `GpsDevice`, `FlightGauges`, vario LCD, `MapScreen`, `RegionMap` ; tailles de police et marges
+littérales (§ 7) ; `HudOverlapCheck` « Stats × VentBoussole » à 125 / 150 % (HUD de jeu, constaté avant le bloc 5).

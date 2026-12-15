@@ -21,7 +21,7 @@ namespace ChMickair.Game.Play
     // compté par HudOverlapCheck) et _energyRow est un fond transparent ; seuls le bloc, le verdict et le cadran sont comptés.
     public sealed partial class PlayHud
     {
-        const float HikeX = 24f, HikeY = 256f, HikeW = 328f, HikeH = 304f;   // lot V33 : échelle 8 (bloc à 304 px)   // bloc randonnée, au-dessus du cadran de vent (bord bas 70)
+        const float HikeX = 24f, HikeY = 264f, HikeW = 328f, HikeH = 304f;   // lot V33 : échelle 8 (bloc à 304 px)   // bloc randonnée, au-dessus du cadran de vent (bord bas 70)
         const float StripX = 24f, StripY = 22f, StripW = 330f, StripH = 30f;  // verdict de décollage, sous le cadran
         const float InviteY = 150f;                                            // invites du sol, en bas au centre
         const float BulW = 784f, BulH = 640f, BulCardsW = 744f, BulGap = 16f;

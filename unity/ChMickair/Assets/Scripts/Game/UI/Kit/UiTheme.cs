@@ -202,6 +202,20 @@ namespace ChMickair.Game.UI.Kit
         public static readonly Color DangerHigh = C(BrandPalette.Red);
         public static readonly Color DangerPress = C(BrandPalette.RedDeep);
 
+        /// <summary>Bouton désactivé (bloc 3) : fond opaque et libellé clair, posés tels quels par UiKit.DisabledStyle.</summary>
+        public static readonly Color DisabledFill = C(BrandPalette.DisabledFill);
+        public static readonly Color DisabledText = C(BrandPalette.Mist, BrandPalette.DisabledTextAlpha);
+        public static readonly Color SwitchOff = C(BrandPalette.SwitchOff);
+        public static readonly Color ScrollTrack = new Color(1f, 1f, 1f, 0.10f);
+        public static readonly Color ScrollHandle = C(BrandPalette.Mist, 0.75);
+
+        /// <summary>Couleur affichée de deux teintes multipliées en espace linéaire (image × teinte d'état d'un bouton).</summary>
+        public static Color Shown(Color img, Color tint)
+        {
+            float M(float a, float b) => Mathf.LinearToGammaSpace(Mathf.GammaToLinearSpace(a) * Mathf.GammaToLinearSpace(b));
+            return new Color(M(img.r, tint.r), M(img.g, tint.g), M(img.b, tint.b), img.a * tint.a);
+        }
+
         public static readonly Color GhostIdle = new Color(1f, 1f, 1f, 0.04f);
         public static readonly Color GhostHigh = new Color(1f, 1f, 1f, 0.12f);
         public static readonly Color GhostPress = new Color(0f, 0f, 0f, 0.30f);

@@ -111,6 +111,7 @@ namespace ChMickair.Game.UI
             ph.raycastTarget = false;
             var field = go.GetComponent<KitInputField>();
             field.targetGraphic = bg;
+            UiKit.FocusFrame.Add(bg, field);   // bloc 3 : cadre de focus (clavier / manette) comme les boutons
             field.textViewport = zone;
             field.textComponent = text;
             field.placeholder = ph;

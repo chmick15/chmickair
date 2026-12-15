@@ -423,7 +423,7 @@ namespace ChMickair.Game.UI
             var b = UiKit.Button(_gearPage, Loc.Get("SHOP_EQUIP"), UiTheme.Size(TextSize.Body), TL, TL, V(Col2, Stacked ? GearSwatchYStacked : GearSwatchY), new Vector2(ColW, 34f),
                                  () => EquipItem(article), TextAlignmentOptions.Center);
             Widgets.Style(b, Role.Primary);   // v31 : bouton d'action du kit (rôle Primary)
-            b.interactable = !worn;
+            UiKit.SetInteractable(b, !worn);
             _gearWidgets.Add(b.gameObject);
             _gearSwatches.Add(b);
         }

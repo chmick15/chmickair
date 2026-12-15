@@ -289,8 +289,8 @@ namespace ChMickair.Game.UI
                 _onJoinBox.gameObject.SetActive(_onJoinMode);
                 Widgets.ToggleStyle(_onModeCreate, !_onJoinMode);
                 Widgets.ToggleStyle(_onModeJoin, _onJoinMode);
-                _onModeJoin.interactable = real;
-                _onJoinBtn.interactable = real;
+                UiKit.SetInteractable(_onModeJoin, real);
+                UiKit.SetInteractable(_onJoinBtn, real);
                 bool onlineCreate = real && _pick.Ghosts == 0;
                 _onLocalInfo.text = Loc.Get(onlineCreate ? "NET_ONLINE_INFO" : "NET_LOCAL_INFO");
                 var createLabel = _onCreateBtn.GetComponentInChildren<TextMeshProUGUI>();
@@ -323,7 +323,7 @@ namespace ChMickair.Game.UI
             bool host = c.IsHost;
             _onLaunch.gameObject.SetActive(host);
             _onReady.gameObject.SetActive(!host);
-            _onLaunch.interactable = c.CanLaunch;
+            UiKit.SetInteractable(_onLaunch, c.CanLaunch);
             if (!host)
             {
                 bool ready = c.LocalPlayer != null && c.LocalPlayer.Ready;

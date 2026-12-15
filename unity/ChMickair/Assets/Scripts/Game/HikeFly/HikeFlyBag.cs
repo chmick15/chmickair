@@ -256,7 +256,7 @@ namespace ChMickair.Game.HikeFly
             UpdatePreview();
             HikeFlyUi.SetLabel(_try, Loc.Get(_trial != null ? "V33L_BAG_TRY_STOP" : "V33L_BAG_TRY"));
             Widgets.ToggleStyle(_try, _trial != null);
-            _try.interactable = Article(_sel) != null && _trial == null ? !IsWorn(inv, Article(_sel)) : _trial != null;
+            UiKit.SetInteractable(_try, Article(_sel) != null && _trial == null ? !IsWorn(inv, Article(_sel)) : _trial != null);
             RefreshHint();
             LinkAll();
             Refocus(keep);

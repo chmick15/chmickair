@@ -2,6 +2,13 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-15 — Identité visuelle, bloc 3 (lot 1) : composants UiKit restylés
+- **Boutons** : `UiKit.ButtonIdle` (presque noir) corrigé : les boutons courants prennent l'ardoise de la charte (`SurfaceIdle/High/Press`) ; `ButtonIdle/High/Press` = valeurs à l'écran. **Désactivé lisible** (`UiKit.DisabledStyle`, `UiKit.SetInteractable`, 8 fichiers de menus) : fond `#38434B`, libellé Brume 85 % (« S'équiper » grisé n'est plus un teal sombre sous encre).
+- **Dégradé doux sans texture** (`UiKit.SoftGradientFx`, `UiKit.Soften`) sur boutons, cartes, lignes de réglage et panneaux `Widgets.Panel` (bas plus sombre de 16 %) ; fonds clairs (focus or, onglet choisi, principal) laissés à plat pour garder les contrastes.
+- Interrupteur éteint, piste de curseur, barre de défilement → tokens (`SwitchOff`, `Track`, `ScrollTrack`, `ScrollHandle`) ; champ de texte : cadre de focus (`PilotCreation.MakeNameField`). Carte de réglage `CardFill` 6 → 8 %.
+- Palette : `DisabledFill`, `DisabledTextAlpha`, `SwitchOff`, `GradientBottom` + 3 paires de contraste ; test `Composants_bloc3_etats_lisibles`. Doc : `charte-graphique.md` § 11, § 7 mis à jour. Preuves : `docs/fr/preuves/2026-12-15-composants-*.jpg`.
+- Non traité : lots 2 (dialogues, en-têtes illustrés) et 3 (couleurs en dur § 7, `HudOverlapCheck` Stats × VentBoussole).
+
 ## 2026-12-15 — Identité visuelle, bloc 5 : menus (6 onglets conservés, harmonisés)
 - **En-têtes d'onglets illustrés** : une vignette procédurale par onglet (montagne, trophée, voile, nuage et soleil, cadran, curseurs), dans la palette et la famille du logo, un seul détail or, sur une pastille Nuit (`Sim/Hud/TabVignettes.cs`, `Game/UI/Kit/TabVignetteArt.cs`) ; elle remplace la petite icône blanche.
 - **Équipement** : vignette 3D de l'article dans son coloris sur chaque ligne (`GearThumbs`), 40 px (28 px à 125 / 150 %) au lieu de 22 ; cache vidé à l'équipement. Corrigé à 125 / 150 % : vues et nom de l'article sur une ligne (chevauchaient), badge « Équipé » sur le nom, fiche rognée à droite, légende d'aperçu sur une ligne.
