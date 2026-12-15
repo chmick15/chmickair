@@ -26,6 +26,7 @@ météo, le glossaire, le bilan de vol et le menu « Au sol ». Code pur : `Sim/
 `MenuStack` : seul le sommet de la pile est visible.
 - Le bulletin et le glossaire s'ouvrent **par-dessus** le menu pause (boutons du menu) ; tout autre menu est **refusé** tant qu'un menu est ouvert
   (carte par-dessus une fenêtre du jeu : refermée aussitôt, `PlayHud.SyncMenuStack`).
+- **« En ligne »** (chantier 3, `MainMenu.Online.cs`) est un dialogue du menu pause comme « Sauvegarde » ou « Affichage » (bouton du pied) : pas un `MenuKind` de plus ; Échap ou B le referme avant le menu (`CancelQuitConfirm`). En manche en ligne, le menu pause s'ouvre sans arrêter le temps (les autres pilotes volent) ; les tableaux de fin de manche libèrent le curseur et arrêtent le jeu local (`OnlineController.ResultsVisible`).
 - Ordre au sol : fenêtre extérieure (moniteur, résultat) > bilan de vol > menu « Au sol » (`ModalOrder`).
 - **Échap** : ferme le sommet ; s'il reste un menu dessous, on y revient (bulletin → pause) ; sinon le jeu reprend ; sans menu, il ouvre la pause.
   Un seul Échap par image (`TryConsumeEscape`) : l'appui qui vient de fermer un panneau ne rouvre jamais la pause.

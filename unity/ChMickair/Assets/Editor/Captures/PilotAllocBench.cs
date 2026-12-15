@@ -14,6 +14,7 @@ namespace ChMickair.EditorTools
     {
         public static void Run()
         {
+            if (ParagliderCaptures.Arg("-fbx") == "off") PilotBodyFbx.Enabled = false;   // mesure du corps procédural de repli
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var root = new GameObject("BenchRoot").transform;
             var views = new List<ParagliderView>();
@@ -30,6 +31,19 @@ namespace ChMickair.EditorTools
                     if (mf.sharedMesh != null) { all.Add(mf); uniq.Add(mf.sharedMesh); }
             Debug.Log($"[Ch'Mickair] PilotBench maillages : 8 pilotes identiques, {all.Count} pièces, {uniq.Count} maillages distincts (cache {PilotRig.SharedMeshCount}, accès réussis {PilotRig.SharedMeshHits}, constructions {PilotRig.SharedMeshMisses})");
 
+            // 1 bis. Corps FBX : peaux (deux par pilote : corps + tête), maillages distincts, triangles, nombre d'os.
+            {
+                var skins = new List<SkinnedMeshRenderer>(); var skinMeshes = new HashSet<Mesh>(); int bones = 0, tris = 0;
+                foreach (var v in views)
+                    foreach (var smr in v.Pilot.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        skins.Add(smr); skinMeshes.Add(smr.sharedMesh);
+                        bones = Mathf.Max(bones, smr.bones.Length);
+                        tris += smr.sharedMesh != null ? smr.sharedMesh.triangles.Length / 3 : 0;
+                    }
+                Debug.Log($"[Ch'Mickair] PilotBench corps FBX : {(views[0].Pilot.HasFbxBody ? "actif" : "repli procédural")} ; 8 pilotes → {skins.Count} peaux, {skinMeshes.Count} maillages distincts, {bones} os par peau, {tris} triangles de peau au total ({tris / 8} par pilote)");
+            }
+
             // 2. Allocations par image dans ApplyPose.
             var pilot = views[0].Pilot;
             var rL = new Vector3(-0.1f, 1f, -0.25f).normalized; var rR = new Vector3(0.1f, 1f, -0.25f).normalized;
@@ -38,6 +52,25 @@ namespace ChMickair.EditorTools
                 BrakeLeft = Mathf.Abs(Mathf.Sin(f * 0.01f)), BrakeRight = Mathf.Abs(Mathf.Cos(f * 0.013f)),
                 WeightShift = Mathf.Sin(f * 0.02f), Speedbar = f % 300 > 200 ? 0.8f : 0f,
             });
+            // Où va le temps : conduite des os FBX coupée, puis corps procédural.
+            PilotBodyFbx.BenchSkipDrive = true;
+            Measure("assis, conduite des os FBX coupée", pilot, rL, rR, f => new GliderPose { BrakeLeft = Mathf.Abs(Mathf.Sin(f * 0.01f)), BrakeRight = Mathf.Abs(Mathf.Cos(f * 0.013f)), WeightShift = Mathf.Sin(f * 0.02f) });
+            PilotBodyFbx.BenchSkipDrive = false;
+            PilotRig.SetFbxBody(false);
+            var proc = views[0].Pilot;
+            Measure("assis, corps procédural (repli)", proc, rL, rR, f => new GliderPose { BrakeLeft = Mathf.Abs(Mathf.Sin(f * 0.01f)), BrakeRight = Mathf.Abs(Mathf.Cos(f * 0.013f)), WeightShift = Mathf.Sin(f * 0.02f) });
+            PilotRig.SetFbxBody(true);
+            pilot = views[0].Pilot;
+            PilotRig.ShiftMemo = false;
+            Measure("assis, décalages de main complets à chaque image (avant)", pilot, rL, rR, f => new GliderPose { BrakeLeft = Mathf.Abs(Mathf.Sin(f * 0.01f)), BrakeRight = Mathf.Abs(Mathf.Cos(f * 0.013f)), WeightShift = Mathf.Sin(f * 0.02f), Speedbar = f % 300 > 200 ? 0.8f : 0f });
+            PilotRig.ShiftMemo = true;
+            PilotRig.ObstacleCull = false;
+            Measure("assis SANS tri des obstacles (avant)", pilot, rL, rR, f => new GliderPose
+            {
+                BrakeLeft = Mathf.Abs(Mathf.Sin(f * 0.01f)), BrakeRight = Mathf.Abs(Mathf.Cos(f * 0.013f)),
+                WeightShift = Mathf.Sin(f * 0.02f), Speedbar = f % 300 > 200 ? 0.8f : 0f,
+            });
+            PilotRig.ObstacleCull = true;
             Measure("gonflage (élévateurs A)", pilot, rL, rR, f => new GliderPose { HoldRisers = true });
             Measure("debout, marche", pilot, rL, rR, f => { pilot.SetGait(f * 0.1f, 1.8f); return new GliderPose { Standing = true }; });
             Measure("grandes oreilles", pilot, rL, rR, f => new GliderPose { BigEars = 1f });
@@ -83,9 +116,11 @@ namespace ChMickair.EditorTools
             Calibrate();
             System.GC.Collect();
             int c0 = System.GC.CollectionCount(0);
+            var sw = System.Diagnostics.Stopwatch.StartNew();
             for (int f = 0; f < N; f++) pilot.ApplyPose(pose(f), rL, rR);
+            sw.Stop();
             int passes = System.GC.CollectionCount(0) - c0;
-            Debug.Log($"[Ch'Mickair] PilotBench ApplyPose {label} : {passes} passage(s) du ramasse-miettes en {N} images"
+            Debug.Log($"[Ch'Mickair] PilotBench ApplyPose {label} : {sw.Elapsed.TotalMilliseconds / N:F3} ms / image ({(pilot.HasFbxBody ? "corps FBX" : "procédural")}) ; {passes} passage(s) du ramasse-miettes en {N} images"
                       + (passes == 0 ? $" (donc moins de {BytesPerPass / (float)N:F0} octets / image)" : $" ≈ {passes * BytesPerPass / (float)N:F0} octets / image"));
         }
     }

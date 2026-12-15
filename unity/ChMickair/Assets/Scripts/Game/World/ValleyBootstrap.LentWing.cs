@@ -36,6 +36,10 @@ namespace ChMickair.Game
             SwapLentWing("", "");
         }
 
+        /// <summary>Manche en ligne (speedfly : mini-voile imposée) : prête la voile `model` (« » : la voile du joueur revient). Le parapente est
+        /// refait (le joueur est ensuite replacé en vol par StartFlightAt) ; la voile du joueur revient dès qu'il est posé et à pied.</summary>
+        public void SetOnlineWing(string model) => SwapLentWing(model ?? "", "");
+
         void SwapLentWing(string model, string size)
         {
             if ((model == _lentWing && size == _lentSize) || Parapente == null) return;

@@ -44,6 +44,42 @@ namespace ChMickair.Sim
         public long StartTick;             // tick de simulation du départ commun (compte à rebours)
         public readonly List<NetPilotEntry> Pilots = new List<NetPilotEntry>();
 
+        // v34 (chantier 3) : règles de la manche en ligne (docs/fr/regles-disciplines-en-ligne.md § 4). Champs absents = défauts.
+        /// <summary>Nombre maximal de concurrents par salle, humains et IA de remplissage confondus (décision client § 9.3).</summary>
+        public const int MaxPlayers = 6;
+        /// <summary>Discipline : speedfly, altitude, slalom, soaring, precision.</summary>
+        public string Discipline = "precision";
+        /// <summary>Épreuve du catalogue en ligne (vide : celle de la discipline).</summary>
+        public string EventId = "";
+        /// <summary>Durée de la manche (s) ; 0 = défaut de la discipline.</summary>
+        public int DurationS;
+        public int Rounds = 1;
+        public int Laps = 1;
+        /// <summary>IA de remplissage : niveau (AiLevel, 0 à 2) et nombre souhaité (réduit par les humains).</summary>
+        public int AiLevel;
+        public int AiCount = 3;
+        /// <summary>Vrai si le JSON décodé avait plus de MaxPlayers pilotes (salle refusée).</summary>
+        public bool Overflow { get; private set; }
+
+        /// <summary>Ajoute un pilote ; faux si la salle est pleine (6 max).</summary>
+        public bool TryAddPilot(NetPilotEntry p)
+        {
+            if (Pilots.Count >= MaxPlayers) return false;
+            Pilots.Add(p);
+            return true;
+        }
+
+        /// <summary>Clé de texte de l'erreur de la salle, ou « » : `NET_ROOM_FULL` si plus de 6 pilotes (ou 6 humains + IA).</summary>
+        public string Validate()
+        {
+            if (Overflow || Pilots.Count > MaxPlayers) return "NET_ROOM_FULL";
+            if (Pilots.Count == 0) return "NET_CODE_INVALID";
+            return "";
+        }
+
+        /// <summary>IA de remplissage réellement ajoutées : le souhait, plafonné aux places libres.</summary>
+        public int FillAiCount => Math.Max(0, Math.Min(AiCount, MaxPlayers - Pilots.Count));
+
         public string Encode()
         {
             var pilots = new List<object>();
@@ -56,8 +92,17 @@ namespace ChMickair.Sim
                 { "startSimTime", StartSimTime },
                 { "startTick", (double)StartTick },
                 { "pilots", pilots },
+                { "discipline", Discipline },
+                { "event", EventId },
+                { "durationS", DurationS },
+                { "rounds", Rounds },
+                { "laps", Laps },
+                { "aiLevel", AiLevel },
+                { "aiCount", AiCount },
             });
         }
+
+        static double D(Dictionary<string, object> d, string k, double def) => d.TryGetValue(k, out var v) && v is double x ? x : def;
 
         public static NetSessionConfig Decode(string json)
         {
@@ -68,13 +113,22 @@ namespace ChMickair.Sim
             if (d == null) return c;
             c.RegionId = MiniJson.S(d, "region");
             c.WeatherPreset = MiniJson.S(d, "preset");
-            c.WeatherSeed = (int)MiniJson.F(d, "seed", 1f);
-            c.StartSimTime = MiniJson.F(d, "startSimTime");
-            c.StartTick = (long)MiniJson.F(d, "startTick");
+            c.WeatherSeed = (int)D(d, "seed", 1.0);   // double : une graine de 31 bits ne tient pas dans un float
+            c.StartSimTime = D(d, "startSimTime", 0.0);
+            c.StartTick = (long)D(d, "startTick", 0.0);
+            c.Discipline = MiniJson.S(d, "discipline", "precision");
+            c.EventId = MiniJson.S(d, "event");
+            c.DurationS = (int)MiniJson.F(d, "durationS", 0f);
+            c.Rounds = Math.Max(1, Math.Min(3, (int)MiniJson.F(d, "rounds", 1f)));
+            c.Laps = Math.Max(1, Math.Min(3, (int)MiniJson.F(d, "laps", 1f)));
+            c.AiLevel = Math.Max(0, Math.Min(2, (int)MiniJson.F(d, "aiLevel", 0f)));
+            c.AiCount = Math.Max(0, Math.Min(MaxPlayers, (int)MiniJson.F(d, "aiCount", 3f)));
             if (d.TryGetValue("pilots", out var po) && po is List<object> list)
                 foreach (var item in list)
                     if (item is Dictionary<string, object> pd)
-                        c.Pilots.Add(NetPilotEntry.FromJson(pd));
+                    {
+                        if (!c.TryAddPilot(NetPilotEntry.FromJson(pd))) c.Overflow = true;   // 7e pilote : salle refusée
+                    }
             return c;
         }
     }

@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 
 // Pilote amélioré (proposition v27 portée) : gros plans des mains (frein 0 / 30 / 60 / 100 %), jambes au repos et en virage,
 // pilote entier en vol. API publique seulement (comparable avant / après le portage).
-//   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.PilotHandsCaptures.Run -captureDir <dossier> -captureTag avant|apres
+//   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.PilotHandsCaptures.Run -captureDir <dossier> -captureTag avant|apres [-sex woman] [-fbx off]
 // Rendu GPU requis (sans --nographics). Sortie : <tag>_main_frein<NN>.png, <tag>_jambes_*.png, <tag>_vol_3q.png (1600 × 900).
 namespace ChMickair.EditorTools
 {
@@ -28,7 +28,7 @@ namespace ChMickair.EditorTools
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             cam.enabled = false;
-            GearLook.Apply(new Inventory { PilotSex = PilotSex.Man });
+            GearLook.Apply(new Inventory { PilotSex = ParagliderCaptures.Arg("-sex") == "woman" ? PilotSex.Woman : PilotSex.Man });
             var view = ParagliderView.Create(new GameObject("Root").transform, GliderSimAdapter.CreateDisplayGlider());
             var fly = new Vector3(0f, 40f, 0f);
             view.transform.SetPositionAndRotation(fly, Quaternion.identity);

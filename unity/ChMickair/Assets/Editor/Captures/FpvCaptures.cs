@@ -44,6 +44,7 @@ namespace ChMickair.EditorTools
                     SpecialPilot.Choose(inv, true);
                     GearLook.Apply(inv);
                 }
+                if (ParagliderCaptures.Arg("-sex") == "woman") PilotRig.SetSex(PilotSex.Woman);
                 var sim = GliderSimAdapter.CreateDisplayGlider();
                 var root = new GameObject("TestRoot").transform;
                 var view = ParagliderView.Create(root, sim);
@@ -173,6 +174,21 @@ namespace ChMickair.EditorTools
                     float d = Vector3.Distance(mf.transform.TransformPoint(vt), eye);
                     if (d < dmin) { dmin = d; who = mf.name; }
                 }
+            }
+            // Corps FBX : peau réelle du corps (hors tête), sommets des triangles conservés, après BakeMesh.
+            foreach (var smr in pilot.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                if (head.Contains(smr) || smr.sharedMesh == null) continue;
+                var baked = new Mesh();
+                smr.BakeMesh(baked, false);
+                var bv = baked.vertices;
+                var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                foreach (int ti in baked.triangles)
+                {
+                    float d = Vector3.Distance(m.MultiplyPoint3x4(bv[ti]), eye);
+                    if (d < dmin) { dmin = d; who = smr.name; }
+                }
+                Object.DestroyImmediate(baked);
             }
             if (dmin < 0.12f) { Debug.LogError("[Ch'Mickair] FPV ÉCHEC : caméra à " + (dmin * 100f).ToString("F1", Ci) + " cm du corps (" + who + ") dans " + name); }
             Report.Add(string.Format(Ci, "FPV {0} [{1}] : {2} ; œil–corps au plus près {3:F1} cm ({4}) ; œil local ({5:F2} ; {6:F2} ; {7:F2})",

@@ -43,7 +43,7 @@ namespace ChMickair.Sim
 
         static void Rest(int side, float ws, float sb, float dissym, float poseTime, float relax, out float x, out float y, out float z)
         {
-            x = Lerp(side * 0.12f + ws * 0.10f, side * 0.10f + ws * 0.06f, sb);
+            x = Lerp(side * 0.12f + ws * 0.10f, side * 0.088f + ws * 0.06f, sb);
             y = Lerp(-0.45f, -0.27f, sb);
             z = Lerp(0.46f, 0.83f, sb);
             if (relax <= 0f) return;

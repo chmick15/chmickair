@@ -304,7 +304,9 @@ namespace ChMickair.Game.UI
 
         /// <summary>Emplacements d'une catégorie (v19) : la sellette regroupe la sellette et le secours.</summary>
         static ShopSlot[] SlotsOfCat(GearCat cat)
-            => cat == GearCat.Harness ? new[] { ShopSlot.Harness, ShopSlot.Rescue } : new[] { SlotOf(cat) };
+            => cat == GearCat.Harness ? new[] { ShopSlot.Harness, ShopSlot.Rescue }
+             : cat == GearCat.Helmet ? new[] { ShopSlot.Helmet, ShopSlot.Headwear, ShopSlot.Neck }   // casque, casquette / bonnet, tour de cou (agent 3/3)
+             : new[] { SlotOf(cat) };
 
 
         static bool InCat(GearCat cat, ShopSlot slot) => System.Array.IndexOf(SlotsOfCat(cat), slot) >= 0;

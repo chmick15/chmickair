@@ -20,11 +20,12 @@ namespace ChMickair.Game.Shop
         // cheveux roux. v32, passe 2 : la ceinture brune a son propre matériau (PilotRig) ; la sellette garde la couleur de
         // l'équipement du joueur (elle n'est plus teinte en brun).
         // v32 : gants sans doigts, cheveux auburn, yeux verts (couleurs originales, hommage).
-        static readonly Color JimenaTop = new Color(0.08f, 0.08f, 0.09f);
-        static readonly Color JimenaGloves = new Color(0.05f, 0.05f, 0.06f);
-        static readonly Color JimenaPants = new Color(0.56f, 0.50f, 0.33f);
-        static readonly Color JimenaShoes = new Color(0.07f, 0.07f, 0.08f);
-        static readonly Color JimenaHair = new Color(0.62f, 0.25f, 0.11f);
+        // Agent 3/3 (2026-12-15) : couleurs et formes dans la simulation (SpecialPilot.TopColour…, SpecialPilot.StylesFor) ; testées hors du moteur.
+        static readonly Color JimenaTop = ToColor(SpecialPilot.TopColour);
+        static readonly Color JimenaGloves = ToColor(SpecialPilot.GlovesColour);
+        static readonly Color JimenaPants = ToColor(SpecialPilot.PantsColour);
+        static readonly Color JimenaShoes = ToColor(SpecialPilot.ShoesColour);
+        static readonly Color JimenaHair = ToColor(SpecialPilot.HairColour);
         static readonly Color JimenaEyes = new Color(0.20f, 0.50f, 0.30f);
         static readonly Color DefaultEyes = new Color(0.30f, 0.20f, 0.11f);
 
@@ -82,7 +83,9 @@ namespace ChMickair.Game.Shop
             PilotRig.SetHarnessColor(ColorOf(o.Of(ShopSlot.Harness)));
             PilotRig.SetWearColors(jimena ? JimenaPants : ColorOf(o.Of(ShopSlot.Pants)),
                                    jimena ? JimenaShoes : ColorOf(o.Of(ShopSlot.Shoes)), ColorOf(o.Of(ShopSlot.Softshell)));
-            PilotRig.SetGearStyles(o.Styles);
+            PilotRig.SetHeadwearColors(ColorOf(o.Of(ShopSlot.Headwear)), ColorOf(o.Of(ShopSlot.Neck)));
+            PilotRig.SetHeadwearInstead(false);   // en jeu : casque en sellette, couvre-chef à pied (PilotRig)
+            PilotRig.SetGearStyles(SpecialPilot.StylesFor(inv, o.Styles));   // Jimena : haut à col roulé, pantalon cargo, baskets (sinon : la tenue réelle)
             PilotRig.SetAccessories(AccessoriesOf(inv));
             PilotRig.SetHairOverride(jimena ? JimenaHair : new Color(0f, 0f, 0f, 0f));
             PilotRig.SetEyeColour(jimena ? JimenaEyes : DefaultEyes);   // v32 : yeux verts pour Jimena
@@ -151,6 +154,11 @@ namespace ChMickair.Game.Shop
                 Pants = ColorOf(o.Of(ShopSlot.Pants)),
                 Boot = ColorOf(o.Of(ShopSlot.Shoes)),
                 Softshell = ColorOf(o.Of(ShopSlot.Softshell)),
+                Headwear = ColorOf(o.Of(ShopSlot.Headwear)),
+                Neck = ColorOf(o.Of(ShopSlot.Neck)),
+                // Un couvre-chef essayé (casquette, bonnet) remplace le casque sur le pilote de l'aperçu ; la tenue seule (sans essai) montre le casque (vol).
+                HeadwearInstead = article != null && ShopCatalog.Exists(article) && ShopCatalog.SlotOf(article) == ShopSlot.Headwear
+                                  && ShopCatalog.Get(article).ColourKey != "aucun",
                 Styles = o.Styles,
                 // Secours d'essai (v20) : le sac se montre sous la sellette tant qu'on l'essaie.
                 Acc = WithAccessory(WithRescue(AccessoriesOf(inv), o.Of(ShopSlot.Rescue) != ShopCatalog.DefaultRescue), article),

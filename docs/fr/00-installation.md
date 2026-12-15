@@ -196,6 +196,42 @@ unity/ChMickair/Builds/Mac/ChMickair.app/Contents/MacOS/ChMickair -batchmode -no
 
 **Le son ne marche pas.** Vérifie qu'il n'y a pas deux écouteurs audio dans la scène : le test `AudioTests` le contrôle (section A7).
 
+## A12. Multijoueur en ligne : Photon Fusion 2 et AppId (une fois par machine)
+
+Le jeu fonctionne sans cette section (menu « En ligne » : seule la salle d'essai locale à pilotes fantômes est alors disponible, avec un message qui explique pourquoi). Pour jouer à plusieurs par Internet, chaque machine de développement ou de build a besoin de **deux choses qui ne sont jamais dans Git** :
+
+1. **Le SDK Photon Fusion 2.1.4** (licence Photon, ~17 Mo) dans `unity/ChMickair/Assets/Photon/` (dossier ignoré par Git).
+   - Télécharger le paquet « Fusion 2 SDK » sur <https://doc.photonengine.com/fusion/current/getting-started/sdk-download> (fichier `.unitypackage`, connexion au compte photonengine.com).
+   - L'importer, Unity **fermé** :
+     ```bash
+     /Applications/Unity/Hub/Editor/6000.5.8f1/Unity.app/Contents/MacOS/Unity -batchmode -quit \
+       -projectPath unity/ChMickair -importPackage ~/Downloads/Photon-Fusion-2.1.4-Stable-XXXX.unitypackage
+     ```
+     (ou menu Assets → Import Package → Custom Package dans l'éditeur). Ne pas importer les exemples (`FusionDemos`, `FusionMenu`) si on n'en veut pas : seuls `Fusion`, `PhotonLibs` et `PhotonRealtime` servent.
+   - **Rien d'autre à faire** : à l'ouverture du projet, `Assets/Editor/FusionSwitch/` détecte `Assets/Photon/Fusion` et écrit `Assets/Scripts/Game/Net/Fusion/csc.rsp` (`-define:CHM_FUSION`, fichier local gitignoré) ; Unity recompile une fois et l'assemblage `ChMickair.NetFusion` (transport Fusion) est actif. **Sans le dossier `Photon/`** (clone neuf), pas de `csc.rsp` : l'assemblage n'est pas compilé, le projet compile à 0 erreur, « En ligne » affiche « Fusion absent » et seule la salle d'essai locale fonctionne. `ProjectSettings.asset` ne contient aucun symbole `FUSION*` dans le dépôt : si Fusion les y réécrit en local à l'import, ne les commite pas (ils sont inoffensifs sans le SDK). Si tu retires `Photon/` d'une machine qui l'avait, supprime aussi `csc.rsp` (le script le fait au prochain chargement réussi). Menu `Ch'Mickair → Synchroniser Fusion` pour forcer.
+   - Ne pas modifier `Assets/Photon/Fusion/Resources/PhotonAppSettings.asset` : il reste **vide** (l'AppId est injecté au démarrage de la session, dans une copie des réglages).
+   - Réglages du SDK déjà corrects (à vérifier après import) : la topologie Shared est choisie par le code (`GameMode.Shared`), `NetworkProjectConfig.fusion` garde « Allow Client Server Modes In WebGL » désactivé (déjà le cas) ; « Run In Background » activé (`ProjectSettings.asset : runInBackground: 1`).
+2. **L'AppId Photon** (36 caractères) dans `unity/ChMickair/Assets/PhotonAppId.txt` : **une seule ligne, l'AppId seul**, fichier ignoré par Git. Créer l'application sur <https://dashboard.photonengine.com> (type **Fusion**, plan gratuit Free100, région Europe), copier l'AppId, puis :
+   ```bash
+   printf '%s\n' 'COLLE-ICI-L-APPID' > unity/ChMickair/Assets/PhotonAppId.txt && chmod 600 unity/ChMickair/Assets/PhotonAppId.txt
+   ```
+   Ne le colle jamais dans un message, un fichier suivi par Git ni un réglage Photon. Le jeu le lit au runtime (`OnlineAvailability.ReadAppId`).
+
+**Build Mac** : `BuildMac.Build` (section A8) copie `PhotonAppId.txt` dans `ChMickair.app/Contents/` (le jeu le cherche à côté de ses données). Sans ce fichier le build sort sans service en ligne. **Build WebGL** : `tools/unity_batch.sh -executeMethod ChMickair.EditorTools.BuildMac.BuildWebGL` copie l'AppId dans `Assets/StreamingAssets/PhotonAppId.txt` le temps du build puis le retire (même en cas d'échec ; le fichier est de toute façon gitignoré) — non éprouvé dans un navigateur. Le `.app` contient donc l'AppId : ne le diffuse qu'aux testeurs de confiance (l'AppId d'un jeu Photon est de toute façon lisible côté client ; le plafond de 100 joueurs simultanés limite les abus).
+
+**Test à deux instances sans interface** (deux terminaux, même machine ou deux Mac ; l'hôte écrit le code dans un fichier, l'invité le lit) :
+```bash
+APP=unity/ChMickair/Builds/Mac/ChMickair.app/Contents/MacOS/ChMickair
+$APP -batchmode -nographics -logFile /tmp/hote.log   -chmNetTest create -chmCodeFile /tmp/code.txt -chmPlayers 2 -chmDuration 30 &
+$APP -batchmode -nographics -logFile /tmp/invite.log -chmNetTest join   -chmCodeFile /tmp/code.txt
+grep NetTest /tmp/hote.log /tmp/invite.log      # RÉSULTAT classement : identique des deux côtés
+```
+Sur deux Mac : copier le code affiché dans le journal de l'hôte et le passer à l'invité par `-chmCode ABC234` à la place de `-chmCodeFile`.
+
+**Test à deux fenêtres (avec interface)** : lancer le jeu deux fois (`open -n unity/ChMickair/Builds/Mac/ChMickair.app`), dans la 1re : « En ligne » → pseudo → pilotes fantômes **0** → « Créer la salle en ligne » → noter le code ; dans la 2e : « En ligne » → pseudo → « Rejoindre » → saisir le code → « Prêt » ; dans la 1re : « Lancer ».
+
+---
+
 ---
 
 # Partie B — Historique : le projet Godot (`game/`)

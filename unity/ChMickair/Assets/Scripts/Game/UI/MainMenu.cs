@@ -136,7 +136,7 @@ namespace ChMickair.Game.UI
         bool _welcomeOpen = true;
         // Glossaire (v18, lot A) : liste des mots du vol, par-dessus le menu (bouton « Glossaire » du pied).
         const float GlossW = 700f, GlossH = 500f;
-        Button _glossBtn, _titleBtn;
+        Button _glossBtn, _titleBtn;   // _onlineBtn : « En ligne » (MainMenu.Online.cs)
         const float TitleBtnW = 208f;
         RectTransform _glossary, _glossContent;
         TextMeshProUGUI _glossText;
@@ -237,6 +237,7 @@ namespace ChMickair.Game.UI
             BuildConfirm();
             BuildWelcome(_pages[(int)Tab.Sites]);
             BuildGlossary();
+            BuildOnline();
             BuildSave();
             BuildDisplay();
             BuildAsk();
@@ -249,8 +250,9 @@ namespace ChMickair.Game.UI
             _glossBtn = Btn(p, "MENU_GLOSSARY_SHORT", V(Pad, FootBtnY), new Vector2(GlossBtnW, FootBtnH), UiTheme.Size(TextSize.Body), false, () => ShowGlossary(true));
             _titleBtn = Btn(p, "MENU_TITLE_BTN", V(Pad, FootBtnY), new Vector2(TitleBtnW, FootBtnH), UiTheme.Size(TextSize.Body), false, () => AskTitle());
             _saveFooter = Btn(p, "MENU_SAVE", V(Pad, FootBtnY), new Vector2(SaveFootW, FootBtnH), UiTheme.Size(TextSize.Body), false, SaveNow);
+            _onlineBtn = Btn(p, "NET_ONLINE_BTN", V(Pad, FootBtnY), new Vector2(OnlineBtnW, FootBtnH), UiTheme.Size(TextSize.Body), false, () => ShowOnline(true));
             // v24 : à 150 % les libellés du pied (« Sauvegarder », « Retour au titre ») débordaient leur bouton : ils se réduisent.
-            foreach (var fb in new[] { _glossBtn, _titleBtn, _saveFooter })
+            foreach (var fb in new[] { _glossBtn, _titleBtn, _saveFooter, _onlineBtn })
                 UiKit.Shrinkable(fb.GetComponentInChildren<TMP_Text>(), 0.7f);
             _padNav = Gamepad.current != null;
             LayoutFooter();
@@ -284,7 +286,8 @@ namespace ChMickair.Game.UI
             float right = Pad + ContentW;
             if (_glossBtn != null) { MoveTo(_glossBtn, V(right - GlossBtnW, FootBtnY)); right -= GlossBtnW + FootGap; }
             if (_titleBtn != null) { MoveTo(_titleBtn, V(right - TitleBtnW, FootBtnY)); right -= TitleBtnW + FootGap; }
-            if (_saveFooter != null) MoveTo(_saveFooter, V(right - SaveFootW, FootBtnY));
+            if (_saveFooter != null) { MoveTo(_saveFooter, V(right - SaveFootW, FootBtnY)); right -= SaveFootW + FootGap; }
+            if (_onlineBtn != null) MoveTo(_onlineBtn, V(right - OnlineBtnW, FootBtnY));
         }
 
         /// <summary>Aide du pied : touches de jeu, puis navigation (touches manette si une manette est branchée), sur une ligne.</summary>
@@ -300,7 +303,7 @@ namespace ChMickair.Game.UI
             _footer.overflowMode = TextOverflowModes.Overflow;
         }
 
-        const float GlossBtnW = 144f;
+        const float GlossBtnW = 144f, OnlineBtnW = 144f;
         const int FooterMaxChars = 125;   // au-delà (français), le pied n'affiche que la navigation
         const int FooterNavOnlyFrom = 1;   // taille du texte (index) à partir de laquelle le pied n'affiche que la navigation
 
@@ -319,7 +322,7 @@ namespace ChMickair.Game.UI
         static void MoveTo(Component c, Vector2 pos) => UiKit.Move((RectTransform)c.transform, pos);
 
         /// <summary>Annule « Quitter le jeu ? » sans fermer le menu ; faux si le dialogue n'était pas ouvert.</summary>
-        public bool CancelQuitConfirm() => HideAsk() || HideQuitConfirm(true) || HideSave() || HideDisplay() || HideGlossary();
+        public bool CancelQuitConfirm() => HideAsk() || HideQuitConfirm(true) || HideSave() || HideDisplay() || HideOnline() || HideGlossary();
 
         /// <summary>B (manette) : revient d'une sous-fenêtre (confirmation « Quitter », brevets de l'onglet Missions).
         /// Faux si rien n'était ouvert au-dessus du menu : c'est alors le premier niveau, qui se ferme (PlayHud.BackPressed).</summary>
@@ -470,7 +473,8 @@ namespace ChMickair.Game.UI
             UiKit.Link(_quit, null, current, _canResume ? (Selectable)_resume : _bulletin, null);
             UiKit.Link(_titleBtn, null, current, _saveFooter, _glossBtn);
             UiKit.Link(_glossBtn, null, current, _titleBtn, null);
-            UiKit.Link(_saveFooter, null, current, null, _titleBtn);
+            UiKit.Link(_saveFooter, null, current, _onlineBtn, _titleBtn);
+            UiKit.Link(_onlineBtn, null, current, null, _saveFooter);
         }
 
         // ------------------------------------------------------------------
@@ -742,6 +746,7 @@ namespace ChMickair.Game.UI
                 ApplyFade();
             }
             UpdateInputMode();
+            TickOnline(dt);
             CycleTabsFromKeys();
             UpdateSectionHighlight();
             OptionsMusic(_tab == Tab.Settings);   // musique allumée/éteinte pendant qu'on est dans Réglages : l'aperçu suit (MusicPolicy)

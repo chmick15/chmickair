@@ -116,6 +116,11 @@ namespace ChMickair.Game
         bool _rescueHoldShown;
         /// <summary>Compétitions contre IA (jalon 6) : section « Compétitions » de l'onglet « Missions ».</summary>
         public CompetitionController Competitions { get; private set; }
+        /// <summary>Multijoueur (chantier 3) : lobby, manches en ligne sur le relais factice, pilotes fantômes. Fusion se branche derrière.</summary>
+        public ChMickair.Game.Net.OnlineController Online { get; private set; }
+        /// <summary>Dernière commande de vol lue au clavier ou à la manette : la manche en ligne l'envoie aux autres pilotes (15 Hz).</summary>
+        public FlightInput LastFlightInput { get; private set; }
+        bool _weatherAdopted;   // la météo est celle d'une manche en ligne (avancée par la manche, pas par OnTick)
 
         const float TakeoffRadius = 80f;      // m, comme game.gd (_start_launch)
         /// <summary>Rayon (m) de découverte d'un lieu secret : la carte le révèle et le toast « atteint » s'affiche à ce même rayon (v17).</summary>
@@ -295,6 +300,7 @@ namespace ChMickair.Game
             SetupCamera();
             Missions = new MissionController(this);   // avant le menu : son onglet « Missions » en a besoin
             Competitions = new CompetitionController(this);
+            Online = new ChMickair.Game.Net.OnlineController(this);
             _hud = new PlayHud(this, Cam);
             _ground = new GroundActions(DoGroundAction);
             // Pièces et récompenses de vol (distance, thermiques, atterrissage de précision) ; les pièces à pied sont au Hike & Fly.
@@ -583,9 +589,10 @@ namespace ChMickair.Game
             if (input.MenuPressed && _ground.IsOpen) _ground.Close();
             else if (input.MenuPressed) _hud.ToggleMenu();
             else if (input.MenuCancelPressed && _hud.MenuOpen) _hud.BackPressed();   // B (manette) : revient d'un cran, ferme au premier niveau
-            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal);
+            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal) || (Online != null && Online.ResultsVisible);
             Rewards.Frame(menu);   // chantier 11 : Entrée ferme le bilan de vol
-            Clock.Paused = menu;
+            // En ligne, le temps ne s'arrête pas quand un menu s'ouvre pendant la manche (les autres pilotes volent).
+            Clock.Paused = menu && !(Online != null && Online.RoundRunning);
             UpdateMusicTrack(dt, menu);   // chantier 6 (d) : piste d'ambiance selon l'état (menu, vol, vitesse, compétition)
             // Curseur verrouillé et masqué en jeu (le regard suit la souris sans clic) ; libre dans les menus et fenêtres.
             SetCursorLock(!menu);
@@ -671,6 +678,7 @@ namespace ChMickair.Game
             else if (CurrentMode == PlayMode.Glider)
             {
                 var fi = menu ? new FlightInput() : input.Flight;
+                LastFlightInput = fi;
                 fi.SymBrakeCap = KeyDosage.ToCap(GameSettings.BrakeCapPct);      // v33 : plafond du frein S (molette)
                 fi.SpeedbarCap = KeyDosage.ToCap(GameSettings.SpeedbarCapPct);   // v33 : plafond de l'accélérateur (Alt + molette)
                 _flight.Apply(Parapente, dt, false, fi);
@@ -748,6 +756,7 @@ namespace ChMickair.Game
             _hud.Refresh(dt);
             Missions?.Frame(dt);
             Competitions?.Frame(dt);
+            Online?.Frame(dt);
         }
 
         ThermalViz _thermViz;
@@ -831,7 +840,7 @@ namespace ChMickair.Game
 
         void OnTick(long tick, float dt)
         {
-            Weather.Step(dt);
+            if (!_weatherAdopted) Weather.Step(dt);   // en manche en ligne, c'est la manche qui avance l'air (même air chez tous)
             // Nouveau jour (v29) : à 21 h, la journée reprend à 5 h ; on le dit une fois, à la météo libre.
             if (!_weatherForced)
             {
@@ -857,7 +866,7 @@ namespace ChMickair.Game
             // Compétition : au compte à rebours, le joueur est figé (départ au signal, comme les IA) : sa voile ne bouge pas.
             // Énergie du pilote (v29) : la voile lit l'énergie de la marche ; le vol la fait varier (commandes, vol calme).
             Parapente.PilotEnergy = Walker.Energy;
-            if (Competitions == null || !Competitions.PlayerHeld) Parapente.Step(dt);
+            if ((Competitions == null || !Competitions.PlayerHeld) && (Online == null || !Online.PlayerHeld)) Parapente.Step(dt);
             Walker.FlightEnergyStep(dt, Parapente.CommandActivity(), Parapente.RunInput > 0.05f);
             Rewards.FlightStep(Parapente, dt);
             Missions?.OnFlightStep(Parapente, dt);
@@ -1272,6 +1281,7 @@ namespace ChMickair.Game
         {
             Missions?.OnPacked();
             Competitions?.OnPacked();
+            Online?.OnPacked();
             var p = Parapente.PilotWorldPosition();
             float heading = Parapente.HeadingDeg * Mathf.Deg2Rad;
             Walker.Teleport(new SN.Vector2(p.X, p.Z), heading);
@@ -1390,6 +1400,7 @@ namespace ChMickair.Game
         {
             Missions?.OnTeleport();   // une mission en cours part de son propre décollage : elle s'arrête ici
             Competitions?.OnTeleport();
+            Online?.OnPacked();
             _hud.Relocated();   // V34 : les messages du lieu quitté ne suivent pas (alertes et objectifs restent)
             float face = p.HeadingDeg * Mathf.Deg2Rad;
             float back = p.Type == "takeoff" ? BackOffset : 0f;
@@ -1502,6 +1513,24 @@ namespace ChMickair.Game
         }
 
         /// <summary>Fin de la météo imposée : retour à la météo des réglages.</summary>
+        /// <summary>Manche en ligne : le jeu vole dans l'air de la manche (même instance que celle des autres pilotes), que la manche avance.</summary>
+        public void AdoptWeather(ChMickair.Sim.Weather w)
+        {
+            if (w == null) return;
+            Weather = w;
+            _weatherForced = true;
+            _weatherAdopted = true;
+            if (Parapente != null) Parapente.Atmosphere = w;
+        }
+
+        /// <summary>Fin de la manche en ligne : retour à la météo des réglages.</summary>
+        public void ReleaseWeather()
+        {
+            if (!_weatherAdopted) return;
+            _weatherAdopted = false;
+            ClearWeatherOverride();
+        }
+
         public void ClearWeatherOverride()
         {
             if (!_weatherForced) return;

@@ -20,8 +20,8 @@ namespace ChMickair.Sim.Tests
         {
             var minModels = new Dictionary<ShopSlot, int>
             {
-                { ShopSlot.Harness, 4 }, { ShopSlot.Jacket, 3 }, { ShopSlot.Helmet, 2 }, { ShopSlot.Gloves, 3 },
-                { ShopSlot.Pants, 3 }, { ShopSlot.Shoes, 3 }, { ShopSlot.Softshell, 4 },
+                { ShopSlot.Harness, 4 }, { ShopSlot.Jacket, 5 }, { ShopSlot.Helmet, 2 }, { ShopSlot.Gloves, 3 },
+                { ShopSlot.Pants, 5 }, { ShopSlot.Shoes, 4 }, { ShopSlot.Softshell, 4 },
             };
             foreach (var slot in ClothingSlots)
             {
@@ -31,8 +31,8 @@ namespace ChMickair.Sim.Tests
                             $"{slot} : chaque modèle a sa forme portée (pas seulement une couleur)");
                 Assert.That(models.Select(m => m.Key).Distinct().Count(), Is.EqualTo(models.Count), $"{slot} : clés uniques");
             }
-            // Pantalons : la catégorie existe avec plusieurs modèles (standard, randonnée, technique).
-            CollectionAssert.AreEquivalent(new[] { "pants_std", "pants_rando", "pants_tech" },
+            // Pantalons : standard, randonnée, technique, et (tenues du corps FBX) pantacourt et short.
+            CollectionAssert.AreEquivalent(new[] { "pants_std", "pants_rando", "pants_tech", "pants_pantacourt", "pants_short" },
                 ClothingRange.Models.Where(m => m.Slot == ShopSlot.Pants).Select(m => m.Key));
             // Veste de marche : coupe-vent, softshell, doudoune, et aucune.
             CollectionAssert.AreEquivalent(new[] { "softshell_none", "softshell_coupevent", "softshell_std", "softshell_doudoune" },

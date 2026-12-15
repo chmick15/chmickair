@@ -393,6 +393,8 @@ namespace ChMickair.Game.Shop
                 case ShopSlot.Jacket: return Loc.Get("GEAR_CAT_JACKET");
                 case ShopSlot.Helmet: return Loc.Get("GEAR_CAT_HELMET");
                 case ShopSlot.Gloves: return Loc.Get("GEAR_CAT_GLOVES");
+                case ShopSlot.Headwear: return Loc.Get("SHOP_SLOT_HEADWEAR");
+                case ShopSlot.Neck: return Loc.Get("SHOP_SLOT_NECK");
                 case ShopSlot.Pants: return Loc.Get("EQUIP_SLOT_PANTS");
                 case ShopSlot.Shoes: return Loc.Get("EQUIP_SLOT_SHOES");
                 case ShopSlot.Softshell: return Loc.Get("SHOP_SLOT_SOFTSHELL");
@@ -753,7 +755,7 @@ namespace ChMickair.Game.Shop
             {
                 case Group.Wing: return new[] { ShopSlot.Wing };
                 case Group.Harness: return new[] { ShopSlot.Harness, ShopSlot.Rescue };
-                case Group.Clothes: return new[] { ShopSlot.Jacket, ShopSlot.Helmet, ShopSlot.Gloves };
+                case Group.Clothes: return new[] { ShopSlot.Jacket, ShopSlot.Helmet, ShopSlot.Gloves, ShopSlot.Headwear, ShopSlot.Neck };
                 case Group.Walk: return new[] { ShopSlot.Pants, ShopSlot.Shoes, ShopSlot.Softshell };
                 case Group.Accessory: return new[] { ShopSlot.Accessory };
                 default: return new ShopSlot[0];
@@ -864,6 +866,8 @@ namespace ChMickair.Game.Shop
                 case ShopSlot.Rescue: return Group.Harness;
                 case ShopSlot.Jacket:
                 case ShopSlot.Helmet:
+                case ShopSlot.Headwear:
+                case ShopSlot.Neck:
                 case ShopSlot.Gloves: return Group.Clothes;
                 case ShopSlot.Pants:
                 case ShopSlot.Shoes:

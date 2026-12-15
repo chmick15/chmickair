@@ -72,7 +72,12 @@ namespace ChMickair.Sim.Tests
         {
             Assert.AreEqual(720, ShopCatalog.WingTotal, "24 modèles × 3 tailles × 10 coloris (concordance v33 : 16 locaux + 8 de la soufflerie)");
             // Vêtements : 80 (les « aucun » exclus) + 3 coloris du secours ; v29 : + 1 coloris du casque intégral (menthe).
-            Assert.AreEqual(88, ShopCatalog.ClothingTotal);   // v30 : sellette compétition (4 coloris)
+            // Tenues du corps FBX (2026-12-14) : 88 → 136 (+48) = vestes : pull et tee-shirt (2 modèles) + lilas (6 coloris sur 5 modèles : 15 → 30, +15) ;
+            // pantalons : pantacourt et short, + sable et noir (5 modèles × 5 coloris : 9 → 25, +16) ; chaussures : bottines, + gris et sable (4 × 5 : 9 → 20, +11) ;
+            // vestes de marche : + bordeaux et olive (3 × 5 : 9 → 15, +6).
+            // Couvre-chefs et tours de cou (agent 3/3, 2026-12-15) : 136 → 166 (+30) = casquette, bonnet, bonnet à pompon (3 modèles × 6 coloris = 18) + tour de cou
+            // fin et polaire (2 × 6 = 12) ; les deux « aucun » (rien sur la tête, rien au cou) sont exclus du compte, comme les autres « aucun ».
+            Assert.AreEqual(166, ShopCatalog.ClothingTotal);   // v30 : sellette compétition (4 coloris)
             Assert.IsFalse(ShopCatalog.IsClothing(ShopCatalog.Get("softshell_none_aucun")));
             Assert.IsFalse(ShopCatalog.IsClothing(ShopCatalog.Get("wing_niko_bio_s_origine")));
         }

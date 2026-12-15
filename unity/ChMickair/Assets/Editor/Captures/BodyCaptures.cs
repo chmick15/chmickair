@@ -44,6 +44,11 @@ namespace ChMickair.EditorTools
         static readonly List<string> Report = new List<string>();
         /// <summary>Exigence client : aucune suspente à moins de 2 cm du corps, dans toutes les phases.</summary>
         const float MinClearance = 0.02f;
+        /// <summary>Exception acceptée par le client (décision de l'orchestrateur, 2026-12-15) : frein 100 % à gauche avec 60 % de roulis, le bras gauche est presque à pleine portée,
+        /// main à la hanche : l'avant-bras touche l'élévateur gauche d'environ 1 cm (mesuré −1,0 cm homme, −0,9 cm femme, comme avant la tenue). On accepte ce compromis visuel :
+        /// seuil propre à cette phase (−1,5 cm, soit 0,5 cm de marge sur la mesure) ; toutes les autres phases restent exigées à 2 cm. Voir docs/fr/pilote-ameliore-integration.md § 5 ter.</summary>
+        const float FullBrakeContactMin = -0.015f;
+        static float MinFor(string label) => label == "vol_frein100_gauche" ? FullBrakeContactMin : MinClearance;
         static float Worst = float.MaxValue;
         static readonly List<string> Failed = new List<string>();
 
@@ -61,6 +66,7 @@ namespace ChMickair.EditorTools
             {
                 if (urp != null) { urp.shadowDistance = 30f; urp.shadowCascadeCount = 2; }
                 ParagliderCaptures.SetupWorld();
+                if (ParagliderCaptures.Arg("-sex") == "woman") PilotRig.SetSex(PilotSex.Woman);
                 var sim = GliderSimAdapter.CreateDisplayGlider();
                 var root = new GameObject("TestRoot").transform;
                 var view = ParagliderView.Create(root, sim);
@@ -191,12 +197,12 @@ namespace ChMickair.EditorTools
                 foreach (var line in Report) Debug.Log("[Ch'Mickair] " + line);
                 if (Failed.Count > 0)
                 {
-                    Debug.LogError("[Ch'Mickair] CORPS ÉCHEC : pénétration sous 2 cm dans " + string.Join(", ", Failed)
+                    Debug.LogError("[Ch'Mickair] CORPS ÉCHEC : dégagement sous le seuil (2 cm ; frein 100 % gauche : −1,5 cm) dans " + string.Join(", ", Failed)
                                    + " (pire : " + (Worst * 100f).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " cm)");
                     EditorApplication.Exit(1);
                     return;
                 }
-                Debug.Log("[Ch'Mickair] CORPS OK : toutes les phases à 2 cm ou plus (pire " + (Worst * 100f).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " cm)");
+                Debug.Log("[Ch'Mickair] CORPS OK : toutes les phases à 2 cm ou plus, sauf frein 100 % gauche accepté jusqu'à −1,5 cm (pire " + (Worst * 100f).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) + " cm)");
                 Debug.Log("[Ch'Mickair] Captures du corps écrites dans " + Path.GetFullPath(dir));
             }
             finally
@@ -370,11 +376,12 @@ namespace ChMickair.EditorTools
                 var th = pilot.Find("Thigh" + s);
                 var sh = pilot.Find("Shin" + s);
                 var ft = pilot.Find("Foot" + s);
-                if (up != null) caps.Add(Cap("bras_haut" + s, up, Vector3.zero, new Vector3(0f, 0f, 0.30f), 0.052f));
-                if (fo != null) caps.Add(Cap("avant_bras" + s, fo, Vector3.zero, new Vector3(0f, 0f, 0.27f), 0.038f));
+                // Capsules entre articulations (relais de pose) : valables pour le corps procédural comme pour le corps FBX (longueurs du rig).
+                if (up != null && fo != null) caps.Add(new Capsule { Name = "bras_haut" + s, A = up.position, B = fo.position, R = 0.052f });
+                if (fo != null && ha != null) caps.Add(new Capsule { Name = "avant_bras" + s, A = fo.position, B = ha.position, R = 0.038f });
                 if (ha != null) caps.Add(Cap("main" + s, ha, new Vector3(0f, 0f, 0.0f), new Vector3(0f, 0f, 0.08f), 0.032f, true));
-                if (th != null) caps.Add(Cap("cuisse" + s, th, Vector3.zero, new Vector3(0f, 0f, 0.44f), 0.075f));
-                if (sh != null) caps.Add(Cap("jambe" + s, sh, Vector3.zero, new Vector3(0f, 0f, 0.44f), 0.055f));
+                if (th != null && sh != null) caps.Add(new Capsule { Name = "cuisse" + s, A = th.position, B = sh.position, R = 0.075f });
+                if (sh != null && ft != null) caps.Add(new Capsule { Name = "jambe" + s, A = sh.position, B = ft.position, R = 0.055f });
                 if (ft != null) caps.Add(Cap("pied" + s, ft, Vector3.zero, new Vector3(0f, -0.04f, 0.20f), 0.045f));
             }
 
@@ -457,20 +464,85 @@ namespace ChMickair.EditorTools
                     }
                 }
 
+            // Corps FBX : la peau réelle (BakeMesh) remplace les capsules (qui majorent la silhouette) ; mêmes exemptions (mousqueton, prise).
+            string capsuleNote = "";
+            var skins = pilot.GetComponentsInChildren<SkinnedMeshRenderer>();
+            if (skins.Length > 0)
+            {
+                float capsuleBest = best;
+                float meshBest = float.MaxValue;
+                string meshWhat = "";
+                var segsOk = new List<Seg>();
+                foreach (var s in segs)
+                    if (SegPointDist(s.A, s.B, carabs[0]) >= CarabExempt && SegPointDist(s.A, s.B, carabs[1]) >= CarabExempt) segsOk.Add(s);
+                foreach (var smr in skins)
+                {
+                    var baked = new Mesh();
+                    smr.BakeMesh(baked, false);
+                    var bv = baked.vertices;
+                    var bt = baked.triangles;
+                    var bw = baked.boneWeights.Length == 0 ? smr.sharedMesh.boneWeights : baked.boneWeights;
+                    var smrBones = smr.bones;
+                    var m = Matrix4x4.TRS(smr.transform.position, smr.transform.rotation, Vector3.one);
+                    var pts = new Vector3[10];
+                    for (int t = 0; t + 2 < bt.Length; t += 3)
+                    {
+                        string triBone = bw != null && bw.Length > bt[t] ? smrBones[bw[bt[t]].boneIndex0].name : "?";
+                        var p0 = m.MultiplyPoint3x4(bv[bt[t]]); var p1 = m.MultiplyPoint3x4(bv[bt[t + 1]]); var p2 = m.MultiplyPoint3x4(bv[bt[t + 2]]);
+                        pts[0] = p0; pts[1] = p1; pts[2] = p2; pts[3] = (p0 + p1) * 0.5f; pts[4] = (p1 + p2) * 0.5f; pts[5] = (p2 + p0) * 0.5f;
+                        pts[6] = (p0 + p1 + p2) / 3f;
+                        pts[7] = (pts[6] + p0) * 0.5f; pts[8] = (pts[6] + p1) * 0.5f; pts[9] = (pts[6] + p2) * 0.5f;
+                        foreach (var q in pts)
+                        {
+                            bool nearGrip = false;
+                            foreach (var g in grips) if ((q - g).sqrMagnitude < GripExempt * GripExempt) { nearGrip = true; break; }
+                            foreach (var s in segsOk)
+                            {
+                                if (nearGrip && SegPointDist(s.A, s.B, q) < GripExempt) continue;   // tronçon tenu dans la main
+                                float d = SegPointDist(s.A, s.B, q) - LineR - s.Ext;
+                                if (d < meshBest) { meshBest = d; meshWhat = $"{smr.name} os {triBone} / {s.Kind}{(s.Index >= 0 ? " #" + s.Index : "")} peau [{Loc(pilot, q)}] ligne [{Loc(pilot, s.A)}]"; }
+                            }
+                        }
+                    }
+                    Object.DestroyImmediate(baked);
+                }
+                // Bottes et manchons de pantalon du jeu (pièces procédurales, pas des peaux) : sommets du maillage.
+                foreach (var mf in pilot.GetComponentsInChildren<MeshFilter>())
+                {
+                    if (!(mf.name.StartsWith("Foot") || mf.name == "Manchon") || mf.sharedMesh == null) continue;
+                    var mm = mf.transform.localToWorldMatrix;
+                    foreach (var q0 in mf.sharedMesh.vertices)
+                    {
+                        var q = mm.MultiplyPoint3x4(q0);
+                        foreach (var s in segsOk)
+                        {
+                            float d = SegPointDist(s.A, s.B, q) - LineR - s.Ext;
+                            if (d < meshBest) { meshBest = d; meshWhat = $"{mf.name} (pièce du jeu) / {s.Kind}{(s.Index >= 0 ? " #" + s.Index : "")} [{Loc(pilot, q)}] ligne [{Loc(pilot, s.A)}]"; }
+                        }
+                    }
+                }
+                capsuleNote = string.Format(System.Globalization.CultureInfo.InvariantCulture, " (capsules : {0:F1} cm)", capsuleBest * 100f);
+                best = meshBest;
+                what = "peau FBX " + meshWhat;
+            }
+
             // Semelles : point le plus bas de la semelle (pied au sol à y = 0 du monde).
             float lowest = float.MaxValue;
             foreach (var s in new[] { "L", "R" })
             {
                 var ft = pilot.Find("Foot" + s);
-                if (ft != null) lowest = Mathf.Min(lowest, ft.TransformPoint(new Vector3(0f, -0.09f, 0f)).y);
+                if (ft != null) lowest = Mathf.Min(lowest, ft.TransformPoint(new Vector3(0f, -AnkleOf(v), 0f)).y);
             }
             Report.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "CORPS {0} : distance minimale suspentes–corps {1:F1} cm ({2}) ; semelle la plus basse à {3:F1} cm du sol",
-                label, best * 100f, what, lowest * 100f));
+                label, best * 100f, what + capsuleNote, lowest * 100f));
             Worst = Mathf.Min(Worst, best);
-            if (best < MinClearance) Failed.Add(label);
+            if (best < MinFor(label)) Failed.Add(label);
             return best;
         }
+
+        /// <summary>Hauteur de la cheville au-dessus de la semelle : 9 cm (botte procédurale) ou celle du corps FBX (lue sur la peau).</summary>
+        static float AnkleOf(ParagliderView v) => v.Pilot.GetComponentInChildren<SkinnedMeshRenderer>() != null ? v.Pilot.FbxAnkleHeight : 0.09f;
 
         static string Loc(Transform pilot, Vector3 w)
         {

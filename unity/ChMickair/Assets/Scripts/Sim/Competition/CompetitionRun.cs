@@ -26,6 +26,15 @@ namespace ChMickair.Sim
         public string Name = "";
         public bool IsPlayer;
         public Competitor Ai;
+        /// <summary>v34 (multijoueur) : parapente d'un pilote HUMAIN en ligne (local ou distant), simulé par l'appelant (la manche
+        /// en ligne), lu à chaque pas comme celui du joueur. Null pour une IA et pour le joueur solo.</summary>
+        public Paraglider Glider;
+        /// <summary>v34 : pilote humain en ligne (Glider non nul), hors du joueur solo.</summary>
+        public bool IsHuman => Glider != null;
+        /// <summary>v34 : tours de circuit terminés (slalom).</summary>
+        public int LapsDone;
+        /// <summary>v34 : plus grande altitude atteinte en vol (m) ; gain d'altitude = MaxY - départ.</summary>
+        public float MaxY;
         /// <summary>Course : avancement dans les balises.</summary>
         public GateCourse Course;
         public bool Finished;
@@ -59,6 +68,8 @@ namespace ChMickair.Sim
         /// <summary>Position du pilote (repère de la simulation), pour la carte et la 3D.</summary>
         public Vector3 Position;
         public int GatesPassed => Course == null ? 0 : Course.Passed;
+        /// <summary>v34 : portes franchies depuis le départ, tours compris (classement en vol d'un slalom multi-tours).</summary>
+        public int GatesTotal => Course == null ? 0 : LapsDone * Course.Gates.Count + Course.Passed;
         /// <summary>Précision en série : total des manches jouées (pénalité comprise).</summary>
         public float SeriesTotalM { get { float t = 0f; foreach (var r in RoundM) t += r; return t; } }
     }
@@ -115,6 +126,30 @@ namespace ChMickair.Sim
         public double RaceS { get; private set; }
         /// <summary>Dernier temps de l'air passé à Step (s) : Skip continue depuis là.</summary>
         public double LastTimeS { get; private set; }
+
+        /// <summary>v34 : ajoute un pilote humain en ligne (parapente simulé par l'appelant). Il n'est pas « le joueur » : le
+        /// parapente est lu dans Entrant.Glider à chaque pas. À appeler avant Begin ; renvoie l'entrant.</summary>
+        public Entrant AddHuman(string name, Paraglider glider, int index = -1)
+        {
+            var e = NewEntrant(name, false, null);
+            e.Glider = glider ?? throw new ArgumentNullException(nameof(glider));
+            if (index < 0 || index > Entrants.Count) Entrants.Add(e); else Entrants.Insert(index, e);
+            return e;
+        }
+
+        /// <summary>v34 : le pilote revient (reconnexion) : son parapente reprend la place de l'IA qui l'a remplacé.</summary>
+        public void ReplaceAiByHuman(Entrant e, Paraglider glider)
+        {
+            e.Glider = glider;
+            e.Ai = null;
+        }
+
+        /// <summary>v34 : un pilote humain lâché (déconnexion) devient une IA à sa position ; `ai` est déjà placée par l'appelant.</summary>
+        public void ReplaceHumanByAi(Entrant e, Competitor ai)
+        {
+            e.Ai = ai;
+            e.Glider = null;
+        }
 
         public CompetitionRun(CompetitionKind kind, CourseSpec course, FlightWorld world, IList<AiEntry> roster, string playerName, int rounds = 1)
         {
@@ -177,6 +212,8 @@ namespace ChMickair.Sim
                 e.DistNextM = float.NaN;
                 e.MaxDistM = 0f;
                 e.AirTimeS = 0.0;
+                e.LapsDone = 0;
+                e.MaxY = Course.Start.Y;
                 e.Flown = false;
                 e.Walked = !Course.HasWalk || !e.IsPlayer;
                 if (Kind == CompetitionKind.Race) e.Course = new GateCourse(Course.Gates);
@@ -219,7 +256,20 @@ namespace ChMickair.Sim
             }
             for (int i = 0; i < Entrants.Count; i++)
             {
-                if (Entrants[i].IsPlayer) continue;
+                var h = Entrants[i];
+                if (h.Glider == null || h.Ended) continue;
+                var g = h.Glider;
+                h.Position = g.PilotWorldPosition();
+                if (TaskRules.Flying(g)) h.Flown = true;
+                if (h.Flown)
+                {
+                    h.Ended = TaskRules.Ended(g);
+                    h.Landed = g.CurrentState == Paraglider.State.Landed;
+                }
+            }
+            for (int i = 0; i < Entrants.Count; i++)
+            {
+                if (Entrants[i].IsPlayer || Entrants[i].Glider != null) continue;
                 var e = Entrants[i];
                 if (e.Ended) continue;
                 var (tx, tz, landing) = Target(e);
@@ -255,6 +305,8 @@ namespace ChMickair.Sim
         /// tout de suite, avec son compte à rebours), ou fin de la compétition.</summary>
         void EndRound()
         {
+            if (Kind == CompetitionKind.Altitude)
+                foreach (var e in Entrants) e.RoundM.Add(AltitudeGain(e));
             if (Kind == CompetitionKind.Precision)
                 foreach (var e in Entrants)
                 {
@@ -273,6 +325,9 @@ namespace ChMickair.Sim
             Phase = RunPhase.Finished;
         }
 
+        /// <summary>v34 : gain d'altitude d'un concurrent (m, arrondi à 0,1) : plus haut atteint moins l'altitude de départ.</summary>
+        public float AltitudeGain(Entrant e) => MathF.Round((e.MaxY - Course.Start.Y) * 10f) / 10f;
+
         /// <summary>v30 (hike & fly) : un pas à pied du joueur (dt en s, position du marcheur). La manche avance comme en vol
         /// (les IA volent, le compte à rebours tourne) ; le joueur est arrivé au décollage désigné dans son rayon. Sans
         /// marche (course classique), c'est un pas de Step sans parapente.</summary>
@@ -290,10 +345,10 @@ namespace ChMickair.Sim
 
         /// <summary>Point visé par un concurrent : balise suivante (course, transit) ; arrivée une fois la course finie ;
         /// cible du posé (précision) ; point lointain (distance) ; décollage (durée, en transit autour de la crête).</summary>
-        (float, float, bool) Target(Entrant e)
+        public (float, float, bool) Target(Entrant e)
         {
             if (Kind == CompetitionKind.Precision) return (Course.TargetX, Course.TargetZ, true);
-            if (Kind == CompetitionKind.Distance || Kind == CompetitionKind.Endurance) return (Course.TargetX, Course.TargetZ, false);
+            if (Kind == CompetitionKind.Distance || Kind == CompetitionKind.Endurance || Kind == CompetitionKind.Altitude) return (Course.TargetX, Course.TargetZ, false);
             if (e.Finished || e.Course.Completed)
             {
                 var last = Course.Gates[Course.Gates.Count - 1];
@@ -305,15 +360,24 @@ namespace ChMickair.Sim
 
         void UpdateProgress(Entrant e, Paraglider player, float dt)
         {
-            bool flying = !e.Ended && (!e.IsPlayer || (player != null && TaskRules.Flying(player)));
+            bool flying = !e.Ended && (e.Glider != null ? TaskRules.Flying(e.Glider) : (!e.IsPlayer || (player != null && TaskRules.Flying(player))));
             var p = e.Position;
             switch (Kind)
             {
                 case CompetitionKind.Race:
                     if (!e.Finished && flying && e.Course.Update(p.X, p.Z) && e.Course.Completed)
                     {
-                        e.Finished = true;
-                        e.FinishS = RaceS + (e.IsPlayer ? 0.0 : e.WalkS);   // une IA a marché avant de voler
+                        if (e.LapsDone + 1 < Course.Laps)
+                        {
+                            // v34 : slalom multi-tours : le compteur de portes repart de zéro, le chrono continue.
+                            e.LapsDone++;
+                            e.Course = new GateCourse(Course.Gates);
+                        }
+                        else
+                        {
+                            e.Finished = true;
+                            e.FinishS = RaceS + (e.IsPlayer ? 0.0 : e.WalkS);   // une IA a marché avant de voler
+                        }
                     }
                     e.DistNextM = e.Finished || e.Course.Completed ? 0f
                         : TaskRules.Horizontal(p.X, p.Z, e.Course.Next.Value.X, e.Course.Next.Value.Z);
@@ -330,6 +394,9 @@ namespace ChMickair.Sim
                     break;
                 case CompetitionKind.Endurance:
                     if (flying) e.AirTimeS += dt;
+                    break;
+                case CompetitionKind.Altitude:
+                    if (flying) e.MaxY = Math.Max(e.MaxY, p.Y);
                     break;
             }
         }
@@ -379,8 +446,8 @@ namespace ChMickair.Sim
                 {
                     case CompetitionKind.Race:
                         if (e.Finished) keyed.Add(Key(i, e, StandingStatus.Finished, 0, e.FinishS, e.FinishS));
-                        else if (e.Ended || Phase == RunPhase.Finished) keyed.Add(Key(i, e, StandingStatus.Dnf, 2, -e.GatesPassed * 1e6 + e.DistNextM, double.NaN));
-                        else keyed.Add(Key(i, e, StandingStatus.Flying, 1, -e.GatesPassed * 1e6 + e.DistNextM, double.NaN));
+                        else if (e.Ended || Phase == RunPhase.Finished) keyed.Add(Key(i, e, StandingStatus.Dnf, 2, -e.GatesTotal * 1e6 + e.DistNextM, double.NaN));
+                        else keyed.Add(Key(i, e, StandingStatus.Flying, 1, -e.GatesTotal * 1e6 + e.DistNextM, double.NaN));
                         break;
                     case CompetitionKind.Precision:
                         if (series)
@@ -396,6 +463,10 @@ namespace ChMickair.Sim
                     case CompetitionKind.Distance:
                         keyed.Add(Key(i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,
                                       0, -e.MaxDistM, e.MaxDistM));
+                        break;
+                    case CompetitionKind.Altitude:
+                        keyed.Add(Key(i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,
+                                      0, -AltitudeGain(e), AltitudeGain(e)));
                         break;
                     default:   // durée
                         keyed.Add(Key(i, e, e.Ended ? (e.Landed ? StandingStatus.Landed : StandingStatus.Dnf) : StandingStatus.Flying,

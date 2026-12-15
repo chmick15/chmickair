@@ -55,12 +55,24 @@ namespace ChMickair.EditorTools
             try { report = BuildPipeline.BuildPlayer(options); }
             finally { RemoveStamp(); }
             BuildSummary s = report.summary;
+            if (s.result == BuildResult.Succeeded) CopyPhotonAppId(options.locationPathName);
             Debug.Log($"[Ch'Mickair] Build Mac : {s.result}, {s.totalErrors} erreur(s), {s.totalWarnings} avertissement(s), {s.totalSize} octets → {options.locationPathName}");
             // Avertissements détaillés (un par ligne) : pour les retrouver dans le journal.
             foreach (var step in report.steps)
                 foreach (var m in step.messages)
                     if (m.type == LogType.Warning) Debug.Log("[Ch'Mickair] avertissement de build : " + m.content);
             if (s.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>L'AppId Photon (gitignoré, jamais versionné) est lu au runtime dans `<données du jeu>/PhotonAppId.txt` : on le copie
+        /// à côté des données du build Mac (`ChMickair.app/Contents/`). Sans fichier source, le build sort sans service en ligne. L'AppId
+        /// n'est ni lu ni affiché ici.</summary>
+        static void CopyPhotonAppId(string appPath)
+        {
+            string src = Path.Combine(Application.dataPath, "PhotonAppId.txt");
+            if (!File.Exists(src)) { Debug.Log("[Ch'Mickair] Build Mac : pas de PhotonAppId.txt, le build n'aura pas de service en ligne."); return; }
+            File.Copy(src, Path.Combine(appPath, "Contents", "PhotonAppId.txt"), true);
+            Debug.Log("[Ch'Mickair] Build Mac : PhotonAppId.txt copié dans le .app.");
         }
 
         /// <summary>Build Windows 64 bits dans Builds/Windows/ChMickair.exe (module « Windows Build Support (Mono) » requis).
@@ -85,6 +97,60 @@ namespace ChMickair.EditorTools
             finally { RemoveStamp(); }
             Debug.Log($"[Ch'Mickair] Build Windows : {report.summary.result}, {report.summary.totalErrors} erreur(s), {report.summary.totalSize} octets → {options.locationPathName}");
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>Build WebGL dans Builds/WebGL (module « WebGL Build Support » requis). L'AppId Photon (gitignoré) est copié dans
+        /// `StreamingAssets/PhotonAppId.txt` pour la durée du build seulement : le fichier et son .meta sont retirés après, même en cas d'échec,
+        /// pour ne jamais rester dans le dépôt. L'AppId n'est ni lu ni affiché ici. NON éprouvé dans un navigateur.
+        ///   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.BuildMac.BuildWebGL</summary>
+        public static void BuildWebGL()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string outDir = ArgValue("-buildDir") ?? Path.Combine(root, "Builds", "WebGL");
+            Directory.CreateDirectory(outDir);
+            string src = Path.Combine(Application.dataPath, "PhotonAppId.txt");
+            string dst = Path.Combine(Application.dataPath, "StreamingAssets", "PhotonAppId.txt");
+            bool copied = false;
+            BuildReport report;
+            try
+            {
+                if (File.Exists(src)) { Directory.CreateDirectory(Path.GetDirectoryName(dst)); File.Copy(src, dst, true); copied = true; AssetDatabase.Refresh(); }
+                else Debug.Log("[Ch'Mickair] Build WebGL : pas de PhotonAppId.txt, le build n'aura pas de service en ligne.");
+                EnsureRuntimeShaders();
+                WriteStamp();
+                var options = new BuildPlayerOptions { scenes = Scenes, locationPathName = outDir, target = BuildTarget.WebGL, options = BuildOptions.None };
+                report = BuildPipeline.BuildPlayer(options);
+            }
+            finally
+            {
+                RemoveStamp();
+                if (copied)
+                {
+                    if (File.Exists(dst)) File.Delete(dst);
+                    if (File.Exists(dst + ".meta")) File.Delete(dst + ".meta");
+                    AssetDatabase.Refresh();
+                }
+            }
+            Debug.Log($"[Ch'Mickair] Build WebGL : {report.summary.result}, {report.summary.totalErrors} erreur(s) → {outDir}" + (copied ? " (AppId copié puis retiré de StreamingAssets)" : ""));
+            if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+        }
+
+        /// <summary>Vérifie que tout le code du jeu (Fusion compris) COMPILE pour WebGL, sans changer de plateforme active ni construire (le
+        /// module « WebGL Build Support » est requis). Écrit les assemblages dans un dossier temporaire.
+        ///   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.BuildMac.CompileWebGL</summary>
+        public static void CompileWebGL()
+        {
+            string tmp = Path.Combine(Path.GetTempPath(), "chm_webgl_scripts");
+            if (Directory.Exists(tmp)) Directory.Delete(tmp, true);
+            var settings = new UnityEditor.Build.Player.ScriptCompilationSettings
+            {
+                group = BuildTargetGroup.WebGL,
+                target = BuildTarget.WebGL,
+                options = UnityEditor.Build.Player.ScriptCompilationOptions.None,
+            };
+            // Une erreur de compilation lève une exception (journalisée « error CS… » par Unity) : le code de sortie est alors 1.
+            var result = UnityEditor.Build.Player.PlayerBuildInterface.CompilePlayerScripts(settings, tmp);
+            Debug.Log($"[Ch'Mickair] Compilation WebGL : {result.assemblies.Count} assemblage(s), 0 erreur");
         }
 
         // Shaders cherchés par nom en jeu (Shader.Find) sans matériau qui les référence : sans cela, le build

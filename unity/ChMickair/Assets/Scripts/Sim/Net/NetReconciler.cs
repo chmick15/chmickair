@@ -36,6 +36,8 @@ namespace ChMickair.Sim
         /// <summary>Déplacement maximal par tick pendant le rattrapage (m à 120 Hz) : garde-fou
         // anti-téléportation si un instantané arrive très décalé mais sous `HardM`.</summary>
         public const float MaxNudgeM = 0.05f;
+        /// <summary>v34 : âge (s) au-delà duquel un instantané ne tire plus (avec `tick` donné à Correct).</summary>
+        public const float MaxAgeS = 0.3f;
 
         NetSnapshot _target;
         bool _has;
@@ -47,32 +49,47 @@ namespace ChMickair.Sim
 
         public void Reset() { _has = false; }
 
-        /// <summary>Un pas de correction sur `pg` (à appeler chaque tick après `pg.Step`).
-        // Renvoie ce qui a été fait ce tick.</summary>
-        public NetCorrection Correct(Paraglider pg, float dt)
+        /// <summary>Un pas de correction sur `pg` (à appeler chaque tick après `pg.Step`). Renvoie ce qui a été fait ce tick.
+        // v34 : `tick` (tick de la manche, −1 : pas d'extrapolation) vieillit l'instantané — la cible avance à sa vitesse depuis son
+        // tick (au plus 2 s), sinon un instantané de 1 s fait croire à 10 m d'écart. Le déplacement par tick est plafonné APRÈS
+        // le facteur exponentiel (avant, le plafond était multiplié par k : le rattrapage était 60 fois plus faible que documenté).</summary>
+        public NetCorrection Correct(Paraglider pg, float dt, long tick = -1)
         {
             if (!_has) return NetCorrection.None;
             if (_target.Terminal)
                 return pg.CurrentState == _target.State ? NetCorrection.None : NetCorrection.StateMismatch;
 
-            float err = _target.ErrorM(pg);
+            var aimed = _target;
+            if (tick >= 0)
+            {
+                // L'instantané vieillit : on vise sa position extrapolée à sa vitesse, et on cesse de tirer passé MaxAgeS (au-delà,
+                // l'extrapolation se trompe plus que la simulation locale : on attend le suivant).
+                float age = (tick + 1 - _target.Tick) / 120f;
+                if (age > MaxAgeS) return NetCorrection.None;
+                if (age > 0f) aimed.Position += _target.Velocity * age;
+            }
+
+            float err = aimed.ErrorM(pg);
             if (err > HardM)
             {
-                _target.ApplyHard(pg);
+                aimed.ApplyHard(pg);
                 return NetCorrection.Hard;
             }
 
             float k = 1f - MathF.Exp(-dt / TauS);
-            Vector3 dp = _target.Position - pg.Pilot.Position;
+            Vector3 dp = aimed.Position - pg.PilotWorldPosition();   // repère monde, comme l'instantané
             float dpLen = dp.Length();
-            if (dpLen > MaxNudgeM) dp *= MaxNudgeM / dpLen;
-            Vector3 dv = _target.Velocity - pg.Pilot.Velocity;
-            float dvLen = dv.Length();
-            if (dvLen > MaxNudgeM * 4f) dv *= MaxNudgeM * 4f / dvLen;
-            if (dpLen >= TolM || dvLen > 0.5f)
-                _target.Nudge(pg, dp * k, dv * k);
+            Vector3 dv = aimed.Velocity - pg.Pilot.Velocity;
+            Vector3 stepP = dp * k;
+            if (stepP.Length() > MaxNudgeM) stepP *= MaxNudgeM / stepP.Length();
+            Vector3 stepV = dv * k;
+            if (stepV.Length() > MaxNudgeM * 4f) stepV *= MaxNudgeM * 4f / stepV.Length();
+            // v34 : on ne touche à rien tant que la position est dans la tolérance (la vitesse d'un pilote oscille de ±1 m/s d'un tick à
+            // l'autre : la tirer vers un instantané de quelques ticks injectait du bruit, mesuré 0,6 m en 10 s sans aucune perte).
+            if (dpLen >= TolM)
+                aimed.Nudge(pg, stepP, stepV);
 
-            float dh = SimMath.WrapAngle(_target.CanopyHeadingDeg - pg.CanopyHeadingDeg) * SimMath.Deg2Rad;
+            float dh = SimMath.WrapAngle(aimed.CanopyHeadingDeg - pg.CanopyHeadingDeg) * SimMath.Deg2Rad;
             float dhDeg = MathF.Abs(dh) * SimMath.Rad2Deg;
             if (dhDeg > TolHeadingDeg)
                 pg.CanopyHeadingDeg += SimMath.Clamp(dh * k, -MaxNudgeM * 4f, MaxNudgeM * 4f) * SimMath.Rad2Deg;

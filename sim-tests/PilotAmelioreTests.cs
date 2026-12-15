@@ -216,7 +216,7 @@ namespace ChMickair.Sim.Tests
             PilotLegPose.Ankle(1, 0.3f, 0.2f, 0.8f, 7.7f, 0f, out float x1, out float y1, out float z1, out float c1);
             Assert.AreEqual(x0, x1); Assert.AreEqual(y0, y1); Assert.AreEqual(z0, z1);
             Assert.AreEqual(0f, c0);
-            Assert.AreEqual(1 * 0.12f + 0.3f * 0.10f + (1 * 0.10f + 0.3f * 0.06f - (0.12f + 0.03f)) * 0.2f, x0, 1e-5f);
+            Assert.AreEqual(1 * 0.12f + 0.3f * 0.10f + (1 * 0.088f + 0.3f * 0.06f - (0.12f + 0.03f)) * 0.2f, x0, 1e-5f);
         }
 
         [Test]

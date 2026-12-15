@@ -2807,3 +2807,108 @@ V34_SET_SEC_GAME,Jeu,Game,Juego
 V34_SET_SEC_SOUND,Son,Sound,Sonido
 V34_SET_SEC_DISPLAY,Affichage,Display,Pantalla
 V34_SET_SEC_PILOT,Pilote et code,Pilot and code,Piloto y código
+NET_MENU_NAME,Multijoueur,Multiplayer,Multijugador
+NET_CREATE,Créer une salle,Create a room,Crear una sala
+NET_JOIN,Rejoindre,Join,Unirse
+NET_CODE,Code de salle,Room code,Código de sala
+NET_CODE_INVALID,Code inconnu,Unknown code,Código desconocido
+NET_ROOM_FULL,Salle pleine (6 max),Room full (max 6),Sala llena (máx. 6)
+NET_PSEUDO,Ton pseudo,Your nickname,Tu apodo
+NET_WAITING_HOST,En attente de l'hôte…,Waiting for the host…,Esperando al anfitrión…
+NET_READY,Prêt,Ready,Listo
+NET_LAUNCH,Lancer,Launch,Lanzar
+NET_HOST,Hôte,Host,Anfitrión
+NET_START_COUNTDOWN,Départ dans %d s,Start in %d s,Salida en %d s
+NET_LOADING,Chargement de la manche…,Loading the round…,Cargando la manga…
+NET_PLAYER_LEFT,%s a quitté (remplacé par une IA),%s left (replaced by an AI),%s se fue (sustituido por una IA)
+NET_RECONNECT,%s est de retour,%s is back,%s ha vuelto
+NET_REWARDS_FROZEN,Récompenses gelées en ligne,Rewards frozen online,Recompensas congeladas en línea
+NET_MODE_FREEFLIGHT,Vol libre ensemble,Free flight together,Vuelo libre juntos
+NET_ROUND_OF,Manche %d/%d,Round %d/%d,Manga %d/%d
+NET_STANDINGS,Scores de la manche,Round standings,Puntuación de la manga
+NET_FINAL_STANDINGS,Classement final,Final standings,Clasificación final
+NET_POINTS,pts,pts,pts
+NET_REPLAY,Rejouer,Play again,Jugar de nuevo
+NET_LEAVE,Quitter,Leave,Salir
+NET_HUD_GATE,Porte %d/%d,Gate %d/%d,Puerta %d/%d
+NET_HUD_LAP,Tour %d/%d,Lap %d/%d,Vuelta %d/%d
+NET_HUD_TIME_LEFT,Temps restant %d s,Time left %d s,Tiempo restante %d s
+NET_HUD_GAIN,Gain %+.1f m,Gain %+.1f m,Ganancia %+.1f m
+NET_HUD_TARGET,Cible %.1f m,Target %.1f m,Blanco %.1f m
+NET_HUD_AIRTIME,En l'air %d s,Airtime %d s,En el aire %d s
+DIS_SPEEDFLY,Speedfly,Speedfly,Speedfly
+DIS_SPEEDFLY_DESC,"Mini-voiles : vitesse, slalom, précision","Mini-wings: speed, slalom, precision","Minivelas: velocidad, slalom, precisión"
+DIS_ALTITUDE,Gain d'altitude,Altitude gain,Ganancia de altura
+DIS_ALTITUDE_DESC,Le plus de hauteur en 3 ou 5 min,Most height in 3 or 5 min,La mayor altura en 3 o 5 min
+DIS_SLALOM,Slalom,Slalom,Slalom
+DIS_SLALOM_DESC,Circuit de portes en boucle,Gate loop circuit,Circuito de puertas en bucle
+DIS_SOARING,Soaring,Soaring,Dinámica
+DIS_SOARING_DESC,Rester en l'air le plus longtemps,Stay airborne the longest,Permanecer en el aire el mayor tiempo
+DIS_PRECISION,Précision d'atterrissage,Precision landing,Precisión de aterrizaje
+DIS_PRECISION_DESC,Poser le plus près de la cible,Land closest to the target,Aterrizar lo más cerca del blanco
+CP_SPEEDFLY_VITESSE_NAME,Speedfly — descente-vitesse,Speedfly — downhill dash,Speedfly — bajada rápida
+CP_SPEEDFLY_VITESSE_BRIEF,"Portes puis posé, le plus vite possible","Gates then land, as fast as possible","Puertas y aterrizar, lo más rápido posible"
+CP_SPEEDFLY_SLALOM_NAME,Speedfly — slalom,Speedfly — slalom,Speedfly — slalom
+CP_SPEEDFLY_SLALOM_BRIEF,Boucle de portes en mini-voile,Gate loop on a mini-wing,Bucle de puertas en minivela
+CP_SPEEDFLY_PRECISION_NAME,Speedfly — précision,Speedfly — precision,Speedfly — precisión
+CP_SPEEDFLY_PRECISION_BRIEF,Posé de précision en mini-voile,Precision landing on a mini-wing,Aterrizaje de precisión en minivela
+CP_ALTITUDE_NAME,Gain d'altitude — %d min,Altitude gain — %d min,Ganancia de altura — %d min
+CP_ALTITUDE_BRIEF,Prends le plus de hauteur avant la fin du chrono,Climb as high as you can before time runs out,Gana la mayor altura antes de que acabe el tiempo
+CP_SLALOM_NAME,Slalom — %d tours,Slalom — %d laps,Slalom — %d vueltas
+CP_SLALOM_BRIEF,Boucle les portes le plus vite possible,Loop the gates as fast as you can,Completa las puertas lo más rápido posible
+CP_SOARING_NAME,Soaring — %d min,Soaring — %d min,Dinámica — %d min
+CP_SOARING_BRIEF,Tiens le plus longtemps dans le vent de la crête,Stay up on the ridge as long as you can,Aguanta lo máximo en el viento de la cresta
+NET_ONLINE_BTN,En ligne,Online,En línea
+NET_UNAVAILABLE,Service en ligne indisponible,Online service unavailable,Servicio en línea no disponible
+NET_UNAVAILABLE_FUSION,Le service en ligne (Photon Fusion) n'est pas encore installé : seule la salle locale d'essai est disponible.,The online service (Photon Fusion) is not installed yet: only the local test room is available.,El servicio en línea (Photon Fusion) aún no está instalado: solo está disponible la sala local de prueba.
+NET_UNAVAILABLE_APPID,L'identifiant Photon (AppId) est absent : le service en ligne reste désactivé.,The Photon identifier (AppId) is missing: the online service stays disabled.,Falta el identificador de Photon (AppId): el servicio en línea sigue desactivado.
+NET_PSEUDO_REQUIRED,Saisis un pseudo pour continuer.,Enter a nickname to continue.,Escribe un apodo para continuar.
+NET_DISCIPLINE,Discipline,Discipline,Disciplina
+NET_EVENT,Épreuve,Event,Prueba
+NET_DURATION,Durée de la manche,Round length,Duración de la manga
+NET_ROUNDS,Nombre de manches,Number of rounds,Número de mangas
+NET_LAPS,Tours du circuit,Laps,Vueltas del circuito
+NET_AI_LEVEL,Niveau des IA de remplissage,Filler AI level,Nivel de las IA de relleno
+NET_AI_COUNT,IA de remplissage,Filler AIs,IA de relleno
+NET_GHOSTS,Pilotes fantômes (essai local),Ghost pilots (local test),Pilotos fantasma (prueba local)
+NET_CREATE_LOCAL,Créer la salle d'essai,Create the test room,Crear la sala de prueba
+NET_LOCAL_INFO,"Salle d'essai locale : des pilotes fantômes la rejoignent et jouent avec toi, sans réseau. Les récompenses sont gelées.","Local test room: ghost pilots join and fly with you, no network. Rewards are frozen.","Sala de prueba local: pilotos fantasma se unen y vuelan contigo, sin red. Las recompensas están congeladas."
+NET_JOIN_INFO,Saisis le code à 6 caractères donné par le créateur de la salle.,Enter the 6-character code given by the room creator.,Escribe el código de 6 caracteres que te dio el creador de la sala.
+NET_JOIN_NEEDS_ONLINE,Rejoindre la salle d'un autre joueur demande le service en ligne.,Joining another player's room needs the online service.,Unirse a la sala de otro jugador requiere el servicio en línea.
+NET_NEXT_ROUND,Manche suivante,Next round,Siguiente manga
+NET_ROOM_CLOSED,Salle fermée : la manche a déjà commencé,Room closed: the round has already started,Sala cerrada: la manga ya ha empezado
+NET_UNREACHABLE,Service en ligne injoignable : vérifie ta connexion,Online service unreachable: check your connection,Servicio en línea inaccesible: comprueba tu conexión
+NET_CREATE_ONLINE,Créer la salle en ligne,Create the online room,Crear la sala en línea
+NET_ONLINE_INFO,"Salle en ligne : donne le code à 6 caractères à tes amis. Mets les pilotes fantômes à 0 ; avec des fantômes, c'est la salle d'essai locale. Les récompenses sont gelées.","Online room: give the 6-character code to your friends. Set ghost pilots to 0; with ghosts it is the local test room. Rewards are frozen.","Sala en línea: da el código de 6 caracteres a tus amigos. Pon los pilotos fantasma a 0; con fantasmas es la sala de prueba local. Las recompensas están congeladas."
+SHOP_JACKET_PULL,Pull col roulé,Roll-neck jumper,Jersey de cuello alto
+SHOP_JACKET_PULL_DESC,"Maille chaude à col roulé, sans zip : 0,5 kg. Coupe ajustée, à porter sous un coupe-vent.","Warm knit with a rolled neck, no zip: 0.5 kg. Close fit, to wear under a windbreaker.","Punto cálido de cuello vuelto, sin cremallera: 0,5 kg. Corte ajustado, para llevar bajo un cortavientos."
+SHOP_JACKET_TEE,Tee-shirt technique,Technical T-shirt,Camiseta técnica
+SHOP_JACKET_TEE_DESC,"Manches courtes, respirant, 0,2 kg. Pour la marche d'approche par beau temps ; les bras restent nus.","Short sleeves, breathable, 0.2 kg. For the approach walk in fine weather; arms stay bare.","Manga corta, transpirable, 0,2 kg. Para la aproximación con buen tiempo; los brazos quedan al aire."
+SHOP_PANTS_PANTACOURT,Pantacourt de rando,Hiking capri trousers,Pantalón pirata de senderismo
+SHOP_PANTS_PANTACOURT_DESC,"Coupé sous le genou, léger, 0,4 kg. Les mollets respirent à la montée ; chevilles découvertes.","Cut below the knee, light, 0.4 kg. Calves breathe on the climb; ankles uncovered.","Cortado bajo la rodilla, ligero, 0,4 kg. Las pantorrillas respiran en la subida; tobillos al descubierto."
+SHOP_PANTS_SHORT,Short de rando,Hiking shorts,Pantalón corto de senderismo
+SHOP_PANTS_SHORT_DESC,"Mi-cuisse, très léger, 0,3 kg. Pour la montée en plein été (prévoir de quoi se couvrir en vol).","Mid-thigh, very light, 0.3 kg. For the climb in high summer (bring something to cover up for the flight).","A media pierna, muy ligero, 0,3 kg. Para la subida en pleno verano (lleva algo para abrigarte en vuelo)."
+SHOP_SHOES_BOTTINE,Bottines de marche,Walking ankle boots,Botines de marcha
+SHOP_SHOES_BOTTINE_DESC,"Tige à la cheville, semelle crantée basse : 0,9 kg. Entre la basket et la chaussure de randonnée.","Ankle-high upper, low cleated sole: 0.9 kg. Between a trainer and a hiking boot.","Caña a la altura del tobillo, suela con tacos baja: 0,9 kg. Entre la zapatilla y la bota de senderismo."
+SHOP_CCOL_LILAS,Lilas,Lilac,Lila
+SHOP_CCOL_BORDEAUX,Bordeaux,Burgundy,Burdeos
+SHOP_CCOL_OLIVE,Vert olive,Olive green,Verde oliva
+SHOP_CCOL_SABLE,Sable,Sand,Arena
+SHOP_HEADWEAR_NONE,Casquette de marche (départ),Walking cap (starter),Gorra de marcha (inicial)
+SHOP_HEADWEAR_NONE_DESC,"La casquette fournie avec le sac, à la couleur du casque. À pied seulement : en vol, le casque protège toujours la tête.","The cap that comes with the pack, in the helmet colour. On foot only: in flight the helmet always protects the head.","La gorra que viene con la mochila, del color del casco. Solo a pie: en vuelo el casco siempre protege la cabeza."
+SHOP_CAP_STD,Casquette,Cap,Gorra
+SHOP_CAP_STD_DESC,"Visière courte, coton léger : 0,08 kg. Se porte à pied et au sol ; en vol, le casque la remplace.","Short peak, light cotton: 0.08 kg. Worn on foot and on the ground; in flight the helmet replaces it.","Visera corta, algodón ligero: 0,08 kg. Se lleva a pie y en tierra; en vuelo el casco la sustituye."
+SHOP_BEANIE_STD,Bonnet,Beanie,Gorro
+SHOP_BEANIE_STD_DESC,"Maille chaude qui descend sur les oreilles : 0,07 kg. Se porte à pied et au sol ; en vol, le casque le remplace.",Warm knit that covers the ears: 0.07 kg. Worn on foot and on the ground; in flight the helmet replaces it.,"Punto cálido que cubre las orejas: 0,07 kg. Se lleva a pie y en tierra; en vuelo el casco lo sustituye."
+SHOP_BEANIE_POMPON,Bonnet à pompon,Bobble beanie,Gorro con pompón
+SHOP_BEANIE_POMPON_DESC,"Bonnet chaud, pompon sur le dessus : 0,09 kg. Se porte à pied et au sol ; en vol, le casque le remplace.",Warm beanie with a bobble on top: 0.09 kg. Worn on foot and on the ground; in flight the helmet replaces it.,"Gorro cálido con pompón arriba: 0,09 kg. Se lleva a pie y en tierra; en vuelo el casco lo sustituye."
+SHOP_NECK_NONE,Pas de tour de cou,No neck gaiter,Sin braga de cuello
+SHOP_NECK_NONE_DESC,Rien autour du cou.,Nothing around the neck.,Nada alrededor del cuello.
+SHOP_NECK_GAITER,Tour de cou,Neck gaiter,Braga de cuello
+SHOP_NECK_GAITER_DESC,"Tube fin et extensible : 0,05 kg. Se porte sous le casque : visible à pied comme en vol.",Thin stretchy tube: 0.05 kg. Worn under the helmet: visible on foot and in flight.,"Tubo fino y elástico: 0,05 kg. Se lleva bajo el casco: visible a pie y en vuelo."
+SHOP_NECK_FLEECE,Tour de cou polaire,Fleece neck gaiter,Braga de cuello polar
+SHOP_NECK_FLEECE_DESC,"Polaire épaisse, haute sur le cou : 0,09 kg. Se porte sous le casque : visible à pied comme en vol.","Thick fleece, high on the neck: 0.09 kg. Worn under the helmet: visible on foot and in flight.","Polar grueso, alto en el cuello: 0,09 kg. Se lleva bajo el casco: visible a pie y en vuelo."
+SHOP_SLOT_HEADWEAR,Couvre-chefs,Headwear,Gorras y gorros
+SHOP_SLOT_NECK,Tour de cou,Neck gaiters,Bragas de cuello
+EQUIP_SLOT_HEADWEAR,Couvre-chef,Headwear,Gorra o gorro
+EQUIP_SLOT_NECK,Tour de cou,Neck gaiter,Braga de cuello

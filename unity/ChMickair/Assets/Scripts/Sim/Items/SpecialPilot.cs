@@ -76,6 +76,28 @@ namespace ChMickair.Sim
             TargetTrimKmh = 36f, TargetTopKmh = 46f, TargetMinSink = 1.15f, TargetGlide = 8.5f,
         };
 
+        // Tenue de Jimena Julez sur le corps FBX femme (agent 3/3, 2026-12-15) : haut noir à col roulé et manches longues, pantalon cargo
+        // kaki/beige, gants noirs sans doigts, baskets sombres, ceinture à poches et émetteur (PilotRig, CharacterLook), cheveux roux
+        // (teinte de la coiffure du modèle : sa longueur reste celle du modèle). Couleurs et formes FIXES, sans coût ; le casque, la sellette et
+        // les accessoires restent ceux de la sauvegarde. Hommage ORIGINAL : aucun élément protégé repris.
+        public static readonly Vector3 TopColour = new Vector3(0.08f, 0.08f, 0.09f);
+        public static readonly Vector3 GlovesColour = new Vector3(0.05f, 0.05f, 0.06f);
+        public static readonly Vector3 PantsColour = new Vector3(0.56f, 0.50f, 0.33f);
+        public static readonly Vector3 ShoesColour = new Vector3(0.07f, 0.07f, 0.08f);
+        public static readonly Vector3 HairColour = new Vector3(0.62f, 0.25f, 0.11f);
+
+        /// <summary>Formes portées par le personnage spécial : celles de la tenue réelle pour la sellette, le casque et les accessoires ; col roulé à manches
+        /// longues, pantalon cargo, gants fins, baskets basses, aucune veste de marche, aucun couvre-chef ni tour de cou (le col roulé couvre le cou).</summary>
+        public static OutfitStyles StylesFor(OutfitStyles worn) => new OutfitStyles(worn.Harness, ClothingStyle.JacketPull, worn.Helmet,
+            ClothingStyle.GlovesFine, ClothingStyle.PantsCargo, ClothingStyle.ShoesLow, ClothingStyle.SoftNone);
+
+        /// <summary>Formes à afficher : la tenue du personnage si Jimena est CHOISIE (donc débloquée par le code), sinon la tenue réelle inchangée.</summary>
+        public static OutfitStyles StylesFor(Inventory inv, OutfitStyles worn) => Active(inv) ? StylesFor(worn) : worn;
+
+        /// <summary>L'option « Jimena Julez » apparaît-elle dans le choix du pilote ? Seulement une fois le code saisi ; avant, rien n'est affiché
+        /// (l'énigme d'Aubin donne l'indice, voir docs/fr/solutions-enigmes.md).</summary>
+        public static bool OptionVisible(Inventory inv) => Unlocked(inv);
+
         /// <summary>Le code a-t-il débloqué le personnage ?</summary>
         public static bool Unlocked(Inventory inv) => inv != null && inv.Flags.TryGetValue(UnlockFlag, out var v) && v is bool b && b;
 

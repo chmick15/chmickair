@@ -1,0 +1,21 @@
+{
+    "name": "ChMickair.NetFusion",
+    "rootNamespace": "ChMickair.Game.Net",
+    "references": [
+        "ChMickair.Sim",
+        "ChMickair.Game",
+        "Fusion.Unity",
+        "Photon.Realtime"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "CHM_FUSION"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

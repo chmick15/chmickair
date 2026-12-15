@@ -20,6 +20,10 @@ namespace ChMickair.Sim
         ShoesLow, ShoesHigh, ShoesHike,
         SoftNone, SoftWindbreaker, SoftShell, SoftDown,
         RescuePack, RescueNone,
+        // Tenues du corps FBX (2026-12-14) : ajoutées en fin pour ne pas décaler les valeurs enregistrées.
+        JacketPull, JacketTee, PantsCapri, PantsShort, ShoesAnkle,
+        // Couvre-chefs et tour de cou (agent 3/3, 2026-12-15) : ajoutés en fin pour ne pas décaler les valeurs enregistrées.
+        HeadNone, HeadCap, HeadBeanie, HeadPompon, NeckNone, NeckGaiter, NeckFleece,
     }
 
     /// <summary>Un coloris de la palette d'une catégorie : clé stable (sauvegarde) et couleur principale (RVB 0..1).</summary>
@@ -60,7 +64,7 @@ namespace ChMickair.Sim
         static readonly ClothingColour[] JacketPalette =
         {
             C("bleu", 0.16f, 0.36f, 0.78f), C("rouge", 0.80f, 0.14f, 0.12f), C("vert", 0.14f, 0.42f, 0.24f),
-            C("jaune", 0.95f, 0.78f, 0.14f), C("noir", 0.08f, 0.08f, 0.09f),
+            C("jaune", 0.95f, 0.78f, 0.14f), C("noir", 0.08f, 0.08f, 0.09f), C("lilas", 0.62f, 0.50f, 0.80f),
         };
         static readonly ClothingColour[] HelmetPalette =
         {
@@ -80,15 +84,15 @@ namespace ChMickair.Sim
         };
         static readonly ClothingColour[] PantsPalette =
         {
-            C("kaki", 0.36f, 0.31f, 0.22f), C("vert", 0.20f, 0.30f, 0.20f), C("ardoise", 0.25f, 0.27f, 0.32f),
+            C("kaki", 0.36f, 0.31f, 0.22f), C("vert", 0.20f, 0.30f, 0.20f), C("ardoise", 0.25f, 0.27f, 0.32f), C("sable", 0.66f, 0.58f, 0.42f), C("noir", 0.09f, 0.09f, 0.10f),
         };
         static readonly ClothingColour[] ShoesPalette =
         {
-            C("brun", 0.30f, 0.22f, 0.15f), C("noir", 0.10f, 0.10f, 0.11f), C("orange", 0.85f, 0.45f, 0.12f),
+            C("brun", 0.30f, 0.22f, 0.15f), C("noir", 0.10f, 0.10f, 0.11f), C("orange", 0.85f, 0.45f, 0.12f), C("gris", 0.42f, 0.44f, 0.46f), C("sable", 0.66f, 0.58f, 0.42f),
         };
         static readonly ClothingColour[] SoftPalette =
         {
-            C("gris", 0.50f, 0.52f, 0.55f), C("nuit", 0.16f, 0.22f, 0.36f), C("orange", 0.82f, 0.36f, 0.14f),
+            C("gris", 0.50f, 0.52f, 0.55f), C("nuit", 0.16f, 0.22f, 0.36f), C("orange", 0.82f, 0.36f, 0.14f), C("bordeaux", 0.42f, 0.10f, 0.16f), C("olive", 0.34f, 0.38f, 0.18f),
         };
         static readonly ClothingColour[] NoSoftPalette = { C("aucun", 0.60f, 0.60f, 0.60f) };
         static readonly ClothingColour[] RescuePalette =
@@ -96,6 +100,23 @@ namespace ChMickair.Sim
             C("rouge", 0.85f, 0.14f, 0.12f), C("jaune", 0.96f, 0.80f, 0.14f), C("bleu", 0.14f, 0.36f, 0.82f),
         };
         static readonly ClothingColour[] NoRescuePalette = { C("aucun", 0.60f, 0.60f, 0.60f) };
+        // Couvre-chefs et tour de cou (2026-12-15) : « aucun » au départ (rien sur la tête, rien au cou), puis six coloris par modèle.
+        static readonly ClothingColour[] NoHeadPalette = { C("aucun", 0.60f, 0.60f, 0.60f) };
+        static readonly ClothingColour[] CapPalette =
+        {
+            C("noir", 0.08f, 0.08f, 0.09f), C("bleu", 0.16f, 0.30f, 0.62f), C("rouge", 0.80f, 0.14f, 0.12f),
+            C("blanc", 0.90f, 0.90f, 0.87f), C("kaki", 0.36f, 0.31f, 0.22f), C("sable", 0.66f, 0.58f, 0.42f),
+        };
+        static readonly ClothingColour[] BeaniePalette =
+        {
+            C("noir", 0.08f, 0.08f, 0.09f), C("gris", 0.42f, 0.44f, 0.46f), C("bordeaux", 0.42f, 0.10f, 0.16f),
+            C("nuit", 0.16f, 0.22f, 0.36f), C("orange", 0.90f, 0.42f, 0.10f), C("olive", 0.34f, 0.38f, 0.18f),
+        };
+        static readonly ClothingColour[] GaiterPalette =
+        {
+            C("noir", 0.08f, 0.08f, 0.09f), C("gris", 0.42f, 0.44f, 0.46f), C("bleu", 0.16f, 0.36f, 0.78f),
+            C("rouge", 0.80f, 0.14f, 0.12f), C("orange", 0.90f, 0.42f, 0.10f), C("olive", 0.34f, 0.38f, 0.18f),
+        };
 
         static ClothingModel M(string key, ShopSlot slot, int price, float kg, ArticleEffect effect, ClothingStyle style, ClothingColour[] palette)
             => new ClothingModel { Key = key, Slot = slot, Price = price, WeightKg = kg, Effect = effect, Style = style, Colours = palette };
@@ -115,6 +136,9 @@ namespace ChMickair.Sim
             M("jacket_std", ShopSlot.Jacket, 0, 0.4f, ArticleEffect.None, ClothingStyle.JacketStd, JacketPalette),
             M("jacket_alpin", ShopSlot.Jacket, 14, 0.6f, ArticleEffect.None, ClothingStyle.JacketAlpine, JacketPalette),
             M("jacket_pro", ShopSlot.Jacket, 28, 0.7f, ArticleEffect.None, ClothingStyle.JacketPro, JacketPalette),
+            // Tenues du corps FBX : pull à col roulé (sans zip), tee-shirt technique (bras nus).
+            M("jacket_pull", ShopSlot.Jacket, 16, 0.5f, ArticleEffect.None, ClothingStyle.JacketPull, JacketPalette),
+            M("jacket_tee", ShopSlot.Jacket, 8, 0.2f, ArticleEffect.None, ClothingStyle.JacketTee, JacketPalette),
             // Casques : bol (départ), intégral (menton et visière couvrant le visage).
             M("helmet_std", ShopSlot.Helmet, 0, 0.6f, ArticleEffect.None, ClothingStyle.HelmetBowl, HelmetPalette),
             M("helmet_pro", ShopSlot.Helmet, 18, 0.9f, ArticleEffect.None, ClothingStyle.HelmetFull, FullHelmetPalette),
@@ -126,10 +150,14 @@ namespace ChMickair.Sim
             M("pants_std", ShopSlot.Pants, 0, 0.7f, ArticleEffect.None, ClothingStyle.PantsStd, PantsPalette),
             M("pants_rando", ShopSlot.Pants, 18, 0.6f, ArticleEffect.None, ClothingStyle.PantsCargo, PantsPalette),
             M("pants_tech", ShopSlot.Pants, 26, 0.45f, ArticleEffect.None, ClothingStyle.PantsTech, PantsPalette),
+            // Pantacourt (sous le genou) et short (mi-cuisse) : mollets et cuisses nus, aux couleurs de peau du pilote.
+            M("pants_pantacourt", ShopSlot.Pants, 14, 0.4f, ArticleEffect.None, ClothingStyle.PantsCapri, PantsPalette),
+            M("pants_short", ShopSlot.Pants, 10, 0.3f, ArticleEffect.None, ClothingStyle.PantsShort, PantsPalette),
             // Chaussures : montantes (départ), baskets basses, randonnée (tige haute, semelle épaisse, effet de marche).
             M("shoes_std", ShopSlot.Shoes, 0, 1.0f, ArticleEffect.None, ClothingStyle.ShoesHigh, ShoesPalette),
             M("shoes_basses", ShopSlot.Shoes, 18, 0.7f, ArticleEffect.None, ClothingStyle.ShoesLow, ShoesPalette),
             M("shoes_hike", ShopSlot.Shoes, 26, 1.3f, ArticleEffect.Hiking, ClothingStyle.ShoesHike, ShoesPalette),
+            M("shoes_bottine", ShopSlot.Shoes, 22, 0.9f, ArticleEffect.None, ClothingStyle.ShoesAnkle, ShoesPalette),
             // Vestes de marche : aucune (départ), coupe-vent (mince, fermeture), softshell (coutures), doudoune (matelassée).
             M("softshell_none", ShopSlot.Softshell, 0, 0f, ArticleEffect.None, ClothingStyle.SoftNone, NoSoftPalette),
             M("softshell_coupevent", ShopSlot.Softshell, 14, 0.25f, ArticleEffect.None, ClothingStyle.SoftWindbreaker, SoftPalette),
@@ -138,6 +166,16 @@ namespace ChMickair.Sim
             // Parachute de secours (v19) : rien (départ), ou un secours de 1,6 kg porté dans la sellette, à ouvrir en vol.
             M("rescue_none", ShopSlot.Rescue, 0, 0f, ArticleEffect.None, ClothingStyle.RescueNone, NoRescuePalette),
             M("rescue_std", ShopSlot.Rescue, 90, 1.6f, ArticleEffect.Rescue, ClothingStyle.RescuePack, RescuePalette),
+            // Couvre-chefs (agent 3/3) : casquette (visière), bonnet, bonnet à pompon. PORTÉS À PIED ET AU SOL ; en vol (pilote en sellette,
+            // voile déployée), le casque les remplace (règle de sécurité : on vole casqué). Départ : rien sur la tête.
+            M("headwear_none", ShopSlot.Headwear, 0, 0f, ArticleEffect.None, ClothingStyle.HeadNone, NoHeadPalette),
+            M("cap_std", ShopSlot.Headwear, 10, 0.08f, ArticleEffect.None, ClothingStyle.HeadCap, CapPalette),
+            M("beanie_std", ShopSlot.Headwear, 8, 0.07f, ArticleEffect.None, ClothingStyle.HeadBeanie, BeaniePalette),
+            M("beanie_pompon", ShopSlot.Headwear, 12, 0.09f, ArticleEffect.None, ClothingStyle.HeadPompon, BeaniePalette),
+            // Tour de cou : tube fin (départ de gamme) et polaire épaisse et haute. SOUS le casque : toujours visible (au sol comme en vol).
+            M("neck_none", ShopSlot.Neck, 0, 0f, ArticleEffect.None, ClothingStyle.NeckNone, NoHeadPalette),
+            M("neck_gaiter", ShopSlot.Neck, 6, 0.05f, ArticleEffect.None, ClothingStyle.NeckGaiter, GaiterPalette),
+            M("neck_fleece", ShopSlot.Neck, 11, 0.09f, ArticleEffect.None, ClothingStyle.NeckFleece, GaiterPalette),
         };
 
         static readonly Dictionary<string, ClothingModel> Index = BuildIndex();
@@ -165,6 +203,8 @@ namespace ChMickair.Sim
                 case ShopSlot.Shoes: return ClothingStyle.ShoesHigh;
                 case ShopSlot.Softshell: return ClothingStyle.SoftNone;
                 case ShopSlot.Rescue: return ClothingStyle.RescueNone;
+                case ShopSlot.Headwear: return ClothingStyle.HeadNone;
+                case ShopSlot.Neck: return ClothingStyle.NeckNone;
                 default: return ClothingStyle.HarnessStd;
             }
         }
