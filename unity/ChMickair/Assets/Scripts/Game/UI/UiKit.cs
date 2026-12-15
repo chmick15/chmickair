@@ -799,7 +799,7 @@ namespace ChMickair.Game.UI
         public static Button PrimaryButton(Transform parent, string label, float size, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 sz, Action onClick)
         {
             var b = Button(parent, label, size, anchor, pivot, pos, sz, onClick);
-            Kit.Widgets.Style(b, Kit.Role.Primary);   // accent or, texte encre (palette 60 / 30 / 10)
+            Kit.Widgets.Style(b, Kit.Role.Primary);   // teal (action), texte encre (palette 60 / 30 / 10)
             return b;
         }
 

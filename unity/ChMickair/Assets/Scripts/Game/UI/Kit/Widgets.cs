@@ -54,6 +54,21 @@ namespace ChMickair.Game.UI.Kit
             edge.anchoredPosition = panel.anchoredPosition + new Vector2(2f * panel.pivot.x - 1f, 2f * panel.pivot.y - 1f);
         }
 
+        /// <summary>Contour fin (1 px) d'un champ de texte : l'image du champ devient le filet (Brume 45 %), un fond Nuit 80 % la
+        /// recouvre à 1 px du bord. Tout est dans le champ (il peut être placé par une mise en page ou masqué sans laisser de reste).
+        /// Texte AAA et indice AA sur ce fond (paires « Champ » de BrandPaletteTests).</summary>
+        public static void FieldSkin(Image bg)
+        {
+            bg.color = InstrumentTheme.FieldEdge;
+            var fill = UiKit.Box(bg.rectTransform, "Fond", InstrumentTheme.FieldFill, UiKit.TopLeft, UiKit.TopLeft, Vector2.zero, Vector2.zero, UiKit.Rounded);
+            fill.type = Image.Type.Sliced;
+            fill.raycastTarget = false;
+            UiKit.Stretch(fill.rectTransform);
+            fill.rectTransform.offsetMin = new Vector2(1f, 1f);
+            fill.rectTransform.offsetMax = new Vector2(-1f, -1f);
+            fill.transform.SetAsFirstSibling();
+        }
+
         /// <summary>Carte : titre coloré et texte d'explication dans un panneau (vignette d'une liste, d'un défi, d'un bilan).</summary>
         public static RectTransform Card(Transform parent, string name, string title, string body, Tone tone,
                                          Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)

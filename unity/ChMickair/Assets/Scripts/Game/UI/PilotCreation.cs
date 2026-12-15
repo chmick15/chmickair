@@ -94,7 +94,7 @@ namespace ChMickair.Game.UI
             var bg = go.GetComponent<Image>();
             bg.sprite = UiKit.Rounded;
             bg.type = Image.Type.Sliced;
-            bg.color = new Color(0f, 0f, 0f, 0.42f);
+            Widgets.FieldSkin(bg);   // bloc 3, lot 2 : contour fin Brume 45 % + fond Nuit 80 %
             var zone = UiKit.Obj(rt, "Zone", new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, Vector2.zero);
             UiKit.Stretch(zone);
             zone.offsetMin = new Vector2(14f, 4f);

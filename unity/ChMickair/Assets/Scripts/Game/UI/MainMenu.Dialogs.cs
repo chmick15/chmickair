@@ -8,6 +8,7 @@ using ChMickair.Game.Missions;
 using ChMickair.Game.Shop;
 using ChMickair.Game.UI.Kit;
 using ChMickair.Sim;
+using ChMickair.Sim.Hud;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -22,11 +23,24 @@ namespace ChMickair.Game.UI
     // Danger, Ghost). Mêmes actions, mêmes focus et même retour (Échap, B) qu'avant.
     public sealed partial class MainMenu
     {
-        /// <summary>Panneau de dialogue du kit (titre doré, clé relue au changement de langue), en coordonnées du dialogue.</summary>
-        RectTransform DialogPanel(RectTransform parent, string name, string titleKey, float x, float y, float w, float h)
+        /// <summary>Panneau de dialogue du kit (titre doré, clé relue au changement de langue), en coordonnées du dialogue.
+        /// Bloc 3, lot 2 : « carte éclairée » (fond Crête, plus clair que le menu) et petite vignette discrète à droite de
+        /// l'en-tête (mêmes pictogrammes que les onglets : TabVignetteArt), sans toucher au titre.</summary>
+        RectTransform DialogPanel(RectTransform parent, string name, string titleKey, float x, float y, float w, float h, int vignette = -1)
         {
             var img = Widgets.Panel(parent, name, TL, TL, V(x, y), new Vector2(w, h), null, Loc.Get(titleKey));
             KitTitle(img, titleKey);
+            img.color = new Color(UiTheme.CardIdle.r, UiTheme.CardIdle.g, UiTheme.CardIdle.b, 1f);   // carte éclairée : le texte y garde l'AA (paires « Dialogue : … / carte »)
+            if (vignette >= 0 && vignette < TabVignettes.Count)
+            {
+                float pad = UiTheme.Pad(TextSize.Heading), box = 32f;
+                var vig = UiKit.Box(img.rectTransform, "Vignette", new Color(1f, 1f, 1f, 0.9f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                                    new Vector2(-pad, -pad), new Vector2(box, box), TabVignetteArt.Get(vignette));
+                vig.raycastTarget = false;
+                vig.preserveAspect = true;
+                var t = img.transform.Find("Titre") as RectTransform;   // le titre ne passe jamais sous la vignette
+                if (t != null) t.sizeDelta = new Vector2(t.sizeDelta.x - box - UiTheme.Space.Tight, t.sizeDelta.y);
+            }
             return (RectTransform)img.transform;
         }
 
@@ -53,12 +67,12 @@ namespace ChMickair.Game.UI
             _confirm = UiKit.Obj(_root, "Confirmation", mid, mid, Vector2.zero, new Vector2(PanelW, PanelH));
             DialogScrim(_confirm);
             float dx = (PanelW - ConfirmW) / 2f, dy = (PanelH - ConfirmH) / 2f;
-            DialogPanel(_confirm, "Dialogue", "UI3_CONFIRM", dx, dy, ConfirmW, ConfirmH);
+            DialogPanel(_confirm, "Dialogue", "UI3_CONFIRM", dx, dy, ConfirmW, ConfirmH, 0);
             _confirmQuestion = UiKit.Label(_confirm, "Question", "", UiTheme.Size(TextSize.Heading), UiTheme.TextPrimary, TextAlignmentOptions.Center,
                                            TL, TL, V(dx, dy + 58f), new Vector2(ConfirmW, 30f));
             // v20 : en vol, le dialogue prévient que le vol (et la manche) en cours seront perdus.
             _confirmWarn = UiKit.Paragraph(_confirm, "Avertissement", UiTheme.Size(TextSize.Body), UiTheme.StateWarning, TL, TL,
-                                           V(dx + 28f, dy + 96f), ConfirmW - 56f);
+                                           V(dx + 28f, dy + 104f), ConfirmW - 56f);
             _confirmWarn.alignment = TextAlignmentOptions.Center;
             const float bw = 170f, bh = 44f, by = 172f;
             _confirmNo = DialogButton(_confirm, "MENU_NO", Role.Normal, V(dx + 40f, dy + by), new Vector2(bw, bh), () => HideQuitConfirm(true));
@@ -152,7 +166,7 @@ namespace ChMickair.Game.UI
             _save = UiKit.Obj(_root, "Sauvegarde", mid, mid, Vector2.zero, new Vector2(PanelW, PanelH));
             DialogScrim(_save);
             float dx = (PanelW - SaveW) / 2f, dy = (PanelH - SaveH) / 2f;
-            DialogPanel(_save, "Dialogue", "SAVE_TITLE", dx, dy, SaveW, SaveH);
+            DialogPanel(_save, "Dialogue", "SAVE_TITLE", dx, dy, SaveW, SaveH, 5);
             var body = UiKit.Paragraph(_save, "Texte", UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TL, TL, V(dx + 40f, dy + 62f), SaveW - 80f);
             _texts.Add((body, "SAVE_BODY"));
             _saveLastLine = UiKit.Label(_save, "Derniere", "", UiTheme.Size(TextSize.Body), UiTheme.TextPrimary, TextAlignmentOptions.MidlineLeft,
@@ -192,7 +206,7 @@ namespace ChMickair.Game.UI
             // Une seule colonne dans une zone défilante, à toutes les tailles de texte (comme Réglages) : le titre du panneau
             // reste en haut, le contenu défile dans la zone.
             float H = PanelH - 24f, dx = (PanelW - DisplayW) / 2f, dy = (PanelH - H) / 2f;
-            DialogPanel(_display, "Dialogue", "GFX_TITLE", dx, dy, DisplayW, H);
+            DialogPanel(_display, "Dialogue", "GFX_TITLE", dx, dy, DisplayW, H, 5);
             const float zoneY = 56f, colX = 40f, colW = DisplayW - 110f, contentH = 700f;
             float zoneH = H - zoneY - 76f;
             var content = ScrollZone(_display, dx, dy + zoneY, DisplayW, zoneH, contentH);
@@ -292,7 +306,7 @@ namespace ChMickair.Game.UI
             _ask = UiKit.Obj(_root, "Question sauvegarde", mid, mid, Vector2.zero, new Vector2(PanelW, PanelH));
             DialogScrim(_ask);
             float dx = (PanelW - AskW) / 2f, dy = (PanelH - AskH) / 2f;
-            DialogPanel(_ask, "Dialogue", "UI3_CONFIRM", dx, dy, AskW, AskH);
+            DialogPanel(_ask, "Dialogue", "UI3_CONFIRM", dx, dy, AskW, AskH, 5);
             _askText = UiKit.Paragraph(_ask, "Question", UiTheme.Size(TextSize.Body), UiTheme.TextPrimary, TL, TL, V(dx + 30f, dy + 50f), AskW - 60f);
             const float bw = 270f, bh = 44f, by = 150f;   // v21 : « Oui, archiver et recommencer » tient sur une ligne
             _askNo = DialogButton(_ask, "MENU_NO", Role.Normal, V(dx + 40f, dy + by), new Vector2(bw, bh), () => HideAsk(true));
@@ -524,7 +538,7 @@ namespace ChMickair.Game.UI
             _glossary = UiKit.Obj(_root, "Glossaire", mid, mid, Vector2.zero, new Vector2(PanelW, PanelH));
             DialogScrim(_glossary);
             float dx = (PanelW - GlossW) / 2f, dy = (PanelH - GlossH) / 2f;
-            DialogPanel(_glossary, "Dialogue", "GLOSS_TITLE", dx, dy, GlossW, GlossH);
+            DialogPanel(_glossary, "Dialogue", "GLOSS_TITLE", dx, dy, GlossW, GlossH, 4);
             const float zoneH = GlossH - 64f - 72f;
             var viewport = UiKit.Obj(_glossary, "Zone", TL, TL, V(dx + 24f, dy + 62f), new Vector2(GlossW - 48f, zoneH));
             viewport.gameObject.AddComponent<RectMask2D>();

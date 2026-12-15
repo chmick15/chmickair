@@ -234,7 +234,7 @@ ombre de texte, focus, rayon, plaque `Backed` → tokens.
 
 **Laissé au bloc 3 (refonte des composants)** — valeurs à brancher sur les tokens en redessinant :
 - ~~`UiKit.ButtonIdle/High/Press`, `SwitchOff`, `CardFill`, `disabledColor`~~ : traités au bloc 3 (§ 11).
-- `RegionMap` (57 couleurs de carte : POI, relief, tracés), `MapScreen` (fond 97 %, curseur, échelle), `MissionScene` (portes, cibles), `VarioInstrument` (écran LCD de l'instrument), `FlightGauges` (pistes et anneaux à 50 % : AA non garanti sur la neige), `GpsDevice` (bon / mauvais / montée), `GearPreview`, `VirtualKeyboard`, `PilotCreation`, `TitleScreen` (colonne), `MainMenu.Dialogs`, `ShopWindow` (≈ 20 `Color.white`), `PlayHud.Messages` / `.Vol` / `.Marche` (fonds de bulles, pistes), `MissionHud.Todo` (deux gris « à faire » différents).
+- ~~`RegionMap`, `MapScreen`, `VarioInstrument`, `FlightGauges`, `GpsDevice`, `MainMenu.Dialogs`, `ShopWindow`, champ de `PilotCreation`~~ : traités aux lots 2 et 3 du bloc 3 (§ 11). Reste : `MissionScene` (portes, cibles), `GearPreview`, `VirtualKeyboard`, `TitleScreen` (colonne), `PlayHud.Messages` / `.Vol` / `.Marche` (fonds de bulles, pistes), `MissionHud.Todo` (deux gris « à faire » différents).
 - Tailles de police littérales (16, 17, 15, 24, 20…) dans `GpsDevice`, `VirtualKeyboard`, `PlayHud*`, `MissionHud`, `ApproachPanel` → `UiTheme.Size` ; marges et écarts littéraux hors grille (gap 3, 4, 5, 6 ; marges 10, 14, 18, 36) → `Space`.
 - Inventaire complet (fichier:ligne) : rapport du sous-agent du 2026-12-15, résumé dans `docs/CHANGELOG.md`.
 
@@ -286,10 +286,12 @@ détail or, ombres / contours / dégradés ajoutés sur le symbole, poser la ver
 sur une photo chargée sans voile Nuit (≥ 60 %), réécrire le nom dans une autre police, traduire le slogan, retirer les fentes du
 casque, remplacer l'arc par un dôme (parachute), descendre sous les tailles minimales.
 
-**À brancher au bloc 4** (non fait : l'écran titre est refait au bloc 4) : `TitleScreen.cs` affiche encore « Ch'Mickair » en texte
-(label « Logo », `LogoSize`, couleur Or) + sous-titre `LOAD_SUBTITLE` + filet or → le remplacer par l'image du logo horizontal
-(`logo-sombre` sans fond, à importer en sprite) ; splash Unity (`m_SplashScreenLogos` vide, logo Unity affiché) ; favicon du
-lecteur WebGL (aucun gabarit `WebGLTemplates`) ; icône Godot historique `game/icon.svg` (inchangée).
+**Branchements faits (bloc 4)** : titre (logo horizontal transparent `branding/logo-sombre-transparent-1200.png`, 560 px de large en 1920 × 1080,
+sur le montage), chargement (logo 520 px + montage + voile Nuit), en-tête du menu pause (72 px de haut, ≥ 64 px zone comprise), splash Unity
+(symbole du jeu 2 s, puis logo Unity obligatoire en Personal ; `BrandSplashSetup`). Le montage (`Assets/Branding/Resources/Branding/montage-*.jpg`)
+se régénère par `BrandMontageCaptures.Run` ; le logo transparent par `generate_branding.py`. Bouton principal = teal (`Role.Primary`),
+l'or reste l'événement et le focus. **Non fait** : favicon du lecteur WebGL (aucun gabarit `Assets/WebGLTemplates` ; à créer avec
+`icone-32.png` / `symbole-compact.svg` si l'export Web Unity est repris) ; icône Godot historique `game/icon.svg` (inchangée).
 
 ## 10. Menus (bloc 5, 2026-12-15)
 
@@ -344,6 +346,27 @@ gardent leurs boutons). `UiKit.ButtonIdle/High/Press` = valeurs À L'ÉCRAN, pou
 
 Mesures : paires ajoutées à `BrandPaletteTests` (texte désactivé / fond désactivé AA ; interrupteur éteint 1,5:1 / carte, bouton / piste 3:1 ; dégradé 0,8 à 0,9).
 
-**Reste (bloc 3, lots 2 et 3)** : en-têtes de dialogues illustrés (vignettes `TabVignetteArt`) ; `Dialogs` n'a reçu que le style des boutons ; hairline
-des champs de texte ; couleurs codées en dur de `ShopWindow`, `GpsDevice`, `FlightGauges`, vario LCD, `MapScreen`, `RegionMap` ; tailles de police et marges
-littérales (§ 7) ; `HudOverlapCheck` « Stats × VentBoussole » à 125 / 150 % (HUD de jeu, constaté avant le bloc 5).
+### 11.1 Lots 2 et 3 : dialogues, champs, instruments, carte (2026-12-15)
+
+Valeurs dans `Sim/Hud/InstrumentPalette.cs` (pur, testé), conversion en `Color` dans `Game/UI/Kit/InstrumentTheme.cs`.
+
+- **Dialogues** (`MainMenu.DialogPanel`) : « carte éclairée » (fond `CardIdle` opaque, dégradé doux), titre or + filet, **petite vignette** de 32 px en haut à droite
+  (`TabVignetteArt`, même famille que les onglets : Quitter = montagne, Sauvegarde / Affichage / Question = curseurs, Glossaire = cadran, En ligne = trophée),
+  le titre se raccourcit pour ne jamais passer dessous. Boutons : principal teal, destructif brique, courant ardoise (rôles du kit, inchangés). Paires « Dialogue : … / carte ».
+- **Champ de texte** (`Widgets.FieldSkin`) : contour fin 1 px Brume 45 % + fond Nuit 80 % (dans le champ lui-même : aucune mise en page ni masquage à surveiller) ;
+  texte AAA, indice AA (paires « Champ »). Cadre de focus inchangé.
+- **Jauges du HUD** (`FlightGauges`) : plaque = fond HUD **96 %** (au lieu de noir à 50 %) : AA prouvé sur la neige (paires « HUD : … »). Niveau = Objectif, accélérateur = Or,
+  texte = `TextPrimary` / `TextMuted` / `StateWarning`, piste blanc 20 % (décor : la valeur est écrite en chiffres).
+- **GPS** : plaque 96 %, bon / mauvais / montée = `StateSuccess` / `StateDanger` / `Accent` (l'information reste aussi écrite : texte, signe), libellés `TextSecondary`.
+  Corrigé au passage : les libellés des champs (FINESSE AIR…) avaient disparu depuis Sora (cadre de 20 px ramené à 16 par la grille de 8, trop bas pour la ligne de la police) ; cadre de 24 px.
+- **Vario LCD** (`VarioInstrument`) : garde son look d'écran. **Exception documentée** : le verre `#BDC4B8` (gris-vert de LCD réel) est le seul neutre hors charte ; encre = `Ink`,
+  descente = `RedDeep` (6,2:1), coque = `RidgeLow`, liseré = `Night`. Paires « Vario LCD ».
+- **Boutique** : les 20 `Color.white` des fiches → `TextPrimary` ; silhouette de repli → Brume atténuée. (Les teintes des coloris d'articles sont des données de produit, pas des couleurs d'interface.)
+- **Carte M** (`MapScreen`, `RegionMap`) : fond Nuit 97 %, curseur et repère = Objectif, échelle et marques = `TextPrimary` / blanc, sélection = anneau et texte Or,
+  halos sombres = Nuit 60 %, trace du vol montée / descente = Succès / Danger, câble = Rouge. **Exceptions cartographiques** (restent spécifiques, la forme de l'icône et la légende portent aussi le sens) :
+  le relief (eau, prairie, roche, neige), le fond de vue (`0,12 0,14 0,12`) et les teintes catégorielles des repères (`MapColors` : pilote, personnage, maison, école, arrêt, hameau, village, atterrissage, sommet, décollage, pièce spéciale, thermique),
+  qui doivent rester distinctes entre elles et du terrain.
+- Mesures : paires ajoutées à `BrandPaletteTests` (`Composants_bloc3_lots2_3_paires_lisibles`, 19 paires).
+
+**Reste** : tailles de police et marges littérales (§ 7) ; `MissionScene`, `GearPreview`, `VirtualKeyboard`, `PlayHud.Messages / .Vol / .Marche`, `MissionHud.Todo` ;
+`HudOverlapCheck` « Stats × VentBoussole » à 125 / 150 % (HUD de jeu, constaté avant le bloc 5).

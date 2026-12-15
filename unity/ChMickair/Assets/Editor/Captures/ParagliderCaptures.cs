@@ -409,7 +409,7 @@ namespace ChMickair.EditorTools
 
         /// <summary>Hors boucle de jeu, la peau GPU d'un corps FBX n'est pas recalculée entre deux poses : chaque peau visible est figée
         /// (BakeMesh) en maillage statique le temps du rendu, puis rétablie.</summary>
-        static List<(SkinnedMeshRenderer smr, GameObject go)> BakeSkins()
+        internal static List<(SkinnedMeshRenderer smr, GameObject go)> BakeSkins()
         {
             var list = new List<(SkinnedMeshRenderer, GameObject)>();
             if (Application.isPlaying) return list;
@@ -430,7 +430,7 @@ namespace ChMickair.EditorTools
             return list;
         }
 
-        static void UnbakeSkins(List<(SkinnedMeshRenderer smr, GameObject go)> list)
+        internal static void UnbakeSkins(List<(SkinnedMeshRenderer smr, GameObject go)> list)
         {
             foreach (var (smr, go) in list)
             {

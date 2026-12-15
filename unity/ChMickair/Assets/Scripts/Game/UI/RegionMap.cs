@@ -144,7 +144,9 @@ namespace ChMickair.Game.UI
         public static readonly Color House = new Color(0.93f, 0.7f, 0.3f);
         /// <summary>École de vol libre (v16) : violet, pour la distinguer des maisons et des personnages.</summary>
         public static readonly Color School = new Color(0.62f, 0.36f, 0.95f);
-        public static readonly Color Cable = new Color(0.85f, 0.15f, 0.12f);
+        // Charte (bloc 3, lot 3) : câble, repère et pièce suivent la palette ; les autres teintes sont CATÉGORIELLES (exception
+        // cartographique documentée, charte § 11) : elles doivent rester distinctes entre elles ; l'icône et la légende portent aussi le sens.
+        public static readonly Color Cable = InstrumentTheme.MapCable;
         public static readonly Color Stop = new Color(1f, 0.8f, 0.1f);
         /// <summary>Arrêt de hameau (v32) : crème, l'arrêt d'un hameau se lit comme un hameau sur la carte.</summary>
         public static readonly Color Hamlet = new Color(0.95f, 0.9f, 0.75f);
@@ -152,8 +154,8 @@ namespace ChMickair.Game.UI
         public static readonly Color Landing = new Color(0.1f, 0.65f, 0.2f);
         public static readonly Color Summit = new Color(0.45f, 0.25f, 0.1f);
         public static readonly Color Takeoff = new Color(0.1f, 0.4f, 1.0f);
-        public static readonly Color Waypoint = new Color(0.6f, 1f, 0.97f);
-        public static readonly Color Coin = new Color(1f, 0.85f, 0.2f);
+        public static readonly Color Waypoint = InstrumentTheme.MapWaypoint;
+        public static readonly Color Coin = UiTheme.Accent;
         /// <summary>Pièce spéciale (v25) : vert citron, catégorie à part (légende « Pièce spéciale ») ; distinct du repère (cyan pâle).</summary>
         public static readonly Color SpecialCoin = new Color(0.65f, 1f, 0.2f);
         public static readonly Color Thermal = new Color(1f, 0.55f, 0.1f, 0.8f);
@@ -200,6 +202,7 @@ namespace ChMickair.Game.UI
 
         static Color Tint(float h, float lake)
         {
+            // Exception cartographique (charte § 11) : le relief (eau, prairie, roche, neige) imite un terrain réel, hors palette de l'interface.
             if (h < lake) return new Color(0.13f, 0.3f, 0.46f);
             Color low = new Color(0.36f, 0.5f, 0.27f), mid = new Color(0.5f, 0.45f, 0.3f), high = new Color(0.55f, 0.52f, 0.48f), snow = new Color(0.93f, 0.94f, 0.96f);
             if (h < 1300f) return Color.Lerp(low, mid, Mathf.InverseLerp(900f, 1300f, h));
@@ -214,10 +217,10 @@ namespace ChMickair.Game.UI
     {
         public static readonly Dictionary<string, Color> IconColors = new Dictionary<string, Color>
         {
-            { "village", new Color(0.1f, 0.1f, 0.1f) },
-            { "landing", new Color(0.1f, 0.65f, 0.2f) },
-            { "summit", new Color(0.45f, 0.25f, 0.1f) },
-            { "takeoff", new Color(0.1f, 0.4f, 1.0f) },
+            { "village", MapColors.Village },
+            { "landing", MapColors.Landing },
+            { "summit", MapColors.Summit },
+            { "takeoff", MapColors.Takeoff },
         };
 
         public readonly RectTransform Viewport;
@@ -381,7 +384,7 @@ namespace ChMickair.Game.UI
                     int n = t.Points.Length;
                     EnsureBuf(n);
                     for (int i = 0; i < n; i++) _buf[i] = ToWorld(t.Points[i].X, t.Points[i].Y);
-                    _ov.Polyline(_buf, n, new Color(0.78f, 0.12f, 0.1f, 1f), 2f);
+                    _ov.Polyline(_buf, n, InstrumentTheme.MapCable, 2f);
                 }
             // Itinéraire suivi (jaune).
             if (route != null && route.Count > routeFrom + 1)
@@ -391,7 +394,7 @@ namespace ChMickair.Game.UI
                 _buf[0] = ToWorld(playerX, playerZ);
                 int k = 1;
                 for (int i = routeFrom; i < route.Count; i++) _buf[k++] = ToWorld(route[i].X, route[i].Z);
-                _ov.Polyline(_buf, n, new Color(1f, 0.85f, 0.1f, 1f), 4f);
+                _ov.Polyline(_buf, n, UiTheme.Accent, 4f);
             }
             // Chantier 5 (P1) : colonnes actives (sous les icônes) : pied, force, dérive, montée ou coupée du sol.
             if (Thermals != null) DrawThermals(viewSize);
@@ -399,7 +402,7 @@ namespace ChMickair.Game.UI
             if (showTrack && track != null)
                 foreach (var p in track)
                 {
-                    Color c = p.v > 0.2f ? new Color(0.3f, 0.95f, 0.4f) : p.v < -1.5f ? new Color(0.95f, 0.4f, 0.3f) : new Color(0.85f, 0.85f, 1f, 0.7f);
+                    Color c = p.v > 0.2f ? InstrumentTheme.MapClimb : p.v < -1.5f ? InstrumentTheme.MapSink : InstrumentTheme.MapGlide;
                     _ov.Disk(ToWorld(p.x, p.z), 2f + Mathf.Clamp(Mathf.Abs(p.v), 0f, 3f), c);
                 }
             // Lieux : décollages (bleu, point blanc), atterrissages (vert), sommets (triangle), villages (noir).
@@ -421,23 +424,23 @@ namespace ChMickair.Game.UI
                     {
                         // Atterrissage : carré (v20, forme propre : la couleur ne suffit pas au daltonisme).
                         float q = r * 0.85f, qo = q + 1.5f;
-                        _ov.Triangle(w + new Vector2(-qo, -qo), w + new Vector2(qo, -qo), w + new Vector2(qo, qo), new Color(0f, 0f, 0f, 0.55f));
-                        _ov.Triangle(w + new Vector2(-qo, -qo), w + new Vector2(qo, qo), w + new Vector2(-qo, qo), new Color(0f, 0f, 0f, 0.55f));
+                        _ov.Triangle(w + new Vector2(-qo, -qo), w + new Vector2(qo, -qo), w + new Vector2(qo, qo), InstrumentTheme.MapHalo);
+                        _ov.Triangle(w + new Vector2(-qo, -qo), w + new Vector2(qo, qo), w + new Vector2(-qo, qo), InstrumentTheme.MapHalo);
                         _ov.Triangle(w + new Vector2(-q, -q), w + new Vector2(q, -q), w + new Vector2(q, q), col);
                         _ov.Triangle(w + new Vector2(-q, -q), w + new Vector2(q, q), w + new Vector2(-q, q), col);
                     }
                     else
                     {
-                        _ov.Disk(w, r + 1.5f, new Color(0f, 0f, 0f, 0.55f));
+                        _ov.Disk(w, r + 1.5f, InstrumentTheme.MapHalo);
                         _ov.Disk(w, r, col);
-                        if (p.Type == "takeoff") _ov.Disk(w, r * 0.45f, Color.white);
+                        if (p.Type == "takeoff") _ov.Disk(w, r * 0.45f, InstrumentTheme.MapMark);
                     }
-                    if (sel) _ov.Disk(w, r + 3f, new Color(1f, 1f, 1f, 0.5f));
+                    if (sel) _ov.Disk(w, r + 3f, InstrumentTheme.MapSelect);
                     _icons.Add(new Rect(v.x - r - 2f, v.y - r - 2f, 2f * r + 4f, 2f * r + 4f));
                     if (labels)
                         _req.Add(new LabelReq
                         {
-                            Text = PoiLabel(p), At = v, Col = sel ? new Color(1f, 0.95f, 0.5f) : Color.white,
+                            Text = PoiLabel(p), At = v, Col = sel ? UiTheme.Accent : InstrumentTheme.MapMark,
                             Prio = sel ? PrioSel : p.Type == "summit" ? PrioSummit : p.Type == "takeoff" ? PrioTakeoff
                                  : p.Type == "landing" ? PrioLanding : HamletIds.Contains(p.Id) ? PrioHamlet : PrioVillage,
                             Order = order++, Bold = sel, Px = LabelPx,
@@ -453,7 +456,7 @@ namespace ChMickair.Game.UI
                     Vector2 v = _offset + Rotate(w);
                     if (Mathf.Abs(v.x) > viewSize.x * 0.5f + 40f || Mathf.Abs(v.y) > viewSize.y * 0.5f + 40f) continue;
                     bool sel = mi == selMarker;
-                    if (sel) _ov.Disk(w, 13f, new Color(1f, 1f, 1f, 0.5f));   // élément choisi au clavier ou à la manette (v25)
+                    if (sel) _ov.Disk(w, 13f, InstrumentTheme.MapSelect);   // élément choisi au clavier ou à la manette (v25)
                     DrawIcon(m, w);
                     _icons.Add(new Rect(v.x - 9f, v.y - 9f, 18f, 18f));
                     if (labels && m.Label.Length > 0)
@@ -462,7 +465,7 @@ namespace ChMickair.Game.UI
                         float px = m.Emphasis ? EmphasisLabelPx : m.Icon == MapIcon.Person ? PersonLabelPx : LabelPx;
                         _req.Add(new LabelReq
                         {
-                            Text = m.Label, At = v, Col = sel ? new Color(1f, 0.95f, 0.5f) : m.Emphasis ? new Color(0.9f, 0.8f, 1f) : Color.white,
+                            Text = m.Label, At = v, Col = sel ? UiTheme.Accent : m.Emphasis ? InstrumentTheme.MapEmphasis : InstrumentTheme.MapMark,
                             Bold = m.Icon == MapIcon.Person || m.Emphasis || sel,
                             Prio = sel || m.Emphasis ? PrioSel : PriorityOf(m), Order = order++, Px = px,
                         });
@@ -478,7 +481,7 @@ namespace ChMickair.Game.UI
                 Vector2 half = viewSize * 0.5f - new Vector2(16f, 16f);
                 wpInside = Mathf.Abs(wv.x) <= half.x && Mathf.Abs(wv.y) <= half.y;
                 wpAt = wpInside ? wv : ClampToRect(wv, half);
-                if (selWaypoint && wpInside) _ov.Disk(ToWorld(waypoint.Value.x, waypoint.Value.y), 15f, new Color(1f, 1f, 1f, 0.5f));
+                if (selWaypoint && wpInside) _ov.Disk(ToWorld(waypoint.Value.x, waypoint.Value.y), 15f, InstrumentTheme.MapSelect);
                 if (labels && wpInside)
                     _req.Add(new LabelReq { Text = Loc.Get("GPS_WAYPOINT"), At = wpAt, Col = MapColors.Waypoint, Prio = 0, Order = order++, Px = LabelPx });
             }
@@ -500,7 +503,7 @@ namespace ChMickair.Game.UI
             if (showPlayer)   // « Toi » peut être masqué par le filtre (v25)
             {
                 _screen.Disk(pv, 19f, new Color(MapColors.Pilot.r, MapColors.Pilot.g, MapColors.Pilot.b, 0.25f));
-                PilotArrow(pv, fwd, side, 1.35f, Color.white);
+                PilotArrow(pv, fwd, side, 1.35f, InstrumentTheme.MapMark);
                 PilotArrow(pv, fwd, side, 1f, MapColors.Pilot);
             }
             if (wpShown)
@@ -510,17 +513,17 @@ namespace ChMickair.Game.UI
                 float r = wpInside ? 1f : 0.8f;
                 // Anneau (le lieu du dessous reste lisible) et point au centre.
                 var ring = Circle(wpAt, 13f * r, 24);
-                _screen.Polyline(ring, ring.Length, new Color(0f, 0f, 0f, 0.6f), 5f * r);
+                _screen.Polyline(ring, ring.Length, InstrumentTheme.MapHalo, 5f * r);
                 _screen.Polyline(ring, ring.Length, wc, 2.5f * r);
-                _screen.Disk(wpAt, 2.2f * r, Color.white);
+                _screen.Disk(wpAt, 2.2f * r, InstrumentTheme.MapMark);
             }
             if (showNorth)
             {
                 Vector2 nUp = Rotate(new Vector2(0f, 1f));
                 Vector2 c = new Vector2(viewSize.x * 0.5f - 24f, viewSize.y * 0.5f - 24f);
-                _screen.Disk(c, 14f, new Color(0f, 0f, 0f, 0.5f));
-                _screen.Triangle(c + nUp * 11f, c + Rotate(new Vector2(4f, -2f)), c + Rotate(new Vector2(-4f, -2f)), new Color(1f, 0.3f, 0.3f));
-                _screen.Triangle(c - nUp * 11f, c + Rotate(new Vector2(4f, 2f)), c + Rotate(new Vector2(-4f, 2f)), new Color(0.9f, 0.9f, 0.9f));
+                _screen.Disk(c, 14f, InstrumentTheme.MapHalo);
+                _screen.Triangle(c + nUp * 11f, c + Rotate(new Vector2(4f, -2f)), c + Rotate(new Vector2(-4f, -2f)), UiTheme.StateDanger);
+                _screen.Triangle(c - nUp * 11f, c + Rotate(new Vector2(4f, 2f)), c + Rotate(new Vector2(-4f, 2f)), InstrumentTheme.MapMark);
             }
             _screen.End();
         }
@@ -529,7 +532,7 @@ namespace ChMickair.Game.UI
         /// cerclé de noir ; flèche de dérive (chemin de 4 minutes, borné) ; la colonne qui a atteint le plafond a un point clair.</summary>
         void DrawThermals(Vector2 viewSize)
         {
-            var dark = new Color(0f, 0f, 0f, 0.6f);
+            var dark = InstrumentTheme.MapHalo;
             foreach (var t in Thermals)
             {
                 Vector2 w = ToWorld(t.X, t.Z);
@@ -553,8 +556,8 @@ namespace ChMickair.Game.UI
                 }
                 _ov.Disk(w, r + 1.5f, dark);
                 _ov.Disk(w, r, c);
-                if (t.Cut) _ov.Disk(w, r * 0.55f, new Color(0.05f, 0.06f, 0.07f, 0.9f));   // anneau : coupée du sol
-                else if (t.AtCeiling) _ov.Disk(w, r * 0.35f, new Color(1f, 1f, 1f, 0.9f));    // point clair : a atteint le plafond
+                if (t.Cut) _ov.Disk(w, r * 0.55f, InstrumentTheme.MapInk);   // anneau : coupée du sol
+                else if (t.AtCeiling) _ov.Disk(w, r * 0.35f, InstrumentTheme.MapMark);    // point clair : a atteint le plafond
             }
         }
 
@@ -575,11 +578,11 @@ namespace ChMickair.Game.UI
                 case MapIcon.Person:
                     if (m.Quest)   // v33 : anneau doré épais cerclé de noir (quête à faire), plus grand que les pastilles de décollage
                     {
-                        _ov.Disk(w, 16f, Color.black);
-                        _ov.Disk(w, 14f, new Color(1f, 0.8f, 0.22f));
-                        _ov.Disk(w, 10.5f, Color.black);
+                        _ov.Disk(w, 16f, InstrumentTheme.MapInk);
+                        _ov.Disk(w, 14f, UiTheme.Accent);
+                        _ov.Disk(w, 10.5f, InstrumentTheme.MapInk);
                     }
-                    _ov.Disk(w, 8.5f, Color.white);
+                    _ov.Disk(w, 8.5f, InstrumentTheme.MapMark);
                     _ov.Disk(w, 6.5f, m.Color);
                     break;
                 case MapIcon.House:
@@ -587,18 +590,18 @@ namespace ChMickair.Game.UI
                 case MapIcon.Station:
                 {
                     float s = m.Icon == MapIcon.Station ? 6.5f : 5f, o = s + 1.8f;
-                    _ov.Triangle(w + new Vector2(-o, -o), w + new Vector2(o, -o), w + new Vector2(o, o), Color.white);
-                    _ov.Triangle(w + new Vector2(-o, -o), w + new Vector2(o, o), w + new Vector2(-o, o), Color.white);
+                    _ov.Triangle(w + new Vector2(-o, -o), w + new Vector2(o, -o), w + new Vector2(o, o), InstrumentTheme.MapMark);
+                    _ov.Triangle(w + new Vector2(-o, -o), w + new Vector2(o, o), w + new Vector2(-o, o), InstrumentTheme.MapMark);
                     _ov.Triangle(w + new Vector2(-s, -s), w + new Vector2(s, -s), w + new Vector2(s, s), m.Color);
                     _ov.Triangle(w + new Vector2(-s, -s), w + new Vector2(s, s), w + new Vector2(-s, s), m.Color);
                     break;
                 }
                 case MapIcon.Stop:
-                    _ov.Disk(w, 5.5f, new Color(0f, 0f, 0f, 0.6f));
+                    _ov.Disk(w, 5.5f, InstrumentTheme.MapHalo);
                     _ov.Disk(w, 4f, m.Color);
                     break;
                 default:
-                    _ov.Disk(w, 5f, new Color(0f, 0f, 0f, 0.6f));
+                    _ov.Disk(w, 5f, InstrumentTheme.MapHalo);
                     _ov.Disk(w, 3.6f, m.Color);
                     break;
             }
@@ -715,13 +718,13 @@ namespace ChMickair.Game.UI
         {
             while (_labelPool.Count <= i)
             {
-                var t = UiKit.Label(_labels, "Nom", "", 14f, Color.white, TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(260f, 22f), true);
+                var t = UiKit.Label(_labels, "Nom", "", 14f, InstrumentTheme.MapMark, TextAlignmentOptions.MidlineLeft, new Vector2(0.5f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(260f, 22f), true);
                 // Taille gérée par Draw (réglage × taille de base) : hors ajustement automatique, sur une seule ligne.
                 UiKit.Fixed(t, 14f);
                 t.textWrappingMode = TextWrappingModes.NoWrap;
                 // v24 : contour sombre : les noms restent lisibles sur les crêtes claires (neige, roche).
                 t.outlineWidth = 0.2f;
-                t.outlineColor = new Color32(0, 0, 0, 255);
+                t.outlineColor = (Color32)InstrumentTheme.MapInk;
                 _labelPool.Add(t);
             }
             var lab = _labelPool[i];

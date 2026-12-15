@@ -120,6 +120,20 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
+        public void Composants_bloc3_lots2_3_paires_lisibles()
+        {
+            var pairs = InstrumentPalette.Pairs();
+            foreach (var p in pairs) TestContext.WriteLine($"{p.Name} | {p.Level} | {p.Worst():0.00}");
+            var fails = pairs.Where(p => p.Worst() < p.Required).Select(p => $"{p.Name} : {p.Worst():0.00} < {p.Required}").ToList();
+            Assert.That(fails, Is.Empty);
+            var all = BrandPalette.Pairs().Concat(pairs).Select(p => p.Name).ToList();
+            Assert.That(all.Distinct().Count(), Is.EqualTo(all.Count), "un nom par paire");
+            // Les jauges ne dépendent plus d'un fond à 50 % : la plaque est celle du HUD (96 %).
+            Assert.That(BrandPalette.HudAlpha, Is.GreaterThanOrEqualTo(0.96));
+            Assert.That(InstrumentPalette.FieldEdgeAlpha, Is.InRange(0.3, 0.6), "contour fin mais visible");
+        }
+
+        [Test]
         public void Tokens_sur_la_grille_de_8()
         {
             Assert.That(BrandTokens.SpaceTight, Is.EqualTo(UiGrid.Tight));

@@ -454,6 +454,12 @@ def main():
             render(comp, dst, 512, 512, flatten=True)
     render(open(os.path.join(OUT, "logo-sombre.svg")).read(), os.path.join(OUT, "logo-sombre-1200.png"), 1200)
     render(open(os.path.join(OUT, "logo-clair.svg")).read(), os.path.join(OUT, "logo-clair-1200.png"), 1200)
+    # Bloc 4 : logo horizontal SANS fond (PNG transparent) pour l'interface (titre, chargement, menu) ; copie dans les Resources d'Unity.
+    clear = logo_horizontal("sombre", with_bg=False)[0]
+    render(clear, os.path.join(OUT, "logo-sombre-transparent-1200.png"), 1200)
+    res = os.path.join(os.path.dirname(UNITY_ICON), "Resources", "Branding")
+    os.makedirs(res, exist_ok=True)
+    render(clear, os.path.join(res, "logo-horizontal.png"), 800)
     render(scene(630, 500, "stacked", 0.80, 0.80), os.path.join(OUT, "itch-cover-630x500.png"), 630, 500)
     render(scene(1280, 640, "horizontal", 0.74, 0.70), os.path.join(OUT, "github-social-1280x640.png"), 1280, 640)
     render(scene(1600, 900, "horizontal", 0.62, 0.62), os.path.join(OUT, "splash-1600x900.png"), 1600, 900)

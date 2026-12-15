@@ -141,7 +141,7 @@ namespace ChMickair.Game.UI
             _mask = MapFilter.Clean(PlayerPrefs.GetInt(MaskKey, MapFilter.AllMask));
             _root = UiKit.Obj(canvas, "Carte plein écran", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, UiTheme.RefSize);
             UiKit.Stretch(_root);
-            var bg = UiKit.Box(_root, "Fond", new Color(0.02f, 0.03f, 0.05f, 0.97f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, null);
+            var bg = UiKit.Box(_root, "Fond", InstrumentTheme.MapBack, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, null);
             UiKit.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
 
@@ -149,12 +149,12 @@ namespace ChMickair.Game.UI
             _map = new RegionMapView(_root, owner.Region, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(MapCenterX, 0f), MapSize, true);
             // v26 : clic, glisser et molette sont lus dans Tick (un glisser ne valide pas l'élément sous le pointeur).
             // Curseur de manette : anneau au centre de la carte, caché tant que la manette n'a pas servi.
-            _cursor = UiKit.Box(_map.Viewport, "Curseur", new Color(0.6f, 1f, 0.97f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            _cursor = UiKit.Box(_map.Viewport, "Curseur", InstrumentTheme.MapWaypoint, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                                 Vector2.zero, new Vector2(26f, 26f), UiKit.RingOf(0.14f));
             _cursor.raycastTarget = false;
             _cursor.gameObject.SetActive(false);
             // Échelle (v26) : barre et longueur, en bas à gauche de la carte (suit le zoom).
-            _scaleBar = UiKit.Box(_map.Viewport, "Echelle", new Color(1f, 1f, 1f, 0.9f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 40f), new Vector2(100f, 4f));
+            _scaleBar = UiKit.Box(_map.Viewport, "Echelle", UiTheme.TextPrimary, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 40f), new Vector2(100f, 4f));
             _scaleBar.raycastTarget = false;
             _scaleTxt = UiKit.Label(_map.Viewport, "EchelleTexte", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
                                     new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(300f, 22f));
@@ -379,7 +379,7 @@ namespace ChMickair.Game.UI
         static LegendRowDef RowOf(MapCategory c)
         {
             foreach (var r in Rows) if (r.Cat == c) return r;
-            return new LegendRowDef(c, Color.white, false, "");
+            return new LegendRowDef(c, UiTheme.TextPrimary, false, "");
         }
 
         static string KeyOf(MapCategory c) => RowOf(c).Key;

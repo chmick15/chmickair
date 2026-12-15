@@ -43,7 +43,7 @@ namespace ChMickair.Game.UI
             _online = UiKit.Obj(_root, "EnLigne", mid, mid, Vector2.zero, new Vector2(PanelW, PanelH));
             DialogScrim(_online);
             float dx = (PanelW - OnlW) / 2f, dy = (PanelH - OnlH) / 2f;
-            DialogPanel(_online, "Dialogue", "NET_MENU_NAME", dx, dy, OnlW, OnlH);
+            DialogPanel(_online, "Dialogue", "NET_MENU_NAME", dx, dy, OnlW, OnlH, 1);
             Func<float, float, Vector2> P = (x, y) => V(dx + x, dy + y);
 
             // --- pseudo (toujours visible hors salle) ---

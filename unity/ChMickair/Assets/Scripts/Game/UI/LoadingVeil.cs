@@ -18,6 +18,7 @@ namespace ChMickair.Game.UI
         const float MaxLifeS = 25f;        // filet de sécurité : l'écran se retire seul si la Vallée ne le fait pas
         const float PanelW = 720f, PanelH = 172f;
         const float BarW = 640f;
+        const float LogoW = 520f;
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
         static readonly Vector2 TL = UiKit.TopLeft;
 
@@ -25,6 +26,9 @@ namespace ChMickair.Game.UI
         CanvasGroup _group;
         Widgets.Gauge _gauge;
         TextMeshProUGUI _title, _sub, _loading, _tip;
+        RawImage _montage;
+        GameObject _logo;
+        int _fitW = -1, _fitH = -1;
         float _target, _life, _fadeT = -1f;
 
         /// <summary>Vrai tant que l'écran est affiché (ou en fondu).</summary>
@@ -40,7 +44,12 @@ namespace ChMickair.Game.UI
             _instance = go.AddComponent<LoadingVeil>();
             _instance.Build();
             var v = _instance;
-            if (!string.IsNullOrEmpty(title) && v._title != null) v._title.text = title;
+            if (!string.IsNullOrEmpty(title) && v._title != null)
+            {
+                v._title.text = title;
+                v._title.gameObject.SetActive(true);
+                if (v._logo != null) v._logo.SetActive(false);
+            }
             if (!string.IsNullOrEmpty(site) && v._sub != null) v._sub.text = site;
             if (!string.IsNullOrEmpty(tip) && v._tip != null) v._tip.text = tip;
         }
@@ -99,15 +108,40 @@ namespace ChMickair.Game.UI
             var root = (RectTransform)transform;
 
             var bgColor = UiTheme.Panel;
-            bgColor.a = 1f;   // fond plein : pas de vallée derrière le chargement
+            bgColor.a = 1f;   // fond plein (repli sans montage)
             var bg = UiKit.Box(root, "Fond", bgColor, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, UiKit.Pixel);
             UiKit.Stretch(bg.rectTransform);
             bg.raycastTarget = false;
+            // Bloc 4 : même imagerie que l'écran titre (montage pilote + voile + vallée), sous un voile Nuit de plus (texte centré).
+            var montage = BrandArt.Montage((float)Screen.width / Mathf.Max(1, Screen.height));
+            if (montage != null)
+            {
+                var m = UiKit.Obj(root, "Montage", Mid, Mid, Vector2.zero, Vector2.zero);
+                UiKit.Stretch(m);
+                _montage = m.gameObject.AddComponent<RawImage>();
+                _montage.texture = montage;
+                _montage.raycastTarget = false;
+                FitMontage();
+                var veil = UiKit.Box(root, "Voile", new Color(UiTheme.Scrim.r, UiTheme.Scrim.g, UiTheme.Scrim.b, 0.5f), Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero, UiKit.Pixel);
+                UiKit.Stretch(veil.rectTransform);
+                veil.raycastTarget = false;
+            }
 
             // Titre (grand, doré) et ligne du lieu, au-dessus du panneau.
             _title = UiKit.Label(root, "Titre", Loc.Get("TITLE"), UiTheme.Size(TextSize.Display) * 1.5f, UiTheme.Accent, TextAlignmentOptions.Center,
                                  Mid, Mid, new Vector2(0f, 200f), new Vector2(1000f, 80f));
             _title.raycastTarget = false;
+            var logoTex = BrandArt.Logo;
+            if (logoTex != null)
+            {
+                // Logo horizontal de la charte à la place du titre texte (une épreuve, qui a son propre titre, garde le texte : voir Show).
+                var lr = UiKit.Obj(root, "Logo", Mid, Mid, new Vector2(0f, 250f), new Vector2(LogoW, LogoW / BrandArt.LogoAspect));
+                _logo = lr.gameObject;
+                var li = lr.gameObject.AddComponent<RawImage>();
+                li.texture = logoTex;
+                li.raycastTarget = false;
+                _title.gameObject.SetActive(false);
+            }
             _sub = UiKit.Label(root, "Sous-titre", Loc.Get("LOAD_SUBTITLE"), UiTheme.Size(TextSize.Body), UiTheme.TextSecondary,
                                TextAlignmentOptions.Center, Mid, Mid, new Vector2(0f, 112f), new Vector2(1000f, 30f));
             _sub.raycastTarget = false;
@@ -121,15 +155,27 @@ namespace ChMickair.Game.UI
             _gauge = Widgets.GaugeBar(pr, "Barre", TL, TL, P((PanelW - BarW) * 0.5f, 66f), new Vector2(BarW, 10f));
             var icon = Widgets.Icon(pr, IconKind.School, UiTheme.Accent, TL, TL, P(40f, 104f), new Vector2(28f, 28f));
             icon.raycastTarget = false;
-            int tip = Random.Range(1, TipCount + 1);
+            int tip = BrandArt.NextTip(TipCount);   // jamais l'une des dernières déjà vues
             _tip = Widgets.Paragraph(pr, "Conseil", TextSize.Body, TL, TL, P(84f, 100f), PanelW - 84f - 40f, UiTheme.TextSecondary);
             UiKit.SetText(_tip, Loc.Get("LOAD_TIP_" + tip));
             _tip.raycastTarget = false;
             Bar(0f);
         }
 
+        /// <summary>Montage en plein cadre sans déformation (recadré) ; recalculé au changement de fenêtre.</summary>
+        void FitMontage()
+        {
+            if (_montage == null || (Screen.width == _fitW && Screen.height == _fitH)) return;
+            _fitW = Screen.width; _fitH = Screen.height;
+            float screen = (float)Mathf.Max(1, Screen.width) / Mathf.Max(1, Screen.height);
+            float img = (float)_montage.texture.width / _montage.texture.height;
+            var size = screen > img ? new Vector2(1f, img / screen) : new Vector2(screen / img, 1f);
+            _montage.uvRect = new Rect((1f - size.x) / 2f, (1f - size.y) / 2f, size.x, size.y);
+        }
+
         void Update()
         {
+            FitMontage();
             float dt = Time.unscaledDeltaTime;
             _life += dt;
             if (_fadeT < 0f && _life > MaxLifeS) Hide();

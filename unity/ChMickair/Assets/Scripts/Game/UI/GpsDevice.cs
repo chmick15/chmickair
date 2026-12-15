@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using ChMickair.Game;
+using ChMickair.Game.UI.Kit;
 using ChMickair.Sim;
 using ChMickair.Sim.Hud;
 using TMPro;
@@ -29,8 +30,9 @@ namespace ChMickair.Game.UI
         const float MapH = 230f;
         const float FrameH = 416f;      // 362 px de champs et de carte, plus la bande du repère (54 px) en bas
         static readonly float[] Zooms = { 4f, 8f, 16f, 32f, 64f };   // mètres par pixel
-        static readonly Color GoodColor = new Color(0.45f, 1f, 0.55f), BadColor = new Color(1f, 0.5f, 0.4f),
-                              ClimbColor = new Color(1f, 0.85f, 0.4f), HintColor = new Color(0.7f, 0.8f, 0.9f, 0.85f);
+        // Charte (bloc 3, lot 3) : états et teintes du HUD viennent de UiTheme ; plaque 96 % (AA prouvé, neige comprise).
+        static readonly Color GoodColor = UiTheme.StateSuccess, BadColor = UiTheme.StateDanger,
+                              ClimbColor = UiTheme.Accent, HintColor = UiTheme.TextSecondary;
 
         readonly ValleyBootstrap _o;
         readonly Func<Poi, bool> _visible;
@@ -60,9 +62,9 @@ namespace ChMickair.Game.UI
         {
             _o = owner;
             _visible = visible;
-            _frame = UiKit.Panel(canvas, "GPS", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 18f), new Vector2(372f, FrameH), 0.92f).rectTransform;
+            _frame = UiKit.Panel(canvas, "GPS", new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-18f, 18f), new Vector2(372f, FrameH), (float)BrandPalette.HudAlpha).rectTransform;
             _frame.gameObject.AddComponent<CanvasGroup>();   // opacité du fondu (lot 1)
-            _status = UiKit.Label(_frame, "Etat", "", 14f, new Color(0.75f, 0.85f, 0.95f), TextAlignmentOptions.MidlineLeft,
+            _status = UiKit.Label(_frame, "Etat", "", 14f, UiTheme.ToneNeutral, TextAlignmentOptions.MidlineLeft,
                                   new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(12f, -10f), new Vector2(348f, 20f), false);
             _status.overflowMode = TextOverflowModes.Ellipsis;
             // v22 (150 %) : la ligne d'état, les libellés des champs (VITESSE SOL, FINESSE SOL, PLANEO SUELO…) et la bande du
@@ -73,9 +75,9 @@ namespace ChMickair.Game.UI
             {
                 float x = 12f + (i % 3) * 122f;
                 float y = i < 3 ? -270f : -314f;
-                _labels[i] = UiKit.Label(_frame, "Champ" + i, "", 16f, new Color(0.72f, 0.8f, 0.9f), TextAlignmentOptions.MidlineLeft,
-                                         new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, y), new Vector2(116f, 20f), false);
-                _values[i] = UiKit.Label(_frame, "Valeur" + i, "", 20f, Color.white, TextAlignmentOptions.MidlineLeft,
+                _labels[i] = UiKit.Label(_frame, "Champ" + i, "", 16f, UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
+                                         new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, y + 4f), new Vector2(116f, 24f), false);   // 24 : la grille de 8 ramenait 20 à 16, trop bas pour la ligne de Sora (libellés disparus)
+                _values[i] = UiKit.Label(_frame, "Valeur" + i, "", 20f, UiTheme.TextPrimary, TextAlignmentOptions.MidlineLeft,
                                          new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(x, y - 20f), new Vector2(116f, 28f), false);
                 _values[i].overflowMode = TextOverflowModes.Ellipsis;
                 _labels[i].overflowMode = TextOverflowModes.Ellipsis;
@@ -84,7 +86,7 @@ namespace ChMickair.Game.UI
             }
             // Bande du repère (bas du cadre) : flèche, ligne de distance et de dénivelé, ligne de finesse ou d'aide.
             _arrow = NewArrow(_frame);
-            _wpLine1 = UiKit.Label(_frame, "RepereLigne1", "", 17f, Color.white, TextAlignmentOptions.MidlineLeft,
+            _wpLine1 = UiKit.Label(_frame, "RepereLigne1", "", 17f, UiTheme.TextPrimary, TextAlignmentOptions.MidlineLeft,
                                    new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 27f), new Vector2(300f, 22f), false);
             _wpLine2 = UiKit.Label(_frame, "RepereLigne2", "", 14f, HintColor, TextAlignmentOptions.MidlineLeft,
                                    new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(60f, 5f), new Vector2(300f, 20f), false);
@@ -334,7 +336,7 @@ namespace ChMickair.Game.UI
             if (_lastLabel[i] != lab) { _lastLabel[i] = lab; _labels[i].text = lab; }
             var t = _values[i];
             if (_lastValue[i] != value) { _lastValue[i] = value; t.text = ChMickair.Sim.Hud.TabularDigits.Wrap(value); }   // chiffres tabulaires (charte)
-            t.color = color ?? Color.white;
+            t.color = color ?? UiTheme.TextPrimary;
             t.fontSize = size;
         }
     }

@@ -797,7 +797,7 @@ namespace ChMickair.Game.Shop
         static RectTransform Silhouette(Transform parent, float y)
         {
             var root = UiKit.Obj(parent, "Silhouette", TL, TL, new Vector2(8f, y), new Vector2(ThumbSize, ThumbSize));
-            var fig = new Color(0.62f, 0.7f, 0.68f, 0.45f);
+            var fig = new Color(UiTheme.ToneNeutral.r, UiTheme.ToneNeutral.g, UiTheme.ToneNeutral.b, 0.45f);   // Brume, atténuée (charte)
             UiKit.Box(root, "Tete", fig, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 14f), new Vector2(14f, 14f), UiKit.Circle);
             UiKit.Box(root, "Buste", fig, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -8f), new Vector2(28f, 26f), UiKit.Rounded);
             return root;
@@ -1131,8 +1131,8 @@ namespace ChMickair.Game.Shop
             if (a.IsWing) WingInfo(a);
 
             // Effets en clair.
-            Stat("SHOP_STAT_WEIGHT", N(a.WeightKg, 2) + " kg", Color.white);
-            Stat("SHOP_STAT_EFFECT", EffectText(a), Color.white);
+            Stat("SHOP_STAT_WEIGHT", N(a.WeightKg, 2) + " kg", UiTheme.TextPrimary);
+            Stat("SHOP_STAT_EFFECT", EffectText(a), UiTheme.TextPrimary);
             // Accessoire : on dit s'il se voit sur le pilote ou non.
             if (a.IsAccessory) Para(Loc.Get(HasVisual(a.Id) ? "SHOP_ACC_VISIBLE" : "SHOP_ACC_HIDDEN"), TextSize.Caption, HasVisual(a.Id) ? Good : Muted);
             if (owned)
@@ -1140,7 +1140,7 @@ namespace ChMickair.Game.Shop
                 // Revente : la somme ; un article porté ne se vend pas.
                 int resale = _inv.SellValue(a.Id);
                 bool worn = !a.IsAccessory && _inv.Worn(a.Slot) == a.Id;
-                Stat("SHOP_STAT_RESALE", resale > 0 ? HikeFlyGame.CoinsText(resale) : worn ? Loc.Get("SHOP_WORN_UNSELLABLE") : Loc.Get("INV_NOT_SOLD"), Color.white);
+                Stat("SHOP_STAT_RESALE", resale > 0 ? HikeFlyGame.CoinsText(resale) : worn ? Loc.Get("SHOP_WORN_UNSELLABLE") : Loc.Get("INV_NOT_SOLD"), UiTheme.TextPrimary);
                 if (!a.IsAccessory && worn) Para(Loc.Get("SHOP_WORN_NOW"), TextSize.Caption, Good);
             }
 
@@ -1383,20 +1383,20 @@ namespace ChMickair.Game.Shop
         {
             // Polaire MESURÉE au banc pour cette taille (WingStall : 1 000 m ISA, PTV 85 kg), pas la cible de la fiche.
             var polar = WingStall.Polar(s);
-            Stat("SHOP_STAT_CERT", s.Certification, Color.white);
-            Stat("SHOP_STAT_AREA", N(s.FlatArea, 1) + " m²  (" + N(s.ProjectedArea, 1) + " m² projetés)", Color.white);
-            Stat("SHOP_STAT_LOADING", N(s.PtvMid() / s.FlatArea, 1) + " kg/m²", Color.white);
-            Stat("SHOP_STAT_SPAN", N(s.FlatSpan, 1) + " m  (" + N(s.ProjectedSpan, 1) + " m projetée)", Color.white);
-            Stat("SHOP_STAT_AR", N(s.FlatAspectRatio(), 1), Color.white);
-            Stat("SHOP_STAT_PTV", ((int)s.PtvMin) + " – " + ((int)s.PtvMax) + " kg", Color.white);
-            Stat("SHOP_STAT_TRIM", ChMickair.Game.UI.GameSettings.SpeedText(polar.TrimKmh / 3.6f), Color.white);
-            Stat("SHOP_STAT_TOP", ChMickair.Game.UI.GameSettings.SpeedText(polar.TopKmh / 3.6f), Color.white);
-            Stat("SHOP_STAT_GLIDE", N(polar.BestGlide, 1), Color.white);
-            Stat("SHOP_STAT_SINK", N(polar.MinSink, 2) + " m/s", Color.white);
-            Stat("SHOP_STAT_STALL", Loc.F("SHOP_STALL_VALUE", (int)polar.StallCm, (int)Math.Round(WingStall.StallFraction(s) * 100f)), Color.white);
-            Stat("SHOP_STAT_KEYCAP", Loc.F("SHOP_KEYCAP_VALUE", (int)Math.Round(WingStall.KeyCapCm(s))), Color.white);
-            Stat("SHOP_STAT_EASE", new string('●', ease) + new string('○', 5 - ease), Color.white);
-            Stat("SHOP_STAT_WIND", Loc.F("SHOP_WIND_RANGE", ChMickair.Game.UI.GameSettings.SpeedText(a.WindMinKmh / 3.6f), ChMickair.Game.UI.GameSettings.SpeedText(a.WindMaxKmh / 3.6f)), Color.white);
+            Stat("SHOP_STAT_CERT", s.Certification, UiTheme.TextPrimary);
+            Stat("SHOP_STAT_AREA", N(s.FlatArea, 1) + " m²  (" + N(s.ProjectedArea, 1) + " m² projetés)", UiTheme.TextPrimary);
+            Stat("SHOP_STAT_LOADING", N(s.PtvMid() / s.FlatArea, 1) + " kg/m²", UiTheme.TextPrimary);
+            Stat("SHOP_STAT_SPAN", N(s.FlatSpan, 1) + " m  (" + N(s.ProjectedSpan, 1) + " m projetée)", UiTheme.TextPrimary);
+            Stat("SHOP_STAT_AR", N(s.FlatAspectRatio(), 1), UiTheme.TextPrimary);
+            Stat("SHOP_STAT_PTV", ((int)s.PtvMin) + " – " + ((int)s.PtvMax) + " kg", UiTheme.TextPrimary);
+            Stat("SHOP_STAT_TRIM", ChMickair.Game.UI.GameSettings.SpeedText(polar.TrimKmh / 3.6f), UiTheme.TextPrimary);
+            Stat("SHOP_STAT_TOP", ChMickair.Game.UI.GameSettings.SpeedText(polar.TopKmh / 3.6f), UiTheme.TextPrimary);
+            Stat("SHOP_STAT_GLIDE", N(polar.BestGlide, 1), UiTheme.TextPrimary);
+            Stat("SHOP_STAT_SINK", N(polar.MinSink, 2) + " m/s", UiTheme.TextPrimary);
+            Stat("SHOP_STAT_STALL", Loc.F("SHOP_STALL_VALUE", (int)polar.StallCm, (int)Math.Round(WingStall.StallFraction(s) * 100f)), UiTheme.TextPrimary);
+            Stat("SHOP_STAT_KEYCAP", Loc.F("SHOP_KEYCAP_VALUE", (int)Math.Round(WingStall.KeyCapCm(s))), UiTheme.TextPrimary);
+            Stat("SHOP_STAT_EASE", new string('●', ease) + new string('○', 5 - ease), UiTheme.TextPrimary);
+            Stat("SHOP_STAT_WIND", Loc.F("SHOP_WIND_RANGE", ChMickair.Game.UI.GameSettings.SpeedText(a.WindMinKmh / 3.6f), ChMickair.Game.UI.GameSettings.SpeedText(a.WindMaxKmh / 3.6f)), UiTheme.TextPrimary);
         }
 
         /// <summary>Caractère de la voile (trois lignes selon sa famille), effet de la taille choisie et avertissements durables

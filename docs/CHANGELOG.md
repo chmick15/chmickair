@@ -2,6 +2,20 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-15 — Identité visuelle, bloc 4 : écrans de base et logo branché
+- **Montage** pilote FBX + voile + vallée (`Assets/Branding/Resources/Branding/montage-16x9.jpg` 1600 × 900 et `montage-21x9.jpg` 2520 × 1080), voile Nuit de la palette composé dans l'image (0,82 → 0,62 à gauche, puis effacé vers le pilote). Régénération : `tools/unity_batch.sh -executeMethod ChMickair.EditorTools.BrandMontageCaptures.Run` (GPU requis).
+- **Écran titre** : logo horizontal (PNG transparent `branding/logo-sombre-transparent-1200.png`, copie 800 px `Resources/Branding/logo-horizontal.png`, produits par `generate_branding.py`) à la place du texte, filet or retiré, sous-titre conservé ; montage en fond (repli : ancienne image + voile 36 %). **Chargement** : montage + voile Nuit 50 % + logo ; barre honnête inchangée ; astuces sans doublon d'une partie à l'autre (`Sim/Hud/TipRotation.cs`, mémoire de 8 astuces en préférences ; 2 tests). **Menu pause** : petit logo en en-tête. Bouton principal (« Retour au jeu », « Continuer », « Jouer ») : teal par le token `Role.Primary` (l'or n'est plus que le focus) ; commentaires périmés corrigés.
+- **Splash Unity** : symbole du jeu (2 s) puis logo Unity (obligatoire en Personal), fond Abysse (`BrandSplashSetup.Apply`). **Favicon WebGL** : non fait, aucun gabarit `Assets/WebGLTemplates` (à ajouter avec `branding/icone-32.png` si l'export Web Unity est repris).
+- Captures : `BrandScreensCaptures` (titre / chargement / menu × fr/en/es × 100/150 %). Preuves `docs/fr/preuves/2026-12-15-{ecran-titre,chargement,menu-logo}.jpg`. Doc : `charte-graphique.md` § 9.
+
+## 2026-12-15 — Identité visuelle, bloc 3 (lots 2 et 3) : dialogues, champs, jauges, GPS, vario, boutique, carte
+- **Dialogues** : carte éclairée opaque (`CardIdle`) + petite vignette d'en-tête (`TabVignetteArt`, une par dialogue) ; titre raccourci pour ne pas passer dessous ; avertissement de « Quitter » descendu de 8 px (ne frôle plus la question à 150 %).
+- **Champ de texte** : contour fin Brume 45 % + fond Nuit 80 % (`Widgets.FieldSkin`, tous les champs passent par `PilotCreation.MakeNameField`).
+- **Couleurs en dur → tokens** : `FlightGauges` (plaque 96 % au lieu de 50 %, AA sur la neige), `GpsDevice`, `VarioInstrument` (LCD : verre neutre documenté, le reste palette), `ShopWindow` (20 `Color.white`), `MapScreen` / `RegionMap` (légende, UI, sélection, trace, câble). Relief et teintes catégorielles des repères : exception cartographique documentée.
+- **Corrigé** : libellés des champs du GPS en vol (FINESSE AIR…) invisibles depuis Sora (cadre 20 px ramené à 16 par la grille) ; cadre de 24 px.
+- Nouveau : `Sim/Hud/InstrumentPalette.cs`, `Game/UI/Kit/InstrumentTheme.cs` ; 19 paires de contraste (`Composants_bloc3_lots2_3_paires_lisibles`). Captures : `Bloc3Lot23Captures`. Preuves : `docs/fr/preuves/2026-12-15-composants-dialogue.jpg`, `…-gps-jauges.jpg`, `…-carte.jpg`. Doc : charte § 7 et § 11.1.
+- Reste : tailles de police et marges littérales ; `MissionScene`, `GearPreview`, `VirtualKeyboard`, `PlayHud.*`, `MissionHud.Todo` ; `HudOverlapCheck` « Stats × VentBoussole » à 125 / 150 %.
+
 ## 2026-12-15 — Identité visuelle, bloc 3 (lot 1) : composants UiKit restylés
 - **Boutons** : `UiKit.ButtonIdle` (presque noir) corrigé : les boutons courants prennent l'ardoise de la charte (`SurfaceIdle/High/Press`) ; `ButtonIdle/High/Press` = valeurs à l'écran. **Désactivé lisible** (`UiKit.DisabledStyle`, `UiKit.SetInteractable`, 8 fichiers de menus) : fond `#38434B`, libellé Brume 85 % (« S'équiper » grisé n'est plus un teal sombre sous encre).
 - **Dégradé doux sans texture** (`UiKit.SoftGradientFx`, `UiKit.Soften`) sur boutons, cartes, lignes de réglage et panneaux `Widgets.Panel` (bas plus sombre de 16 %) ; fonds clairs (focus or, onglet choisi, principal) laissés à plat pour garder les contrastes.

@@ -192,8 +192,19 @@ namespace ChMickair.Game.UI
             var p = _panel;
             _panelGroup = p.gameObject.AddComponent<CanvasGroup>();
             // En-tête : titre et sous-titre à gauche ; à droite Bulletin, Reprendre, puis Quitter (séparé, rouge au survol).
-            UiKit.Label(p, "Titre", "Ch'Mickair", 34f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, V(Pad, 20f), new Vector2(280f, 44f));
-            _subtitle = UiKit.Label(p, "Sous-titre", "", UiTheme.Size(TextSize.Caption), UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(Pad + 2f, 62f), new Vector2(300f, 26f));
+            // Bloc 4 : petit logo horizontal (72 px de haut, zone de protection comprise ≥ 64 px) à la place du texte « Ch'Mickair ».
+            var logoTex = BrandArt.Logo;
+            float subY = 62f;
+            if (logoTex != null)
+            {
+                var lr = UiKit.Obj(p, "Logo", TL, TL, V(Pad - 14f, 0f), new Vector2(72f * BrandArt.LogoAspect, 72f));
+                var li = lr.gameObject.AddComponent<RawImage>();
+                li.texture = logoTex;
+                li.raycastTarget = false;
+                subY = 72f;
+            }
+            else UiKit.Label(p, "Titre", "Ch'Mickair", 34f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, V(Pad, 20f), new Vector2(280f, 44f));
+            _subtitle = UiKit.Label(p, "Sous-titre", "", UiTheme.Size(TextSize.Caption), UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(Pad + 2f, subY), new Vector2(300f, 26f));
             _quit = Btn(p, "MENU_QUIT", V(0f, HeaderY), new Vector2(QuitW, HeaderH), UiTheme.Size(TextSize.Body), false, () => ShowQuitConfirm());
             UiKit.Tint(_quit, UiKit.DangerIdle, UiKit.DangerHigh, UiKit.DangerPress);
             _quitDivider = UiKit.Box(p, "Separateur quitter", UiKit.LineColor, TL, TL, V(0f, 24f), new Vector2(1f, 36f), UiKit.Pixel);
