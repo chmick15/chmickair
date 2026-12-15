@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recette Ch'Mickair</title>
+<style>
+:root{
+  --nuit:#05080B; --abysse:#0E131A; --creste:#33404A; --texte:#FFFFFF; --sourdine:#C3CCD4;
+  --or:#FFDB73; --teal:#2BB8A8; --rouge:#C7332E; --succes:#99FFB3; --avert:#FFBF73; --danger:#FF8C80;
+  --gris:#5B6B78;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; padding:16px; background:var(--nuit); color:var(--texte);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:1rem; line-height:1.45; max-width:1100px; margin-left:auto; margin-right:auto;
+}
+h1{color:var(--or); font-size:1.7rem; margin:.2rem 0 .4rem}
+h2{color:var(--or); font-size:1.25rem; margin:1.4rem 0 .6rem}
+h3{font-size:1rem; margin:0 0 .15rem; font-weight:600}
+p{margin:.35rem 0}
+a{color:var(--or)}
+:focus-visible{outline:3px solid var(--or); outline-offset:2px}
+.intro{color:var(--sourdine); margin-top:0}
+.cache{position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none}
+
+/* En-tête */
+.entete{background:var(--abysse); border:1px solid var(--creste); border-radius:10px; padding:16px; margin-bottom:16px}
+.champs{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px 14px; margin:10px 0}
+label.champ{display:flex; flex-direction:column; gap:4px; font-size:.95rem; color:var(--sourdine)}
+input[type=text],input[type=date],input[type=search],textarea{
+  background:var(--nuit); color:var(--texte); border:1px solid var(--creste); border-radius:6px;
+  padding:9px 10px; font:inherit; width:100%;
+}
+textarea{resize:vertical; min-height:3.2rem}
+input:focus,textarea:focus{outline:2px solid var(--or); outline-offset:0; border-color:var(--or)}
+
+.progression{margin:12px 0 4px}
+.barre{display:block; height:10px; background:var(--nuit); border:1px solid var(--creste); border-radius:6px; overflow:hidden}
+.barre>span{display:block; height:100%; width:0; background:var(--teal); transition:width .2s}
+#cpt-global{font-size:.95rem; color:var(--sourdine); margin:.4rem 0 0}
+
+.actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+.btn{
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 14px;
+  border-radius:8px; border:1px solid transparent; font:inherit; font-weight:600; cursor:pointer;
+  background:var(--teal); color:var(--nuit); text-decoration:none; text-align:center;
+}
+.btn:hover{filter:brightness(1.08)}
+.btn-secondaire{background:var(--creste); color:var(--texte); border-color:var(--gris)}
+.btn-danger{background:var(--rouge); color:#fff}
+.btn-petit{min-height:36px; padding:6px 10px; font-size:.9rem}
+
+.alerte{margin:12px 0 0; padding:10px 12px; border-radius:8px; border:1px solid var(--danger); color:var(--danger); background:#2a1816}
+.notice{margin:10px 0 0; padding:8px 12px; border-radius:8px; border:1px solid var(--teal); color:var(--texte); background:#0b2421; font-size:.95rem}
+[hidden]{display:none !important}
+
+/* Sommaire */
+.sommaire{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0}
+.sommaire a{
+  display:inline-flex; gap:6px; align-items:center; padding:6px 10px; border-radius:999px;
+  background:var(--abysse); border:1px solid var(--creste); color:var(--texte); text-decoration:none; font-size:.9rem;
+}
+.sommaire .chip-cpt{color:var(--sourdine); font-variant-numeric:tabular-nums}
+
+/* Sections */
+.section{background:var(--abysse); border:1px solid var(--creste); border-radius:10px; margin:10px 0; overflow:hidden}
+.section>summary{
+  cursor:pointer; list-style:none; padding:12px 14px; display:grid; gap:6px;
+  grid-template-columns:1fr auto; align-items:center; min-height:44px;
+}
+.section>summary::-webkit-details-marker{display:none}
+.section>summary::before{content:"▸"; color:var(--or); display:inline-block; margin-right:8px; transition:transform .15s}
+.section[open]>summary::before{transform:rotate(90deg)}
+.s-titre{font-weight:700; font-size:1.08rem; color:var(--or)}
+.s-cpt{color:var(--sourdine); font-variant-numeric:tabular-nums; font-size:.95rem}
+.section>summary .barre{grid-column:1 / -1}
+.cas-liste{padding:6px 10px 12px; display:grid; gap:10px}
+
+/* Cas */
+.cas{background:var(--creste); border-radius:8px; padding:12px; border:1px solid #475662}
+.cas-tete .detail{color:var(--sourdine); font-size:.9rem; margin:.1rem 0 0}
+.statuts{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 6px}
+.statut{position:relative; display:inline-flex}
+.statut input{position:absolute; opacity:0; width:1px; height:1px; margin:0}
+.statut .lbl{
+  display:inline-flex; align-items:center; min-height:40px; padding:6px 12px; border-radius:999px;
+  border:1px solid var(--gris); background:var(--abysse); color:var(--texte); cursor:pointer; user-select:none; font-size:.95rem;
+}
+.statut:hover .lbl{border-color:var(--or)}
+.statut input:focus-visible + .lbl{outline:3px solid var(--or); outline-offset:2px}
+.statut input:checked + .lbl{font-weight:700}
+.st-todo input:checked + .lbl,.st-na input:checked + .lbl{background:var(--gris); color:#fff; border-color:var(--gris)}
+.st-ok input:checked + .lbl{background:var(--succes); color:var(--nuit); border-color:var(--succes)}
+.st-pb input:checked + .lbl{background:var(--danger); color:var(--nuit); border-color:var(--danger)}
+.st-acc input:checked + .lbl{background:var(--avert); color:var(--nuit); border-color:var(--avert)}
+.statut-texte{display:none}
+.comm{display:flex; flex-direction:column; gap:4px; font-size:.92rem; color:var(--sourdine); margin-top:4px}
+
+.captures{margin-top:8px}
+.zone-depot{
+  border:2px dashed var(--gris); border-radius:8px; padding:10px; text-align:center; color:var(--sourdine);
+  background:var(--abysse); font-size:.92rem;
+}
+.zone-depot.survol{border-color:var(--or); color:var(--texte)}
+.zone-depot p{margin:0 0 6px}
+.btn-fichier{display:inline-flex; align-items:center; min-height:38px; padding:6px 12px; border-radius:8px; background:var(--teal); color:var(--nuit); font-weight:600; cursor:pointer}
+.btn-fichier:focus-within{outline:3px solid var(--or); outline-offset:2px}
+.vignettes{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+.vignettes:empty{display:none}
+.vignette{padding:0; border:1px solid var(--or); border-radius:6px; background:var(--nuit); cursor:pointer; width:96px; height:72px; overflow:hidden}
+.vignette img{width:100%; height:100%; object-fit:cover; display:block}
+.vignette:hover{outline:2px solid var(--danger)}
+.texte-impr{display:none}
+
+/* Pages libres */
+.libres{background:var(--abysse); border:1px solid var(--creste); border-radius:10px; padding:12px 14px; margin-top:16px}
+.libres label{display:flex; flex-direction:column; gap:4px; margin:8px 0; color:var(--sourdine)}
+.libres textarea{min-height:7rem}
+
+.consigne{margin:18px 0 8px; padding:12px 14px; border-left:4px solid var(--or); background:var(--abysse); border-radius:6px; color:var(--texte)}
+.consigne code{color:var(--or)}
+footer{color:var(--sourdine); font-size:.85rem; margin:16px 0}
+
+@media (max-width:640px){
+  body{padding:12px}
+  h1{font-size:1.4rem}
+  .actions .btn{flex:1 1 46%}
+  .statut .lbl{font-size:.9rem; padding:6px 10px}
+  .vignette{width:80px; height:60px}
+}
+
+/* Impression */
+@media print{
+  @page{size:A4; margin:14mm}
+  body{background:#fff; color:#000; padding:0; max-width:none; font-size:10pt}
+  h1,h2,.s-titre{color:#000}
+  .no-print,.sommaire,.actions,.progression,.alerte,.notice,.consigne,footer,.zone-depot,.cache,.statuts,.section>summary .barre,.s-cpt{display:none !important}
+  .entete,.libres,.section,.cas{background:#fff !important; color:#000; border:1px solid #999; box-shadow:none}
+  .section{break-inside:auto; margin:0; border:none}
+  .section>summary{display:block; padding:0 0 4px}
+  .section>summary::before{content:none}
+  #sections>details.section{break-before:page}
+  #sections>details.section:first-of-type{break-before:auto}
+  .libres{break-before:page}
+  .cas{break-inside:avoid; margin-bottom:6pt; padding:6pt; border:1px solid #bbb}
+  .cas-liste{padding:0; display:block}
+  .cas-tete .detail{color:#333}
+  .statut-texte{display:block; font-weight:700}
+  .cas.vierge{display:none}
+  input[type=text],input[type=date],input[type=search]{border:none; border-bottom:1px solid #999; background:transparent; color:#000; padding:2px 0}
+  .impression textarea{display:none}
+  .impression .texte-impr{display:block; white-space:pre-wrap; border:1px solid #bbb; padding:3pt; margin-top:3pt; color:#000; min-height:0}
+  .impression .sans-texte{display:none}
+  .vignettes{display:flex !important; margin-top:4pt}
+  .vignette{border:1px solid #999; width:5cm; height:auto; cursor:default}
+  .vignette img{width:5cm; height:auto; object-fit:contain}
+  .vignette:hover{outline:none}
+  .comm{color:#000}
+  .libres .comm,.libres label{color:#000}
+  .sommaire{display:none}
+  a{color:#000; text-decoration:none}
+}
+</style>
+</head>
+<body class="">
+
+<header class="entete">
+  <h1>Recette Ch'Mickair</h1>
+  <p class="intro">Outil de recette hors ligne : cochez chaque cas, ajoutez un commentaire ou une capture, puis exportez le rapport. Tout est sauvegardé automatiquement dans ce navigateur.</p>
+  <div class="champs">
+    <label class="champ">Titre de la recette
+      <input type="text" id="f-titre" maxlength="120">
+    </label>
+    <label class="champ">Date
+      <input type="date" id="f-date">
+    </label>
+    <label class="champ">Version du jeu
+      <input type="text" id="f-version" maxlength="40" placeholder="ex. v34">
+    </label>
+    <label class="champ">Pseudo du testeur
+      <input type="text" id="f-pseudo" maxlength="40" placeholder="ex. Camille">
+    </label>
+  </div>
+
+  <div class="progression">
+    <span class="barre" aria-hidden="true"><span id="barre-globale"></span></span>
+    <p id="cpt-global" role="status">0 / 0 traités</p>
+  </div>
+
+  <nav class="actions no-print" aria-label="Actions">
+    <button type="button" class="btn" id="b-export-md">Exporter le rapport (Markdown)</button>
+    <button type="button" class="btn btn-secondaire" id="b-captures">Télécharger les captures</button>
+    <button type="button" class="btn btn-secondaire" id="b-imprimer">Imprimer / PDF</button>
+    <button type="button" class="btn btn-secondaire btn-petit" id="b-deplier">Tout déplier</button>
+    <button type="button" class="btn btn-secondaire btn-petit" id="b-replier">Tout replier</button>
+    <button type="button" class="btn btn-danger" id="b-reset">Tout réinitialiser</button>
+  </nav>
+  <p class="alerte" id="alerte" role="alert" hidden></p>
+  <p class="notice" id="notice" role="status" hidden></p>
+</header>
+
+<nav class="sommaire" id="sommaire" aria-label="Sections"></nav>
+
+<main id="sections"></main>
+
+<section class="libres" id="libres">
+  <h2>Pages libres</h2>
+  <label>UI/UX : idées, impressions, priorités
+    <textarea id="t-ui" data-libre="ui" rows="6" data-print></textarea>
+  </label>
+  <label>Fonctionnalités : idées, manques, priorités
+    <textarea id="t-fonc" data-libre="fonc" rows="6" data-print></textarea>
+  </label>
+</section>
+
+<p class="consigne no-print">Copiez le .md dans <code>docs/fr/</code> et les captures dans <code>docs/fr/preuves/</code> — Claude les lira directement dans le dépôt.</p>
+<footer class="no-print">Recette hors ligne : aucune donnée n'est envoyée ailleurs. Les captures sont réduites à 800 px et enregistrées dans ce navigateur seulement.</footer>
+
+<script>
+/*--- DEBUT NOYAU ---*/
+const CLE_STOCKAGE = 'chmickair-recette-v1';
+const LIBELLES = { todo:'À faire', ok:'OK', pb:'Problème', acc:'Accepté', na:'Non disponible' };
+
+const LECONS = [
+  "1. Pré-vol et vent", "2. Gonflage et temporisation", "3. Décollage", "4. Virages aux freins",
+  "5. Virages à la sellette (ton siège)", "6. Oreilles et accélérateur", "7. Thermique",
+  "8. Premier vol jusqu'à l'atterrissage", "9. Approche et posé", "10. Brevet de pilote (examen)",
+  "11. Fermeture asymétrique", "12. Fermeture frontale", "13. Vol de pente", "14. Soaring (ascendance de crête)",
+  "15. Acrobatie de base", "16. Speedfly (couloir)", "17. Vol longue distance", "18. Cross : triangle de balises",
+  "19. Descente rapide (oreilles et spirale)", "20. Thermique : centrage et enroulement serré",
+  "21. Passage de la manche (approche maîtrisée)", "22. Vent fort : tenir sur place", "23. Plouf du matin (air calme)",
+  "24. Ligne droite, bras hauts", "25. Virages doux : 90° et 180°", "26. Contrôle de vitesse aux freins",
+  "27. Approche en U et posé dans la zone", "28. Huit autour du posé du Soaring",
+  "29. Tangage : amortir une abattée", "30. Accélérateur et cap tenu", "31. Approche en S et posé précis",
+  "32. Virages engagés, sans spirale", "33. Wing-over léger", "34. Fermeture asymétrique : tenir le cap",
+  "35. Approche courte par vent fort", "36. Arrondi et posé doux", "37. Posé, tuer et plier la voile",
+  "38. Roulis à la sellette", "39. Tangage aux freins", "40. Premier wing-over", "41. Wing-overs enchaînés",
+  "42. 360 engagés et sortie", "43. Abattée contrôlée", "44. Gonflage de la petite voile", "45. Décollage court",
+  "46. Suivre la pente", "47. Virages en S", "48. Balises du couloir", "49. Accélérateur, oreilles et finesse",
+  "50. Posé précis au pied du couloir", "51. Looping", "52. Spirale asymétrique", "53. SAT", "54. Hélicoptère",
+  "55. Infinity tumbling", "56. Choisir sa voile"
+];
+
+function sec(id, titre, cas, opts){
+  return {
+    id: id, titre: titre, nd: !!(opts && opts.nd),
+    cas: cas.map(function(x, i){
+      return { id: id + '-' + String(i + 1).padStart(2, '0'), label: x[0], detail: x[1] || '' };
+    })
+  };
+}
+const DETAIL_LECON = "Action claire, hauteur suffisante, fin réalisable.";
+const DETAIL_MISSION = "Décollage possible · conditions de vol claires · atterrissage réalisable · récompense versée.";
+const DETAIL_VOILE = "Achetable en tailles S, M et L ; coloris visibles ; fiche de vol cohérente avec la voile.";
+
+const MISSIONS = [
+  "Trois kilomètres depuis les Alpages", "Posé de précision à Saint-Aile", "Posé de précision au Lac",
+  "Six kilomètres du Cumulus", "Balises du Cumulus", "Balises des Alpages", "200 m dans le Cumulus",
+  "150 m dans la Brise", "Huit kilomètres du Venturi", "Balises de la Brise", "Posé de précision à la pente-école",
+  "Quatre kilomètres de la Brise", "Dix minutes en l'air", "Aller-retour du Cumulus", "Posé à l'Acro",
+  "Posé de précision du Cross", "Monter à la crête du Soaring à pied", "180 m au Venturi"
+];
+const DEFIS = [
+  "Défi du jour : Balises du Cumulus", "Défi du jour : Balises de la Brise", "Défi du jour : Aller-retour du Cumulus",
+  "Défi du jour : Balises du Cumulus à l'envers", "Défi du jour : Balises de Port-Thermique",
+  "Défi du jour : Des Alpages à Saint-Aile"
+];
+const COMPETITIONS = [
+  "Course des Alpages", "Précision depuis le Soaring", "Course longue du Cumulus", "Vitesse de la Brise",
+  "Distance libre", "Précision en série (3 manches)", "Durée au soaring", "Tour des Prés", "Précision de l'Acro",
+  "Tour des crêtes", "Montée de la crête du Soaring"
+];
+const VOILES = [
+  "Niko Bio", "Niko École", "Niko Tranquila", "Niko Prado", "Niko Zénith", "Niko Duo",
+  "Piej Cross", "Piej Ruta", "Piej Vieja", "Piej Randa", "Piej Alizé", "Piej Borée",
+  "Nanard Mini", "Nanard Soar", "Nanard Brisa", "Nanard Zéphyr", "Nanard Sprint", "Nanard Volta",
+  "Ch'Mick Acro", "Ch'Mick Pivot", "Ch'Mick Vortex", "Ch'Mick Cometa", "Ch'Mick Épure", "Ch'Mick Javelot"
+];
+
+const SECTIONS = [
+  sec('titre', 'Écran titre', [
+    ["Bouton « Continuer »", "Reprend la dernière partie ; absent ou grisé sans sauvegarde."],
+    ["Bouton « Recommencer »", "Demande une confirmation avant d'effacer la progression."],
+    ["Bouton « Langue »", "Change la langue sans quitter l'écran ; le titre reste lisible."],
+    ["Bouton « Crédits »", "Ouvre les crédits ; retour au titre possible."],
+    ["Bouton « Quitter »", "Demande une confirmation puis ferme le jeu."],
+    ["Navigation souris, clavier et manette", "Chaque bouton est atteignable et visible."],
+    ["Logo et fond sans chevauchement à 150 %", ""],
+    ["Aucun libellé tronqué dans les 3 langues", ""]
+  ]),
+  sec('chargement', 'Chargement', [
+    ["Barre de progression honnête", "Elle avance avec le vrai chargement, sans blocage apparent."],
+    ["Astuces lisibles et variées", "Pas de doublon d'une partie à l'autre."],
+    ["Fondu d'entrée et de sortie", "Sans saccade ni écran noir prolongé."],
+    ["Texte de chargement", "Pas de pourcentage nu ni clé de texte affichée."],
+    ["Durée d'attente raisonnable", ""]
+  ]),
+  sec('menus', 'Menus (6 onglets)', [
+    ["Onglet « Aller à »", ""], ["Onglet « Défis »", ""], ["Onglet « Équipement »", ""],
+    ["Onglet « Météo »", ""], ["Onglet « Pilotage »", ""], ["Onglet « Réglages »", ""],
+    ["Navigation à la souris", ""], ["Navigation au clavier", "Tab / flèches / Entrée : le focus reste visible."],
+    ["Navigation à la manette", ""], ["Textes à 150 % : aucun chevauchement", ""],
+    ["Libellés tronqués : aucun", ""], ["Retour arrière cohérent entre onglets", ""]
+  ]),
+  sec('ecole', 'École (56 leçons)', LECONS.map(function(l){ return [l, DETAIL_LECON]; })),
+  sec('missions', 'Missions, défis et compétitions', [].concat(
+    MISSIONS.map(function(m){ return ["Mission : " + m, DETAIL_MISSION]; }),
+    DEFIS.map(function(d){ return [d, DETAIL_MISSION]; }),
+    COMPETITIONS.map(function(c){ return ["Compétition : " + c, DETAIL_MISSION]; }),
+    [["Défi « Vol rasant suivi » (bug V1)", "Doit pouvoir se terminer et se valider."]]
+  )),
+  sec('boutique', 'Boutique', [].concat(
+    VOILES.map(function(v){ return ["Voile : " + v, DETAIL_VOILE]; }),
+    [
+      ["Tailles PTV", "Affichage et choix des tailles corrects."],
+      ["Achat hors PTV", "Avertissement puis double appui pour confirmer."],
+      ["Vêtements et accessoires homme", ""],
+      ["Vêtements et accessoires femme", ""],
+      ["Tenue Kim Possible (code « kim_possible »)", "Le code débloque la tenue ; aucun doublon."],
+      ["Prix et pièces affichés correctement", ""],
+      ["Libellés de boutique non tronqués", ""]
+    ]
+  )),
+  sec('vol', 'Vol', [
+    ["Décollage : technique 1", ""], ["Décollage : technique 2", ""], ["Décollage : technique 3", ""],
+    ["Thermiques : ascendance perceptible", ""], ["Oreilles", "Ouverture et fermeture, effet sur la vitesse."],
+    ["Décrochage", "Signal clair, sortie possible."], ["Fermeture", ""], ["Pliage de la voile", ""],
+    ["Posé", "Atterrissage réalisable dans la zone."], ["Amerrissage au lac", ""],
+    ["Secours : rangement", ""], ["Secours : lancement", ""], ["Secours : voile principale", ""]
+  ]),
+  sec('hud', 'Affichage (HUD)', [
+    ["Vario", ""], ["GPS", ""], ["Carte (touche M)", ""], ["Mini-carte", ""],
+    ["Mode essentiel", ""], ["Mode standard", ""], ["Mode complet", ""],
+    ["Messages : jamais bruts, tronqués ni superposés", ""],
+    ["Carte et instructions de leçon", "Ne se chevauchent pas."]
+  ]),
+  sec('rando', 'Randonnée (Hike & Fly)', [
+    ["Marche", ""], ["Vélo", ""], ["Minibus / bus magique", ""], ["Remontées mécaniques", ""],
+    ["Itinéraires", ""], ["Fatigue", "Effet visible et réversible."], ["Sac", ""]
+  ]),
+  sec('meteo', 'Météo', [
+    ["Préréglages", ""], ["Bulletin", ""], ["Vent", ""], ["Brises", ""], ["Fœhn", ""], ["Radio", ""],
+    ["Thermiques après environ 10 h", ""], ["Sonde U", ""], ["Oiseaux", ""],
+    ["Visualisation : 4 modes", ""], ["Carte des thermiques", ""]
+  ]),
+  sec('audio', 'Audio', [
+    ["Musique « Ciel Bémol » (menu)", ""], ["Musique « Vallée » (vol)", ""],
+    ["Musique « Vallée » (montée cross)", ""], ["Musique « Volt » (speedfly / compétition)", ""],
+    ["Musique « Veridis » (lobby)", ""], ["Musique « Dale » (manche)", ""],
+    ["Choix de piste et rotation du menu", ""],
+    ["Volumes musique / effets / ambiance (bug G2)", "Chaque curseur agit réellement."],
+    ["Son repris après la pause", ""], ["Son coupé dans les réglages", ""]
+  ]),
+  sec('multi', 'Multijoueur (« En ligne »)', [
+    ["Créer une salle", ""], ["Rejoindre par code", ""], ["6 places maximum", ""],
+    ["Manche jouable à plusieurs", ""], ["Classement identique pour tous", ""],
+    ["Pas de pièces gagnées en ligne", ""], ["Déconnexion propre", "Retour au menu sans blocage."]
+  ]),
+  sec('acro', 'Acro', [
+    ["Wing-over", ""], ["Looping", ""], ["Spirale", ""], ["SAT", ""], ["Hélicoptère", ""], ["Infinity", ""],
+    ["Décrochage (voile Nanard)", ""]
+  ]),
+  sec('pilote', 'Pilote', [
+    ["Pilote homme (FBX)", ""], ["Pilote femme (FBX)", ""], ["Tenues", ""],
+    ["FPV : mains visibles", "Les poings restent visibles pendant le freinage."]
+  ]),
+  sec('mobile', 'Mobile du pilote', [
+    ["Photos", "Peut être absent : cocher « Non disponible »."],
+    ["Journal de vol", "Peut être absent : cocher « Non disponible »."],
+    ["Options", "Peut être absent : cocher « Non disponible »."]
+  ], { nd: true }),
+  sec('recompenses', 'Récompenses et pièces', [
+    ["Bilan de vol", ""], ["Paliers", ""], ["Plafond à 30 pièces", ""], ["Sauvegarde des pièces", ""]
+  ]),
+  sec('sauvegarde', 'Sauvegarde et chargement', [
+    ["Reprise d'une partie", ""], ["Export de la sauvegarde", ""], ["Retour au titre", ""]
+  ]),
+  sec('langues', 'Langues FR / EN / ES', [
+    ["Français", ""], ["Anglais", ""], ["Espagnol", ""],
+    ["Aucun pourcentage nu", ""], ["Aucune clé de texte manquante", ""],
+    ["Changement de langue en cours de partie (bug G3)", ""]
+  ]),
+  sec('performance', 'Performance', [
+    ["Chargement de la vallée", ""], ["IPS en vol", ""], ["Chargement d'une épreuve", ""]
+  ]),
+  sec('accessibilite', 'Accessibilité', [
+    ["Texte à 150 %", ""], ["Mode daltonien", ""], ["Jeu jouable à la manette seule", ""]
+  ])
+];
+
+function aujourdhui(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function valideDate(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
+function etatDefaut(){
+  return { v: 1, entete: { titre: "Recette Ch'Mickair", date: aujourdhui(), version: '', pseudo: '' },
+           cas: {}, libres: { ui: '', fonc: '' } };
+}
+function slug(s){
+  return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
+}
+function statutDe(etat, id){
+  const st = etat.cas && etat.cas[id];
+  return (st && st.s) || 'todo';
+}
+function estExporte(st){
+  return !!st && ((!!st.s && st.s !== 'todo') || String(st.c || '').trim() !== '' || (!!st.p && st.p.length > 0));
+}
+function listeCaptures(etat, sections){
+  const out = [];
+  let n = 0;
+  sections.forEach(function(s){
+    s.cas.forEach(function(c){
+      const st = etat.cas && etat.cas[c.id];
+      if (!st || !st.p) return;
+      st.p.forEach(function(p, idx){
+        n++;
+        out.push({ n: n, cas: c.id, idx: idx, section: s.id, nomFichier: 'preuve-' + n + '-' + slug(s.titre) + '.jpg', d: p.d });
+      });
+    });
+  });
+  return out;
+}
+function compterStatuts(etat, sections){
+  const r = { tot: 0, fait: 0, todo: 0, ok: 0, pb: 0, acc: 0, na: 0, par: {} };
+  sections.forEach(function(s){
+    const p = { tot: 0, fait: 0 };
+    s.cas.forEach(function(c){
+      const v = statutDe(etat, c.id);
+      r.tot++; p.tot++; r[v]++;
+      if (v !== 'todo') { r.fait++; p.fait++; }
+    });
+    r.par[s.id] = p;
+  });
+  return r;
+}
+/* Échappement Markdown : le texte saisi ne doit jamais casser le rapport. */
+function mdEchap(s){
+  return String(s == null ? '' : s).replace(/[\\`*_\[\]<>|#~]/g, '\\$&');
+}
+/* Une ligne de texte libre : on neutralise aussi les marqueurs de liste ou de titre en début de ligne. */
+function mdLigne(l){
+  return mdEchap(l).replace(/^(\s*)([-+]|\d+\.)(?=\s)/, '$1\\$2');
+}
+function mdLignes(texte, suite){
+  return String(texte == null ? '' : texte).replace(/\r/g, '').split('\n')
+    .map(function(l){ return l.trim(); }).filter(function(l){ return l !== ''; })
+    .map(function(l, i){ return (i === 0 ? '' : suite) + mdLigne(l); }).join('\n');
+}
+function mdCitation(texte){
+  const t = String(texte || '').replace(/\r/g, '').split('\n');
+  return t.map(function(l){ return l.trim() ? '> ' + mdLigne(l.trim()) : '>'; }).join('\n');
+}
+function mdCellule(s){
+  const t = String(s || '').replace(/\s+/g, ' ').trim();
+  return t ? mdEchap(t) : '—';
+}
+function construireMarkdown(etat, sections){
+  const e = etat.entete || {};
+  const date = valideDate(e.date) ? e.date : aujourdhui();
+  const titre = String(e.titre || '').trim() || "Recette Ch'Mickair";
+  const L = [];
+  L.push('# ' + mdEchap(titre), '');
+  L.push('| Champ | Valeur |', '|---|---|');
+  L.push('| Date | ' + date + ' |');
+  L.push('| Version du jeu | ' + mdCellule(e.version) + ' |');
+  L.push('| Testeur | ' + mdCellule(e.pseudo) + ' |', '');
+
+  const k = compterStatuts(etat, sections);
+  L.push('## Résumé', '');
+  L.push('- Cas au total : ' + k.tot);
+  L.push('- OK : ' + k.ok);
+  L.push('- Problème : ' + k.pb);
+  L.push('- Accepté : ' + k.acc);
+  L.push('- Non disponible : ' + k.na);
+  L.push('- À faire : ' + k.todo, '');
+
+  const numero = {};
+  listeCaptures(etat, sections).forEach(function(x){ numero[x.cas + '|' + x.idx] = x; });
+
+  sections.forEach(function(s, i){
+    L.push('## ' + (i + 1) + '. ' + mdEchap(s.titre), '');
+    const lignes = [];
+    s.cas.forEach(function(c){
+      const st = etat.cas && etat.cas[c.id];
+      if (!estExporte(st)) return;
+      const v = statutDe(etat, c.id);
+      lignes.push('- **' + mdEchap(c.label) + '** : ' + LIBELLES[v]);
+      const com = String(st.c || '').trim();
+      if (com) lignes.push('    - Commentaire : ' + mdLignes(com, '      '));
+      (st.p || []).forEach(function(p, idx){
+        const x = numero[c.id + '|' + idx];
+        lignes.push('    - ![capture](preuves/' + x.nomFichier + ')');
+      });
+    });
+    if (lignes.length) L.push(lignes.join('\n'), '');
+    else L.push('_Aucun cas renseigné._', '');
+  });
+
+  L.push('## Pages libres', '');
+  [['UI/UX', 'ui'], ['Fonctionnalités', 'fonc']].forEach(function(p){
+    L.push('### ' + p[0], '');
+    const txt = String((etat.libres && etat.libres[p[1]]) || '').trim();
+    L.push(txt ? mdCitation(txt) : '_Rien à signaler._', '');
+  });
+  return L.join('\n') + '\n';
+}
+/*--- FIN NOYAU ---*/
+
+/* ---------- Interface ---------- */
+let etat = etatDefaut();
+let alerteQuota = false;
+let timerSauve = null;
+const $ = function(s){ return document.querySelector(s); };
+const $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function alerte(msg){
+  const a = $('#alerte');
+  if (!msg) { a.hidden = true; a.textContent = ''; return; }
+  a.textContent = msg; a.hidden = false;
+}
+let timerNotice = null;
+function notifier(msg){
+  const n = $('#notice');
+  n.textContent = msg; n.hidden = false;
+  clearTimeout(timerNotice);
+  timerNotice = setTimeout(function(){ n.hidden = true; }, 6000);
+}
+function charger(){
+  try{
+    const raw = localStorage.getItem(CLE_STOCKAGE);
+    if (raw){
+      const o = JSON.parse(raw);
+      if (o && typeof o === 'object'){
+        const d = etatDefaut();
+        etat = {
+          v: 1,
+          entete: Object.assign(d.entete, o.entete || {}),
+          cas: (o.cas && typeof o.cas === 'object') ? o.cas : {},
+          libres: Object.assign(d.libres, o.libres || {})
+        };
+      }
+    }
+  }catch(err){ /* stockage indisponible ou données illisibles : on repart d'un état vide */ }
+  if (!valideDate(etat.entete.date)) etat.entete.date = aujourdhui();
+}
+function sauver(){
+  try{
+    localStorage.setItem(CLE_STOCKAGE, JSON.stringify(etat));
+    if (alerteQuota){ alerteQuota = false; alerte(''); }
+  }catch(err){
+    try{
+      const sans = JSON.parse(JSON.stringify(etat));
+      Object.keys(sans.cas).forEach(function(k){ delete sans.cas[k].p; });
+      localStorage.setItem(CLE_STOCKAGE, JSON.stringify(sans));
+      alerteQuota = true;
+      alerte("Stockage du navigateur plein à cause des captures : les textes sont sauvegardés, mais les captures ne le seront pas après rechargement. Exportez le rapport et les captures avant de fermer la page.");
+    }catch(err2){
+      alerteQuota = true;
+      alerte("Le stockage du navigateur est indisponible (quota dépassé ou navigation privée) : rien n'est sauvegardé. Exportez le rapport avant de fermer la page.");
+    }
+  }
+}
+function sauverDiffere(){
+  clearTimeout(timerSauve);
+  timerSauve = setTimeout(sauver, 400);
+}
+function etatCas(id){
+  if (!etat.cas[id]) etat.cas[id] = { s: 'todo', c: '', p: [] };
+  if (!etat.cas[id].p) etat.cas[id].p = [];
+  return etat.cas[id];
+}
+
+function rendreEntete(){
+  $('#f-titre').value = etat.entete.titre || '';
+  $('#f-date').value = valideDate(etat.entete.date) ? etat.entete.date : aujourdhui();
+  $('#f-version').value = etat.entete.version || '';
+  $('#f-pseudo').value = etat.entete.pseudo || '';
+  $('#t-ui').value = etat.libres.ui || '';
+  $('#t-fonc').value = etat.libres.fonc || '';
+}
+
+function rendreCas(s, c){
+  const st = etat.cas[c.id] || {};
+  const v = st.s || 'todo';
+  const opts = [['todo', '☐ À faire'], ['ok', '✔ OK'], ['pb', '✘ Problème'], ['acc', '⚠ Accepté']];
+  if (s.nd) opts.push(['na', 'Non disponible']);
+  const radios = opts.map(function(o){
+    return '<label class="statut st-' + o[0] + '"><input type="radio" name="st-' + c.id + '" value="' + o[0] + '" data-cas="' + c.id + '"' +
+      (v === o[0] ? ' checked' : '') + '><span class="lbl">' + o[1] + '</span></label>';
+  }).join('');
+  return '<article class="cas" id="c-' + c.id + '">' +
+    '<div class="cas-tete"><h3>' + esc(c.label) + '</h3>' +
+    (c.detail ? '<p class="detail">' + esc(c.detail) + '</p>' : '') + '</div>' +
+    '<div class="statuts" role="radiogroup" aria-label="Statut : ' + esc(c.label) + '">' + radios + '</div>' +
+    '<p class="statut-texte">Statut : ' + LIBELLES[v] + '</p>' +
+    '<label class="comm"><span>Commentaire</span><textarea rows="2" data-cas-texte="' + c.id + '">' + esc(st.c || '') + '</textarea></label>' +
+    '<div class="captures">' +
+      '<div class="zone-depot no-print" data-cas-zone="' + c.id + '" tabindex="0">' +
+        '<p>Glisser une image ici, ou</p>' +
+        '<label class="btn-fichier">Joindre une capture' +
+          '<input type="file" accept="image/*" multiple class="cache" data-cas-fichier="' + c.id + '"></label>' +
+      '</div>' +
+      '<div class="vignettes" id="v-' + c.id + '"></div>' +
+    '</div>' +
+  '</article>';
+}
+function rendreVignettes(id){
+  const box = document.getElementById('v-' + id);
+  if (!box) return;
+  const st = etat.cas[id] || {};
+  box.innerHTML = (st.p || []).map(function(p, i){
+    return '<button type="button" class="vignette" data-cas-vign="' + id + '" data-idx="' + i + '" title="Cliquer pour retirer cette capture" aria-label="Retirer la capture ' + (i + 1) + '">' +
+      '<img src="' + p.d + '" alt="Capture ' + (i + 1) + '"></button>';
+  }).join('');
+}
+function majStatutCas(id){
+  const art = document.getElementById('c-' + id);
+  if (!art) return;
+  art.querySelector('.statut-texte').textContent = 'Statut : ' + LIBELLES[statutDe(etat, id)];
+}
+function rendreSections(){
+  let html = '', somm = '';
+  SECTIONS.forEach(function(s, i){
+    html += '<details class="section" id="s-' + s.id + '"><summary>' +
+      '<span class="s-titre">' + (i + 1) + '. ' + esc(s.titre) + '</span>' +
+      '<span class="s-cpt" data-cpt="' + s.id + '"></span>' +
+      '<span class="barre" aria-hidden="true"><span data-bar="' + s.id + '"></span></span>' +
+      '</summary><div class="cas-liste">' + s.cas.map(function(c){ return rendreCas(s, c); }).join('') +
+      '</div></details>';
+    somm += '<a href="#s-' + s.id + '">' + esc(s.titre) + ' <span class="chip-cpt" data-chip="' + s.id + '"></span></a>';
+  });
+  $('#sections').innerHTML = html;
+  $('#sommaire').innerHTML = somm;
+  SECTIONS.forEach(function(s){ s.cas.forEach(function(c){ rendreVignettes(c.id); }); });
+}
+
+function maj(){
+  const k = compterStatuts(etat, SECTIONS);
+  const pct = k.tot ? Math.round(100 * k.fait / k.tot) : 0;
+  $('#barre-globale').style.width = pct + '%';
+  $('#cpt-global').textContent = k.fait + ' / ' + k.tot + ' traités (' + pct + ' %) · OK ' + k.ok +
+    ' · Problème ' + k.pb + ' · Accepté ' + k.acc + (k.na ? ' · Non disponible ' + k.na : '') + ' · À faire ' + k.todo;
+  SECTIONS.forEach(function(s){
+    const p = k.par[s.id];
+    const t = p.tot ? Math.round(100 * p.fait / p.tot) : 0;
+    const cpt = document.querySelector('[data-cpt="' + s.id + '"]');
+    const bar = document.querySelector('[data-bar="' + s.id + '"]');
+    const chip = document.querySelector('[data-chip="' + s.id + '"]');
+    if (cpt) cpt.textContent = p.fait + ' / ' + p.tot + ' traités';
+    if (bar) bar.style.width = t + '%';
+    if (chip) chip.textContent = p.fait + '/' + p.tot;
+  });
+}
+function rendreTout(){
+  rendreEntete();
+  rendreSections();
+  maj();
+}
+
+/* Captures : réduction en JS (800 px max, JPEG 0,82) */
+function reduireImage(fichier){
+  return new Promise(function(resolve, reject){
+    if (!/^image\//.test(fichier.type)){
+      reject(new Error("« " + fichier.name + " » n'est pas une image."));
+      return;
+    }
+    const url = URL.createObjectURL(fichier);
+    const img = new Image();
+    img.onload = function(){
+      try{
+        const max = 800;
+        const l = Math.max(img.naturalWidth, img.naturalHeight);
+        const k = l > max ? max / l : 1;
+        const w = Math.max(1, Math.round(img.naturalWidth * k));
+        const h = Math.max(1, Math.round(img.naturalHeight * k));
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h);
+        cx.drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL('image/jpeg', 0.82));
+      }catch(err){ reject(err); }
+      finally{ URL.revokeObjectURL(url); }
+    };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      reject(new Error("Image illisible : « " + fichier.name + " »."));
+    };
+    img.src = url;
+  });
+}
+async function ajouterFichiers(id, fichiers){
+  const st = etatCas(id);
+  const erreurs = [];
+  for (const f of Array.from(fichiers || [])){
+    try{
+      const d = await reduireImage(f);
+      st.p.push({ nom: f.name.replace(/\.[^.]+$/, '') + '.jpg', d: d });
+    }catch(err){ erreurs.push(err.message); }
+  }
+  rendreVignettes(id);
+  sauver();
+  maj();
+  if (erreurs.length) notifier(erreurs.join(' '));
+}
+
+function surStatut(e){
+  const id = e.target.getAttribute('data-cas');
+  etatCas(id).s = e.target.value;
+  majStatutCas(id);
+  sauver();
+  maj();
+}
+
+/* Délégation d'événements */
+function brancherEvenements(){
+  const host = $('#sections');
+  host.addEventListener('change', function(e){
+    const t = e.target;
+    if (t.matches('input[type=radio][data-cas]')) surStatut(e);
+    else if (t.matches('input[type=file][data-cas-fichier]')){
+      const id = t.getAttribute('data-cas-fichier');
+      ajouterFichiers(id, t.files);
+      t.value = '';
+    }
+  });
+  host.addEventListener('input', function(e){
+    const t = e.target;
+    if (t.matches('textarea[data-cas-texte]')){
+      etatCas(t.getAttribute('data-cas-texte')).c = t.value;
+      sauverDiffere();
+    }
+  });
+  host.addEventListener('click', function(e){
+    const b = e.target.closest('[data-cas-vign]');
+    if (!b) return;
+    const id = b.getAttribute('data-cas-vign');
+    const i = parseInt(b.getAttribute('data-idx'), 10);
+    if (!confirm('Retirer cette capture ?')) return;
+    const st = etatCas(id);
+    st.p.splice(i, 1);
+    rendreVignettes(id);
+    sauver();
+    maj();
+  });
+  host.addEventListener('dragover', function(e){
+    const z = e.target.closest('[data-cas-zone]');
+    if (!z) return;
+    e.preventDefault();
+    z.classList.add('survol');
+  });
+  host.addEventListener('dragleave', function(e){
+    const z = e.target.closest('[data-cas-zone]');
+    if (z) z.classList.remove('survol');
+  });
+  host.addEventListener('drop', function(e){
+    const z = e.target.closest('[data-cas-zone]');
+    if (!z) return;
+    e.preventDefault();
+    z.classList.remove('survol');
+    ajouterFichiers(z.getAttribute('data-cas-zone'), e.dataTransfer.files);
+  });
+  host.addEventListener('keydown', function(e){
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-cas-zone]')){
+      e.preventDefault();
+      const f = e.target.querySelector('input[type=file]');
+      if (f) f.click();
+    }
+  });
+
+  $('#f-titre').addEventListener('input', function(e){ etat.entete.titre = e.target.value; sauverDiffere(); });
+  $('#f-date').addEventListener('input', function(e){ etat.entete.date = e.target.value; sauverDiffere(); });
+  $('#f-version').addEventListener('input', function(e){ etat.entete.version = e.target.value; sauverDiffere(); });
+  $('#f-pseudo').addEventListener('input', function(e){ etat.entete.pseudo = e.target.value; sauverDiffere(); });
+  $('#t-ui').addEventListener('input', function(e){ etat.libres.ui = e.target.value; sauverDiffere(); });
+  $('#t-fonc').addEventListener('input', function(e){ etat.libres.fonc = e.target.value; sauverDiffere(); });
+
+  $('#b-export-md').addEventListener('click', exporterMd);
+  $('#b-captures').addEventListener('click', telechargerCaptures);
+  $('#b-imprimer').addEventListener('click', function(){ window.print(); });
+  $('#b-deplier').addEventListener('click', function(){ $$('details.section').forEach(function(d){ d.open = true; }); });
+  $('#b-replier').addEventListener('click', function(){ $$('details.section').forEach(function(d){ d.open = false; }); });
+  $('#b-reset').addEventListener('click', toutReinitialiser);
+
+  window.addEventListener('beforeprint', preparerImpression);
+  window.addEventListener('afterprint', restaurerImpression);
+}
+
+/* Export */
+function telecharger(nom, contenu, type){
+  const blob = new Blob([contenu], { type: type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nom;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+}
+function exporterMd(){
+  const date = valideDate(etat.entete.date) ? etat.entete.date : aujourdhui();
+  telecharger('recette-' + date + '.md', construireMarkdown(etat, SECTIONS), 'text/markdown;charset=utf-8');
+  notifier('Rapport exporté : recette-' + date + '.md. Copiez-le dans docs/fr/.');
+}
+function telechargerCaptures(){
+  const caps = listeCaptures(etat, SECTIONS);
+  if (!caps.length){ notifier('Aucune capture à télécharger.'); return; }
+  notifier(caps.length + ' capture(s) en téléchargement. Si le navigateur le demande, autorisez les téléchargements multiples. Copiez-les dans docs/fr/preuves/.');
+  caps.forEach(function(x, i){
+    setTimeout(function(){
+      const a = document.createElement('a');
+      a.href = x.d; a.download = x.nomFichier;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }, i * 400);
+  });
+}
+
+/* Impression : sections dépliées, cas vierges et champs vides masqués */
+let impressionPrete = false;
+function preparerImpression(){
+  if (impressionPrete) return;
+  impressionPrete = true;
+  document.body.classList.add('impression');
+  $$('details.section').forEach(function(d){ d.dataset.ouvert = d.open ? '1' : '0'; d.open = true; });
+  $$('.cas').forEach(function(art){
+    const id = art.id.replace(/^c-/, '');
+    const st = etat.cas[id];
+    const vierge = statutDe(etat, id) === 'todo' && !String((st && st.c) || '').trim() && !(st && st.p && st.p.length);
+    art.classList.toggle('vierge', !!vierge);
+  });
+  $$('textarea').forEach(function(t){
+    const lab = t.closest('label');
+    if (!t.value.trim() && lab) lab.classList.add('sans-texte');
+    const d = document.createElement('div');
+    d.className = 'texte-impr';
+    d.textContent = t.value;
+    t.insertAdjacentElement('afterend', d);
+  });
+}
+function restaurerImpression(){
+  if (!impressionPrete) return;
+  impressionPrete = false;
+  document.body.classList.remove('impression');
+  $$('details.section').forEach(function(d){ if (d.dataset.ouvert !== '1') d.open = false; });
+  $$('.vierge').forEach(function(a){ a.classList.remove('vierge'); });
+  $$('.sans-texte').forEach(function(a){ a.classList.remove('sans-texte'); });
+  $$('.texte-impr').forEach(function(d){ d.remove(); });
+}
+
+function toutReinitialiser(){
+  if (!confirm('Tout réinitialiser ? Les statuts, commentaires, captures et pages libres seront effacés.')) return;
+  etat = etatDefaut();
+  try{ localStorage.removeItem(CLE_STOCKAGE); }catch(err){ /* rien à effacer */ }
+  alerteQuota = false;
+  alerte('');
+  rendreTout();
+  window.scrollTo(0, 0);
+  notifier('Recette réinitialisée.');
+}
+
+function demarrer(){
+  charger();
+  rendreTout();
+  brancherEvenements();
+}
+document.addEventListener('DOMContentLoaded', demarrer);
+</script>
+</body>
+</html>

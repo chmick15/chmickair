@@ -1860,3 +1860,6 @@ Lot V32-UI : les quatre points restés à l'ancien style après la v31. Guide : 
 - **Textes** fr/en/es en fin de `strings.csv` (préfixe `V33N4_`). **Tests** : `V33AcroFigureLessonsTests` (19) ; compteurs mis à jour (55 leçons) ; audit `V33ValidationCoverageTests`.
 - **Écart** : le régime SAT ne s'engage pas au clavier (culbute du modèle seul) ; voir `docs/fr/figures-acro-lecons.md` § 8.
 
+
+## 2026-12-15 — Outil de recette hors ligne (docs/fr/recette.html)
+- **Recette** : page autonome sans réseau, 238 cas en 20 sections tirés du dépôt (56 leçons, 18 missions, 6 défis du jour, 11 compétitions, 24 voiles), statuts, commentaires, captures réduites en JS, export Markdown `recette-AAAA-MM-JJ.md` et captures `preuves/`, impression PDF. Aucun fichier du jeu modifié. Vérifiée : script sans erreur, export Markdown généré et relu, rendu navigateur (compteurs, pas de débordement).
