@@ -97,6 +97,14 @@ namespace ChMickair.EditorTools
             finally { RemoveStamp(); }
             Debug.Log($"[Ch'Mickair] Build Windows : {report.summary.result}, {report.summary.totalErrors} erreur(s), {report.summary.totalSize} octets → {options.locationPathName}");
             if (report.summary.result != BuildResult.Succeeded) EditorApplication.Exit(1);
+            // v34 : comme le Mac, l'AppId Photon (gitignoré) est copié là où le jeu le lit (Application.dataPath = ChMickair_Data).
+            string src = Path.Combine(Application.dataPath, "PhotonAppId.txt");
+            if (File.Exists(src))
+            {
+                File.Copy(src, Path.Combine(outDir, "ChMickair_Data", "PhotonAppId.txt"), true);
+                Debug.Log("[Ch'Mickair] Build Windows : PhotonAppId.txt copié dans ChMickair_Data.");
+            }
+            else Debug.Log("[Ch'Mickair] Build Windows : pas de PhotonAppId.txt, le build n'aura pas de service en ligne.");
         }
 
         /// <summary>Build WebGL dans Builds/WebGL (module « WebGL Build Support » requis). L'AppId Photon (gitignoré) est copié dans
