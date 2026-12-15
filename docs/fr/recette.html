@@ -959,10 +959,11 @@ function brancherEvenements(){
       if (ta) ta.focus();
       sauver();
     } else if (b.hasAttribute('data-cm-del')){
-      if (!confirm('Supprimer ce commentaire ?')) return;
-      arr.splice(i, 1);
-      rendreComms(owner);
-      sauver();
+      demander('Supprimer ce commentaire ?', function(){
+        arr.splice(i, 1);
+        rendreComms(owner);
+        sauver();
+      });
     }
   };
   host.addEventListener('click', function(e){
@@ -975,12 +976,14 @@ function brancherEvenements(){
     }
     const del = e.target.closest('[data-cas-del]');
     if (del){
-      if (!confirm('Supprimer cette capture ?')) return;
       const id = del.getAttribute('data-cas-del');
-      etatCas(id).p.splice(parseInt(del.getAttribute('data-idx'), 10), 1);
-      rendreVignettes(id);
-      sauver();
-      maj();
+      const idx = parseInt(del.getAttribute('data-idx'), 10);
+      demander('Supprimer cette capture ?', function(){
+        etatCas(id).p.splice(idx, 1);
+        rendreVignettes(id);
+        sauver();
+        maj();
+      });
       return;
     }
     clicComms(e);
@@ -1098,7 +1101,7 @@ function restaurerImpression(){
 }
 
 function toutReinitialiser(){
-  if (!confirm('Tout réinitialiser ? Les statuts, commentaires, captures et pages libres seront effacés.')) return;
+  demander('Tout réinitialiser ? Les statuts, commentaires, captures et pages libres seront effacés.', function(){
   etat = etatDefaut();
   try{ localStorage.removeItem(CLE_STOCKAGE); }catch(err){ /* rien à effacer */ }
   alerteQuota = false;
@@ -1106,6 +1109,7 @@ function toutReinitialiser(){
   rendreTout();
   window.scrollTo(0, 0);
   notifier('Recette réinitialisée.');
+  });
 }
 
 function demarrer(){
@@ -1114,6 +1118,30 @@ function demarrer(){
   brancherEvenements();
 }
 document.addEventListener('DOMContentLoaded', demarrer);
+</script>
+<div id="demande" role="dialog" aria-modal="true" style="display:none;position:fixed;inset:0;background:rgba(5,8,11,.78);z-index:9999;align-items:center;justify-content:center">
+  <div style="background:#0E131A;border:1px solid #475761;border-radius:12px;padding:24px;max-width:440px;width:calc(100% - 32px);color:#fff;font:16px system-ui,sans-serif">
+    <p id="demande-texte" style="margin:0 0 16px"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" id="demande-non" style="padding:8px 16px;border-radius:12px;border:0;background:#33404A;color:#fff;cursor:pointer">Annuler</button>
+      <button type="button" id="demande-oui" style="padding:8px 16px;border-radius:12px;border:0;background:#C7332E;color:#fff;cursor:pointer">Confirmer</button>
+    </div>
+  </div>
+</div>
+<script>
+/* Confirmation dans la page : window.confirm() est bloqué sans message dans certains navigateurs et aperçus intégrés. */
+function demander(texte, siOui){
+  var m = document.getElementById('demande');
+  document.getElementById('demande-texte').textContent = texte;
+  m.style.display = 'flex';
+  var oui = document.getElementById('demande-oui'), non = document.getElementById('demande-non');
+  function fermer(){ m.style.display = 'none'; oui.onclick = non.onclick = null; document.removeEventListener('keydown', clavier); }
+  function clavier(e){ if (e.key === 'Escape') fermer(); }
+  oui.onclick = function(){ fermer(); siOui(); };
+  non.onclick = fermer;
+  document.addEventListener('keydown', clavier);
+  oui.focus();
+}
 </script>
 </body>
 </html>
