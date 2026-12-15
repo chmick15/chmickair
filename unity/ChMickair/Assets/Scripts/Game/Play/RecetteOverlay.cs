@@ -28,6 +28,18 @@ namespace ChMickair.Game.Play
         static string BackupPath => Path.Combine(Application.persistentDataPath, "recette-encours.json");
         static string CapPath(int n) => Path.Combine(Application.persistentDataPath, "recette-cap-" + n + ".jpg");
 
+        // Liste des tests (StreamingAssets/recette-tests.json, produit par tools/recette_export_json.py).
+        [Serializable] class TestsFile { public List<TestSection> sections = new List<TestSection>(); }
+        [Serializable] class TestSection { public string titre = ""; public List<TestCase> cas = new List<TestCase>(); }
+        [Serializable] class TestCase { public string id = "", titre = "", comment = "", attendu = ""; }
+        class TestItem { public string Id, Titre, Comment, Attendu, Sec; public int N, Total; }
+        static readonly List<TestItem> Tests = new List<TestItem>();
+        static int _cur;
+        static bool _testsLoaded;
+        const string CurKey = "chmickair.recette.cur";
+        TextMeshProUGUI _secLine, _testTitle, _comment, _attendu;
+        GameObject _panel;
+
         ValleyBootstrap _boot;
         Canvas _canvas;
         TMP_InputField _field;
@@ -52,6 +64,7 @@ namespace ChMickair.Game.Play
                 }
                 catch (Exception) { }
             }
+            if (!_testsLoaded) LoadTests();
             var go = new GameObject("RecetteOverlay");
             go.AddComponent<RecetteOverlay>()._boot = boot;
         }
@@ -73,18 +86,48 @@ namespace ChMickair.Game.Play
 
         void OnDestroy() { IsOpen = false; }
 
+        static void LoadTests()
+        {
+            _testsLoaded = true;
+            try
+            {
+                string path = Path.Combine(Application.streamingAssetsPath, "recette-tests.json");
+                if (!File.Exists(path)) return;
+                var f = JsonUtility.FromJson<TestsFile>(File.ReadAllText(path));
+                if (f == null) return;
+                foreach (var s in f.sections)
+                    for (int i = 0; i < s.cas.Count; i++)
+                    {
+                        var c = s.cas[i];
+                        Tests.Add(new TestItem { Id = c.id, Titre = c.titre, Comment = c.comment, Attendu = c.attendu, Sec = s.titre, N = i + 1, Total = s.cas.Count });
+                    }
+                _cur = Mathf.Clamp(PlayerPrefs.GetInt(CurKey, 0), 0, Math.Max(0, Tests.Count - 1));
+            }
+            catch (Exception) { Tests.Clear(); }
+        }
+
         void Build(Transform root)
         {
             var tl = new Vector2(0f, 1f);
             var tr = new Vector2(1f, 1f);
-            var panel = UiKit.Panel(root, "Recette", tr, tr, new Vector2(-24f, -24f), new Vector2(480f, 560f), 0.95f);
-            var p = panel.transform;
-            UiKit.Label(p, "Titre", Loc.Get("RECETTE_TITLE"), 26f, UiKit.Gold, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -12f), new Vector2(448f, 34f));
-            _bOk = UiKit.Button(p, Loc.Get("RECETTE_OK"), 22f, tl, tl, new Vector2(16f, -54f), new Vector2(140f, 44f), () => SetStatus("ok"));
-            _bKo = UiKit.Button(p, Loc.Get("RECETTE_KO"), 22f, tl, tl, new Vector2(170f, -54f), new Vector2(150f, 44f), () => SetStatus("problem"));
-            _bWarn = UiKit.Button(p, Loc.Get("RECETTE_WARN"), 22f, tl, tl, new Vector2(334f, -54f), new Vector2(130f, 44f), () => SetStatus("remark"));
-            UiKit.Label(p, "Q", Loc.Get("RECETTE_QUESTION"), 20f, UiKit.Soft, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -110f), new Vector2(448f, 28f));
-            _field = PilotCreation.MakeNameField((RectTransform)p, new Vector2(16f, -142f), new Vector2(448f, 190f), Loc.Get("RECETTE_PLACEHOLDER"));
+            bool hasTests = Tests.Count > 0;
+            _panel = UiKit.Panel(root, "Recette", tr, tr, new Vector2(-24f, -24f), new Vector2(560f, hasTests ? 790f : 490f), 0.95f).gameObject;
+            var p = _panel.transform;
+            UiKit.Label(p, "Titre", Loc.Get("RECETTE_TITLE"), 26f, UiKit.Gold, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -12f), new Vector2(528f, 34f));
+            if (hasTests) BuildTests(p, tl);
+            // Bloc des notes libres, décalé sous le bloc des tests (si présent).
+            var nb = new GameObject("Notes", typeof(RectTransform));
+            nb.transform.SetParent(p, false);
+            var nrt = (RectTransform)nb.transform;
+            nrt.anchorMin = tl; nrt.anchorMax = tl; nrt.pivot = tl;
+            nrt.anchoredPosition = new Vector2(0f, hasTests ? -308f : 0f);
+            nrt.sizeDelta = new Vector2(560f, 500f);
+            var n = nb.transform;
+            _bOk = UiKit.Button(n, Loc.Get("RECETTE_OK"), 22f, tl, tl, new Vector2(16f, -54f), new Vector2(140f, 44f), () => SetStatus("ok"));
+            _bKo = UiKit.Button(n, Loc.Get("RECETTE_KO"), 22f, tl, tl, new Vector2(170f, -54f), new Vector2(150f, 44f), () => SetStatus("problem"));
+            _bWarn = UiKit.Button(n, Loc.Get("RECETTE_WARN"), 22f, tl, tl, new Vector2(334f, -54f), new Vector2(130f, 44f), () => SetStatus("remark"));
+            UiKit.Label(n, "Q", Loc.Get("RECETTE_QUESTION"), 20f, UiKit.Soft, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -110f), new Vector2(528f, 28f));
+            _field = PilotCreation.MakeNameField(nrt, new Vector2(16f, -142f), new Vector2(528f, 110f), Loc.Get("RECETTE_PLACEHOLDER"));
             _field.characterLimit = 2000;
             _field.lineType = TMP_InputField.LineType.MultiLineNewline;
             _field.textComponent.enableWordWrapping = true;
@@ -93,14 +136,54 @@ namespace ChMickair.Game.Play
             ((TMP_Text)_field.placeholder).enableWordWrapping = true;
             ((TMP_Text)_field.placeholder).alignment = TextAlignmentOptions.TopLeft;
             ((TMP_Text)_field.placeholder).fontSize = 20f;
-            UiKit.Button(p, Loc.Get("RECETTE_ADD"), 22f, tl, tl, new Vector2(16f, -346f), new Vector2(260f, 46f), AddNote);
-            UiKit.Button(p, Loc.Get("RECETTE_EXPORT"), 22f, tl, tl, new Vector2(290f, -346f), new Vector2(174f, 46f), Export);
-            _count = UiKit.Label(p, "Compteur", "", 20f, UiKit.Soft, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -404f), new Vector2(448f, 28f));
-            _msg = UiKit.Label(p, "Message", "", 18f, UiKit.Gold, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -434f), new Vector2(448f, 68f));
+            UiKit.Button(n, Loc.Get("RECETTE_ADD"), 22f, tl, tl, new Vector2(16f, -274f), new Vector2(260f, 46f), AddNote);
+            UiKit.Button(n, Loc.Get("RECETTE_EXPORT"), 22f, tl, tl, new Vector2(290f, -274f), new Vector2(174f, 46f), Export);
+            _count = UiKit.Label(n, "Compteur", "", 20f, UiKit.Soft, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -332f), new Vector2(528f, 26f));
+            _msg = UiKit.Label(n, "Message", "", 18f, UiKit.Gold, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -360f), new Vector2(528f, 60f));
             _msg.enableWordWrapping = true;
-            var help = UiKit.Label(p, "Aide", Loc.Get("RECETTE_HELP"), 16f, UiKit.Muted, TextAlignmentOptions.BottomLeft, tl, tl, new Vector2(16f, -508f), new Vector2(448f, 44f));
+            var help = UiKit.Label(n, "Aide", Loc.Get("RECETTE_HELP"), 16f, UiKit.Muted, TextAlignmentOptions.BottomLeft, tl, tl, new Vector2(16f, -424f), new Vector2(528f, 40f));
             help.enableWordWrapping = true;
             SetStatus("remark");
+            ShowTest();
+        }
+
+        // Bloc du test courant, en haut du panneau.
+        void BuildTests(Transform p, Vector2 tl)
+        {
+            _secLine = UiKit.Label(p, "Section", "", 18f, UiKit.Soft, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -46f), new Vector2(528f, 26f));
+            _testTitle = UiKit.Label(p, "TestTitre", "", 22f, UiKit.Gold, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -74f), new Vector2(528f, 58f));
+            _comment = UiKit.Label(p, "TestComment", "", 18f, UiKit.Soft, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -136f), new Vector2(528f, 92f));
+            _attendu = UiKit.Label(p, "TestAttendu", "", 18f, UiKit.Soft, TextAlignmentOptions.TopLeft, tl, tl, new Vector2(16f, -232f), new Vector2(528f, 70f));
+            foreach (var t in new[] { _secLine, _testTitle, _comment, _attendu }) t.enableWordWrapping = true;
+            UiKit.Button(p, "◀ Précédent", 18f, tl, tl, new Vector2(16f, -306f), new Vector2(170f, 40f), () => Go(_cur - 1));
+            UiKit.Button(p, "Suivant ▶", 18f, tl, tl, new Vector2(196f, -306f), new Vector2(170f, 40f), () => Go(_cur + 1));
+            UiKit.Button(p, "Section suivante", 18f, tl, tl, new Vector2(376f, -306f), new Vector2(168f, 40f), NextSection);
+        }
+
+        void Go(int i)
+        {
+            if (Tests.Count == 0) return;
+            _cur = Mathf.Clamp(i, 0, Tests.Count - 1);
+            try { PlayerPrefs.SetInt(CurKey, _cur); } catch (Exception) { }
+            ShowTest();
+        }
+
+        void NextSection()
+        {
+            if (Tests.Count == 0) return;
+            string sec = Tests[_cur].Sec;
+            for (int i = _cur + 1; i < Tests.Count; i++)
+                if (Tests[i].Sec != sec) { Go(i); return; }
+        }
+
+        void ShowTest()
+        {
+            if (_secLine == null || Tests.Count == 0) return;
+            var t = Tests[_cur];
+            _secLine.text = t.Sec + " › Test " + t.N + "/" + t.Total;
+            _testTitle.text = t.Titre;
+            _comment.text = "Comment tester : " + t.Comment;
+            _attendu.text = "Attendu : " + t.Attendu;
         }
 
         void SetStatus(string s)
@@ -180,7 +263,9 @@ namespace ChMickair.Game.Play
         {
             string text = _field.text.Trim();
             if (text.Length == 0 && _pendingCap == 0) return;
-            Notes.Add(new RecetteNote { Status = _status, Text = text, Context = ContextLines(), Capture = _pendingCap });
+            var t = Tests.Count > 0 ? Tests[_cur] : null;
+            Notes.Add(new RecetteNote { Status = _status, Text = text, Context = ContextLines(), Capture = _pendingCap,
+                TestId = t != null ? t.Id : "", TestRef = t != null ? t.Sec + " › " + t.Titre : "" });
             _pendingCap = 0;
             _field.text = "";
             SaveBackup();

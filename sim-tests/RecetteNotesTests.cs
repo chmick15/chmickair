@@ -27,6 +27,22 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
+        public void TestRefAndSummary()
+        {
+            var md = RecetteNotes.ToMarkdown("R", new List<RecetteNote>
+            {
+                new RecetteNote { Status = "ok", TestId = "titre-01", TestRef = "Écran titre › Bouton « Continuer »" },
+                new RecetteNote { Status = "problem" }
+            });
+            StringAssert.Contains("Test : Écran titre › Bouton « Continuer »", md);
+            StringAssert.Contains("- ✔ OK : 1", md);
+            StringAssert.Contains("- ✘ Problème : 1", md);
+            StringAssert.Contains("- ⚠ Remarque : 0", md);
+            Assert.Less(md.IndexOf("Test : Écran"), md.IndexOf("## 1."));
+            Assert.AreEqual(1, md.Split(new[] { "Test : " }, System.StringSplitOptions.None).Length - 1);
+        }
+
+        [Test]
         public void EscapesText()
         {
             string e = RecetteNotes.Escape("# titre\n*gras* [x](y)");
