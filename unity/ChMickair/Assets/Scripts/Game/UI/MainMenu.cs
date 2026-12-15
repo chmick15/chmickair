@@ -56,7 +56,7 @@ namespace ChMickair.Game.UI
         static readonly IconKind[] TabIcons = { IconKind.Map, IconKind.Trophy, IconKind.Bag, IconKind.Weather, IconKind.Wind, IconKind.Settings };
         static readonly Color TabActive = UiTheme.TabOn;          // kit (UiTheme) : onglet choisi
         static readonly Color TabActiveHigh = UiTheme.TabOnHigh;
-        static readonly Color PanelBase = new Color(0.055f, 0.075f, 0.1f, 1f);   // fond opaque d'un volet : le dominant (60 %)
+        static readonly Color PanelBase = UiTheme.PanelSolid;   // fond opaque d'un volet : le dominant (60 %)
         static readonly Color FootText = new Color(1f, 1f, 1f, 0.8f);   // pied de menu : contraste suffisant (lot 7)
 
         public event Action<Poi> SiteChosen;
@@ -175,7 +175,7 @@ namespace ChMickair.Game.UI
             _group = _root.gameObject.AddComponent<CanvasGroup>();
             // Fond : vignette sombre qui laisse voir la vallée sur les bords ; il bloque les clics vers le jeu.
             // Fond assombri plein écran : rien du HUD ni des invites ne traverse le menu.
-            var back = UiKit.Box(_root, "Fond", new Color(0.02f, 0.03f, 0.04f, 0.88f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            var back = UiKit.Box(_root, "Fond", UiTheme.Scrim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             UiKit.Stretch(back.rectTransform);
             back.raycastTarget = true;
             var mid = new Vector2(0.5f, 0.5f);

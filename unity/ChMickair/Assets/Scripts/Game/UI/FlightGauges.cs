@@ -280,7 +280,7 @@ namespace ChMickair.Game.UI
         {
             if (t == null || last == now) return;
             last = now;
-            t.text = now;
+            t.text = ChMickair.Sim.Hud.TabularDigits.Wrap(now);   // chiffres tabulaires (charte) : la valeur ne danse pas
         }
     }
 }

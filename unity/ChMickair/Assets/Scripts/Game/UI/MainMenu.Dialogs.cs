@@ -33,7 +33,7 @@ namespace ChMickair.Game.UI
         /// <summary>Voile sombre plein écran sous un dialogue : bloque les clics vers le menu.</summary>
         static void DialogScrim(RectTransform dialog)
         {
-            var scrim = UiKit.Box(dialog, "Voile", new Color(0.01f, 0.02f, 0.03f, 0.9f), TL, TL, Vector2.zero, new Vector2(PanelW, PanelH), UiKit.Pixel);
+            var scrim = UiKit.Box(dialog, "Voile", UiTheme.Scrim, TL, TL, Vector2.zero, new Vector2(PanelW, PanelH), UiKit.Pixel);
             UiKit.Stretch(scrim.rectTransform);
             scrim.raycastTarget = true;
         }
@@ -57,7 +57,7 @@ namespace ChMickair.Game.UI
             _confirmQuestion = UiKit.Label(_confirm, "Question", "", UiTheme.Size(TextSize.Heading), UiTheme.TextPrimary, TextAlignmentOptions.Center,
                                            TL, TL, V(dx, dy + 58f), new Vector2(ConfirmW, 30f));
             // v20 : en vol, le dialogue prévient que le vol (et la manche) en cours seront perdus.
-            _confirmWarn = UiKit.Paragraph(_confirm, "Avertissement", UiTheme.Size(TextSize.Body), new Color(1f, 0.82f, 0.45f), TL, TL,
+            _confirmWarn = UiKit.Paragraph(_confirm, "Avertissement", UiTheme.Size(TextSize.Body), UiTheme.StateWarning, TL, TL,
                                            V(dx + 28f, dy + 96f), ConfirmW - 56f);
             _confirmWarn.alignment = TextAlignmentOptions.Center;
             const float bw = 170f, bh = 44f, by = 172f;

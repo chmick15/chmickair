@@ -46,7 +46,7 @@ namespace ChMickair.Game.Missions
         static readonly Color Warn = UiTheme.StateWarning;
         static readonly Color TabActive = UiTheme.TabOn;
         static readonly Color TabActiveHigh = UiTheme.TabOnHigh;
-        static readonly Color PanelBase = new Color(0.055f, 0.075f, 0.1f, 1f);
+        static readonly Color PanelBase = UiTheme.PanelSolid;
 
         readonly ValleyBootstrap _owner;
         readonly Selectable _tab;

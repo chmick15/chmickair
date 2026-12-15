@@ -15,13 +15,13 @@ namespace ChMickair.Game.Missions
 {
     public sealed class MissionHud
     {
-        static readonly Color Good = new Color(0.6f, 1f, 0.7f, 1f);
-        static readonly Color Bad = new Color(1f, 0.6f, 0.5f, 1f);
+        static readonly Color Good = UiTheme.ToneSuccess;
+        static readonly Color Bad = UiTheme.StateDanger;
         static readonly Color Todo = new Color(0.4f, 0.44f, 0.48f, 1f);
         /// <summary>Couleurs des lignes de la check-list (texte riche : validé, en cours, à venir) et de la mesure en direct.</summary>
-        static readonly string GoodHex = ColorUtility.ToHtmlStringRGB(new Color(0.6f, 1f, 0.7f, 1f)),
+        static readonly string GoodHex = ColorUtility.ToHtmlStringRGB(UiTheme.ToneSuccess),
                                TodoHex = ColorUtility.ToHtmlStringRGB(new Color(0.55f, 0.6f, 0.65f, 1f)),
-                               MeasureHex = ColorUtility.ToHtmlStringRGB(new Color(0.55f, 0.9f, 1f, 1f));
+                               MeasureHex = ColorUtility.ToHtmlStringRGB(UiTheme.ToneObjective);
         /// <summary>Objectifs à venir montrés sous la consigne en vol (le reste est compté) ; à pied, toute la liste.</summary>
         const int NextShown = 2;
 
@@ -64,7 +64,7 @@ namespace ChMickair.Game.Missions
             _ring = UiKit.Box(_mission, "Anneau", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -16f), new Vector2(18f, 18f), UiKit.RingOf(0.2f));
             _ring.raycastTarget = false;
             _objective = UiKit.Label(_mission, "Objectif", "", 15f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -40f), new Vector2(408f, 22f), true);
-            _detail = UiKit.Label(_mission, "Valeur", "", 17f, new Color(0.55f, 0.9f, 1f), TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -66f), new Vector2(408f, 24f), true);
+            _detail = UiKit.Label(_mission, "Valeur", "", 17f, UiTheme.ToneObjective, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft, new Vector2(16f, -66f), new Vector2(408f, 24f), true);
             // V33-ECOLE-FLUX : objectif et valeur réduits jusqu'à 80 % plutôt que de déborder (espagnol : 439 px pour 408).
             UiKit.Shrinkable(_objective, 0.8f);
             UiKit.Shrinkable(_detail, 0.8f);

@@ -148,7 +148,7 @@ namespace ChMickair.Game.UI
             _bg.texture = tex;
             _bg.color = tex != null ? Color.white : new Color(0.1f, 0.14f, 0.17f, 1f);
             FitBackground();
-            var veil = UiKit.Box(_root, "Voile", new Color(0.02f, 0.03f, 0.04f, VeilAlpha), Mid, Mid, Vector2.zero, Vector2.zero, UiKit.Pixel);
+            var veil = UiKit.Box(_root, "Voile", new Color(UiTheme.Scrim.r, UiTheme.Scrim.g, UiTheme.Scrim.b, VeilAlpha), Mid, Mid, Vector2.zero, Vector2.zero, UiKit.Pixel);
             UiKit.Stretch(veil.rectTransform);
             veil.raycastTarget = false;
 

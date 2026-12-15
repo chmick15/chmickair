@@ -95,13 +95,13 @@ namespace ChMickair.Game.Play
         PickupKind _pickupShown = (PickupKind)(-1);
         // v27 : style de la ligne du haut. Info : texte doré, sans cadre. Alerte : texte rouge-orange, cadre rouge-orange,
         // pastille « ! ». Objectif : texte cyan, cadre cyan, anneau. Le cadre est l'Outline du fond du texte (UiKit.BackingOf).
-        static readonly Color AlertTint = new Color(1f, 0.55f, 0.38f, 1f);
-        static readonly Color AlertFill = new Color(0.26f, 0.08f, 0.05f, 0.86f);
-        static readonly Color ObjectiveFill = new Color(0.03f, 0.14f, 0.16f, 0.86f);
+        static readonly Color AlertTint = UiTheme.ToneAlert;
+        static readonly Color AlertFill = UiTheme.AlertFill;
+        static readonly Color ObjectiveFill = UiTheme.ObjectiveFill;
         Image _msgBg, _msgIcon;
         Outline _msgOutline;
         TextMeshProUGUI _msgBang;
-        Color _msgTint = new Color(1f, 0.91f, 0.45f, 1f);
+        Color _msgTint = UiTheme.Accent;
         MessageStyle _msgStyleShown = MessageStyle.Info;
         /// <summary>Boussole à pied (v26) : cap, avec le GPS de poignet (position et cap).</summary>
         readonly WalkCompass _walkCompass = new WalkCompass();
@@ -220,7 +220,7 @@ namespace ChMickair.Game.Play
             _fpCollapse.gameObject.SetActive(false);
             // Rappel de PTV (v18) : discret, en haut à droite sous les pièces, tant que la voile équipée est hors de sa plage.
             // v25 : en haut à gauche (sous le GPS au sol), hors de la colonne du vario.
-            _ptvHud = UiKit.Backed(_flightGroup, "RappelPTV", "", 15f, new Color(1f, 0.75f, 0.45f, 0.95f), TextAlignmentOptions.MidlineLeft,
+            _ptvHud = UiKit.Backed(_flightGroup, "RappelPTV", "", 15f, UiTheme.StateWarning, TextAlignmentOptions.MidlineLeft,
                                   new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -240f), new Vector2(520f, 22f), true);
             _ptvHud.gameObject.SetActive(false);
             // Alerte de chute (v20) : bandeau au-dessus du centre, avec le mot (et non le seul son du vario).
@@ -246,7 +246,7 @@ namespace ChMickair.Game.Play
             if (_msgBg != null)
             {
                 _msgOutline = _msgBg.gameObject.AddComponent<Outline>();
-                _msgOutline.effectDistance = new Vector2(2f, -2f);
+                _msgOutline.effectDistance = new Vector2(UiTheme.OutlineWidth, -UiTheme.OutlineWidth);
                 _msgOutline.enabled = false;
             }
             _msgIcon = UiKit.Box(_message.transform, "Icone", UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f), UiKit.Circle);

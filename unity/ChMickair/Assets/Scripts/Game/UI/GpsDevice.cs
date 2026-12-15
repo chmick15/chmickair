@@ -333,7 +333,7 @@ namespace ChMickair.Game.UI
             string lab = Loc.Get(labelKey);
             if (_lastLabel[i] != lab) { _lastLabel[i] = lab; _labels[i].text = lab; }
             var t = _values[i];
-            if (_lastValue[i] != value) { _lastValue[i] = value; t.text = value; }
+            if (_lastValue[i] != value) { _lastValue[i] = value; t.text = ChMickair.Sim.Hud.TabularDigits.Wrap(value); }   // chiffres tabulaires (charte)
             t.color = color ?? Color.white;
             t.fontSize = size;
         }

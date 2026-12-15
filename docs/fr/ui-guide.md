@@ -506,6 +506,11 @@ Source : `Sim/Hud/ItemStatus.cs` (`ItemStatus`, `ItemStatuses`, pur, testé hors
 
 ## 15. Menus agrandis, palette 60 / 30 / 10 et boutique à filtres (retour client, 2026-12-14)
 
+> **Charte graphique (2026-12-15)** : la palette, la police (Sora), les tokens (rayon 12, ombres, contours, opacités) et les
+> usages permis / interdits sont désormais définis dans **[`charte-graphique.md`](charte-graphique.md)** — source unique
+> `Sim/Hud/BrandPalette.cs`. Le bouton principal est **teal** (plus or) ; l'or est réservé aux événements, au focus et aux détails.
+> Les valeurs ci-dessous sont l'historique du 2026-12-14.
+
 Retour client après essai en jeu : boutique « pas facile de naviguer et trouver ce que je veux », noms de leçons tronqués, réglages dont
 la musique recharge à chaque option. Consigne : « tous les menus plus grands, plus lisibles, meilleure navigation, penser couleur
 règle 60 / 30 / 10 ». Captures (français, anglais, espagnol) : `unity/ChMickair/Captures/v34_menus/` (dossier ignoré par git ;

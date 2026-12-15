@@ -731,7 +731,7 @@ namespace ChMickair.Game.Missions
             int passed = course.Passed;
             if (passed > _guidePassed)
             {
-                _guide.Flash(Loc.Get("CP_GATE_VALIDATED"), new Color(0.6f, 1f, 0.7f));
+                _guide.Flash(Loc.Get("CP_GATE_VALIDATED"), ChMickair.Game.UI.Kit.UiTheme.ToneSuccess);
                 GameAudio.Play(UiSound.Pickup);
             }
             _guidePassed = passed;

@@ -56,7 +56,7 @@ paragliding, flight-sim, hike-and-fly, outdoors, sports, relaxing, singleplayer,
 ## Visuels à uploader
 | Emplacement itch | Fichier du dépôt | Notes |
 |---|---|---|
-| Cover (630 × 500, obligatoire) | `branding/itch_cover.png` | prête à l'emploi |
+| Cover (630 × 500, obligatoire) | `branding/itch-cover-630x500.png` | prête à l'emploi |
 | Screenshots (ordre conseillé) | `screenshots/05_hud.png`, `01_titre.png`, `03_velo.png`, `02_vol.png`, `04_pieces.png` | 05 d'abord : la voile y est déployée au-dessus de la vallée |
 | Nouvelles captures souhaitées | voir `docs/fr/captures-a-prendre.md` | gonflage au décollage, compétition, téléphérique |
 

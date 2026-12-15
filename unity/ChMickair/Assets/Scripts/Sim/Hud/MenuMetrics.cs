@@ -15,17 +15,17 @@ namespace ChMickair.Sim.Hud
         public static readonly Rgb Dominant = ItemStatuses.PanelRgb;
         /// <summary>30 % : carte, bouton non actif, onglet non choisi, en-tête (ardoise).</summary>
         public static readonly Rgb Secondary = ItemStatuses.CardRgb;
-        /// <summary>10 % : l'accent d'action (or).</summary>
-        public static readonly Rgb Accent = new Rgb(1.00f, 0.86f, 0.45f);
+        /// <summary>10 % : l'accent or (événements, focus, détails ; l'action est teal : BrandPalette.Teal).</summary>
+        public static readonly Rgb Accent = BrandPalette.Gold;
         /// <summary>Texte sur l'accent.</summary>
         public static readonly Rgb Ink = ItemStatuses.Ink;
         /// <summary>Texte principal (blanc) sur fond sombre.</summary>
         public static readonly Rgb Text = new Rgb(1f, 1f, 1f);
 
         /// <summary>États (réservés aux états, jamais au décor).</summary>
-        public static readonly Rgb Success = new Rgb(0.60f, 1.00f, 0.70f);
-        public static readonly Rgb Warning = new Rgb(1.00f, 0.75f, 0.45f);
-        public static readonly Rgb Danger = new Rgb(1.00f, 0.55f, 0.50f);
+        public static readonly Rgb Success = BrandPalette.Success;
+        public static readonly Rgb Warning = BrandPalette.Warning;
+        public static readonly Rgb Danger = BrandPalette.Danger;
 
         /// <summary>Parts visées de la surface d'un menu.</summary>
         public const double ShareDominant = 0.60, ShareSecondary = 0.30, ShareAccent = 0.10;
