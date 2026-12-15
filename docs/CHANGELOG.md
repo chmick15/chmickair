@@ -2,6 +2,9 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-15 — Recette en jeu
+- Ctrl+Maj+R : panneau de notes (OK / Problème / Remarque, contexte automatique), Ctrl+Maj+P : capture, export Markdown + JPEG dans `~/Documents/ChMickair/recette-<date>/` (`Game/Play/RecetteOverlay.cs`, `Sim/Hud/RecetteNotes.cs`). R et P seuls restent inchangés.
+
 ## 2026-12-15 — Identité visuelle, bloc 4 : écrans de base et logo branché
 - **Montage** pilote FBX + voile + vallée (`Assets/Branding/Resources/Branding/montage-16x9.jpg` 1600 × 900 et `montage-21x9.jpg` 2520 × 1080), voile Nuit de la palette composé dans l'image (0,82 → 0,62 à gauche, puis effacé vers le pilote). Régénération : `tools/unity_batch.sh -executeMethod ChMickair.EditorTools.BrandMontageCaptures.Run` (GPU requis).
 - **Écran titre** : logo horizontal (PNG transparent `branding/logo-sombre-transparent-1200.png`, copie 800 px `Resources/Branding/logo-horizontal.png`, produits par `generate_branding.py`) à la place du texte, filet or retiré, sous-titre conservé ; montage en fond (repli : ancienne image + voile 36 %). **Chargement** : montage + voile Nuit 50 % + logo ; barre honnête inchangée ; astuces sans doublon d'une partie à l'autre (`Sim/Hud/TipRotation.cs`, mémoire de 8 astuces en préférences ; 2 tests). **Menu pause** : petit logo en en-tête. Bouton principal (« Retour au jeu », « Continuer », « Jouer ») : teal par le token `Role.Primary` (l'or n'est plus que le focus) ; commentaires périmés corrigés.

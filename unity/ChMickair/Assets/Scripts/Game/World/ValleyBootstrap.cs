@@ -302,6 +302,7 @@ namespace ChMickair.Game
             Competitions = new CompetitionController(this);
             Online = new ChMickair.Game.Net.OnlineController(this);
             _hud = new PlayHud(this, Cam);
+            RecetteOverlay.Create(this);   // recette en jeu : invisible tant qu'on ne presse pas Ctrl+Maj+R
             _ground = new GroundActions(DoGroundAction);
             // Pièces et récompenses de vol (distance, thermiques, atterrissage de précision) ; les pièces à pied sont au Hike & Fly.
             Rewards = new RegionRewards(this);
@@ -589,7 +590,7 @@ namespace ChMickair.Game
             if (input.MenuPressed && _ground.IsOpen) _ground.Close();
             else if (input.MenuPressed) _hud.ToggleMenu();
             else if (input.MenuCancelPressed && _hud.MenuOpen) _hud.BackPressed();   // B (manette) : revient d'un cran, ferme au premier niveau
-            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal) || (Online != null && Online.ResultsVisible);
+            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal) || (Online != null && Online.ResultsVisible) || RecetteOverlay.IsOpen;
             Rewards.Frame(menu);   // chantier 11 : Entrée ferme le bilan de vol
             // En ligne, le temps ne s'arrête pas quand un menu s'ouvre pendant la manche (les autres pilotes volent).
             Clock.Paused = menu && !(Online != null && Online.RoundRunning);

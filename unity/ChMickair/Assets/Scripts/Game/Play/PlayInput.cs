@@ -125,7 +125,8 @@ namespace ChMickair.Game.Play
                 p.CollapseLeft = kb.xKey.wasPressedThisFrame;
                 p.CollapseRight = kb.cKey.wasPressedThisFrame;
                 p.InventoryPressed = kb.iKey.wasPressedThisFrame;
-                p.TravelPressed = kb.rKey.wasPressedThisFrame;
+                bool recette = p.CtrlHeld && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);   // Ctrl+Maj+R / P = recette
+                p.TravelPressed = kb.rKey.wasPressedThisFrame && !recette;
                 p.TravelHeld = kb.rKey.isPressed;
                 p.SkipPressed = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
                 p.GroundMenuPressed = kb.tabKey.wasPressedThisFrame;
@@ -144,7 +145,7 @@ namespace ChMickair.Game.Play
                 p.Flight.MoveForward = fwd ? 1f : 0f;
                 p.BikePressed = kb.kKey.wasPressedThisFrame;
                 p.RestartLessonPressed = kb.lKey.wasPressedThisFrame;
-                p.CobraPressed = kb.pKey.wasPressedThisFrame;
+                p.CobraPressed = kb.pKey.wasPressedThisFrame && !recette;
                 p.PhotoPressed = kb.oKey.wasPressedThisFrame;   // v32 : appareil photo (défis photo)
                 // v33 : avance rapide jusqu'à la fin = Y (manette : Select + Y) ; jusqu'à l'approche = G (Select + X). F ne fait que recentrer.
                 p.FastEndPressed = kb.yKey.wasPressedThisFrame;

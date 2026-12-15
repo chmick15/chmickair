@@ -2924,3 +2924,17 @@ MENU_HELP_FLIGHT,{kb:↑↓ : parcourir   ·   ←→ : régler}{pad:Croix / sti
 MENU_HELPS_FLIGHT,"{kb:↑↓ ←→}{pad:Croix} : parcourir, régler   ·   {c:accept|Entrée} : activer","{kb:↑↓ ←→}{pad:D-pad}: browse, adjust   ·   {c:accept|Enter}: switch","{kb:↑↓ ←→}{pad:Cruceta}: recorrer, ajustar   ·   {c:accept|Intro}: activar"
 MENU_HELP_SETTINGS,{kb:←→ : section   ·   ↓ : réglages}{pad:Croix : sections et réglages}   ·   {c:accept|Entrée} : aller à la section ou activer   ·   {kb:Tab}{pad:LB / RB} : onglets,{kb:←→: section   ·   ↓: settings}{pad:D-pad: sections and settings}   ·   {c:accept|Enter}: jump to the section or switch   ·   {kb:Tab}{pad:LB / RB}: tabs,{kb:←→: sección   ·   ↓: ajustes}{pad:Cruceta: secciones y ajustes}   ·   {c:accept|Intro}: ir a la sección o activar   ·   {kb:Tab}{pad:LB / RB}: pestañas
 MENU_HELPS_SETTINGS,"{kb:←→ ↓}{pad:Croix} : section, réglage   ·   {c:accept|Entrée} : valider","{kb:←→ ↓}{pad:D-pad}: section, setting   ·   {c:accept|Enter}: select","{kb:←→ ↓}{pad:Cruceta}: sección, ajuste   ·   {c:accept|Intro}: elegir"
+RECETTE_TITLE,Recette — notes,Test notes,Notas de prueba
+RECETTE_OK,✔ OK,✔ OK,✔ OK
+RECETTE_KO,✘ Problème,✘ Problem,✘ Problema
+RECETTE_WARN,⚠ Remarque,⚠ Remark,⚠ Nota
+RECETTE_QUESTION,Que s'est-il passé ?,What happened?,¿Qué ha pasado?
+RECETTE_PLACEHOLDER,Décris ce que tu as vu…,Describe what you saw…,Describe lo que has visto…
+RECETTE_ADD,Ajouter la note,Add the note,Añadir la nota
+RECETTE_EXPORT,Exporter,Export,Exportar
+RECETTE_COUNT,Notes de la session : {0},Notes this session: {0},Notas de la sesión: {0}
+RECETTE_ADDED,Note ajoutée.,Note added.,Nota añadida.
+RECETTE_EMPTY,Aucune note à exporter.,No note to export.,Ninguna nota que exportar.
+RECETTE_EXPORTED,Exporté : {0},Exported: {0},Exportado: {0}
+RECETTE_CAPTURE,Capture jointe,Screenshot attached,Captura adjunta
+RECETTE_HELP,Ctrl+Maj+R : ouvrir / fermer   ·   Ctrl+Maj+P : capture d'écran,Ctrl+Shift+R: open / close   ·   Ctrl+Shift+P: screenshot,Ctrl+Mayús+R: abrir / cerrar   ·   Ctrl+Mayús+P: captura
