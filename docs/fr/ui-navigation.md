@@ -49,3 +49,17 @@ Aucun nom tronqué « … » : retour à la ligne ou colonne unique.
 - **Musique** : l'onglet Réglages joue la piste du jeu (aperçu) quand la musique est allumée ; « Musique : Automatique / piste » juste sous le volume.
 - Limite connue : la colonne de navigation à gauche (Reprendre / Aller à / … / Quitter) n'est pas faite : la mise en page à deux colonnes de 440 px de
   chaque onglet (≈ 70 constantes de largeur, Missions comprises) n'y tient pas sans réécriture ; les onglets restent en haut.
+
+## 6. Tick de focus et aide contextuelle (bloc 5, 2026-12-15)
+
+- **Tick sonore** : un « tic » de 14 ms, très doux, quand le focus **change sous l'effet d'une touche de navigation** (flèches, Tab, croix, stick, LB / RB) dans
+  le menu pause. Jamais à l'ouverture, ni pour une sélection programmatique (reconstruction, retour de focus), ni à la souris.
+  Procédural (`Sim/Audio/FocusTick.cs`, oscillateur `Tone`, hauteur 2 100 Hz, enveloppe sans clic), joué par `GameAudio.PlayFocusTick`.
+  **Limiteur** : écart minimal 70 ms et au plus 8 ticks sur une seconde glissante (une flèche maintenue ne fait pas de rafale).
+  **Niveau** : 0,16 (le clic d'interface vaut 0,8) × volume général (celui des effets et de l'interface). **Muet** avec « Réduire les effets »
+  (Réglages > Affichage > accessibilité) ou volume nul.
+- **Aide du pied contextuelle** : la ligne change avec l'onglet (`Sim/Hud/MenuHelp.cs`, clés `MENU_HELP_<ONGLET>` et `MENU_HELPS_<ONGLET>`).
+  Aller à : lieu, y aller, carte, fermer · Défis : section, défi, détails ou départ · Équipement : article, essayer puis « S'équiper », tourner l'aperçu ·
+  Météo : réglage, changer, ouvrir la liste, bulletin · Pilotage : parcourir, régler, activer · Réglages : section, réglages, aller à la section.
+  Règle inchangée : **une seule ligne** ; la version complète à 100 % si elle tient (≤ 125 caractères), la **courte** à 125 / 150 %. Touches de la manette
+  quand elle est le dernier périphérique (`{kb:…}{pad:…}`).

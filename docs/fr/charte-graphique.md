@@ -290,3 +290,31 @@ casque, remplacer l'arc par un dôme (parachute), descendre sous les tailles min
 (label « Logo », `LogoSize`, couleur Or) + sous-titre `LOAD_SUBTITLE` + filet or → le remplacer par l'image du logo horizontal
 (`logo-sombre` sans fond, à importer en sprite) ; splash Unity (`m_SplashScreenLogos` vide, logo Unity affiché) ; favicon du
 lecteur WebGL (aucun gabarit `WebGLTemplates`) ; icône Godot historique `game/icon.svg` (inchangée).
+
+## 10. Menus (bloc 5, 2026-12-15)
+
+Les six onglets du menu pause (Aller à, Défis, Équipement, Météo, Pilotage, Réglages) gardent leur structure, leur navigation chaînée et leurs
+densités ; ils sont passés aux tokens de la charte (plus aucune couleur littérale visible : pied = `TextSecondary`, rangées d'équipement =
+`GhostHigh` / `GhostPress`).
+
+**Vignettes d'onglets** (`Sim/Hud/TabVignettes.cs`, rastérisées par `Game/UI/Kit/TabVignetteArt.cs`) : pictogrammes vectoriels dessinés par le code
+(aucun fichier image, rien à créditer), dans la famille du symbole du logo — voile basse, pilote, **un seul détail or** (jamais un aplat : ≤ 15 % de la
+surface, testé). Posées sur une pastille Nuit de 28 px à gauche du libellé : lisibles onglet choisi (or sourd) ou non (ardoise), formes ≥ 3:1 sur la pastille.
+
+| Onglet | Vignette | Détail or |
+|---|---|---|
+| Aller à | montagne (deux crêtes, calotte neigeuse) | le soleil |
+| Défis | trophée | l'étoile de la coupe |
+| Équipement | voile à caissons, suspentes en V, pilote | le liseré du bord d'attaque |
+| Météo | nuage devant un soleil | le soleil |
+| Pilotage | cadran d'instrument | l'aiguille |
+| Réglages | trois curseurs | la poignée en cours |
+
+**Équipement** : chaque ligne montre la **vignette 3D de l'article dans son coloris** (`GearThumbs`, celle de la boutique), 40 px à 100 % (36 px de
+ligne, 28 px de vignette à 125 / 150 %) au lieu d'un carré de couleur de 22 px ; la couleur de l'article tient la place le temps du rendu. Le cache
+est vidé quand l'équipement change. Corrections de lisibilité 125 / 150 % : vues et nom de l'article sur une seule ligne, badge « Équipé » sans
+recouvrement, fiche non rognée, légende d'aperçu sans l'envergure (déjà dans la fiche).
+
+**Aide du pied contextuelle** : une ligne par onglet (touches utiles à cet onglet), une seule ligne, version courte à 125 / 150 % — voir `ui-navigation.md` § 6.
+
+Preuves : `preuves/2026-12-15-menus-{aller,defis,equipement,meteo,pilotage,reglages}.jpg` (FR, 100 %). Tests : `sim-tests/MenuBlock5Tests.cs`.

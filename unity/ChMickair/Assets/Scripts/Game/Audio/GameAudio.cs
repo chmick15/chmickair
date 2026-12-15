@@ -85,6 +85,20 @@ namespace ChMickair.Game.Audio
             Instance._ui.Play(SoundBank.Ui(s), UiLevel, 1f);
         }
 
+        static readonly ChMickair.Sim.Audio.FocusTick TickLimiter = new ChMickair.Sim.Audio.FocusTick();
+
+        /// <summary>Tic du focus des menus (bloc 5) : très doux, niveau lié au volume des effets (volume général), muet avec
+        /// « Réduire les effets », limité (écart minimal, plafond par seconde : jamais en rafale). Faux si rien n'a été joué.</summary>
+        public static bool PlayFocusTick()
+        {
+            if (Instance == null || Instance._ui == null) return false;
+            float vol = GameSettings.MasterVolume;
+            if (!ChMickair.Sim.Audio.FocusTick.Enabled(GameSettings.ReduceEffects, vol)) return false;
+            if (!TickLimiter.TryFire(Time.unscaledTimeAsDouble)) return false;
+            Instance._ui.Play(SoundBank.Ui(UiSound.FocusTick), ChMickair.Sim.Audio.FocusTick.Level(1f), 1f);   // le volume général agit déjà (AudioListener)
+            return true;
+        }
+
         void Awake()
         {
             Instance = this;

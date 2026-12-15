@@ -53,12 +53,13 @@ namespace ChMickair.Game.Audio
             };
             Bells = new[] { Make("Clochette1", Synth.Bell(1250f, 1.2f)), Make("Clochette2", Synth.Bell(1480f, 1.0f)) };
 
-            _ui = new AudioClip[6];
+            _ui = new AudioClip[Enum.GetValues(typeof(UiSound)).Length];
             _ui[(int)UiSound.Click] = Make("UiClic", Synth.Notes(0.5f, (1800f, 0.025f)));
             _ui[(int)UiSound.Purchase] = Make("UiAchat", Synth.Notes(0.9f, (1320f, 0.07f), (1760f, 0.09f), (2640f, 0.18f)));
             _ui[(int)UiSound.Coin] = Make("UiPiece", Synth.Notes(0.7f, (1975f, 0.05f), (2637f, 0.12f)));
             _ui[(int)UiSound.Pickup] = Make("UiObjet", Synth.Notes(0.6f, (660f, 0.06f), (880f, 0.06f), (1320f, 0.1f)));
             _ui[(int)UiSound.Deny] = Make("UiRefus", Synth.Notes(0.7f, (220f, 0.12f), (196f, 0.18f)));
+            _ui[(int)UiSound.FocusTick] = Make("UiTick", ChMickair.Sim.Audio.FocusTick.Render(Synth.Rate));   // bloc 5 : oscillateur Tone, 14 ms
             _ui[(int)UiSound.Special] = Make("UiPieceSpeciale", Synth.Notes(0.8f, (1319f, 0.06f), (1760f, 0.06f), (2349f, 0.06f), (3136f, 0.2f)));
         }
 

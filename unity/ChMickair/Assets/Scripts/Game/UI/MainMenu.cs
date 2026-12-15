@@ -52,12 +52,12 @@ namespace ChMickair.Game.UI
         const float FadeTime = 0.15f;
         static readonly Vector2 TL = UiKit.TopLeft;
         static readonly Color Head = UiTheme.Accent;   // titres de section : l'accent (10 %)
-        // Icônes des onglets, dans l'ordre de Tab (Sites, Missions, Gear, Weather, Flight, Settings).
-        static readonly IconKind[] TabIcons = { IconKind.Map, IconKind.Trophy, IconKind.Bag, IconKind.Weather, IconKind.Wind, IconKind.Settings };
+        // Vignettes des onglets (bloc 5) : pastille de 28 px à gauche du libellé, dans l'ordre de Tab (TabVignettes, TabVignetteArt).
+        const float TabVignetteBox = 28f;
         static readonly Color TabActive = UiTheme.TabOn;          // kit (UiTheme) : onglet choisi
         static readonly Color TabActiveHigh = UiTheme.TabOnHigh;
         static readonly Color PanelBase = UiTheme.PanelSolid;   // fond opaque d'un volet : le dominant (60 %)
-        static readonly Color FootText = new Color(1f, 1f, 1f, 0.8f);   // pied de menu : contraste suffisant (lot 7)
+        static readonly Color FootText = UiTheme.TextSecondary;   // pied de menu : blanc 80 % (token, contraste AAA prouvé)
 
         public event Action<Poi> SiteChosen;
         public event Action Resumed;
@@ -213,12 +213,16 @@ namespace ChMickair.Game.UI
                 _tabButtons[i] = b;
                 _tabLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
                 _tabBars[i] = UiKit.Box(b.transform, "Soulignement", UiTheme.Accent, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(tabW, 3f), UiKit.Pixel);
-                // Kit (lot 0) : icône à gauche du libellé ; elle passe en encre sombre quand l'onglet a le focus.
-                var tabIcon = Widgets.Icon(b.transform, TabIcons[i], UiTheme.TextPrimary, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                                           new Vector2(8f, 0f), new Vector2(18f, 18f));
-                Widgets.FollowFocus(b, tabIcon);
-                _tabLabels[i].margin = new Vector4(32f, 0f, 8f, 0f);
-                UiKit.Shrinkable(_tabLabels[i], 0.72f);   // lot V33 : libellé réduit jusqu'à 72 % (ES, « Ir a… » tronqué)
+                // Bloc 5 : vignette illustrée à gauche du libellé (montagne, trophée, voile, nuage, cadran, curseurs), sur une pastille
+                // nuit : elle reste lisible onglet choisi (or sourd) ou non (ardoise). Procédurale, dans la palette (Sim/Hud/TabVignettes).
+                var plate = UiKit.Box(b.transform, "Pastille vignette", UiTheme.Panel, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                                      new Vector2(UiTheme.Space.Tight - 2f, 0f), new Vector2(TabVignetteBox, TabVignetteBox));
+                plate.raycastTarget = false;
+                var vig = UiKit.Box(plate.transform, "Vignette onglet", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                                    Vector2.zero, new Vector2(TabVignetteBox - 6f, TabVignetteBox - 6f), TabVignetteArt.Get(i));
+                vig.raycastTarget = false;
+                _tabLabels[i].margin = new Vector4(TabVignetteBox + 14f, 0f, 4f, 0f);
+                UiKit.Shrinkable(_tabLabels[i], 0.6f);   // lot V33 : libellé réduit (ES, « Ir a… » tronqué) ; bloc 5 : jusqu'à 60 % (la vignette prend la place de l'icône)
                 _tabLabels[i].textWrappingMode = TextWrappingModes.NoWrap;   // « Équipement » tient à côté de son icône (réduit au besoin)
             }
 
@@ -290,22 +294,19 @@ namespace ChMickair.Game.UI
             if (_onlineBtn != null) MoveTo(_onlineBtn, V(right - OnlineBtnW, FootBtnY));
         }
 
-        /// <summary>Aide du pied : touches de jeu, puis navigation (touches manette si une manette est branchée), sur une ligne.</summary>
+        /// <summary>Aide du pied, CONTEXTUELLE (bloc 5) : les touches utiles à l'onglet actif (MenuHelp), sur UNE seule ligne.
+        /// Version complète à 100 % si elle tient, version courte à 125 / 150 % ou quand la complète dépasse MenuHelp.MaxChars.</summary>
         void RefreshFooterHelp()
         {
-            // Une seule ligne, jamais deux (elle mordait sur le séparateur à 150 %) : au-delà de 100 % on ne garde que la navigation
-            // (les touches de jeu sont aussi dans l'onglet Pilotage).
-            string nav = Loc.Get(_padNav ? "MENU_NAV_PAD" : "MENU_NAV");
-            string full = Loc.Get("MENU_FOOTER") + "   ·   " + nav;
-            // Texte complet seulement à 100 % ET s'il tient (le français, plus long, touchait le bord) ; sinon la navigation seule.
-            UiKit.SetText(_footer, GameSettings.TextScaleIndex >= FooterNavOnlyFrom || full.Length > FooterMaxChars ? nav : full);
+            int tab = (int)_tab;
+            string full = Loc.Get(ChMickair.Sim.Hud.MenuHelp.FullKey(tab));
+            string key = ChMickair.Sim.Hud.MenuHelp.KeyFor(tab, GameSettings.TextScaleIndex, full.Length);
+            UiKit.SetText(_footer, key == ChMickair.Sim.Hud.MenuHelp.FullKey(tab) ? full : Loc.Get(key));
             _footer.textWrappingMode = TextWrappingModes.NoWrap;
             _footer.overflowMode = TextOverflowModes.Overflow;
         }
 
         const float GlossBtnW = 144f, OnlineBtnW = 144f;
-        const int FooterMaxChars = 125;   // au-delà (français), le pied n'affiche que la navigation
-        const int FooterNavOnlyFrom = 1;   // taille du texte (index) à partir de laquelle le pied n'affiche que la navigation
 
         /// <summary>Interrupteur à libellé long (v20) : le texte passe à la ligne au lieu de chevaucher l'interrupteur.</summary>
         static UiKit.Check Wrap(UiKit.Check c)
@@ -498,6 +499,7 @@ namespace ChMickair.Game.UI
             var es = UiKit.Events;
             if (es != null) es.SetSelectedGameObject(_canResume ? _resume.gameObject : _tabButtons[(int)tab].gameObject);
             UiKit.SnapTree(_root);
+            _lastFocus = es != null ? es.currentSelectedGameObject : null;   // ouverture : pas de tic
         }
 
         // Musique du générique dans l'onglet Réglages (v25) : voir OptionsMusic (instance unique, TitleMusic.OptionsInstance).
@@ -603,6 +605,7 @@ namespace ChMickair.Game.UI
             if (tab == Tab.Weather) RefreshBulletin();
             if (_open) RefreshValues();   // la page qu'on affiche relit les réglages (changés depuis une autre page)
             _stage?.SetVisible(_open && tab == Tab.Gear);
+            RefreshFooterHelp();   // bloc 5 : la ligne d'aide suit l'onglet
             UpdateNav();
         }
 
@@ -746,6 +749,7 @@ namespace ChMickair.Game.UI
                 ApplyFade();
             }
             UpdateInputMode();
+            TickFocusSound();
             TickOnline(dt);
             CycleTabsFromKeys();
             UpdateSectionHighlight();
@@ -757,6 +761,36 @@ namespace ChMickair.Game.UI
             UiKit.FocusFrame.SyncAll();
             _bulletinTimer += dt;
             if (_tab == Tab.Weather && _bulletinTimer > 2f) RefreshBulletin();
+        }
+
+        // Tic du focus (bloc 5) : un tic très discret quand le focus CHANGE sous l'effet d'une touche de navigation (flèches, Tab, croix,
+        // stick, LB / RB) ; jamais pour une sélection programmatique (ouverture, reconstruction) ni à la souris. Limiteur et niveau :
+        // GameAudio.PlayFocusTick (écart minimal, plafond par seconde, volume général, muet avec « Réduire les effets »).
+        GameObject _lastFocus;
+        float _navStamp = -10f;
+        const float NavWindowS = 0.2f;
+
+        static bool NavInputNow()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && (kb.upArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame
+                               || kb.rightArrowKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)) return true;
+            var pad = Gamepad.current;
+            if (pad == null) return false;
+            return pad.dpad.up.wasPressedThisFrame || pad.dpad.down.wasPressedThisFrame || pad.dpad.left.wasPressedThisFrame
+                   || pad.dpad.right.wasPressedThisFrame || pad.leftShoulder.wasPressedThisFrame || pad.rightShoulder.wasPressedThisFrame
+                   || pad.leftStick.ReadValue().sqrMagnitude > 0.36f;
+        }
+
+        void TickFocusSound()
+        {
+            var es = UiKit.Events;
+            var cur = es != null ? es.currentSelectedGameObject : null;
+            if (NavInputNow()) _navStamp = Time.unscaledTime;
+            if (cur == _lastFocus) return;
+            bool navDriven = UiKit.KeyboardNav && Time.unscaledTime - _navStamp < NavWindowS;
+            if (_lastFocus != null && cur != null && navDriven && cur.transform.IsChildOf(_root)) GameAudio.PlayFocusTick();
+            _lastFocus = cur;
         }
 
         /// <summary>Convention de navigation (docs/fr/ui-navigation.md) : Tab / Maj + Tab (clavier) et LB / RB (manette) changent d'onglet,

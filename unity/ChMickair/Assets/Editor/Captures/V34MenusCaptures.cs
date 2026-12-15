@@ -132,7 +132,8 @@ namespace ChMickair.EditorTools
                         if (c.name == "PlayCanvas" && c.gameObject != current) Object.DestroyImmediate(c.gameObject);
                     Frames(boot, 0.3f);
                     string tag = suffix + "_" + (100 + 25 * scale);
-                    foreach (var (tab, name) in new[] { (MainMenu.Tab.Settings, "reglages"), (MainMenu.Tab.Missions, "defis") })
+                    foreach (var (tab, name) in new[] { (MainMenu.Tab.Sites, "aller"), (MainMenu.Tab.Missions, "defis"), (MainMenu.Tab.Gear, "equipement"),
+                                                         (MainMenu.Tab.Weather, "meteo"), (MainMenu.Tab.Flight, "pilotage"), (MainMenu.Tab.Settings, "reglages") })
                     {
                         hud.OpenMenu(tab);
                         Frames(boot, 0.5f);
