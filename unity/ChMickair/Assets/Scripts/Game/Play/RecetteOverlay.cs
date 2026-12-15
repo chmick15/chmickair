@@ -121,7 +121,9 @@ namespace ChMickair.Game.Play
             if (_msgT > 0f) { _msgT -= dt; if (_msgT <= 0f) _msg.text = ""; }
             var kb = Keyboard.current;
             if (kb == null) return;
-            bool cs = (kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed) && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
+            // Mac : Ctrl (control) OU Cmd (⌘) + Maj — sur Mac on presse naturellement Cmd.
+            bool mod = kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed || kb.leftCommandKey.isPressed || kb.rightCommandKey.isPressed;
+            bool cs = mod && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
             if (cs && kb.rKey.wasPressedThisFrame) { if (IsOpen) Close(); else Open(); }
             if (cs && kb.pKey.wasPressedThisFrame) StartCoroutine(Capture());
             if (IsOpen && _boot.Hud != null && _boot.Hud.MenuOpen) Close();   // le menu pause ou la carte prend la main

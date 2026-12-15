@@ -2937,4 +2937,4 @@ RECETTE_ADDED,Note ajoutée.,Note added.,Nota añadida.
 RECETTE_EMPTY,Aucune note à exporter.,No note to export.,Ninguna nota que exportar.
 RECETTE_EXPORTED,Exporté : {0},Exported: {0},Exportado: {0}
 RECETTE_CAPTURE,Capture jointe,Screenshot attached,Captura adjunta
-RECETTE_HELP,Ctrl+Maj+R : ouvrir / fermer   ·   Ctrl+Maj+P : capture d'écran,Ctrl+Shift+R: open / close   ·   Ctrl+Shift+P: screenshot,Ctrl+Mayús+R: abrir / cerrar   ·   Ctrl+Mayús+P: captura
+RECETTE_HELP,Cmd (ou Ctrl)+Maj+R : ouvrir / fermer   ·   Cmd (ou Ctrl)+Maj+P : capture,Cmd (or Ctrl)+Shift+R: open / close   ·   Cmd (or Ctrl)+Shift+P: screenshot,Cmd (o Ctrl)+Mayús+R: abrir / cerrar   ·   Cmd (o Ctrl)+Mayús+P: captura

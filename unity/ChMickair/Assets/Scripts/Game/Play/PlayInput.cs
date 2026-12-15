@@ -125,7 +125,7 @@ namespace ChMickair.Game.Play
                 p.CollapseLeft = kb.xKey.wasPressedThisFrame;
                 p.CollapseRight = kb.cKey.wasPressedThisFrame;
                 p.InventoryPressed = kb.iKey.wasPressedThisFrame;
-                bool recette = p.CtrlHeld && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);   // Ctrl+Maj+R / P = recette
+                bool recette = (p.CtrlHeld || kb.leftCommandKey.isPressed || kb.rightCommandKey.isPressed) && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);   // Ctrl/Cmd+Maj+R / P = recette
                 p.TravelPressed = kb.rKey.wasPressedThisFrame && !recette;
                 p.TravelHeld = kb.rKey.isPressed;
                 p.SkipPressed = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
