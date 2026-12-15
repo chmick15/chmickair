@@ -1,13 +1,13 @@
 using System;
 using System.Numerics;
 
-// Personnage spécial « Nell Varga » (v30) : hommage ORIGINAL (aucun élément protégé repris), débloqué par le code
+// Personnage spécial « Jimena Julez » (v30) : hommage ORIGINAL (aucun élément protégé repris), débloqué par le code
 // « kim_possible » saisi dans Réglages, puis choisi dans la carte « Personnages spéciaux ». Elle vole avec une seule voile,
 // « Rufus » (fiche loisir EN-B, sûre et agréable), hors gamme : pas dans la boutique, pas à vendre (prix 0, coloris secret),
 // pas revendable, et équipée d'office tant que le personnage est choisi. Pur : aucune référence au moteur.
 //
 // Sauvegarde (progression, Inventory.Flags) : « code_kim_possible » (vrai une fois le code saisi) et « pilote_special »
-// (« nell_varga » quand le personnage est choisi ; absent pour le pilote normal). La voile Rufus est aussi un article
+// (« jimena_julez » quand le personnage est choisi ; absent pour le pilote normal). La voile Rufus est aussi un article
 // possédé (Articles), pour que la sauvegarde la garde telle quelle.
 namespace ChMickair.Sim
 {
@@ -17,10 +17,12 @@ namespace ChMickair.Sim
         public const string Code = "kim_possible";
         /// <summary>Drapeau de déblocage (vrai une fois le code saisi).</summary>
         public const string UnlockFlag = "code_kim_possible";
-        /// <summary>Drapeau du choix : valeur « nell_varga » si le personnage spécial est choisi, absent sinon.</summary>
+        /// <summary>Drapeau du choix : valeur « jimena_julez » si le personnage spécial est choisi, absent sinon.</summary>
         public const string ChoiceFlag = "pilote_special";
         /// <summary>Valeur du choix pour le personnage spécial.</summary>
-        public const string Nell = "nell_varga";
+        public const string Jimena = "jimena_julez";
+        /// <summary>Ancienne valeur du choix (avant le renommage en Jimena Julez) : toujours reconnue dans les sauvegardes existantes.</summary>
+        public const string LegacyNellValue = "nell_varga";
         /// <summary>Identifiant de l'article de la voile Rufus (un seul exemplaire, hors ShopCatalog.All).</summary>
         public const string WingArticle = "wing_rufus_m_rose_beige";
         /// <summary>Clés de texte des répliques (strings.csv), affichées en messages quand le personnage est choisi.</summary>
@@ -74,11 +76,33 @@ namespace ChMickair.Sim
             TargetTrimKmh = 36f, TargetTopKmh = 46f, TargetMinSink = 1.15f, TargetGlide = 8.5f,
         };
 
+        // Tenue de Jimena Julez sur le corps FBX femme (agent 3/3, 2026-12-15) : haut noir à col roulé et manches longues, pantalon cargo
+        // kaki/beige, gants noirs sans doigts, baskets sombres, ceinture à poches et émetteur (PilotRig, CharacterLook), cheveux roux
+        // (teinte de la coiffure du modèle : sa longueur reste celle du modèle). Couleurs et formes FIXES, sans coût ; le casque, la sellette et
+        // les accessoires restent ceux de la sauvegarde. Hommage ORIGINAL : aucun élément protégé repris.
+        public static readonly Vector3 TopColour = new Vector3(0.08f, 0.08f, 0.09f);
+        public static readonly Vector3 GlovesColour = new Vector3(0.05f, 0.05f, 0.06f);
+        public static readonly Vector3 PantsColour = new Vector3(0.56f, 0.50f, 0.33f);
+        public static readonly Vector3 ShoesColour = new Vector3(0.07f, 0.07f, 0.08f);
+        public static readonly Vector3 HairColour = new Vector3(0.62f, 0.25f, 0.11f);
+
+        /// <summary>Formes portées par le personnage spécial : celles de la tenue réelle pour la sellette, le casque et les accessoires ; col roulé à manches
+        /// longues, pantalon cargo, gants fins, baskets basses, aucune veste de marche, aucun couvre-chef ni tour de cou (le col roulé couvre le cou).</summary>
+        public static OutfitStyles StylesFor(OutfitStyles worn) => new OutfitStyles(worn.Harness, ClothingStyle.JacketPull, worn.Helmet,
+            ClothingStyle.GlovesFine, ClothingStyle.PantsCargo, ClothingStyle.ShoesLow, ClothingStyle.SoftNone);
+
+        /// <summary>Formes à afficher : la tenue du personnage si Jimena est CHOISIE (donc débloquée par le code), sinon la tenue réelle inchangée.</summary>
+        public static OutfitStyles StylesFor(Inventory inv, OutfitStyles worn) => Active(inv) ? StylesFor(worn) : worn;
+
+        /// <summary>L'option « Jimena Julez » apparaît-elle dans le choix du pilote ? Seulement une fois le code saisi ; avant, rien n'est affiché
+        /// (l'énigme d'Aubin donne l'indice, voir docs/fr/solutions-enigmes.md).</summary>
+        public static bool OptionVisible(Inventory inv) => Unlocked(inv);
+
         /// <summary>Le code a-t-il débloqué le personnage ?</summary>
         public static bool Unlocked(Inventory inv) => inv != null && inv.Flags.TryGetValue(UnlockFlag, out var v) && v is bool b && b;
 
         /// <summary>Le personnage spécial est-il choisi (et débloqué) ? Sinon, le pilote normal.</summary>
-        public static bool Active(Inventory inv) => Unlocked(inv) && inv.FlagString(ChoiceFlag) == Nell;
+        public static bool Active(Inventory inv) => Unlocked(inv) && (inv.FlagString(ChoiceFlag) == Jimena || inv.FlagString(ChoiceFlag) == LegacyNellValue);
 
         /// <summary>Débloque le personnage (code « kim_possible » accepté une seule fois) : le drapeau et la voile Rufus.</summary>
         public static void Unlock(Inventory inv)
@@ -93,7 +117,7 @@ namespace ChMickair.Sim
         public static bool Choose(Inventory inv, bool special)
         {
             if (!Unlocked(inv)) return false;
-            if (special) inv.Flags[ChoiceFlag] = Nell;
+            if (special) inv.Flags[ChoiceFlag] = Jimena;
             else inv.Flags.Remove(ChoiceFlag);
             return true;
         }

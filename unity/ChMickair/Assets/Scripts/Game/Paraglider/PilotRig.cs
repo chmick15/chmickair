@@ -44,6 +44,8 @@ namespace ChMickair.Game.Glider
 
         [Header("Postures")]
         public float HarnessRollDeg = 8f;      // roulis de la sellette à fond de sellette
+        /// <summary>Part de l'inclinaison du buste gardée avec le corps FBX (voir ApplyPose).</summary>
+        public const float FbxLeanScale = 1f;
         public float LeanDeg = 12f;            // buste penché en plus, du côté du virage
         public float ReclineDeg = 18f;         // dossier incliné en vol (buste légèrement penché vers l'arrière, réf. 42)
         public float ReclineSpeedbarDeg = 14f; // couché davantage sur l'accélérateur
@@ -53,7 +55,13 @@ namespace ChMickair.Game.Glider
         public float CameraRollFactor = 0.6f;    // part du roulis sellette + buste suivie par l'horizon en virage
 
         // Dimensions (m)
-        const float UpperArm = 0.30f, Forearm = 0.27f, Thigh = 0.44f, Shin = 0.44f;
+        // Portage de la proposition v27 : la longueur des bras suit la morphologie (SetMorphology) ; les jambes gardent la leur
+        // (les pieds restent au sol : la hauteur du pilote est fixée par la simulation).
+        static float UpperArm = 0.30f, Forearm = 0.27f;
+        // Corps FBX : longueurs naturelles du rig (BuildParts) ; procédural : 0,44 m.
+        static float Thigh = 0.44f, Shin = 0.44f;
+        /// <summary>Carrure courante (largeur du buste, rayon des bras, écart des épaules), recalculée à chaque BuildParts.</summary>
+        static float BodyW = 1f;
         // Hanches à 15 cm sous les mousquetons (et non 40) : élévateurs qui partent des hanches,
         // maillons à hauteur des aisselles / yeux en vol comme sur la référence.
         const float HipBelowCarab = 0.15f;
@@ -69,7 +77,9 @@ namespace ChMickair.Game.Glider
         // devant le buste, à hauteur du menton, un peu à l'extérieur des élévateurs (référence client) ; 100 % = main
         // le long de la hanche, bras presque tendu vers le bas.
         const float BrakeHandX = 0.24f, BrakeHandY = 0.38f, BrakeHandZ = 0.05f;
-        const float BrakeHipX = 0.27f;
+        // Chantier 10 : 0,27 → 0,31 et 0,10 m vers l'avant à 100 %, plus un arc (coudes écartés, poing devant) au milieu de la course (la ligne de frein part de la poulie, haut et devant : la main tirée reste devant le buste) : le poing tiré passe le long de la hanche, devant le buste, et reste visible
+        // depuis les yeux (avant : caché derrière le buste dès 40 % de frein).
+        const float BrakeHipX = 0.31f, BrakeHipZ = 0.10f, BrakeBumpX = 0.10f, BrakeBumpZ = 0.18f;
         // Grandes oreilles : mains sur les A extérieures, au-dessus des épaules.
         const float EarGripAlongM = 0.44f, EarGripOutM = 0.12f, EarGripForwardM = 0.08f;
         // Poulie d'accélérateur, côté sellette (m, depuis l'axe).
@@ -83,12 +93,26 @@ namespace ChMickair.Game.Glider
         public static Vector3 SpeedHandOffset = new Vector3(0.05f, -0.02f, 0f);
         // Obstacles des bras (m) : rayons du bras haut et de l'avant-bras, fil ; tronçon à moins de HoldRadius d'un point de
         // prise (poignée, poignet) = tenu dans la main, exempté.
-        const float UpperArmR = 0.052f, ForearmR = 0.038f, LineRadius = 0.0015f, RiserR = 0.011f, HoldRadius = 0.10f;
+        const float LineRadius = 0.0015f, RiserR = 0.011f, HoldRadius = 0.10f;
+        // Rayons du bras haut et de l'avant-bras pour le dégagement : les bras des modèles FBX sont plus gros que les capsules du corps procédural.
+        static float UpperArmR = 0.052f, ForearmR = 0.038f;
         // Attache au mousqueton : la suspente part du mousqueton, exemptée sur 6 cm (comme au banc).
         const float CarabExempt = 0.06f;
         // Marge visée entre bras et fil (m) : le coude la maximise ; sous cette marge, la main se décale (3 cm).
         const float ClearTarget = 0.03f;
         readonly List<Seg2> _obst = new List<Seg2>();
+        // Obstacles à portée du bras en cours de résolution (tri exact : un obstacle à plus de portée + 30 cm ne change aucun score) ; évite ≈ 3/4 des distances segment-segment.
+        readonly List<Seg2> _obstArm = new List<Seg2>();
+        readonly int[] _shiftBest = { -1, -1 }, _shiftTick = new int[2];
+        const float ObstCap = 0.30f;
+        /// <summary>Faux : tous les obstacles pour chaque bras (mesure avant / après du banc).</summary>
+        public static bool ObstacleCull = true;
+        /// <summary>Faux : les six décalages de main à chaque image (mesure avant / après du banc).</summary>
+        public static bool ShiftMemo = true;
+        // Proposition v27 : tampons réutilisés d'une image à l'autre (zéro allocation par image dans ApplyPose).
+        readonly List<(float s, float e)> _ex = new List<(float s, float e)>();
+        readonly ArmTarget[] _arms = new ArmTarget[2];
+        readonly Vector3[] _holds = new Vector3[4], _carabsBuf = new Vector3[2], _shifts = new Vector3[6];
         /// <summary>Poids de la préférence de coude (m par radian de cos) face à la marge aux obstacles : fixé avant chaque résolution.</summary>
         float _elbowPrefW = 0.002f;
 
@@ -96,6 +120,9 @@ namespace ChMickair.Game.Glider
         /// et vitesse sol (m/s), mises à jour par <see cref="AdvanceGait"/> depuis la vitesse de la simulation.</summary>
         public float GaitPhase { get; private set; }
         public float GaitSpeed { get; private set; }
+        /// <summary>Temps de pose cumulé (s), avancé par <see cref="AdvanceGait"/> : horloge des micro-mouvements en vol (jambes
+        /// pendantes, main vivante), indépendante du cycle de marche (proposition v10).</summary>
+        public float PoseTime { get; private set; }
 
         /// <summary>Avance le cycle de marche : cadence de 0,55 cycle/s à l'arrêt, ≈ 1,5 cycle/s en course.</summary>
         public void AdvanceGait(float speed, float dt)
@@ -103,6 +130,7 @@ namespace ChMickair.Game.Glider
             GaitSpeed = Mathf.Max(0f, speed);
             float cadence = 0.55f + 0.24f * GaitSpeed;
             GaitPhase = Mathf.Repeat(GaitPhase + 2f * Mathf.PI * cadence * Mathf.Max(0f, dt), 2f * Mathf.PI);
+            PoseTime += Mathf.Max(0f, dt);
         }
 
         /// <summary>Fixe directement la phase et la vitesse (captures : une image par phase du cycle).</summary>
@@ -148,8 +176,8 @@ namespace ChMickair.Game.Glider
         Material _pantsPatch, _harnSmooth, _rubber, _jacket, _pants, _skin, _hair, _lips, _glasses, _glove, _boot, _sole, _harn, _harnAcc, _web, _metal, _plastic, _screen, _toggle;
         Material _helmetFull, _helmetDark, _helmetLiner;   // v33 : casque intégral (coque mate, aérations, garnissage)
         Material _helmet, _helmetLogo, _cap, _stickRed, _stickYellow, _stickBlue, _sunLens;
-        Material _eyeWhite, _iris, _pupil, _gadget;     // v32 : yeux, émetteur de la ceinture de Nell
-        Material _belt;                                  // v32, passe 2 : ceinture brune de Nell (la sellette garde sa couleur)
+        Material _eyeWhite, _iris, _pupil, _gadget;     // v32 : yeux, émetteur de la ceinture de Jimena
+        Material _belt;                                  // v32, passe 2 : ceinture brune de Jimena (la sellette garde sa couleur)
         Transform _eyes, _strands;                       // v32 : yeux et mèches en rubans (pièces fines de la tête, LOD)
         Transform _hairVol;                              // v32, passe 2 : coque de la longue chevelure (pliée au vent)
         HeadModel _hm;                                   // v32, passe 2 : forme de la tête (visage par déformation)
@@ -183,6 +211,8 @@ namespace ChMickair.Game.Glider
         PilotAccessories _builtAcc;
         PilotSex _builtSex;
         Color _builtHair;
+        PilotHair _builtHairStyle;
+        PilotMorphology _builtMorph;
         bool _builtChar;
         /// <summary>v30 : silhouette du personnage spécial (haut court avec ventre en peau, ceinture modelée). Partagée par
         /// tous les pilotes et randonneurs de la scène, comme la couleur des cheveux.</summary>
@@ -250,7 +280,7 @@ namespace ChMickair.Game.Glider
             }
             foreach (int side in new[] { -1, 1 })
                 k.RoundBox(new Vector3(side * (ax + 0.006f), BeltY - 0.004f, zo - 0.01f), new Vector3(0.007f, 0.022f, 0.020f), Quaternion.identity, 4f, 10, 6);
-            // Émetteur de Nell (v32, original) : petit boîtier vert au centre de la ceinture, antenne et écran.
+            // Émetteur de Jimena (v32, original) : petit boîtier vert au centre de la ceinture, antenne et écran.
             float fz = Front(0f);
             k.Sub = 1;
             k.RoundBox(new Vector3(0f, BeltY + 0.004f, fz + 0.010f), new Vector3(0.016f, 0.022f, 0.010f), Quaternion.identity, 4f, 12, 8);
@@ -260,7 +290,30 @@ namespace ChMickair.Game.Glider
             return k;
         }
 
-        /// <summary>v30 : couleur des cheveux du personnage spécial (Nell Varga : roux). Alpha 0 = couleur de départ (le champ
+        /// <summary>Couvre-chef (casquette, bonnet) : vrai = il REMPLACE le casque du pilote (aperçu de la boutique, qui essaie un couvre-chef) ; faux = règle de jeu :
+        /// le casque en sellette (vol, décollage), le couvre-chef pour le randonneur à pied. Partagé par tous les pilotes, comme CharacterLook.</summary>
+        public static bool HeadwearInstead;
+        bool _builtInstead;
+
+        public static void SetHeadwearInstead(bool on)
+        {
+            if (HeadwearInstead == on) return;
+            HeadwearInstead = on;
+            for (int i = Live.Count - 1; i >= 0; i--)
+                if (Live[i] != null) Live[i].Refit();
+        }
+
+        /// <summary>Couleurs du couvre-chef et du tour de cou (matériaux partagés « Headwear » et « Neckwear » : valent pour toute la scène).</summary>
+        static Color _headwearCol = new Color(0.08f, 0.08f, 0.09f), _neckwearCol = new Color(0.08f, 0.08f, 0.09f);
+        public static void SetHeadwearColors(Color headwear, Color neckwear)
+        {
+            _headwearCol = headwear; _neckwearCol = neckwear;
+            GliderMaterials.Lit("Headwear", headwear, 0.12f, 0f, 1, 16f, 0.6f).SetColor("_BaseColor", headwear);
+            GliderMaterials.Lit("Neckwear", neckwear, 0.14f, 0f, 1, 14f, 0.6f).SetColor("_BaseColor", neckwear);
+        }
+        Material _headwear, _neckwear;
+
+        /// <summary>v30 : couleur des cheveux du personnage spécial (Jimena Julez : roux). Alpha 0 = couleur de départ (le champ
         /// Hair). Partagée par tous les pilotes et randonneurs de la scène, comme le sexe.</summary>
         public static Color HairOverride = new Color(0f, 0f, 0f, 0f);
 
@@ -279,6 +332,47 @@ namespace ChMickair.Game.Glider
         public static PilotSex Sex = PilotSex.Man;
         static bool Woman => Sex == PilotSex.Woman;
 
+        /// <summary>Coiffure (proposition v27, SetHairStyle) : FromSex = comportement d'origine ; sinon la longueur choisie, quel que
+        /// soit le sexe (courte : calotte ; mi-longue : épaules ; longue : milieu du dos). Partagée par tous les pilotes.</summary>
+        public static PilotHair HairStyle = PilotHair.FromSex;
+        static PilotHair HairNow => PilotHairPlan.Resolve(HairStyle, Woman);
+        /// <summary>Morphologie courante (carrure, longueur des bras), partagée par toute la scène comme les couleurs.</summary>
+        public static PilotMorphology Morph = PilotMorphology.Default;
+
+        /// <summary>Change la morphologie de tous les pilotes construits (valeurs bornées) ; un pilote qui change est refait.</summary>
+        public static void SetMorphology(PilotMorphology m)
+        {
+            m = m.Clamped();
+            if (Morph.Same(m)) return;
+            Morph = m;
+            for (int i = Live.Count - 1; i >= 0; i--)
+                if (Live[i] != null) Live[i].Refit();
+        }
+
+        /// <summary>Change la coiffure de tous les pilotes construits ; un pilote qui change est refait sur place.</summary>
+        public static void SetHairStyle(PilotHair hair)
+        {
+            if (HairStyle == hair) return;
+            HairStyle = hair;
+            for (int i = Live.Count - 1; i >= 0; i--)
+                if (Live[i] != null) Live[i].Refit();
+        }
+
+        /// <summary>Teintes de peau et de cheveux (proposition v27) : couleur de départ des pilotes construits ensuite, et matériaux
+        /// partagés recolorés sur place (aucune reconstruction) ; les lèvres suivent la peau. Les cheveux passent par
+        /// <see cref="HairOverride"/> (personnage spécial : sa couleur reste prioritaire si elle est posée).</summary>
+        public static void SetAppearance(Color skin, Color hair)
+        {
+            var lips = Color.Lerp(skin, new Color(0.62f, 0.22f, 0.22f), 0.5f);
+            GliderMaterials.Lit("Skin", skin, 0.38f, 0f, 0).SetColor("_BaseColor", skin);
+            GliderMaterials.Lit("Lips", lips, 0.5f, 0f, 0, 1f, 1f).SetColor("_BaseColor", lips);
+            GliderMaterials.Lit("HairStreak", hair, 0.48f, 0f, 0).SetColor("_BaseColor", hair);
+            AppearanceHair = hair; AppearanceSet = true;
+            RefreshFbxLooks();
+        }
+        static Color AppearanceHair;
+        static bool AppearanceSet;
+
         /// <summary>Change l'apparence de tous les pilotes construits ; un pilote qui change est refait sur place.</summary>
         public static void SetSex(PilotSex sex)
         {
@@ -288,8 +382,51 @@ namespace ChMickair.Game.Glider
                 if (Live[i] != null) Live[i].Refit();
         }
         bool _isBuilt, _backrestOn = true, _sidesOn = true;
+        /// <summary>Corps FBX du pilote (décision client du 2026-12-14) ; nul = corps procédural de repli (assets absents ou désactivé).</summary>
+        PilotBodyFbx _fbx;
+        bool _builtFbx;
+        /// <summary>Hauteur de l'os de cheville au-dessus de la semelle : 9 cm pour la botte procédurale, celle du modèle sinon.</summary>
+        float AnkleH => _fbx != null ? _fbx.AnkleHeight : 0.09f;
+        /// <summary>Cheville au-dessus de la semelle (m) : celle du corps FBX, sinon 9 cm (botte procédurale).</summary>
+        public float FbxAnkleHeight => AnkleH;
+        /// <summary>Vrai si le pilote porte le corps FBX (sinon : corps procédural de repli).</summary>
+        public bool HasFbxBody => _fbx != null;
+
+        /// <summary>Active ou coupe le corps FBX de tous les pilotes (repli procédural : captures « avant », banc). Les pilotes construits sont refaits.</summary>
+        public static void SetFbxBody(bool on)
+        {
+            if (PilotBodyFbx.Enabled == on) return;
+            PilotBodyFbx.Enabled = on;
+            for (int i = Live.Count - 1; i >= 0; i--)
+                if (Live[i] != null) Live[i].Refit();
+        }
         readonly List<GameObject> _owned = new List<GameObject>();
-        readonly List<Mesh> _meshes = new List<Mesh>();   // v20 : maillages des pièces (détruits avec le pilote)
+        // Proposition v27 : les maillages de pièces sont PARTAGÉS entre tous les pilotes de même configuration (cache statique) ;
+        // seuls ceux qui se déforment par instance (chevelure pliée au vent) restent propres au pilote (v20) et sont détruits avec lui.
+        readonly List<Mesh> _meshes = new List<Mesh>();
+        static readonly KeyedCache<Mesh> MeshCache = new KeyedCache<Mesh>();
+        /// <summary>Statistiques du cache de maillages (mesures, tests) : maillages partagés, accès réussis, constructions.</summary>
+        public static int SharedMeshCount => MeshCache.Count;
+        public static int SharedMeshHits => MeshCache.Hits;
+        public static int SharedMeshMisses => MeshCache.Misses;
+        /// <summary>Vide le cache (la scène qui a des pilotes vivants les reconstruira à la demande) et détruit les maillages.</summary>
+        public static void ClearMeshCache() => MeshCache.Clear(m => { if (m == null) return; if (Application.isPlaying) Destroy(m); else DestroyImmediate(m); });
+        string _meshKey = "";
+        readonly Dictionary<string, int> _partSeq = new Dictionary<string, int>();
+
+        /// <summary>Maillage partagé d'une pièce : clé = configuration de BuildParts + nom + rang d'apparition du nom dans ce build.</summary>
+        Mesh SharedMesh(string name, MeshKit kit, bool smooth)
+        {
+            _partSeq.TryGetValue(name, out int n);
+            _partSeq[name] = n + 1;
+            return MeshCache.Get(_meshKey + "/" + name + "#" + n, () =>
+            {
+                var m = kit.ToMesh();
+                if (smooth) SmoothSeams(m);
+                m.name = name;
+                return m;
+            }, m => m != null);
+        }
         Transform _softshell;
         Material _softMat;
 
@@ -311,9 +448,52 @@ namespace ChMickair.Game.Glider
                 if (Live[i] != null) Live[i].Refit();
         }
 
+
+        /// <summary>Tenue du corps FBX d'après les matériaux partagés (couleurs de la boutique : veste, pantalon ; teintes de peau et de cheveux) :
+        /// l'atlas du modèle est repeint par zone (PilotAtlas), une texture par combinaison (cache de PilotBodyFbx).</summary>
+        PilotAtlasLook FbxLook()
+        {
+            var top = _jacket.GetColor("_BaseColor");
+            var bottom = _pants.GetColor("_BaseColor");
+            var skin = _skin.GetColor("_BaseColor");
+            var def = Skin;
+            var hair = HairOverride.a > 0f ? HairOverride : AppearanceSet ? AppearanceHair : Hair;
+            bool hairOn = HairOverride.a > 0f || (AppearanceSet && !SameColor(AppearanceHair, Hair));
+            return new PilotAtlasLook
+            {
+                TopR = top.r, TopG = top.g, TopB = top.b,
+                BottomR = bottom.r, BottomG = bottom.g, BottomB = bottom.b,
+                SkinGainR = Gain(skin.r, def.r), SkinGainG = Gain(skin.g, def.g), SkinGainB = Gain(skin.b, def.b),
+                HairOn = hairOn, HairR = hair.r, HairG = hair.g, HairB = hair.b,
+                SkinR = skin.r, SkinG = skin.g, SkinB = skin.b, Bare = BareOf(Styles),
+                VestOn = Styles.Softshell != ClothingStyle.SoftNone && _softMat != null,
+                VestR = _softMat != null ? _softMat.GetColor("_BaseColor").r : 0f, VestG = _softMat != null ? _softMat.GetColor("_BaseColor").g : 0f, VestB = _softMat != null ? _softMat.GetColor("_BaseColor").b : 0f,
+            };
+        }
+
+        /// <summary>Parties nues selon la tenue : tee-shirt (avant-bras), pantacourt (bas des tibias), short (cuisses basses et tibias).</summary>
+        static int BareOf(OutfitStyles st)
+        {
+            int m = st.Jacket == ClothingStyle.JacketTee ? PilotBare.Forearms : 0;
+            if (st.Pants == ClothingStyle.PantsShort) m |= PilotBare.Short;
+            else if (st.Pants == ClothingStyle.PantsCapri) m |= PilotBare.Capri;
+            return m;
+        }
+
+        static float Gain(float v, float d) => Mathf.Clamp(v / Mathf.Max(0.05f, d), 0.3f, 1.6f);
+        static bool SameColor(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.01f;
+
+        static int _looksStamp;
+        int _looksSeen = -1;
+
+        /// <summary>Les couleurs ont changé (boutique, apparence) : chaque pilote au corps FBX reprend la texture cuite de sa nouvelle tenue à sa prochaine pose
+        /// (une seule cuisson par combinaison finale, pas une par réglage : veste, pantalon et peau arrivent par trois appels).</summary>
+        static void RefreshFbxLooks() => _looksStamp++;
+
         void Refit()
         {
-            if (!_isBuilt || (_built == Styles && _builtAcc.Same(Accessories) && _builtSex == Sex && _builtHair == HairOverride && _builtChar == CharacterLook)) return;
+            if (!_isBuilt || (_built == Styles && _builtAcc.Same(Accessories) && _builtSex == Sex && _builtHair == HairOverride && _builtChar == CharacterLook
+                           && _builtHairStyle == HairNow && _builtMorph.Same(Morph) && _builtFbx == PilotBodyFbx.Enabled && _builtInstead == HeadwearInstead)) return;
             foreach (var g in _owned) Discard(g);
             _owned.Clear();
             KillMeshes();
@@ -365,9 +545,32 @@ namespace ChMickair.Game.Glider
         void BuildParts()
         {
             _built = Styles;
+            _builtInstead = HeadwearInstead;
             _builtAcc = Accessories;
             _builtSex = Sex;
             _builtHair = HairOverride;
+            _builtHairStyle = HairNow;
+            _builtMorph = Morph;
+            // Proposition v27 : dimensions des bras et clé du cache de maillages (tout ce qui change la géométrie des pièces).
+            BodyW = Morph.Clamped().Build;
+            UpperArm = 0.30f * Morph.Clamped().Limbs;
+            Forearm = 0.27f * Morph.Clamped().Limbs;
+            _partSeq.Clear();
+            // Corps FBX : créé d'abord (les longueurs de segments de l'IK en dépendent) ; nul si absent → procédural.
+            _fbx = PilotBodyFbx.Create(transform, Sex, Morph.Clamped().Limbs, gameObject.layer, _owned);
+            _builtFbx = PilotBodyFbx.Enabled;
+            Thigh = _fbx != null ? _fbx.Thigh : 0.44f;
+            Shin = _fbx != null ? _fbx.Shin : 0.44f;
+            UpperArmR = _fbx != null ? 0.080f : 0.052f;
+            ForearmR = _fbx != null ? 0.064f : 0.038f;
+            if (_fbx != null) { UpperArm = _fbx.UpperArm; Forearm = _fbx.Forearm; _headRenderers.Add(_fbx.HeadRenderer); }
+            var a0 = Accessories;
+            _meshKey = (_fbx != null ? "F" : "") + (Hiker ? "H" : "P") + (ShowHarnessOnFoot ? "f" : "-") + "|" + Styles.Harness + "," + Styles.Jacket + "," + Styles.Helmet + ","
+                       + Styles.Gloves + "," + Styles.Pants + "," + Styles.Shoes + "," + Styles.Softshell + "," + Styles.Headwear + "," + Styles.Neck + (HeadwearInstead ? "i" : "") + "|"
+                       + (a0.Glasses ? 'g' : '-') + (a0.WristVario ? 'w' : '-') + (a0.Gps ? 'p' : '-') + (a0.Radio ? 'r' : '-') + (a0.Rescue ? 'R' : '-')
+                       + (a0.Anemometer ? 'a' : '-') + (a0.Flask ? 'f' : '-') + "|" + Sex + (CharacterLook ? "+N" : "") + "|" + (_fbx != null ? "-" : HairNow.ToString()) + "|" + (_fbx != null ? "-" : Morph.Clamped().Key)
+                       + "|" + _carabL0.x.ToString("F3") + "," + _carabL0.y.ToString("F3") + "," + _carabL0.z.ToString("F3")
+                       + "," + _carabR0.x.ToString("F3") + "," + _carabR0.y.ToString("F3") + "," + _carabR0.z.ToString("F3");
             _isBuilt = true;
             var st = Styles;
             _jacket = GliderMaterials.Lit("Jacket", Jacket, 0.2f, 0f, 1, 12f, 0.7f);     // veste : tissage toile, coutures
@@ -379,17 +582,17 @@ namespace ChMickair.Game.Glider
             _skin.SetTextureScale("_BaseMap", Vector2.one);
             // La couleur des cheveux est fixée à chaque construction : le matériau est partagé et gardé en cache.
             // v32, passe 2 : cheveux striés le long des mèches (texture de base), un peu brillants.
-            var hairCol = HairOverride.a > 0f ? HairOverride : Hair;
+            var hairCol = HairOverride.a > 0f ? HairOverride : AppearanceSet ? AppearanceHair : Hair;
             _hair = GliderMaterials.Lit("HairStreak", hairCol, 0.48f, 0f, 0);
             _hair.SetTexture("_BaseMap", HairStreaks());
             _hair.SetColor("_BaseColor", hairCol);
-            _belt = GliderMaterials.Lit("NellBelt", new Color(0.42f, 0.26f, 0.13f), 0.32f, 0f, 3, 10f, 0.8f);
+            _belt = GliderMaterials.Lit("JimenaBelt", new Color(0.42f, 0.26f, 0.13f), 0.32f, 0f, 3, 10f, 0.8f);
             _hm = new HeadModel(Woman);
             _eyeWhite = GliderMaterials.Lit("EyeWhite", new Color(0.92f, 0.90f, 0.87f), 0.85f);
             _iris = GliderMaterials.Lit("Iris", EyeColour, 0.75f);
             _iris.SetColor("_BaseColor", EyeColour);
             _pupil = GliderMaterials.Lit("Pupil", new Color(0.02f, 0.02f, 0.025f), 0.9f);
-            _gadget = GliderMaterials.Lit("Gadget", new Color(0.18f, 0.72f, 0.36f), 0.55f);   // émetteur vert de Nell (v32)
+            _gadget = GliderMaterials.Lit("Gadget", new Color(0.18f, 0.72f, 0.36f), 0.55f);   // émetteur vert de Jimena (v32)
             _lips = GliderMaterials.Lit("Lips", Lips, 0.5f, 0f, 0, 1f, 1f);
             _glasses = GliderMaterials.Lit("Glasses", new Color(0.12f, 0.30f, 0.55f), 0.95f, 0.5f, 0, 1f, 1f, true);   // v29 : visière miroir bleutée
             _helmet = GliderMaterials.Lit("Helmet", new Color(0.92f, 0.92f, 0.89f), 0.7f);
@@ -399,6 +602,8 @@ namespace ChMickair.Game.Glider
             _helmetDark = GliderMaterials.Lit("HelmetDark", new Color(0.055f, 0.058f, 0.065f), 0.30f);
             _helmetLiner = GliderMaterials.Lit("HelmetLiner", new Color(0.10f, 0.10f, 0.11f), 0.08f, 0f, 1, 40f, 0.6f);
             _cap = GliderMaterials.Lit("Cap", new Color(0.10f, 0.20f, 0.15f), 0.3f, 0f, 3, 6f, 0.5f);
+            _headwear = GliderMaterials.Lit("Headwear", _headwearCol, 0.12f, 0f, 1, 16f, 0.6f);
+            _neckwear = GliderMaterials.Lit("Neckwear", _neckwearCol, 0.14f, 0f, 1, 14f, 0.6f);
             _stickRed = GliderMaterials.Lit("StickerRed", new Color(0.85f, 0.14f, 0.10f), 0.5f);
             _stickYellow = GliderMaterials.Lit("StickerYellow", new Color(0.98f, 0.80f, 0.12f), 0.5f);
             _stickBlue = GliderMaterials.Lit("StickerBlue", new Color(0.12f, 0.36f, 0.86f), 0.5f);
@@ -416,6 +621,7 @@ namespace ChMickair.Game.Glider
             _screen = GliderMaterials.VarioScreenMaterial(1.2f, 1534, 36, 1.1f);   // v20 : texture créée une seule fois
             _softMat = GliderMaterials.Lit("Softshell", new Color(0.50f, 0.52f, 0.55f), 0.3f, 0f, 1, 12f, 0.6f);
             _sunLens = GliderMaterials.Lit("SunLens", new Color(0.95f, 0.45f, 0.10f), 0.25f);
+            if (_fbx != null) { _fbx.SetLook(FbxLook()); _looksSeen = _looksStamp; }
 
             _harness = BuildHarness(st.Harness);
             // v33 : repère des accessoires fixés à l'assise (GPS, secours, gourde) : celui de la sellette en vol ; debout, il suit
@@ -442,31 +648,47 @@ namespace ChMickair.Game.Glider
             // Carénage des jambes : cocon, et course (v32 : carénage prolongé vers l'avant, cockpit intégré).
             _raceShell = st.Harness == ClothingStyle.HarnessRace;
             _legs = st.Harness == ClothingStyle.HarnessCocoon || _raceShell ? BuildLegFairing(_raceShell) : null;
-            _collar = BuildCollar();
+            _collar = _fbx != null ? Proxy("Collar") : BuildCollar();   // corps FBX : le cou et le col sont ceux du modèle
             _torso = BuildTorso(!Hiker, st.Jacket);
             _builtChar = CharacterLook;
-            if (CharacterLook) AddAccessory(_torso, "CeintureModelee", BeltKit(), _belt, _gadget, _screen);   // v30 : ceinture marron à poches ; v32 : émetteur vert
+            if (CharacterLook) AddAccessory(_torso, "CeintureModelee", _fbx != null && _fbx.HasTorso ? FbxBeltKit() : BeltKit(), _belt, _gadget, _screen);   // v30 : ceinture marron à poches ; v32 : émetteur vert
             if (Accessories.Radio) AddAccessory(_torso, "Radio", RadioKit(), _plastic, _toggle);
             // v25 : anémomètre sur la bretelle droite (mât et coupelles) et gourde sur la sellette, côté droit : visibles en vol et dans l'aperçu.
             if (Accessories.Anemometer) AddAccessory(_torso, "Anemometre", AnemometerKit(), _plastic, _screen);
             if (Accessories.Flask) AddAccessory(_seatAcc, "Gourde", FlaskKit(), _plastic, _toggle);
-            _softshell = st.Softshell == ClothingStyle.SoftNone ? null : BuildSoftshell(st.Softshell);
-            _head = BuildHead(!Hiker, st.Helmet == ClothingStyle.HelmetFull);
-            // v32 : yeux (pièce à part, enfant de la tête). Passe 2 : longue chevelure (femme, Nell) = coque + mèches en
+            _softshell = st.Softshell == ClothingStyle.SoftNone || _fbx != null ? null : BuildSoftshell(st.Softshell);   // corps FBX : sur-vêtement repeint sur le buste (atlas), sans coque   // corps FBX : coupe calée sur la surface mesurée du buste
+            // Couvre-chef : le randonneur à pied porte sa casquette (celle qu'il a achetée, sinon la casquette de départ) ; le pilote en sellette porte le casque ;
+            // l'aperçu de la boutique montre le couvre-chef À LA PLACE du casque quand on l'essaie (HeadwearInstead).
+            var headStyle = st.Headwear != ClothingStyle.HeadNone ? st.Headwear : Hiker ? ClothingStyle.HeadCap : ClothingStyle.HeadNone;
+            bool helmetOn = !Hiker && !(HeadwearInstead && st.Headwear != ClothingStyle.HeadNone);
+            _head = BuildHead(helmetOn, st.Helmet == ClothingStyle.HelmetFull, headStyle);
+            _fbx?.SetHeadCover(PilotHeadCover.Of(helmetOn, st.Helmet == ClothingStyle.HelmetFull, CharacterLook, headStyle));
+            if (_fbx != null && _fbx.HasTorso)
+            {
+                var colKit = FbxCollarKit(st.Jacket);
+                if (colKit != null) _headRenderers.Add(AddAccessory(_torso, "Col", colKit, _jacket).GetComponent<Renderer>());   // masqué en 1re personne
+            }
+            if (st.Neck != ClothingStyle.NeckNone && _fbx != null && _fbx.HasTorso && !CharacterLook)
+                _headRenderers.Add(AddAccessory(_torso, "TourDeCou", NeckKit(st.Neck), _neckwear).GetComponent<Renderer>());   // sous le casque : toujours visible (le col roulé de Jimena le remplace)
+            // v32 : yeux (pièce à part, enfant de la tête). Passe 2 : longue chevelure (femme, Jimena) = coque + mèches en
             // rubans, enfants de la tête, pliées au vent par déformation (BendHair) ; les rubans disparaissent au loin (LOD).
-            _eyes = PartOn(_head, "Eyes", EyesKit(_hm), _eyeWhite, _iris, _pupil);
-            _eyes.gameObject.SetActive(_fineOn);
-            _headRenderers.Add(_eyes.GetComponent<Renderer>());
+            _eyes = null;
+            if (_fbx == null)
+            {
+                _eyes = PartOn(_head, "Eyes", EyesKit(_hm), _eyeWhite, _iris, _pupil);
+                _eyes.gameObject.SetActive(_fineOn);
+                _headRenderers.Add(_eyes.GetComponent<Renderer>());
+            }
             _strands = null;
             _hairVol = null;
             _volMesh = _strMesh = null;
             _flowT = float.NaN;
-            if (Woman)
+            if (_fbx == null && PilotHairPlan.HasDrape(HairStyle, Woman))   // corps FBX : visage et coiffure du modèle   // proposition v27 : la longueur est un réglage indépendant du sexe
             {
-                var drape = new HairDrape(_backrestOn && !Hiker);
-                _hairVol = PartOn(_head, "HairVolume", HairVolumeKit(drape, CharacterLook ? 23 : 19, CharacterLook ? 21 : 17), _hair);
+                var drape = new HairDrape(_backrestOn && !Hiker, PilotHairPlan.DrapeBottomY(HairStyle, Woman));
+                _hairVol = PartOn(_head, "HairVolume", HairVolumeKit(drape, CharacterLook ? 23 : 19, CharacterLook ? 21 : 17), false, _hair);
                 _headRenderers.Add(_hairVol.GetComponent<Renderer>());
-                _strands = PartOn(_head, "Strands", HairStrandsKit(drape, CharacterLook ? 13 : 5), _hair);
+                _strands = PartOn(_head, "Strands", HairStrandsKit(drape, CharacterLook ? 13 : 5), false, _hair);
                 _strands.gameObject.SetActive(_fineOn);
                 _headRenderers.Add(_strands.GetComponent<Renderer>());
                 _volMesh = _hairVol.GetComponent<MeshFilter>().sharedMesh;
@@ -486,25 +708,41 @@ namespace ChMickair.Game.Glider
                 int side = i == 0 ? -1 : 1;
                 // v32, passe 2 : bouts arrondis (épaule, coude) au lieu de boules d'articulation ; bras plus fins pour la femme.
                 float ak = Woman ? 0.90f : 1f;
-                _upper[i] = Limb("UpperArm" + Side(i), UpperArm, 0.050f * ak, 0.045f * ak, 0.040f * ak, 0.038f * ak, _jacket, true, true);
-                _fore[i] = Limb("Forearm" + Side(i), Forearm, 0.039f * ak, 0.036f * ak, 0.030f * ak, 0.027f * ak, _jacket, true, false, true);
-                _hand[i] = BuildGlove("Hand" + Side(i), side, st.Gloves, CharacterLook);   // v32 : Nell, gants sans doigts
+                // Corps FBX : bras, jambes et pieds sont ceux du modèle ; les relais (Transform vides) portent la pose des articulations.
+                _upper[i] = _fbx != null ? Proxy("UpperArm" + Side(i)) : Limb("UpperArm" + Side(i), UpperArm, 0.050f * ak, 0.045f * ak, 0.040f * ak, 0.038f * ak, _jacket, true, true);
+                _fore[i] = _fbx != null ? Proxy("Forearm" + Side(i)) : Limb("Forearm" + Side(i), Forearm, 0.039f * ak, 0.036f * ak, 0.030f * ak, 0.027f * ak, _jacket, true, false, true);
+                _hand[i] = BuildGlove("Hand" + Side(i), side, st.Gloves, CharacterLook);   // v32 : Jimena, gants sans doigts
                 if (i == 0 && Accessories.WristVario) AddAccessory(_hand[i], "VarioPoignet", WristVarioKit(), _plastic, _screen);
                 _handle[i] = _hand[i].Find("Poignee");
-                _thigh[i] = BuildThigh("Thigh" + Side(i), side, st.Pants);
-                _shin[i] = BuildShin("Shin" + Side(i), st.Pants);
-                _foot[i] = BuildBoot("Foot" + Side(i), st.Shoes);
+                _thigh[i] = _fbx != null ? Proxy("Thigh" + Side(i)) : BuildThigh("Thigh" + Side(i), side, st.Pants);
+                if (_fbx != null && st.Pants == ClothingStyle.PantsCargo) AddAccessory(_thigh[i], "PocheCargo", CargoPocketKit(side), _pants, _web, _pantsPatch);   // corps FBX : poche cargo sur la cuisse
+                _shin[i] = _fbx != null ? Proxy("Shin" + Side(i)) : BuildShin("Shin" + Side(i), st.Pants);
+                _foot[i] = BuildBoot("Foot" + Side(i), st.Shoes);   // corps FBX : les chaussures du modèle sont retirées, les bottes du jeu (couleur et forme de la boutique) les remplacent
             }
             _bar = BuildBar();
             ApplyPose(default, Vector3.up, Vector3.up);
         }
 
+
         static string Side(int i) => i == 0 ? "L" : "R";
+
+        /// <summary>Relais sans maillage (corps FBX) : porte la position et l'orientation d'une articulation posée par ApplyPose.</summary>
+        Transform Proxy(string name)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            go.layer = gameObject.layer;
+            _owned.Add(go);
+            return go.transform;
+        }
 
         Transform Part(string name, MeshKit kit, params Material[] mats) => PartOn(transform, name, kit, mats);
 
         /// <summary>Pièce du pilote sous un parent donné (v32 : yeux et mèches, enfants de la tête).</summary>
-        Transform PartOn(Transform parent, string name, MeshKit kit, params Material[] mats)
+        Transform PartOn(Transform parent, string name, MeshKit kit, params Material[] mats) => PartOn(parent, name, kit, true, mats);
+
+        /// <summary><paramref name="shared"/> = faux pour un maillage déformé par instance (chevelure pliée au vent).</summary>
+        Transform PartOn(Transform parent, string name, MeshKit kit, bool shared, params Material[] mats)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -513,11 +751,16 @@ namespace ChMickair.Game.Glider
             _owned.Add(go);
             var mf = go.AddComponent<MeshFilter>();
             var mr = go.AddComponent<MeshRenderer>();
-            var mesh = Own(kit.ToMesh());
-            SmoothSeams(mesh);   // v32, passe 2 : pas de couture d'ombrage (visage, membres, crâne)
+            Mesh mesh;
+            if (shared) mesh = SharedMesh(name, kit, true);   // v32, passe 2 : pas de couture d'ombrage ; v27 : partagé
+            else
+            {
+                mesh = Own(kit.ToMesh());
+                SmoothSeams(mesh);
+            }
             foreach (var v in kit.V)
                 if (float.IsNaN(v.x) || float.IsNaN(v.y) || float.IsNaN(v.z)) { Debug.LogWarning("[Ch'Mickair] PilotRig : sommet invalide dans " + name); break; }
-            mesh.name = name;
+            if (!shared) mesh.name = name;
             mf.sharedMesh = mesh;
             mr.sharedMaterials = mats;
             return go.transform;
@@ -527,6 +770,9 @@ namespace ChMickair.Game.Glider
         /// membre) au lieu des boules d'articulation : deux segments qui se rejoignent forment une articulation continue.</summary>
         Transform Limb(string name, float len, float r0x, float r0y, float r1x, float r1y, Material mat, bool roundStart, bool roundEnd, bool cuff = false)
         {
+            // Proposition v27 : la carrure épaissit les bras (70 % de l'écart), les jambes y sont moins sensibles (30 %).
+            float bw = Mathf.Lerp(1f, BodyW, name.StartsWith("Thigh") || name.StartsWith("Shin") ? 0.3f : 0.7f);
+            r0x *= bw; r0y *= bw; r1x *= bw; r1y *= bw;
             var k = new MeshKit();
             var zs = new List<float>();
             var rs = new List<Vector2>();
@@ -675,7 +921,7 @@ namespace ChMickair.Game.Glider
             // v32, passe 2 : personnage spécial, bassin plus bas (il ne perce pas la bande de ventre au-dessus de la ceinture).
             if (CharacterLook) kb.Ellipsoid(new Vector3(0f, -0.035f, 0f), new Vector3(0.158f, 0.075f, 0.122f), Quaternion.identity, 20, 12);
             else kb.Ellipsoid(new Vector3(0.0f, 0.0f, 0.0f), new Vector3(0.165f, 0.10f, 0.13f), Quaternion.identity, 20, 12);
-            _bassin = Part("Bassin", kb, _pants);
+            _bassin = _fbx != null ? Proxy("Bassin") : Part("Bassin", kb, _pants);   // corps FBX : le bassin est celui du modèle
             // Flancs (coussins et anneaux) : une pièce à part, fixée à l'assise et cachée debout ; absente en légère. La coque
             // lisse (cocon, course) a des flancs sans anneaux (la coque enveloppe les cuisses).
             float sr = cocoon ? 1.25f : 1f;
@@ -773,9 +1019,9 @@ namespace ChMickair.Game.Glider
         {
             var k = new MeshKit(3);
             k.Sub = 0;
-            // v32, passe 2 : haut court de Nell : col rond bas (le cou se voit) ; sinon col montant de la veste.
+            // Retours de vol 10/12 : haut noir moulant à col montant pour Jimena Julez (plus ajusté que la veste standard).
             if (CharacterLook)
-                k.LoftZ(new[] { 0.030f, 0.048f, 0.060f }, new[] { new Vector2(0.056f, 0.054f), new Vector2(0.050f, 0.049f), new Vector2(0.043f, 0.043f) }, 22, 2f,
+                k.LoftZ(new[] { 0f, 0.04f, 0.085f }, new[] { new Vector2(0.060f, 0.057f), new Vector2(0.054f, 0.052f), new Vector2(0.047f, 0.046f) }, 22, 2f,
                         null, false, false);
             else
                 k.LoftZ(new[] { 0f, 0.04f, 0.085f }, new[] { new Vector2(0.066f, 0.062f), new Vector2(0.063f, 0.060f), new Vector2(0.058f, 0.056f) }, 22, 2f,
@@ -830,7 +1076,7 @@ namespace ChMickair.Game.Glider
             var u = new List<Vector3>();
             var rad = new List<Vector2>();
             // Femme (v22) : taille plus fine (largeur × 0,84, épaisseur × 0,92) ; les épaules et les bras restent à leur place.
-            float wk = Woman ? 0.84f : 1f, dk = Woman ? 0.92f : 1f;
+            float wk = (Woman ? 0.84f : 1f) * BodyW, dk = (Woman ? 0.92f : 1f) * Mathf.Lerp(1f, BodyW, 0.5f);
             for (int i = 0; i < sec.GetLength(0); i++)
             {
                 c.Add(new Vector3(0f, sec[i, 0], sec[i, 3]));
@@ -839,51 +1085,89 @@ namespace ChMickair.Game.Glider
                 // v32 : femme, hanches plus larges que la taille (la hanche s'élargit vers le bas du buste).
                 rad.Add(new Vector2(sec[i, 1] * wk * HipK(sec[i, 0]), sec[i, 2] * dk));
             }
-            k.Sub = 0;
-            k.Loft(c, r, u, rad, 24, 2.6f);
-            if (CharacterLook)
+            if (_fbx == null)   // corps FBX : le buste, la veste et ses coutures sont ceux du modèle ; seules les sangles de la sellette restent
             {
-                // v30 : haut court : le ventre reste visible, en peau (sous-maillage 1). v32, passe 2 : bande nette entre
-                // l'ourlet roulé du haut (y ≈ 0,10) et la ceinture (y ≈ 0,05) ; pantalon (5) à taille basse dessous.
-                TorsoBand(k, 1, 0.030f, CropHemY + 0.006f, -0.0012f);
-                TorsoBand(k, 0, CropHemY - 0.003f, CropHemY + 0.008f, 0.0035f);    // ourlet roulé du haut
-                TorsoBand(k, 5, -0.045f, BeltY + 0.010f, 0.0030f);                // taille du pantalon
                 k.Sub = 0;
-            }
-            // v32, passe 2 : plus de boules d'épaule (deltoïdes) sur le buste : le bout arrondi du bras fait l'épaule, là où
-            // le bras s'attache vraiment (en vol, plus bas que le haut du buste : la boule flottait au-dessus du bras).
-            if (Woman)
-                foreach (int side in new[] { -1, 1 })   // poitrine (femme, v22)
-                    k.Ellipsoid(new Vector3(side * 0.056f, 0.40f, 0.100f), new Vector3(0.058f, 0.050f, 0.050f), Quaternion.identity, 14, 9);
-            // ourlet de taille (sauf haut court), poche de poitrine, coutures d'épaules
-            if (!CharacterLook) k.Torus(new Vector3(0f, 0.06f, 0.006f), Quaternion.Euler(90f, 0f, 0f), 0.152f, 0.008f, 40, 6, 0.77f);
-            k.RoundBox(new Vector3(0.085f, 0.36f, 0.135f), new Vector3(0.045f, 0.03f, 0.008f), Quaternion.Euler(-8f, 12f, 0f), 5f);
-            if (style == ClothingStyle.JacketPro)
-            {
-                // Veste pro : deuxième poche de poitrine, à gauche
-                k.RoundBox(new Vector3(-0.085f, 0.36f, 0.135f), new Vector3(0.045f, 0.03f, 0.008f), Quaternion.Euler(-8f, -12f, 0f), 5f);
-                k.RoundBox(new Vector3(-0.085f, 0.20f, 0.128f), new Vector3(0.040f, 0.014f, 0.006f), Quaternion.identity, 3f);
-            }
-            // fermeture éclair (bande sombre devant)
-            k.Sub = 3;
-            k.Strap(new[] { new Vector3(0f, CharacterLook ? 0.12f : 0.08f, 0.126f), new Vector3(0f, 0.20f, 0.122f), new Vector3(0f, 0.32f, 0.140f), new Vector3(0f, 0.42f, 0.123f), new Vector3(0f, 0.52f, 0.068f) },
-                    new[] { Vector3.forward, Vector3.forward, Vector3.forward, Vector3.forward, new Vector3(0, 0.5f, 1f) }, 0.012f, 0.004f);
-            // v32 : coutures latérales de la veste, posées sur la surface du buste (les hanches et la taille sont suivies).
-            foreach (int side in new[] { -1, 1 })
-            {
-                var seam = new List<Vector3>();
-                var seamN = new List<Vector3>();
-                foreach (float y in new[] { CharacterLook ? 0.12f : 0.10f, 0.28f, 0.44f })
+                k.Loft(c, r, u, rad, 24, 2.6f);
+                if (CharacterLook)
                 {
-                    var o = Interp(sec, y);
-                    seam.Add(new Vector3(side * (o[1] * wk * HipK(y) + 0.002f), y, o[3]));
-                    seamN.Add(new Vector3(side, 0f, 0f));
+                    // v30 : haut court : le ventre reste visible, en peau (sous-maillage 1). v32, passe 2 : bande nette entre
+                    // l'ourlet roulé du haut (y ≈ 0,10) et la ceinture (y ≈ 0,05) ; pantalon (5) à taille basse dessous.
+                    TorsoBand(k, 1, 0.030f, CropHemY + 0.006f, -0.0012f);
+                    TorsoBand(k, 0, CropHemY - 0.003f, CropHemY + 0.008f, 0.0035f);    // ourlet roulé du haut
+                    TorsoBand(k, 5, -0.045f, BeltY + 0.010f, 0.0030f);                // taille du pantalon
+                    k.Sub = 0;
                 }
-                k.Strap(seam, seamN, 0.008f, 0.003f);
+                // v32, passe 2 : plus de boules d'épaule (deltoïdes) sur le buste : le bout arrondi du bras fait l'épaule, là où
+                // le bras s'attache vraiment (en vol, plus bas que le haut du buste : la boule flottait au-dessus du bras).
+                if (Woman)
+                    foreach (int side in new[] { -1, 1 })   // poitrine (femme, v22)
+                        k.Ellipsoid(new Vector3(side * 0.056f, 0.40f, 0.100f), new Vector3(0.058f, 0.050f, 0.050f), Quaternion.identity, 14, 9);
+                // ourlet de taille (sauf haut court), poche de poitrine, coutures d'épaules
+                if (!CharacterLook) k.Torus(new Vector3(0f, 0.06f, 0.006f), Quaternion.Euler(90f, 0f, 0f), 0.152f, 0.008f, 40, 6, 0.77f);
+                k.RoundBox(new Vector3(0.085f, 0.36f, 0.135f), new Vector3(0.045f, 0.03f, 0.008f), Quaternion.Euler(-8f, 12f, 0f), 5f);
+                if (style == ClothingStyle.JacketPro)
+                {
+                    // Veste pro : deuxième poche de poitrine, à gauche
+                    k.RoundBox(new Vector3(-0.085f, 0.36f, 0.135f), new Vector3(0.045f, 0.03f, 0.008f), Quaternion.Euler(-8f, -12f, 0f), 5f);
+                    k.RoundBox(new Vector3(-0.085f, 0.20f, 0.128f), new Vector3(0.040f, 0.014f, 0.006f), Quaternion.identity, 3f);
+                }
+                // fermeture éclair (bande sombre devant)
+                k.Sub = 3;
+                k.Strap(new[] { new Vector3(0f, CharacterLook ? 0.12f : 0.08f, 0.126f), new Vector3(0f, 0.20f, 0.122f), new Vector3(0f, 0.32f, 0.140f), new Vector3(0f, 0.42f, 0.123f), new Vector3(0f, 0.52f, 0.068f) },
+                        new[] { Vector3.forward, Vector3.forward, Vector3.forward, Vector3.forward, new Vector3(0, 0.5f, 1f) }, 0.012f, 0.004f);
+                // v32 : coutures latérales de la veste, posées sur la surface du buste (les hanches et la taille sont suivies).
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var seam = new List<Vector3>();
+                    var seamN = new List<Vector3>();
+                    foreach (float y in new[] { CharacterLook ? 0.12f : 0.10f, 0.28f, 0.44f })
+                    {
+                        var o = Interp(sec, y);
+                        seam.Add(new Vector3(side * (o[1] * wk * HipK(y) + 0.002f), y, o[3]));
+                        seamN.Add(new Vector3(side, 0f, 0f));
+                    }
+                    k.Strap(seam, seamN, 0.008f, 0.003f);
+                }
             }
+            if (_fbx != null && _fbx.HasTorso) FbxJacketDetails(k, style);
             if (harness)
             {
                 // bretelles de la sellette, sangle de poitrine
+                k.Sub = 2;
+                bool fb = _fbx != null && _fbx.HasTorso;
+                if (fb)
+                {
+                    // Corps FBX : les sangles se posent sur la surface MESURÉE du buste du modèle (ellipse par tranche), plus sur le buste procédural.
+                    float top = _fbx.ShoulderTopY;
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        float x = side * 0.115f;
+                        var path = new List<Vector3>();
+                        foreach (float y in new[] { 0.20f, 0.30f, 0.38f, top - 0.055f })
+                            path.Add(new Vector3(x, y, _fbx.TorsoZ(y, x, true) + 0.012f));
+                        path.Add(new Vector3(x, top + 0.012f, 0.5f * (_fbx.TorsoZ(top, x, true) + _fbx.TorsoZ(top, x, false))));
+                        foreach (float y in new[] { top - 0.07f, top - 0.16f })
+                            path.Add(new Vector3(x, y, _fbx.TorsoZ(y, x, false) - 0.012f));
+                        var nrm = new Vector3[path.Count];
+                        for (int i = 0; i < path.Count; i++) nrm[i] = (path[i] - new Vector3(x * 0.9f, top - 0.12f, 0.5f * (_fbx.TorsoZ(top - 0.12f, 0f, true) + _fbx.TorsoZ(top - 0.12f, 0f, false)))).normalized;
+                        k.Strap(path.ToArray(), nrm, 0.045f, 0.008f);
+                    }
+                    const float cy = 0.30f;
+                    var cs = new Vector3[5];
+                    for (int i = 0; i < 5; i++) { float x = (i - 2) * 0.058f; cs[i] = new Vector3(x, cy, _fbx.TorsoZ(cy, x, true) + 0.018f); }
+                    var cn = new Vector3[5];
+                    for (int i = 0; i < 5; i++) cn[i] = Vector3.forward;
+                    k.Strap(cs, cn, 0.03f, 0.005f);
+                    k.Sub = 4;
+                    k.RoundBox(new Vector3(0f, cy, _fbx.TorsoZ(cy, 0f, true) + 0.026f), new Vector3(0.022f, 0.02f, 0.006f), Quaternion.identity, 4f);
+                    k.Sub = 3;
+                    float ry = 0.385f, rx = -0.115f;
+                    k.RoundBox(new Vector3(rx, ry, _fbx.TorsoZ(ry, rx, true) + 0.036f), new Vector3(0.028f, 0.055f, 0.017f), Quaternion.Euler(-12f, 0f, 0f), 4f);
+                    k.Cylinder(new Vector3(rx - 0.010f, ry + 0.045f, _fbx.TorsoZ(ry + 0.045f, rx, true) + 0.034f), new Vector3(rx - 0.015f, ry + 0.165f, _fbx.TorsoZ(ry + 0.165f, rx, true) + 0.024f), 0.006f, 0.004f, 8);
+                }
+                else
+                {
                 k.Sub = 2;
                 foreach (int side in new[] { -1, 1 })
                 {
@@ -905,8 +1189,124 @@ namespace ChMickair.Game.Glider
                 k.Sub = 3;
                 k.RoundBox(new Vector3(-0.125f, 0.385f, 0.165f), new Vector3(0.028f, 0.055f, 0.017f), Quaternion.Euler(-12f, 0f, 0f), 4f);
                 k.Cylinder(new Vector3(-0.135f, 0.43f, 0.162f), new Vector3(-0.14f, 0.55f, 0.15f), 0.006f, 0.004f, 8);
+                }
             }
             return Part("Torso", k, _jacket, _skin, _web, _plastic, _metal, _pants);
+        }
+
+
+        /// <summary>Corps FBX : détails de la veste posés sur la surface MESURÉE du buste (fermeture, poches, col) ; chaque modèle a ses détails (pull : col roulé sans zip ; tee-shirt : rien).</summary>
+        void FbxJacketDetails(MeshKit k, ClothingStyle style)
+        {
+            float top = _fbx.ShoulderTopY;
+            _fbx.NeckAt(out float ny, out float nz, out float nr);
+            bool zip = style == ClothingStyle.JacketStd || style == ClothingStyle.JacketAlpine || style == ClothingStyle.JacketPro;
+            if (zip)
+            {
+                k.Sub = 3;
+                var pts = new List<Vector3>(); var nrm = new List<Vector3>();
+                foreach (float y in new[] { 0.10f, 0.22f, 0.34f, 0.46f, ny - 0.02f })
+                {
+                    pts.Add(new Vector3(0f, y, _fbx.TorsoZ(y, 0f, true) + 0.004f)); nrm.Add(Vector3.forward);
+                }
+                k.Strap(pts.ToArray(), nrm.ToArray(), 0.012f, 0.004f);
+            }
+            k.Sub = 0;
+            if (style == ClothingStyle.JacketStd || style == ClothingStyle.JacketAlpine || style == ClothingStyle.JacketPro)
+            {
+                float px = 0.085f, py = 0.36f;
+                k.RoundBox(new Vector3(px, py, _fbx.TorsoZ(py, px, true) + 0.006f), new Vector3(0.045f, 0.03f, 0.008f), Quaternion.Euler(-8f, 12f, 0f), 5f);
+            }
+            if (style == ClothingStyle.JacketPro)
+            {
+                float px = -0.085f, py = 0.36f, qy = 0.20f;
+                k.RoundBox(new Vector3(px, py, _fbx.TorsoZ(py, px, true) + 0.006f), new Vector3(0.045f, 0.03f, 0.008f), Quaternion.Euler(-8f, -12f, 0f), 5f);
+                k.RoundBox(new Vector3(px, qy, _fbx.TorsoZ(qy, px, true) + 0.006f), new Vector3(0.040f, 0.014f, 0.006f), Quaternion.identity, 3f);
+            }
+            // Le col (alpin, pro : col montant ; pull : col roulé) est une pièce à part (FbxCollarKit), masquée en vue 1re personne comme la tête.
+        }
+
+        /// <summary>Col de la veste sur le corps FBX : alpin et pro, col montant ; pull, col roulé (cylindre épais + bourrelet). null : pas de col. Pièce à part, enfant du buste
+        /// et rangée avec la tête : en vue 1re personne la caméra est dans le col, qui masquait le bas du cadre.</summary>
+        MeshKit FbxCollarKit(ClothingStyle style)
+        {
+            float h = style == ClothingStyle.JacketAlpine ? 0.050f : style == ClothingStyle.JacketPro ? 0.040f : style == ClothingStyle.JacketPull ? 0.065f : 0f;
+            if (h <= 0f) return null;
+            _fbx.NeckAt(out float ny, out float nz, out float nr);
+            var k = new MeshKit(1);
+            float r = nr + (style == ClothingStyle.JacketPull ? 0.016f : 0.010f);
+            k.Cylinder(new Vector3(0f, ny - 0.012f, nz), new Vector3(0f, ny + h, nz), r * 1.04f, r, 20, false);
+            if (style == ClothingStyle.JacketPull)
+                k.Torus(new Vector3(0f, ny + h, nz), Quaternion.Euler(90f, 0f, 0f), r - 0.002f, 0.014f, 22, 8, 0.8f);
+            return k;
+        }
+
+        /// <summary>Tour de cou (corps FBX) : tube posé sur le bas du cou du modèle (repère du buste) ; le modèle polaire est plus épais, plus haut, avec un bourrelet en haut.</summary>
+        MeshKit NeckKit(ClothingStyle style)
+        {
+            var k = new MeshKit(1);
+            _fbx.NeckAt(out float ny, out float nz, out float nr);
+            bool fleece = style == ClothingStyle.NeckFleece;
+            float h = Woman ? (fleece ? 0.058f : 0.045f) : (fleece ? 0.080f : 0.060f), r = nr + (fleece ? 0.016f : 0.008f);   // cou de la femme : plus court (le tour de cou s'arrête sous le menton)
+            k.Cylinder(new Vector3(0f, ny - 0.018f, nz), new Vector3(0f, ny + h, nz), r * 1.06f, r, 22, false);
+            k.Torus(new Vector3(0f, ny + h, nz), Quaternion.Euler(90f, 0f, 0f), r - 0.002f, fleece ? 0.013f : 0.007f, 22, 8, 0.8f);
+            k.Torus(new Vector3(0f, ny - 0.018f, nz), Quaternion.Euler(90f, 0f, 0f), r * 1.06f - 0.002f, 0.006f, 22, 6, 0.8f);
+            return k;
+        }
+
+        /// <summary>Corps FBX, personnage spécial : ceinture à la taille (bande posée sur la surface MESURÉE du buste) avec deux poches devant et un émetteur vert au centre.
+        /// Sous-maillages : 0 ceinture et poches (cuir brun), 1 émetteur vert, 2 écran.</summary>
+        MeshKit FbxBeltKit()
+        {
+            var k = new MeshKit(3);
+            const float y0 = FbxBeltY - 0.014f, y1 = FbxBeltY + 0.014f, grow = 0.010f;
+            const int n = 36;
+            // Section du bassin à la taille : le modèle est peu maillé (tranches de 2 cm parfois vides au niveau de la jupe) : on prend l'enveloppe de trois tranches
+            // (à ± 2 cm), puis une ellipse centrée (z, rayons avant-arrière et de côté).
+            float fr = 0f, bk = 0f, hx = 0f;
+            for (int d = -1; d <= 1; d++)
+            {
+                _fbx.TorsoAt(FbxBeltY + d * 0.02f, out float f, out float b, out float h);
+                fr = Mathf.Max(fr, f); bk = Mathf.Max(bk, b); hx = Mathf.Max(hx, h);
+            }
+            float cz = 0.5f * (fr - bk), dz = Mathf.Max(0.06f, 0.5f * (fr + bk)), ax = Mathf.Max(0.08f, hx);
+            Vector3 Ring(float y, int i)
+            {
+                float t = i / (float)n * 2f * Mathf.PI;
+                return new Vector3(Mathf.Sin(t) * (ax + grow), y, cz + Mathf.Cos(t) * (dz + grow));
+            }
+            k.Sub = 0;
+            var top = new int[n + 1]; var bot = new int[n + 1];
+            for (int i = 0; i <= n; i++) { top[i] = k.Add(Ring(y1, i), new Vector2(i / (float)n, 1f)); bot[i] = k.Add(Ring(y0, i), new Vector2(i / (float)n, 0f)); }
+            for (int i = 0; i < n; i++)
+            {
+                var mid = (k.V[top[i]] + k.V[bot[i + 1]]) * 0.5f;
+                OQuad(k, bot[i], bot[i + 1], top[i + 1], top[i], new Vector3(mid.x, 0f, mid.z - cz));
+            }
+            float Front(float x) => cz + (dz + grow) * Mathf.Sqrt(Mathf.Max(0f, 1f - (x * x) / ((ax + grow) * (ax + grow))));
+            foreach (float x in new[] { -0.085f, 0.085f })
+            {
+                float ang = Mathf.Atan2(Front(x + 0.002f) - Front(x - 0.002f), 0.004f) * Mathf.Rad2Deg;
+                k.RoundBox(new Vector3(x, FbxBeltY - 0.004f, Front(x) + 0.004f), new Vector3(0.019f, 0.024f, 0.007f), Quaternion.Euler(0f, -ang, 0f), 4f, 10, 6);
+            }
+            float fz = Front(0f);
+            k.Sub = 1;
+            k.RoundBox(new Vector3(0f, FbxBeltY + 0.004f, fz + 0.010f), new Vector3(0.016f, 0.022f, 0.010f), Quaternion.identity, 4f, 12, 8);
+            k.Cylinder(new Vector3(0f, FbxBeltY + 0.028f, fz + 0.008f), new Vector3(0f, FbxBeltY + 0.050f, fz + 0.006f), 0.0021f, 0.0021f, 6);
+            k.Sub = 2;
+            k.RoundBox(new Vector3(0f, FbxBeltY + 0.008f, fz + 0.0205f), new Vector3(0.011f, 0.0125f, 0.0012f), Quaternion.identity, 3f, 10, 6);
+            return k;
+        }
+        /// <summary>Hauteur de la ceinture sur le corps FBX (repère du buste) : à la jonction du haut et du pantalon (Femme : coupe du chemisier à 7 cm au-dessus des hanches).</summary>
+        const float FbxBeltY = 0.070f;
+
+        /// <summary>Poche cargo posée sur le côté de la cuisse du corps FBX (repère de la cuisse : +Z vers le genou, x vers l'extérieur) : boîte arrondie à rabat.</summary>
+        MeshKit CargoPocketKit(int side)
+        {
+            var k = new MeshKit(3);
+            k.Sub = 2;
+            k.RoundBox(new Vector3(side * 0.088f, -0.005f, 0.24f), new Vector3(0.020f, 0.056f, 0.056f), Quaternion.identity, 4f);
+            return k;
         }
 
         /// <summary>v32, passe 2 : ourlet du haut court et ceinture du personnage spécial (repère du buste).</summary>
@@ -920,7 +1320,7 @@ namespace ChMickair.Game.Glider
         {
             var o = Interp(TorsoSec, y);
             zoff = o[3];
-            float wk = Woman ? 0.84f : 1f, dk = Woman ? 0.92f : 1f;
+            float wk = (Woman ? 0.84f : 1f) * BodyW, dk = (Woman ? 0.92f : 1f) * Mathf.Lerp(1f, BodyW, 0.5f);
             return new Vector2(o[1] * wk * HipK(y), o[2] * dk);
         }
 
@@ -947,43 +1347,46 @@ namespace ChMickair.Game.Glider
 
         /// <summary>Tête (v32, passe 2) : peau d'un seul tenant, obtenue par DÉFORMATION d'une tête lisse (HeadModel : ovale,
         /// mâchoire, menton, pommettes, arcades, nez, orbites, paupières) ; lèvres modelées (arc de Cupidon), sourcils fins,
-        /// oreilles (homme), calotte de cheveux ; Nell : frange balayée et mèches qui encadrent le visage. La longue chevelure
-        /// (coque et mèches en rubans) est une pièce à part, pliée au vent (HairFlow). Casque fermé, casque ouvert de Nell
+        /// oreilles (homme), calotte de cheveux ; Jimena : frange balayée et mèches qui encadrent le visage. La longue chevelure
+        /// (coque et mèches en rubans) est une pièce à part, pliée au vent (HairFlow). Casque fermé, casque ouvert de Jimena
         /// (coque fine à bord épais, petite visière, jugulaire fine) ou casquette. Sous-maillages : 0 peau, 1 lèvres, 2 cheveux,
         /// 3 visière, 4 sangle, 5 coque, 6-8 autocollants, 9 logo, 10 verres.</summary>
-        Transform BuildHead(bool helmet, bool full)
+        Transform BuildHead(bool helmet, bool full, ClothingStyle headStyle = ClothingStyle.HeadCap)
         {
             bool nell = CharacterLook;
-            // v33 : Nell porte son casque ouvert, sauf si l'intégral est équipé (il s'ajuste aussi à sa tête).
+            // v33 : Jimena porte son casque ouvert, sauf si l'intégral est équipé (il s'ajuste aussi à sa tête).
             bool open = nell && helmet && !full;
             var h = _hm;
             var k = new MeshKit(Accessories.Glasses ? 11 : 10);
             // Sub 0 : peau (grille déformée), oreilles de l'homme (les cheveux longs les couvrent).
-            k.Sub = 0;
-            SkinGrid(k, h);
-            if (!h.Woman)
-                foreach (int side in new[] { -1, 1 })
-                {
-                    h.Dims(-0.006f, out float ew, out _, out _);
-                    k.Ellipsoid(new Vector3(side * (ew + 0.0015f), -0.008f, -0.008f), new Vector3(0.0075f, 0.024f, 0.014f),
-                                Quaternion.Euler(-8f, side * 22f, 0f), 12, 8);
-                }
-            // Sub 1 : lèvres ; sub 4 : fente de la bouche (sombre, à peine visible entre les lèvres).
-            LipsMesh(k, h);
-            // Sub 2 : cheveux. Calotte (ligne de cheveux), sourcils fins ; Nell : frange et mèches du visage.
-            k.Sub = 2;
-            if (h.Woman)
-                k.Ellipsoid(ShellC, ShellR, Quaternion.identity, 32, 10, 0f, 90f, lon => Curve(HairlineLon, HairlineW, LonDeg(lon)));
-            else
-                k.Ellipsoid(ShellC, ShellR + new Vector3(0.002f, 0.001f, 0.001f), Quaternion.identity, 32, 10, 0f, 90f,
-                            lon => Curve(HairlineLon, HairlineM, LonDeg(lon)));
-            Brows(k, h);
-            if (h.Woman && !full) FaceLocks(k, h, nell);
-            if (nell) Fringe(k, h, helmet && full ? 0.5f : 1f);   // v33 : frange plaquée sous l'intégral
+            if (_fbx == null)   // corps FBX : peau, lèvres, cheveux et sourcils sont ceux de la tête du modèle ; le casque et les lunettes restent
+            {
+                k.Sub = 0;
+                SkinGrid(k, h);
+                if (!h.Woman)
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        h.Dims(-0.006f, out float ew, out _, out _);
+                        k.Ellipsoid(new Vector3(side * (ew + 0.0015f), -0.008f, -0.008f), new Vector3(0.0075f, 0.024f, 0.014f),
+                                    Quaternion.Euler(-8f, side * 22f, 0f), 12, 8);
+                    }
+                // Sub 1 : lèvres ; sub 4 : fente de la bouche (sombre, à peine visible entre les lèvres).
+                LipsMesh(k, h);
+                // Sub 2 : cheveux. Calotte (ligne de cheveux), sourcils fins ; Jimena : frange et mèches du visage.
+                k.Sub = 2;
+                if (h.Woman)
+                    k.Ellipsoid(ShellC, ShellR, Quaternion.identity, 32, 10, 0f, 90f, lon => Curve(HairlineLon, HairlineW, LonDeg(lon)));
+                else
+                    k.Ellipsoid(ShellC, ShellR + new Vector3(0.002f, 0.001f, 0.001f), Quaternion.identity, 32, 10, 0f, 90f,
+                                lon => Curve(HairlineLon, HairlineM, LonDeg(lon)));
+                Brows(k, h);
+                if (h.Woman && !full) FaceLocks(k, h, nell);
+                if (nell) Fringe(k, h, helmet && full ? 0.5f : 1f);   // v33 : frange plaquée sous l'intégral
+            }
             bool perched = helmet && !open && !full;   // v33 : l'intégral a une large ouverture : lunettes sur le nez   // lunettes sur la coque (casque fermé) ou sur le nez (sans casque, casque ouvert)
             if (open)
             {
-                // Casque ouvert et fin (Nell) : coque arrondie à bord épais, posée sur les cheveux (sous-maillage 5), petite
+                // Casque ouvert et fin (Jimena) : coque arrondie à bord épais, posée sur les cheveux (sous-maillage 5), petite
                 // visière, aérations, jugulaire fine (4), deux autocollants (6-7). La chevelure sort dessous, à l'arrière.
                 k.Sub = 4;
                 JawStrap(k, h);
@@ -1023,7 +1426,16 @@ namespace ChMickair.Game.Glider
                 Sticker(k, 7, shellC, shellR, 26f, -1.12f, 0.018f, 0.030f);
                 Sticker(k, 8, shellC, shellR, 52f, 2.45f, 0.020f, 0.018f);
             }
-            else
+            else if (headStyle == ClothingStyle.HeadBeanie || headStyle == ClothingStyle.HeadPompon)
+            {
+                // Bonnet : calotte de maille qui descend sur le front et sur les oreilles (sous-maillage 5) ; pompon sur le dessus.
+                k.Sub = 5;
+                var bc = new Vector3(0f, 0.014f, -0.010f); var br = new Vector3(0.101f, 0.126f, 0.118f);
+                k.Ellipsoid(bc, br, Quaternion.identity, 36, 14, -24f, 90f, lon => Curve(BeanieRimLon, BeanieRimLat, LonDeg(lon)));
+                if (headStyle == ClothingStyle.HeadPompon)
+                    k.Ellipsoid(bc + new Vector3(0f, br.y + 0.020f, 0f), new Vector3(0.030f, 0.030f, 0.030f), Quaternion.identity, 14, 8);
+            }
+            else if (headStyle == ClothingStyle.HeadCap)
             {
                 // Casquette : calotte souple au-dessus des cheveux (sous-maillage 5), bord relevé devant (le front et les
                 // sourcils restent visibles), visière courte.
@@ -1041,7 +1453,7 @@ namespace ChMickair.Game.Glider
                 k.Sub = 4;
                 k.Box(new Vector3(0f, perched ? 0.118f : 0.014f, perched ? 0.100f : 0.096f) + Vector3.forward * 0.002f, new Vector3(0.018f, 0.004f, 0.004f), Quaternion.identity);
             }
-            var mats = new List<Material> { _skin, _lips, _hair, _glasses, _web, helmet ? _helmet : _cap, _stickRed, _stickYellow, _stickBlue, _helmetLogo };
+            var mats = new List<Material> { _skin, _lips, _hair, _glasses, _web, helmet ? _helmet : Styles.Headwear != ClothingStyle.HeadNone ? _headwear : _cap, _stickRed, _stickYellow, _stickBlue, _helmetLogo };
             if (Accessories.Glasses) mats.Add(_sunLens);
             var t = Part("Head", k, mats.ToArray());
             _headRenderers.Add(t.GetComponent<Renderer>());
@@ -1195,11 +1607,15 @@ namespace ChMickair.Game.Glider
             ThickSheet(k, P, th, uv, (r, s) => Vector3.up);
         }
 
-        // Casque ouvert de Nell : centre et rayons intérieurs de la coque ; bord (latitude, °) selon la longitude (°, 0 = devant).
+        // Casque ouvert de Jimena : centre et rayons intérieurs de la coque ; bord (latitude, °) selon la longitude (°, 0 = devant).
         static readonly Vector3 OpenHelmetC = new Vector3(0f, 0.018f, -0.012f);
         static readonly Vector3 OpenHelmetR = new Vector3(0.095f, 0.119f, 0.117f);
         static readonly float[] OpenRimLon = { 0f, 50f, 80f, 100f, 140f, 180f };
         static readonly float[] OpenRimLat = { 27f, 20f, 7f, 2f, -8f, -14f };
+
+        // Bonnet : bord (latitude, °) selon la longitude (°, 0 = devant) : sur le front devant, sur les oreilles, bas sur la nuque. Même tableau dans PilotHeadCover.
+        static readonly float[] BeanieRimLon = { 0f, 45f, 90f, 135f, 180f };
+        static readonly float[] BeanieRimLat = { 20f, 15f, -4f, -18f, -24f };
 
         // Calotte de cheveux (toutes les têtes) et ligne de cheveux (latitude, °) selon la longitude (°) : femme, homme.
         static readonly Vector3 ShellC = new Vector3(0f, 0.010f, -0.004f);
@@ -1569,7 +1985,7 @@ namespace ChMickair.Game.Glider
             return 0.5f * (2f * p1 + (-p0 + p2) * s + (2f * p0 - 5f * p1 + 4f * p2 - p3) * s2 + (-p0 + 3f * p1 - 3f * p2 + p3) * s3);
         }
 
-        /// <summary>Frange de Nell balayée sur le côté : rubans larges posés sur le front, de la raie (côté gauche) vers la
+        /// <summary>Frange de Jimena balayée sur le côté : rubans larges posés sur le front, de la raie (côté gauche) vers la
         /// tempe droite ; ils couvrent une partie du front sans descendre sur les yeux.</summary>
         static void Fringe(MeshKit k, HeadModel h, float liftScale = 1f)
         {
@@ -1913,7 +2329,7 @@ namespace ChMickair.Game.Glider
             return _skinGradient;
         }
 
-        /// <summary>Couleur des yeux (v32) : brun par défaut ; Nell a les yeux verts. Partagée par tous les pilotes (le matériau
+        /// <summary>Couleur des yeux (v32) : brun par défaut ; Jimena a les yeux verts. Partagée par tous les pilotes (le matériau
         /// de l'iris est partagé : la couleur vaut tout de suite pour tous).</summary>
         public static Color EyeColour = new Color(0.30f, 0.20f, 0.11f);
 
@@ -1925,7 +2341,7 @@ namespace ChMickair.Game.Glider
         }
 
         /// <summary>Niveau de détail à distance (v32) : au-delà de cette distance de la caméra principale, les pièces fines de la
-        /// tête (yeux, mèches de Nell) sont masquées. Vérifié toutes les 0,5 s ; sans caméra, le pilote reste complet.</summary>
+        /// tête (yeux, mèches de Jimena) sont masquées. Vérifié toutes les 0,5 s ; sans caméra, le pilote reste complet.</summary>
         public const float FarDetailM = 120f;
         bool _fineOn = true;
         float _lodTimer;
@@ -2030,7 +2446,7 @@ namespace ChMickair.Game.Glider
         }
 
         /// <summary>Ajoute un accessoire (maillage propre) comme enfant d'une pièce du pilote, sur la même couche ; détruit avec elle.</summary>
-        void AddAccessory(Transform parent, string name, MeshKit k, params Material[] mats)
+        Transform AddAccessory(Transform parent, string name, MeshKit k, params Material[] mats)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -2038,10 +2454,9 @@ namespace ChMickair.Game.Glider
             _owned.Add(go);
             var mf = go.AddComponent<MeshFilter>();
             var mr = go.AddComponent<MeshRenderer>();
-            var mesh = Own(k.ToMesh());
-            mesh.name = name;
-            mf.sharedMesh = mesh;
+            mf.sharedMesh = SharedMesh(name, k, false);
             mr.sharedMaterials = mats;
+            return go.transform;
         }
 
         /// <summary>Autocollant plat sur la coque : latitude (°) et longitude (rad, 0 = devant) de l'ellipsoïde, largeur et hauteur (m).</summary>
@@ -2425,6 +2840,7 @@ namespace ChMickair.Game.Glider
             GliderMaterials.Lit("Helmet", helmet, 0.7f).SetColor("_BaseColor", helmet);
             GliderMaterials.Lit("HelmetFull", helmet, 0.45f).SetColor("_BaseColor", helmet);   // v33 : casque intégral
             GliderMaterials.Lit("Cap", helmet, 0.3f, 0f, 3, 6f, 0.5f).SetColor("_BaseColor", helmet);
+            RefreshFbxLooks();
             // Logo NPB (v29) : blanc sur coque sombre, bleu nuit sur coque claire
             var logo = helmet.grayscale > 0.55f ? new Color(0.10f, 0.14f, 0.22f) : new Color(0.95f, 0.95f, 0.93f);
             GliderMaterials.Lit("HelmetLogo", logo, 0.5f).SetColor("_BaseColor", logo);
@@ -2437,6 +2853,7 @@ namespace ChMickair.Game.Glider
             GliderMaterials.Lit("PantsPatch", pants * 0.7f, 0.2f, 0f, 1, 30f, 0.6f).SetColor("_BaseColor", pants * 0.7f);
             GliderMaterials.Lit("Boot", boot, 0.25f, 0f, 3, 5f, 0.8f).SetColor("_BaseColor", boot);
             GliderMaterials.Lit("Softshell", softshell, 0.3f, 0f, 1, 12f, 0.6f).SetColor("_BaseColor", softshell);
+            RefreshFbxLooks();
         }
 
         /// <summary>Couleur de la sellette (article de la boutique) : même matériau partagé que la sellette du pilote.</summary>
@@ -2450,7 +2867,7 @@ namespace ChMickair.Game.Glider
         Transform BuildGlove(string name, int side, ClothingStyle style, bool fingerless = false)
         {
             // Repère main : origine au poignet, +Z vers la poignée, +Y dos de la main, paume vers −Y.
-            // Sans doigts (Nell, v32) : le gant couvre les doigts jusqu'aux phalanges médianes ; les bouts restent nus (peau, sous-maillage 3).
+            // Sans doigts (Jimena, v32) : le gant couvre les doigts jusqu'aux phalanges médianes ; les bouts restent nus (peau, sous-maillage 3).
             var k = new MeshKit(4);
             k.Sub = 0;
             k.Cylinder(new Vector3(0, 0, -0.055f), new Vector3(0, 0, 0.012f), 0.035f, 0.032f, 14);
@@ -2509,8 +2926,7 @@ namespace ChMickair.Game.Glider
             kh.Sub = 1;
             kh.Sphere(hc + new Vector3(-0.062f, 0f, 0f), 0.012f, 10, 6);
             kh.Sphere(hc + new Vector3(0.062f, 0f, 0f), 0.012f, 10, 6);
-            var hm = Own(kh.ToMesh());
-            hm.name = "Poignee";
+            var hm = SharedMesh("Poignee", kh, false);
             var hgo = new GameObject("Poignee");
             hgo.transform.SetParent(t, false);
             hgo.layer = gameObject.layer;
@@ -2571,8 +2987,8 @@ namespace ChMickair.Game.Glider
         {
             // Repère pied : origine à la cheville, +Z vers la pointe, +Y vers le tibia.
             // Formes : basses (tige à la cheville, baskets), montantes (départ), randonnée (tige haute, plus large).
-            bool low = style == ClothingStyle.ShoesLow, hike = style == ClothingStyle.ShoesHike;
-            float top = low ? 0.05f : hike ? 0.165f : 0.135f, wide = hike ? 1.12f : 1f;
+            bool low = style == ClothingStyle.ShoesLow, hike = style == ClothingStyle.ShoesHike, ankleBoot = style == ClothingStyle.ShoesAnkle;
+            float top = low ? 0.05f : hike ? 0.165f : ankleBoot ? 0.095f : 0.135f, wide = hike ? 1.12f : ankleBoot ? 1.04f : 1f;
             var k = new MeshKit(5);
             k.Sub = 0;
             k.Cylinder(new Vector3(0f, -0.03f, -0.005f), new Vector3(0f, top, 0f), 0.056f * wide, 0.051f * wide, 14);
@@ -2622,13 +3038,26 @@ namespace ChMickair.Game.Glider
         Transform BuildSoftshell(ClothingStyle style)
         {
             float grow = style == ClothingStyle.SoftDown ? 0.034f : style == ClothingStyle.SoftShell ? 0.016f : 0.010f;
+            if (_fbx != null && _fbx.HasTorso) grow += 0.022f;   // corps FBX : le buste du modèle n'est pas une ellipse parfaite : la coque l'enveloppe franchement (plus de plaques qui affleurent)
             var k = new MeshKit(2);
             var c = new List<Vector3>();
             var r = new List<Vector3>();
             var u = new List<Vector3>();
             var rad = new List<Vector2>();
-            for (int i = 0; i < 6; i++)
+            bool fb = _fbx != null && _fbx.HasTorso;
+            for (int i = 0; i < (fb ? 7 : 6); i++)
             {
+                float y = i < 6 ? TorsoSec[i, 0] : Mathf.Min(0.53f, _fbx.ShoulderTopY - 0.06f);   // corps FBX : une section de plus jusqu'au bas des épaules
+                if (fb)
+                {
+                    // Corps FBX : sections de la surface mesurée du buste (ellipse centrée entre le devant et le derrière).
+                    _fbx.TorsoAt(y, out float fr, out float bk, out float half);
+                    c.Add(new Vector3(0f, y, 0.5f * (fr - bk)));
+                    r.Add(Vector3.right);
+                    u.Add(Vector3.back);
+                    rad.Add(new Vector2(half + grow, 0.5f * (fr + bk) + grow));
+                    continue;
+                }
                 c.Add(new Vector3(0f, TorsoSec[i, 0], TorsoSec[i, 3]));
                 r.Add(Vector3.right);
                 u.Add(Vector3.back);
@@ -2709,7 +3138,8 @@ namespace ChMickair.Game.Glider
         float Clearance(Vector3 a, Vector3 b, float r)
         {
             float best = float.MaxValue;
-            foreach (var s in _obst) best = Mathf.Min(best, SegDist(a, b, s.A, s.B) - r - s.R);
+            var list = _obstArm;
+            for (int i = 0; i < list.Count; i++) { var s = list[i]; best = Mathf.Min(best, SegDist(a, b, s.A, s.B) - r - s.R); }
             return best;
         }
 
@@ -2719,7 +3149,8 @@ namespace ChMickair.Game.Glider
         {
             var d = b - a;
             float len2 = d.sqrMagnitude;
-            var ex = new List<(float s, float e)>();
+            _ex.Clear();
+            var ex = _ex;
             int n = holds.Length + carabs.Length;
             for (int k = 0; k < n; k++)
             {
@@ -2740,7 +3171,13 @@ namespace ChMickair.Game.Glider
                 float t1 = Mathf.Clamp01((-bq - sq) / (2f * len2)), t2 = Mathf.Clamp01((-bq + sq) / (2f * len2));
                 if (t2 > t1) ex.Add((t1, t2));
             }
-            ex.Sort((p, q) => p.s.CompareTo(q.s));
+            for (int a1 = 1; a1 < ex.Count; a1++)   // tri par insertion (listes de 1 à 6 éléments) : ni délégué ni allocation
+            {
+                var key = ex[a1];
+                int b1 = a1 - 1;
+                while (b1 >= 0 && ex[b1].s > key.s) { ex[b1 + 1] = ex[b1]; b1--; }
+                ex[b1 + 1] = key;
+            }
             float cur = 0f;
             foreach (var (s, e) in ex)
             {
@@ -2810,10 +3247,38 @@ namespace ChMickair.Game.Glider
         /// <summary>Hauteur du sol dans le repère pilote (pieds posés, voile étalée) : −0,95 m.</summary>
         const float FeetLocalY = -0.95f;
 
+        /// <summary>Niveau de détail par la distance (en jeu seulement) : un pilote lointain (concurrent, joueur en ligne, randonneur) recalcule sa pose
+        /// une image sur 2 (&gt; 40 m), 4 (&gt; 120 m) ou 8 (&gt; 300 m) ; le pilote du joueur, près de la caméra, est toujours à pleine fréquence.</summary>
+        public bool AutoLod = true;
+        int _lodCount, _lodStride = 1;
+        float _lodNext;
+        Camera _lodCam;
+
+        bool LodSkip()
+        {
+            if (!AutoLod || !Application.isPlaying) return false;
+            if (Time.unscaledTime >= _lodNext)
+            {
+                _lodNext = Time.unscaledTime + 0.25f;
+                if (_lodCam == null || !_lodCam.isActiveAndEnabled) _lodCam = Camera.main;
+                if (_lodCam == null) _lodStride = 1;
+                else
+                {
+                    float d2 = (_lodCam.transform.position - transform.position).sqrMagnitude;
+                    _lodStride = d2 > 300f * 300f ? 8 : d2 > 120f * 120f ? 4 : d2 > 40f * 40f ? 2 : 1;
+                }
+            }
+            if (_lodStride <= 1) { _lodCount = 0; return false; }
+            return ++_lodCount % _lodStride != 0;
+        }
+
         public void ApplyPose(GliderPose pose, Vector3 riserDirL, Vector3 riserDirR)
         {
+            if (LodSkip()) return;
+            if (_fbx != null && _looksSeen != _looksStamp) { _looksSeen = _looksStamp; _fbx.SetLook(FbxLook()); }
             float ws = pose.Standing ? 0f : Mathf.Clamp(pose.WeightShift, -1f, 1f);
             float sb = pose.Standing ? 0f : Mathf.Clamp01(pose.Speedbar);
+            float dissym = pose.Standing ? 0f : Mathf.Clamp01(pose.BrakeRight) - Mathf.Clamp01(pose.BrakeLeft);   // virage aux freins (jambes)
             var qH = Quaternion.Euler(0f, 0f, -ws * HarnessRollDeg) * Quaternion.Euler(-sb * ReclineSpeedbarDeg, 0f, 0f);
             var mid = (_carabL0 + _carabR0) * 0.5f;
             HarnessRotation = qH;
@@ -2850,10 +3315,13 @@ namespace ChMickair.Game.Glider
             float runLean = amp * (4f + 11f * run);                              // buste penché vers l'avant (°)
             float recline = Mathf.Lerp(pose.Standing ? 4f : ReclineDeg + sb * 8f, -12f, kn);
             if (walking) recline = -runLean;
+            // Ondulation lente du buste en vol (±1,2°, période 8 s) : casse la raideur robotique (proposition v9).
+            if (!pose.Standing && !pose.Lying && kn <= 0f) recline += 1.2f * Mathf.Sin(PoseTime * 0.8f);
             var qBack = qH * Quaternion.Euler(-recline, 0f, 0f);
             float lean = float.IsNaN(pose.TorsoLeanDeg) || pose.TorsoLeanDeg == 0f ? ws * LeanDeg : pose.TorsoLeanDeg;
             if (pose.Standing) lean = walking ? amp * 2f * Mathf.Sin(2f * ph) : 0f;   // roulis de la foulée
-            var qTorso = qBack * Quaternion.Euler(0f, 0f, -lean);
+            // Corps FBX : épaules et bras plus épais que les capsules de réglage : le buste penche moins (0,55) pour que l'épaule intérieure ne rentre pas dans l'élévateur ; la caméra garde l'inclinaison d'origine.
+            var qTorso = qBack * Quaternion.Euler(0f, 0f, -lean * (_fbx != null && !pose.Standing ? FbxLeanScale : 1f));
             var right = qH * Vector3.right;
             var fwd = qH * Vector3.forward;
             var up = qH * Vector3.up;
@@ -2925,8 +3393,20 @@ namespace ChMickair.Game.Glider
             // Tête : compense une part du roulis / tangage du buste, puis regard libre.
             var qHeadBase = Quaternion.Slerp(qTorso, Quaternion.identity, HeadStabilize);
             var qHead = qHeadBase * Quaternion.Euler(0f, pose.LookYaw, 0f) * Quaternion.Euler(-pose.LookPitch, 0f, 0f);
-            var neck = hipC + qTorso * new Vector3(0f, 0.585f + NeckLift, 0f);
-            var headC = neck + qHead * new Vector3(0f, 0.105f, 0.008f);
+            Vector3 neck, headC, headBone = default;
+            if (_fbx != null)
+            {
+                // Corps FBX : bassin, colonne et tête posés sur le squelette du modèle ; la tête procédurale (casque, lunettes) se cale sur son visage.
+                _fbx.PoseUpper(hipC, qH, qTorso, qHead, pose.Standing ? 0f : ws);
+                headBone = _fbx.HeadBone;
+                neck = headBone;
+                headC = headBone + qHead * _fbx.HeadAttach;
+            }
+            else
+            {
+                neck = hipC + qTorso * new Vector3(0f, 0.585f + NeckLift, 0f);
+                headC = neck + qHead * new Vector3(0f, 0.105f, 0.008f);
+            }
             _head.localPosition = headC;
             _head.localRotation = qHead;
             if (_volMesh != null)
@@ -2941,6 +3421,7 @@ namespace ChMickair.Game.Glider
             // Caméra 1re personne : même tête, mais n'emporte qu'une part du déport du buste
             // (sinon la tête « colle » à l'élévateur intérieur en virage) ; roulis de la sellette conservé.
             var qTorsoCam = qBack * Quaternion.Euler(0f, 0f, -lean * CameraLeanFactor);
+            // Corps FBX : la caméra garde sa position validée (chantier 10 : poings dans le cadre) ; seule la tête affichée suit le modèle.
             var neckCam = hipC + qTorsoCam * new Vector3(0f, 0.585f + NeckLift, 0f);
             // Orientation de la caméra : roulis partiel du buste (l'horizon s'incline en virage),
             // dossier compensé à CameraHeadStabilize (la tête regarde l'horizon, pas le ciel).
@@ -2956,7 +3437,7 @@ namespace ChMickair.Game.Glider
             var tU = qTorso * Vector3.up;
             var tF = qTorso * Vector3.forward;
             // 1. Mains : point de prise (poignée, ou élévateur A tenu au gonflage / à la course), poignet, épaule.
-            var arms = new ArmTarget[2];
+            var arms = _arms;
             for (int i = 0; i < 2; i++)
             {
                 int side = i == 0 ? -1 : 1;
@@ -2985,9 +3466,14 @@ namespace ChMickair.Game.Glider
                     // l'extérieur des élévateurs (coudes au bas des côtes, avant-bras presque verticaux). Frein croissant →
                     // la main descend le long du corps, côté hanche à 100 %.
                     var h0 = mid + qH * new Vector3(side * BrakeHandX, BrakeHandY, BrakeHandZ);
-                    var h1 = hipC + qH * new Vector3(side * BrakeHipX, 0.02f, 0f);
+                    var h1 = hipC + qH * new Vector3(side * BrakeHipX, 0.02f, BrakeHipZ);
                     grip = Vector3.Lerp(h0, h1, b);
+                    float arc = Mathf.Sin(Mathf.PI * b);   // 0 à 0 % et à 100 %, max à 50 %
+                    grip += qH * new Vector3(side * BrakeBumpX * arc, 0f, BrakeBumpZ * arc);
                     grip += (fwd * SpeedHandOffset.z + up * SpeedHandOffset.y + right * (side * SpeedHandOffset.x)) * sb;
+                    // Main vivante (proposition v9) : micro-corrections de pilotage, ≤ 0,5 cm (le banc exige 2 cm de dégagement).
+                    PilotHandPath.Micro(i, PoseTime, 1f - b * 0.5f, out float mdx, out float mdy);
+                    grip += right * (side * mdx) + up * mdy;
                 }
                 // Oreilles : les mains tiennent les A extérieures (élévateur A, ≈ 44 cm au-dessus de la sellette), bras
                 // hauts, au-dessus des épaules, sans croiser les bras ; la main se referme sur l'élévateur.
@@ -3011,9 +3497,12 @@ namespace ChMickair.Game.Glider
                     ? Vector3.ProjectOnPlane(right * side - fwd * 0.4f, lineDir).normalized
                     : Vector3.ProjectOnPlane(fwd * 0.7f + right * side * 0.5f, lineDir).normalized;
                 var qHand = Quaternion.LookRotation(lineDir, dorsal);
+                // Poignet qui s'articule à la traction (proposition v14) : le poing s'enroule vers la paume.
+                if (flightHand && ear <= 0f) qHand *= Quaternion.Euler(PilotHandPath.WristFlexDegAtFullBrake * b, 0f, 0f);
                 var wristTarget = grip - qHand * HandGrip;
                 float seatK = pose.Standing ? 0f : 1f;
-                var shoulder = hipC + qBack * new Vector3(side * ShoulderX, Mathf.Lerp(ShoulderY, ShoulderYSeat, seatK), Mathf.Lerp(ShoulderZ, ShoulderZSeat, seatK));
+                var shoulder = _fbx != null ? _fbx.Joint(PilotBodyRig.Arm(i, 0))   // épaule réelle du modèle
+                    : hipC + qBack * new Vector3(side * ShoulderX * BodyW, Mathf.Lerp(ShoulderY, ShoulderYSeat, seatK), Mathf.Lerp(ShoulderZ, ShoulderZSeat, seatK));
                 arms[i] = new ArmTarget
                 {
                     Side = side, Carab = carab, RiserDir = rdir, Pulley = pulley, Grip = grip, Wrist = wristTarget,
@@ -3024,8 +3513,10 @@ namespace ChMickair.Game.Glider
 
             // 2. Obstacles des bras : élévateurs A, B, C et freins (tronçon tenu dans la main, à 10 cm des points de
             // prise, exempté), drisse d'accélérateur au sol (debout : barreau au sol → poulie de sellette, hors des cuisses).
-            var holds = new[] { arms[0].Grip, arms[1].Grip, arms[0].Wrist, arms[1].Wrist };
-            var carabs = new[] { arms[0].Carab, arms[1].Carab };
+            var holds = _holds;
+            var carabs = _carabsBuf;
+            holds[0] = arms[0].Grip; holds[1] = arms[1].Grip; holds[2] = arms[0].Wrist; holds[3] = arms[1].Wrist;
+            carabs[0] = arms[0].Carab; carabs[1] = arms[1].Carab;
             _obst.Clear();
             for (int i = 0; i < 2; i++)
             {
@@ -3067,17 +3558,31 @@ namespace ChMickair.Game.Glider
                 // Coude : si aucune position ne tient 3 cm, la main se décale de 3 cm (poignée tenue autrement).
                 // Vol : la préférence (coudes bas, écartés) pèse face à la marge ; gonflage inchangé.
                 _elbowPrefW = a.Gonflage ? 0.002f : 0.03f;
+                _obstArm.Clear();
+                float reach = UpperArm + Forearm + 0.07f + ObstCap + Mathf.Max(UpperArmR, ForearmR);
+                foreach (var o in _obst)
+                    if (!ObstacleCull || SegDist(a.Shoulder, a.Shoulder, o.A, o.B) - o.R <= reach) _obstArm.Add(o);
                 var elbow = SolveElbow(a.Shoulder, a.Wrist, pref, out var wrist, out float score);
                 if (score < ClearTarget)
                 {
-                    var shifts = new[] { a.Outward, -a.Outward, tF, -tF, tU, -tU };
-                    foreach (var sh in shifts)
+                    var shifts = _shifts;
+                    shifts[0] = a.Outward; shifts[1] = -a.Outward; shifts[2] = tF; shifts[3] = -tF; shifts[4] = tU; shifts[5] = -tU;
+                    // Les six décalages coûtent six résolutions complètes : le corps FBX (bras plus épais) tombe souvent ici. On rejoue le décalage gagnant de l'image
+                    // précédente seul, et la recherche complète une image sur 8 (le décalage gagnant varie lentement).
+                    bool full = !ShiftMemo || (_shiftTick[i]++ & 7) == 0;
+                    int from = full ? 0 : _shiftBest[i], to = full ? shifts.Length : _shiftBest[i] + 1;
+                    if (!full && _shiftBest[i] < 0) { from = 0; to = 0; }
+                    int win = full ? -1 : _shiftBest[i];
+                    for (int si = from; si < to; si++)
                     {
+                        var sh = shifts[si];
                         var t2 = a.Wrist + sh * 0.05f;
                         var e2 = SolveElbow(a.Shoulder, t2, pref, out var w2, out float s2);
-                        if (s2 > score) { score = s2; elbow = e2; wrist = w2; }
+                        if (s2 > score) { score = s2; elbow = e2; wrist = w2; win = si; }
                     }
+                    _shiftBest[i] = win;
                 }
+                else _shiftBest[i] = -1;
                 Place(_upper[i], a.Shoulder, elbow, tF);
                 Place(_fore[i], elbow, wrist, tF);
                 _hand[i].localPosition = wrist;
@@ -3092,14 +3597,15 @@ namespace ChMickair.Game.Glider
             for (int i = 0; i < 2; i++)
             {
                 int side = i == 0 ? -1 : 1;
-                var hipJ = hipC + right * (side * 0.095f);
+                var hipJ = _fbx != null ? _fbx.Joint(PilotBodyRig.Leg(i, 0)) : hipC + right * (side * 0.095f);   // corps FBX : hanche réelle du modèle
                 Vector3 ankleT;
                 Vector3 footZ;
                 float toePitch = 0f;
+                float crois = 0f;   // poids du croisement de cette jambe : le pied pend davantage
                 if (kn > 0.5f)
                 {
                     // Genoux au sol : tibias couchés en arrière, pieds pointes vers l'arrière.
-                    ankleT = new Vector3(side * 0.11f, FeetLocalY + 0.05f, hipC.z - 0.40f);
+                    ankleT = new Vector3(side * 0.11f, FeetLocalY + AnkleH - 0.04f, hipC.z - 0.40f);
                 }
                 else if (pose.Standing)
                 {
@@ -3110,29 +3616,38 @@ namespace ChMickair.Game.Glider
                     float stride = amp * (0.07f + 0.15f * run);
                     float lift = amp * (0.015f + 0.08f * run) * swing;
                     toePitch = walking ? 22f * amp * swing : 0f;
-                    var stand = new Vector3(side * 0.11f, FeetLocalY + 0.09f + lift, 0.02f + stride * Mathf.Sin(a));
+                    var stand = new Vector3(side * 0.11f, FeetLocalY + AnkleH + lift, 0.02f + stride * Mathf.Sin(a));
                     ankleT = rise > 0f ? Vector3.Lerp(stand, new Vector3(side * 0.12f, -0.55f, 0.30f), rise * 0.85f) : stand;
                 }
                 else
                 {
-                    var rest = new Vector3(side * 0.12f + ws * 0.10f, -0.45f, 0.46f);
-                    var push = new Vector3(side * 0.10f + ws * 0.06f, -0.27f, 0.83f);
-                    ankleT = hipC + qH * Vector3.Lerp(rest, push, sb);
+                    // Proposition v10-v14 : jambes pendantes vivantes, chevilles croisées au repos, jambe intérieure qui croise en
+                    // virage appuyé (formules pures PilotLegPose, auditées sans collision) ; dans un carénage (cocon, course) : origine.
+                    bool free = _legs == null && !pose.Lying && pose.LyingFraction <= 0f;
+                    PilotLegPose.Ankle(side, ws, sb, dissym, PoseTime, free ? 1f : 0f, out float lx, out float ly, out float lz, out crois);
+                    ankleT = hipC + qH * new Vector3(lx, ly, lz);
                 }
                 var knee = SolveIK(hipJ, ankleT, Thigh, Shin, up * 0.3f + fwd, out var ankle);
                 Place(_thigh[i], hipJ, knee, up);
                 Place(_shin[i], knee, ankle, fwd);
                 var shinDown = (ankle - knee).normalized;
+                var axePied = right;
                 if (kn > 0.5f)
                     footZ = new Vector3(0f, -0.25f, -1f).normalized;
                 else if (pose.Standing)
                     footZ = Quaternion.AngleAxis(toePitch, right) * Vector3.ProjectOnPlane(fwd, Vector3.up).normalized;
                 else
-                    footZ = Quaternion.AngleAxis(-(90f - Mathf.Lerp(28f, 8f, sb)), right) * shinDown;
-                var footY = Vector3.Cross(footZ, right).normalized;
+                {
+                    // Pied détendu, perpendiculaire au tibia DE CETTE JAMBE (axe latéral projeté sur le tibia : la botte ne se vrille
+                    // pas quand la jambe croise), surpendu quand elle croise (proposition v13).
+                    axePied = Vector3.ProjectOnPlane(right, shinDown);
+                    axePied = axePied.sqrMagnitude > 1e-8f ? axePied.normalized : right;
+                    footZ = Quaternion.AngleAxis(-(90f - (Mathf.Lerp(28f, 8f, sb) + crois * 6f)), axePied) * shinDown;
+                }
+                var footY = Vector3.Cross(footZ, axePied).normalized;
                 _foot[i].localPosition = ankle;
                 _foot[i].localRotation = Quaternion.LookRotation(footZ, footY);
-                barC += ankle + _foot[i].localRotation * new Vector3(0f, -0.09f, 0.11f);
+                barC += ankle + _foot[i].localRotation * new Vector3(0f, -AnkleH, 0.11f);
             }
             barC *= 0.5f;
             if (pose.Standing) barC = hipC + new Vector3(0f, -0.42f, 0.16f);
@@ -3155,6 +3670,7 @@ namespace ChMickair.Game.Glider
                 SpeedPulleyLeft = mid + qH * new Vector3(-0.24f, -0.18f, -0.14f);
                 SpeedPulleyRight = mid + qH * new Vector3(0.24f, -0.18f, -0.14f);
             }
+            _fbx?.PoseLimbs(_upper, _fore, _hand, _thigh, _shin, _foot);
         }
 
         // ------------------------------------------------------------------
@@ -3506,8 +4022,8 @@ namespace ChMickair.Game.Glider
             {
                 int side = i == 0 ? -1 : 1;
                 if (_thigh[i] == null || _shin[i] == null || _foot[i] == null) continue;
-                var hipJ = hipC + right * (side * 0.095f);
-                var stand = new Vector3(side * 0.11f, FeetLocalY + 0.09f, 0.02f);
+                var hipJ = _fbx != null ? _fbx.Joint(PilotBodyRig.Leg(i, 0)) : hipC + right * (side * 0.095f);
+                var stand = new Vector3(side * 0.11f, FeetLocalY + AnkleH, 0.02f);
                 var seat = hipJ + new Vector3(side * SeatAnkle.x, SeatAnkle.y, SeatAnkle.z);
                 var ankleT = Vector3.Lerp(stand, seat, k);
                 var knee = SolveIK(hipJ, ankleT, Thigh, Shin, up * 0.6f + fwd, out var ankle);
@@ -3522,7 +4038,7 @@ namespace ChMickair.Game.Glider
             {
                 int side = i == 0 ? -1 : 1;
                 if (_upper[i] == null || _fore[i] == null || _hand[i] == null) continue;
-                var shoulder = hipC + qBack * new Vector3(side * ShoulderX, ShoulderY, ShoulderZ);
+                var shoulder = _fbx != null ? _fbx.Joint(PilotBodyRig.Arm(i, 0)) : hipC + qBack * new Vector3(side * ShoulderX * BodyW, ShoulderY, ShoulderZ);
                 // Main à plat : doigts vers l'avant, dos de la main en haut, paume sur la cuisse (ou le sac) à mi-cuisse.
                 var qSeat = Quaternion.LookRotation(fwd, up);
                 float top = s.LapTop > 0f ? s.LapTop : 0.085f;
@@ -3539,6 +4055,7 @@ namespace ChMickair.Game.Glider
                 var g = end + qHand * HandGrip;
                 if (side < 0) GripLeft = g; else GripRight = g;
             }
+            _fbx?.PoseLimbs(_upper, _fore, _hand, _thigh, _shin, _foot);
         }
 
         /// <summary>v32, passe 2 : cou plus long pour la femme (la tête est relevée d'autant).</summary>

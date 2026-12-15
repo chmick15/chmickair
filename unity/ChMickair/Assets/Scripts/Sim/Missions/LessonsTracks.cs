@@ -23,7 +23,7 @@ namespace ChMickair.Sim
         public const string TierComplements = "complements", TierAcro = "acro", TierSpeedfly = "speedfly";
 
         /// <summary>Parcours dont les leçons s'ouvrent dans le parcours (et non par la chaîne d'index du cursus).</summary>
-        public static readonly string[] Tracks = { TierComplements, TierAcro, TierSpeedfly };
+        public static readonly string[] Tracks = { TierComplements, TierAcro, TierSpeedfly, TierWing };
 
         /// <summary>Lieu de départ des leçons d'acro : la rive du lac du stage SIV (départ en vol, 150 m, cap sur l'eau).</summary>
         public const string AcroSiteId = "stage_siv_rive";
@@ -39,8 +39,12 @@ namespace ChMickair.Sim
         public const string FailOverbank = "V33N2_FAIL_OVERBANK", FailStall = "V33N2_FAIL_STALL", FailRun = "V33N2_FAIL_RUN",
                             FailHard = "V33N2_FAIL_HARD";
 
+        /// <summary>Chantier 1b (L2) : fermeture non rattrapée (écrasement ou posé prématuré peu après une fermeture), balise manquée
+        /// (posé avant d'avoir passé toutes les balises).</summary>
+        public const string FailCollapse = "V33N3_FAIL_COLLAPSE", FailGate = "V33N3_FAIL_GATE";
+
         /// <summary>Vrai pour un parcours ajouté (déblocage dans le parcours).</summary>
-        public static bool IsTrack(string tier) => tier == TierComplements || tier == TierAcro || tier == TierSpeedfly;
+        public static bool IsTrack(string tier) => tier == TierComplements || tier == TierAcro || tier == TierSpeedfly || tier == TierWing;
 
         /// <summary>Leçon précédente du même parcours (index le plus proche en dessous), ou null pour la première.</summary>
         public static LessonDef PreviousInTrack(LessonDef d, IList<LessonDef> all)
@@ -71,6 +75,7 @@ namespace ChMickair.Sim
                 case TierComplements: return "V33N2_TIER_COMPLEMENTS";
                 case TierAcro: return "V33N2_TIER_ACRO";
                 case TierSpeedfly: return "V33N2_TIER_SPEEDFLY";
+                case TierWing: return "V34L5_TIER";
                 default: return "";
             }
         }
@@ -79,9 +84,14 @@ namespace ChMickair.Sim
         public static bool LendsRescue(LessonDef d) => d != null && d.Tier == TierAcro;
 
         /// <summary>Modèle de voile prêté le temps de la leçon (speedfly : Cometa 1), ou « » : la voile du joueur.</summary>
-        public static string LentWingModel(LessonDef d) => d != null && d.Tier == TierSpeedfly ? SpeedflyWingModel : "";
+        public static string LentWingModel(LessonDef d)
+            => d == null ? "" : d.Tier == TierSpeedfly ? SpeedflyWingModel : FigureOf(d.Id) != AcroFigures.None ? AcroLentModel : "";
 
-        /// <summary>Les quinze leçons des parcours ajoutés, dans l'ordre des index (35 à 49).</summary>
+        /// <summary>Taille imposée de la voile prêtée (« » : celle de la plage de poids du pilote). Les figures à régime se volent en
+        /// taille M, celle des bancs (les tailles S et L sortent des bornes de sortie ou de G).</summary>
+        public static string LentWingSize(LessonDef d) => d != null && FigureOf(d.Id) != AcroFigures.None ? AcroLentSize : "";
+
+        /// <summary>Les vingt leçons des parcours ajoutés, dans l'ordre des index (35 à 54).</summary>
         static IEnumerable<LessonDef> TrackLessons()
         {
             // ---- Compléments du cursus : ouverts après l'approche (leçon 9), dans l'ordre pédagogique ----
@@ -95,6 +105,8 @@ namespace ChMickair.Sim
                 LandingIsSuccess = true, RewardCoins = 3 };
             foreach (var d in AcroLessons()) yield return d;
             foreach (var d in SpeedflyLessons()) yield return d;
+            foreach (var d in AcroFigureLessons()) yield return d;   // chantier 9 : looping, spirale, SAT, hélicoptère, infinity (index 50 à 54)
+            yield return ShopLessonDef();   // chantier 1b (L5) : « Choisir sa voile », à la boutique (index 55)
         }
 
         /// <summary>Étapes d'une leçon des parcours ajoutés ; faux si la leçon n'en fait pas partie.</summary>
@@ -146,7 +158,7 @@ namespace ChMickair.Sim
                     steps.Add(new LessonStep
                     {
                         TextKey = "V33N2_PF_PLIER_KILL",
-                        Done = (pg, dt) => kill.Update(!TaskRules.Flying(pg) && pg.CurrentState != Paraglider.State.Crashed
+                        Measure = HoldMeasure(kill), Done = (pg, dt) => kill.Update(!TaskRules.Flying(pg) && pg.CurrentState != Paraglider.State.Crashed
                                                        && pg.BrakeLeft > 0.9f && pg.BrakeRight > 0.9f, dt),
                     });
                     steps.Add(new LessonStep

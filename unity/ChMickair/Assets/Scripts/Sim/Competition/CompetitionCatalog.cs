@@ -13,7 +13,8 @@ using System.Numerics;
 // l'amélioration du rang. Licence exigée : « decollage », « cross » ou « siv » (acquise à l'école).
 namespace ChMickair.Sim
 {
-    public enum CompetitionKind { Race = 0, Precision = 1, Distance = 2, Endurance = 3 }
+    // v34 (multijoueur) : Altitude = gain d'altitude maximal sur la durée (score = max(y) - départ), discipline en ligne.
+    public enum CompetitionKind { Race = 0, Precision = 1, Distance = 2, Endurance = 3, Altitude = 4 }
 
     public sealed class CompetitionDef
     {
@@ -43,6 +44,12 @@ namespace ChMickair.Sim
         /// <summary>v30 (hike & fly) : lieu bas où le joueur part à pied ; il marche jusqu'au décollage `Launch`, puis vole
         /// par `GatePois`. Vide = course classique (départ en l'air).</summary>
         public string WalkFrom = "";
+        /// <summary>v34 (slalom en ligne) : circuit fermé de `LoopGates` portes (6 à 10) en anneau de rayon `LoopRadiusM` autour du
+        /// décollage, chacune de rayon `LoopGateRadiusM` ; 0 = balises des POI (`GatePois`).</summary>
+        public int LoopGates;
+        public float LoopRadiusM, LoopGateRadiusM;
+        /// <summary>v34 : tours du circuit (1 à 3) ; le compteur de portes repart de zéro à chaque tour, le chrono continue.</summary>
+        public int Laps = 1;
     }
 
     /// <summary>Parcours d'une manche, en repère de la simulation.</summary>
@@ -62,6 +69,8 @@ namespace ChMickair.Sim
         public bool HasWalk;
         public float WalkX, WalkZ, WalkRadiusM;
         public double WalkEstimateS;
+        /// <summary>v34 : tours du circuit (Race, au moins 1).</summary>
+        public int Laps = 1;
     }
 
     public static class CompetitionCatalog
@@ -196,6 +205,12 @@ namespace ChMickair.Sim
             switch (d.Kind)
             {
                 case CompetitionKind.Race:
+                    if (d.LoopGates > 0)
+                    {
+                        if (d.LoopGates < 6 || d.LoopGates > 10) return d.Id + " : le slalom veut 6 à 10 portes";
+                        if (d.Laps < 1 || d.Laps > 3) return d.Id + " : tours hors de 1 à 3";
+                        break;
+                    }
                     if (d.GatePois.Length == 0) return d.Id + " : aucune balise";
                     foreach (var g in d.GatePois)
                         if (region.Poi(g) == null) return d.Id + " : balise inconnue " + g;
@@ -220,6 +235,19 @@ namespace ChMickair.Sim
             float fx, fz;
             switch (d.Kind)
             {
+                case CompetitionKind.Race when d.LoopGates > 0:
+                {
+                    // Slalom : anneau de portes serrées autour du décollage, la première dans le sens du décollage.
+                    float h0 = launch.HeadingDeg * SimMath.Deg2Rad;
+                    for (int k = 0; k < d.LoopGates; k++)
+                    {
+                        float a = h0 + k * (2f * MathF.PI / d.LoopGates);
+                        c.Gates.Add(new Gate(launch.X + MathF.Sin(a) * d.LoopRadiusM, launch.Z - MathF.Cos(a) * d.LoopRadiusM, d.LoopGateRadiusM));
+                    }
+                    c.Laps = Math.Max(1, d.Laps);
+                    fx = c.Gates[0].X; fz = c.Gates[0].Z;
+                    break;
+                }
                 case CompetitionKind.Race:
                     foreach (var id in d.GatePois)
                     {
@@ -268,6 +296,71 @@ namespace ChMickair.Sim
                 default: c.CeilingM = float.MaxValue; break;
             }
             return c;
+        }
+
+        /// <summary>Épreuves réservées au multijoueur (v34), à côté des événements solo (qui gardent leur économie) : speedfly en
+        /// mini-voiles (descente-vitesse, slalom, précision), gain d'altitude, slalom, plus les deux disciplines déjà au
+        /// catalogue (soaring durée et précision). Voir docs/fr/regles-disciplines-en-ligne.md.</summary>
+        public static readonly string[] MiniWings = { "nanard_brisa", "nanard_soar", "nanard_mini", "nanard_sprint", "nanard_volta" };
+
+        public static List<CompetitionDef> OnlineEvents()
+        {
+            return new List<CompetitionDef>
+            {
+                new CompetitionDef
+                {
+                    Id = "speedfly_vitesse", Kind = CompetitionKind.Race, Launch = "deco_speedfly",
+                    GatePois = new[] { "deco_ecole", "atterro_ecole" }, StartAltM = 80f, TimeLimitS = 120f,
+                    Preset = "cross_day", Hour = 13f, WingsOverride = MiniWings,
+                    NameKey = "CP_SPEEDFLY_VITESSE_NAME", BriefKey = "CP_SPEEDFLY_VITESSE_BRIEF",
+                },
+                new CompetitionDef
+                {
+                    Id = "speedfly_slalom", Kind = CompetitionKind.Race, Launch = "deco_speedfly",
+                    LoopGates = 8, LoopRadiusM = 140f, LoopGateRadiusM = 40f, StartAltM = 150f, TimeLimitS = 90f,
+                    Preset = "cross_day", Hour = 13f, WingsOverride = MiniWings,
+                    NameKey = "CP_SPEEDFLY_SLALOM_NAME", BriefKey = "CP_SPEEDFLY_SLALOM_BRIEF",
+                },
+                new CompetitionDef
+                {
+                    Id = "speedfly_precision", Kind = CompetitionKind.Precision, Launch = "deco_speedfly",
+                    Target = "atterro_ecole", StartAltM = 80f, TimeLimitS = 120f,
+                    Preset = "calm", Hour = 10f, WingsOverride = MiniWings,
+                    NameKey = "CP_SPEEDFLY_PRECISION_NAME", BriefKey = "CP_SPEEDFLY_PRECISION_BRIEF",
+                },
+                new CompetitionDef
+                {
+                    Id = "altitude", Kind = CompetitionKind.Altitude, Launch = "deco_cumulus",
+                    StartAltM = 100f, TimeLimitS = 180f, Preset = "cross_day", Hour = 13f,
+                    NameKey = "CP_ALTITUDE_NAME", BriefKey = "CP_ALTITUDE_BRIEF",
+                },
+                new CompetitionDef
+                {
+                    Id = "slalom", Kind = CompetitionKind.Race, Launch = "deco_soaring",
+                    LoopGates = 8, LoopRadiusM = 220f, LoopGateRadiusM = 60f, StartAltM = 250f, TimeLimitS = 300f,
+                    Preset = "blue_morning", Hour = 12f,
+                    NameKey = "CP_SLALOM_NAME", BriefKey = "CP_SLALOM_BRIEF",
+                },
+                new CompetitionDef
+                {
+                    Id = "soaring", Kind = CompetitionKind.Endurance, Launch = "deco_soaring",
+                    StartAltM = 30f, TimeLimitS = 300f, Preset = "soaring", Hour = 13f,
+                    WingsOverride = new[] { "nanard_mini", "nanard_soar", "nanard_soar", "nanard_mini", "nanard_soar" },
+                    NameKey = "CP_SOARING_NAME", BriefKey = "CP_SOARING_BRIEF",
+                },
+                new CompetitionDef
+                {
+                    Id = "precision", Kind = CompetitionKind.Precision, Launch = "deco_soaring",
+                    Target = "atterro_saint_aile", StartAltM = 120f, TimeLimitS = 180f, Preset = "calm", Hour = 10f,
+                    NameKey = "CP_PRECISION_SOARING_NAME", BriefKey = "CP_PRECISION_SOARING_BRIEF",
+                },
+            };
+        }
+
+        public static CompetitionDef FindOnline(string id)
+        {
+            foreach (var d in OnlineEvents()) if (d.Id == id) return d;
+            return null;
         }
 
         /// <summary>Météo de la manche : préréglage de la compétition, heure figée à `Hour` (comme les missions : les

@@ -132,7 +132,8 @@ namespace ChMickair.Sim
         /// <summary>Ce que le moniteur dit au sol après une leçon (v24). À appeler une fois la progression à jour (réussite
         /// enregistrée, brevet accordé) : `licence` est le brevet obtenu à cette réussite (« » sinon). La proposition est
         /// celle de AfterPass ou de AfterFail, comme celle que la progression garde.</summary>
-        public static SchoolResult ResultOf(LessonDef d, bool passed, string failKey, string licence, MissionProgress p, IList<LessonDef> all)
+        public static SchoolResult ResultOf(LessonDef d, bool passed, string failKey, string licence, MissionProgress p, IList<LessonDef> all,
+                                            SchoolProfile profile = null)
         {
             var r = new SchoolResult { Passed = passed, Lesson = d, Licence = licence ?? "", FailKey = failKey ?? "" };
             if (!passed)
@@ -140,7 +141,7 @@ namespace ChMickair.Sim
                 r.Offer = AfterFail(d, failKey);
                 return r;
             }
-            r.Offer = AfterPass(d, p, all);
+            r.Offer = SchoolCoach.AfterPass(d, p, all, profile);   // L4 : offre selon le profil du pilote (sans profil : la chaîne par défaut)
             r.Next = NextLesson(d, all);
             if (r.Offer == null && r.Next != null && !p.LessonPassed(r.Next.Id)) r.Blocked = BlockOf(r.Next, p, all);
             return r;
@@ -160,6 +161,14 @@ namespace ChMickair.Sim
                 case LessonCatalog.FailStall: return "V33N2_CAUSE_STALL";
                 case LessonCatalog.FailRun: return "V33N2_CAUSE_RUN";
                 case LessonCatalog.FailHard: return "V33N2_CAUSE_HARD";
+                case "LS_FAIL_SPIRAL": return "V33T_CAUSE_SPIRAL";   // chantier 1b (L2) : avait le conseil générique
+                case LessonCatalog.FailCollapse: return "V33N3_CAUSE_COLLAPSE";   // chantier 1b (L2)
+                case LessonCatalog.FailGate: return "V33N3_CAUSE_GATE";
+                case LessonCatalog.FailWingRefused: return "V33N4_CAUSE_WING";   // chantier 9 : figures à régime
+                case LessonCatalog.FailLoopSpeed: return "V33N4_CAUSE_LOOP_SPEED";
+                case LessonCatalog.FailDorsal: return "V33N4_CAUSE_DORSAL";
+                case LessonCatalog.FailParachutal: return "V33N4_CAUSE_PARACHUTAL";
+                case LessonCatalog.FailEarlyRelease: return "V33N4_CAUSE_EARLY";
                 default: return "SCH_ADV_GENERIC";
             }
         }

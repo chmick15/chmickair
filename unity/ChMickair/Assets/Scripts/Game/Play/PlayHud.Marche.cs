@@ -21,7 +21,7 @@ namespace ChMickair.Game.Play
     // compté par HudOverlapCheck) et _energyRow est un fond transparent ; seuls le bloc, le verdict et le cadran sont comptés.
     public sealed partial class PlayHud
     {
-        const float HikeX = 24f, HikeY = 256f, HikeW = 328f, HikeH = 304f;   // lot V33 : échelle 8 (bloc à 304 px)   // bloc randonnée, au-dessus du cadran de vent (bord bas 70)
+        const float HikeX = 24f, HikeY = 264f, HikeW = 328f, HikeH = 304f;   // lot V33 : échelle 8 (bloc à 304 px)   // bloc randonnée, au-dessus du cadran de vent (bord bas 70)
         const float StripX = 24f, StripY = 22f, StripW = 330f, StripH = 30f;  // verdict de décollage, sous le cadran
         const float InviteY = 150f;                                            // invites du sol, en bas au centre
         const float BulW = 784f, BulH = 640f, BulCardsW = 744f, BulGap = 16f;
@@ -46,9 +46,11 @@ namespace ChMickair.Game.Play
             if (_wingInvite == null && _flightGroup != null)
             {
                 _wingInvite = new GroundInvite();
-                _wingInvite.Build(_flightGroup, 232f);
+                _wingInvite.Build(_flightGroup, MessageZones.KeysBottom);
             }
-            _wingInvite?.Set(hike || modal || _recPanel.gameObject.activeSelf ? "" : _owner.WingGroundPromptText());
+            // Charte des messages : une alerte de sécurité remplace l'aide contextuelle de la rangée des touches (jamais l'inverse).
+            bool keysAllowed = MessageArbiter.Allowed(MessageRole.KeyHint, ActiveMessageRoles());
+            _wingInvite?.Set(hike || modal || !keysAllowed || _recPanel.gameObject.activeSelf ? "" : _owner.WingGroundPromptText());
         }
 
         void BuildHike(Transform g)
@@ -384,7 +386,7 @@ namespace ChMickair.Game.Play
             HelpLayout(true);
             // v33 : en remontée ou dans le minibus, les invites du véhicule (regard, vitesse du trajet, arriver), pas celles de la marche.
             bool vehicle = _owner.InLift || w.VehicleSpeed > 0f;
-            string walkHelp = Loc.Get(vehicle ? "HELP_VEHICLE" : w.Riding ? "HELP_RIDE" : "HELP_HIKE");   // v24 : à vélo, Maj pédale fort
+            string walkHelp = Loc.Get(AidRules.WalkKey(vehicle, w.Riding));   // v24 : à vélo, Maj pédale fort
             if (!w.Riding && !vehicle) walkHelp += "   ·   " + Loc.Get("V32U_KEY_PHOTO");   // v32 : touche O (défis photo), à pied
             UiKit.SetText(_help, WithLessonRestart(walkHelp));
             _help.gameObject.SetActive(!Modal && (WindowOpen == null || !WindowOpen()));   // l'aide des touches se retire sous le menu (lot 7)

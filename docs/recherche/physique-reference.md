@@ -1187,6 +1187,8 @@ Frein et sellette (sellette du côté freiné, 20 s, décroché ou non) : frein 
 
 #### 15.12.4 Changement retenu : plafond clavier de 60 % (Maj pour 100 %)
 
+**Mise à jour 2026-12-14** : le plafond fixe de 60 % est remplacé par un plafond **par voile et par taille** = 0,9 × frein de décrochage (`WingStall.KeyCap`, décidé le 2026-12-13, M1 de `docs/fr/cahier-branchage-voiles.md`). Sans Maj, une touche de frein s'arrête à ce plafond (une touche seule d'un côté reste plus bas, `WingStall.SideKeyCap`) ; Maj donne toujours la course complète. Le visualiseur (`docs/fr/visualiseur-voiles.html`) applique le même plafond. Le texte ci-dessous décrit le réglage initial, conservé pour l'historique.
+
 `FlightControls.KeyBrakeMax` = 0,6 : une touche de frein (A/D, flèches, S) monte jusqu'à 60 % puis s'arrête. `FlightInput.BrakeFullKey` (Maj tenue) rend le plafond de 100 %. La vitesse de montée reste celle du § 15.9 (1/0,6 par s, donc 60 % en 0,36 s). `PlayInput.cs` lit Maj (`leftShiftKey`, `rightShiftKey`). Pas de changement pour la manette (gâchettes en direct) ni pour la simulation.
 
 **Tests** : `KeyboardControlsRamp` et `KeyboardBrakeRampTimes` adaptés au plafond ; `KeyboardBrakeFullOnlyWithShift` ajouté. `OneSideBrakeHeldNeverStalls` (25-35 % et 50-60 %, 60 s) passe. Ignorés, avec la mesure : `OneSideBrake30TurnsInTime` (33,9 s ; 6,1° ; cible 15-20 s, 15-25°), `OneSideBrake50TurnsTight` (17,0 s ; cible 7-10 s), `SpiralWithWeightShiftHoldsWithoutStall` (décroché 13,7 s, 13,6 m/s à 10 s, 7,1 G max). `V6` (sortie de spirale, 1 596°) reste ignoré.
@@ -2206,3 +2208,51 @@ La voile exigeante réagit déjà plus vite aux erreurs dans la physique : amort
 ### 19.6 Tests
 
 `sim-tests/V30GearTests.cs` (18 tests, catégorie `V30Gear`) : référence neutre, ordre des sellettes, seuil d'impact, poids dans la masse en vol, finesse mesurée au banc contre prédite, amortissement de roulis, bascule, niveaux de la voile et du pilote, avertissements, effets en clair.
+
+### 15.27 Régimes de voltige : looping, spirale, SAT, hélicoptère, infinity (chantier 9, 2026-12-14)
+
+**Constat (banc, Pivot, 1 000 m, 85 kg, air calme).** Le modèle multi-panneaux est un pendule stable. À 18 m/s (accélérateur 6 s) les deux
+freins pleins donnent 2,4 G puis la voile se cabre à 80°, décroche et retombe en vol de queue : **pas de looping**. Un frein seul + sellette
+(frein 40 % + 20 % de sellette suffisent) engage une spirale qui **diverge** (36 m/s, 7 à 9 G, décrochage vers 12 s : § 15.24, cause = masse
+apparente en repère monde) ; SAT, hélicoptère et infinity n'existent pas. Le wing over, lui, est naturel (inclinaison de charge 68 à 70°, 1,3 à 1,6 G).
+
+**Choix.** Pas de refonte du modèle (la formulation de Kirchhoff a déjà été rejetée, § 15.24) : un **régime** par figure, qui ne s'active qu'à
+l'entrée de la figure, sur les trois voiles de voltige seulement (`WingSpec.AcroSet`). Aucune position ni orientation n'est imposée : le régime ne
+fait qu'**ajouter des forces et des couples** intégrés par le moteur (`AcroRegime.Substep`), les forces des panneaux restent appliquées.
+
+| Régime | Entrée au clavier | Ce que le régime ajoute | Sortie |
+|---|---|---|---|
+| Looping | vitesse air ≥ 14,5 m/s à la prise de frein, deux freins ≥ 0,5, voile tangue de 30° | **orbite** de la voile autour du pilote (force interne ±F, vitesse tangentielle visée = Ω × d, Ω = 2,5 rad/s autour de l'axe d'envergure) + couple d'asservissement de Ω ; rotation poussée jusqu'à 250°, rendue à l'aérodynamique sur 40° | tangage naturel (ressource ≈ 2,9 G) ; freins tenus > 130° de rotation : figure avortée |
+| Spirale | inclinaison de charge ≥ 55°, chute ≥ 7 m/s, frein de côté ≥ 0,15, sellette du même côté ≥ 0,35 | voile **tenue dans sa trajectoire** (corde cabrée de 6 à 18° au-dessus de la vitesse, sans dérapage) et inclinée de 66 à 80° vers le centre ; lacet visé 0,95 rad/s | frein de côté relâché (< 0,15) ou deux freins > 0,5 |
+| SAT | sommet de wing over ≥ 40° d'inclinaison lissée sur 0,12 s (mémoire des sommets 1,5 s à 20 Hz, vitesse air max sur 3 s ≥ 10 m/s ; correctif 2026-12-14) puis deux freins ≥ 0,8 | orbite + rotation 3,1 rad/s autour d'un axe incliné de 40° vers l'axe de roulis (tangage + roulis arrière) | un tour (330°) ; deux freins ≥ 0,6 encore tenus : infinity |
+| Infinity | SAT dont les deux freins restent tenus | même rotation à 3,6 rad/s, le roulis change de sens à chaque cycle (∞) | freins relâchés |
+| Hélicoptère | deux freins ≥ 0,8 tenus 1 s (décrochage), vitesse ≤ 12,5 m/s, puis un frein relâché de ≥ 0,3 | couple de lacet 2,4 rad/s autour de la verticale + rappel à plat (la voile reste horizontale), sans orbite | les deux freins relâchés (< 0,35 et < 0,5) |
+
+**Recentrage (SAT, hélicoptère, infinity, spirale).** À la fin du régime la voile se rassoit sous le pilote : couple qui ramène sa normale le long des
+suspentes et sa corde dans le sens du pilote, voile piquée de 8° (28° tant qu'elle reste décrochée, 10 s au plus), amorti. C'est la voile qui
+se regonfle (A tirés) : sans lui la voile reste en **parachutal profond stable** (α 45°, 12 m/s, chute 9 m/s), état déjà décrit pour les parakites (E5).
+Même alors, l'accélérateur du pilote (Z, 3 s) fait partie de la sortie dans les bancs.
+
+**Pourquoi le looping tourne dans le bon sens.** Les freins pleins cabrent la voile (le pilote part devant) ; l'orbite poursuit ce sens : la voile
+passe sous le pilote à l'envers (face dorsale) puis revient devant, le centre de masse restant balistique. Trajectoire de banc (Pivot) : 28 m
+de chute avant la prise de frein (accélérateur), 60 m jusqu'à la sortie, G 2,2 au point bas.
+
+**Essais écartés.** Couple de tangage seul sur la voile (les suspentes le rendent : α plafonne à 6°, 1,6 G) ; portance idéale ⟂ vitesse sur le couple
+(elle demande un rayon de 20 m : 18 m/s ne gagne que 16 m, il n'y a pas assez d'énergie pour un cercle) ; force sur la voile seule (les suspentes
+se détendent, voile fermée à 70 %) ; traînée supplémentaire de la spirale (V 95 m/s, G 93 : instabilité numérique) ; stabilité de route
+supplémentaire Cn = 0,5 seule (plus de divergence mais bascule de 85° à 30° et décrochage) ; `StallForceTilt` 0,10 sur les voiles de voltige (le SAT
+oscille en décrochant à répétition).
+
+**Mesures (voir `docs/fr/figures-acro-lecons.md` § 7).** Non-régression : les vingt et une autres voiles n'ont aucun régime ; sur les trois
+voiles de voltige le vol normal est identique au bit près avec et sans régime (test `NonAcroWings_HaveNoAcroSetAndNormalFlightIsUnchanged`) ; la
+table `WingStall` reste vraie : l'entrée en spirale exige la **sellette** du côté du frein, donc le décrochage d'un seul côté mesuré (frein seul)
+n'est pas changé (une première version sans cette condition stabilisait la spirale du banc `MeasureSideStallBrakeCm` : 22 à 31 cm au lieu de
+44 à 57, 8 tests de la table en échec ; corrigé sans régénérer).
+
+**Lecture (API).** `Paraglider.AcroDetect` : `GSmooth`, `GPeak` (+ `ResetPeaks()`), rapports `WingOver`, `Loop`, `Spiral`, `Sat`, `Helicopter`,
+`Infinity` (`AcroFigureReport` : `Entered`, `Active`, `Completed`, `CleanExit`, `RotationDeg`, `PeakG`, `PeakGDuring`, `MeanGDuring`, `PeakSinkMs`,
+`HeightLostM`, `DurationS`, `Direction`, `PeakBankDeg`, `Count`, `StalledSeen`), `TumbleActive`, `TumbleRotationDeg`, `TumbleRollShare` ;
+`FlightEnergy.Read(pg)` → `EnergyReading` (`AirspeedMs`, `HeightAglM`, `KineticJ`, `PotentialJ`, `TotalJ`, `KineticHeightM`, `EnergyHeightM`,
+`LoopSpeedShortfallMs`) ; `Paraglider.Acro` : `Mode`, `Active`, `ModeTimeS`, `RotationDeg`, `Direction`, `Cycles`, `Aborted`, `Settling`,
+`PullPitchDeg` ; `AcroRegime.Refusal(spec, figure)` (null ou `"ACRO_WING_REFUSED"`) et les constantes d'entrée (`LoopMinAirspeedMs`...).
+

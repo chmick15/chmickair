@@ -20,7 +20,9 @@ namespace ChMickair.Game.UI
 
     public static class BulletinText
     {
-        const string HeadOpen = "<color=#ffe89a><b>";
+        // Couleurs de la charte (BrandPalette) : titre or, risques en alerte.
+        static readonly string HeadOpen = "<color=" + ChMickair.Sim.Hud.BrandPalette.ToHex(ChMickair.Sim.Hud.BrandPalette.Gold) + "><b>";
+        static readonly string RiskOpen = "<color=" + ChMickair.Sim.Hud.BrandPalette.ToHex(ChMickair.Sim.Hud.BrandPalette.Alert) + "><b>";
         const string HeadClose = "</b></color>";
 
         static string Head(string s) => HeadOpen + s + HeadClose;
@@ -55,7 +57,7 @@ namespace ChMickair.Game.UI
 
             if (r.RiskKeys.Count > 0)
             {
-                sb.Append('\n').Append("<color=#ff9966><b>").Append(Loc.Get("BULLETIN_RISKS")).Append("</b></color>\n");
+                sb.Append('\n').Append(RiskOpen).Append(Loc.Get("BULLETIN_RISKS")).Append("</b></color>\n");
                 var risks = new List<string>();
                 foreach (var k in r.RiskKeys) risks.Add(Loc.Get(k));
                 sb.Append("  ").Append(string.Join("\n  ", risks)).Append('\n');
@@ -63,7 +65,7 @@ namespace ChMickair.Game.UI
 
             sb.Append('\n').Append(Head(Loc.Get("BULLETIN_TAKEOFFS"))).Append("\n  ");
             if (r.NoFlightKey.Length > 0)
-                sb.Append("<color=#ff9966><b>").Append(Loc.Get(r.NoFlightKey)).Append("</b></color>").Append('\n');   // fœhn : aucun décollage conseillé
+                sb.Append(RiskOpen).Append(Loc.Get(r.NoFlightKey)).Append("</b></color>").Append('\n');   // fœhn : aucun décollage conseillé
             else
             {
                 var names = new List<string>();

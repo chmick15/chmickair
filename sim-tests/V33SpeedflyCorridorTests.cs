@@ -587,5 +587,30 @@ namespace ChMickair.Sim.Tests
             Assert.That(miss, Is.LessThanOrEqualTo(e.LandingRadiusM), "posé dans le rayon du niveau 4");
             Assert.AreEqual(TaskStatus.Succeeded, task.Status, "niveau 4 réussi : " + task.FailKey);
         }
+
+        [TestCase(1), TestCase(3)]
+        public void OnFootTakeoffThenLowPassOfLevelOne(int seed)   // niveau 1 (vol rasant suivi, bug V1) : décollage à pied puis 200 m entre 3 et 30 m du sol
+        {
+            var e = StageCatalog.Find("spd_1");
+            var site = StageCatalog.SiteOf(e, Region);
+            var c = Line();
+            var task = StageCatalog.Build(e, null, null, site);
+            var pg = TakeOffOnFoot(e, seed, out var w, out float tk, out float air, (p, t) => task.Update(p, Dt));
+            TestContext.WriteLine($"envol {tk:F1} s, {air:F0} km/h air");
+            Assert.That(tk, Is.InRange(0f, 10f), "envol à pied en moins de 10 s");
+            var pilot = new DescentPilot(c.O, c.F, StageCatalog.SpeedflyTargetM);
+            float minAgl = float.MaxValue, t = 0f;
+            for (; t < 240f && task.Status == TaskStatus.Running; t += Dt)
+            {
+                pilot.Step(pg, Region);
+                if (t < 1.5f) pg.RunInput = 1f;
+                w.Step(Dt);
+                pg.Step(Dt);
+                task.Update(pg, Dt);
+                if (pg.CurrentState == Paraglider.State.Flying) minAgl = MathF.Min(minAgl, pg.HeightAboveGround());
+            }
+            TestContext.WriteLine($"niveau 1 depuis le sol : {task.Status} à {t:F0} s, {pg.CurrentState}, hauteur mini {minAgl:F1} m ; échec « {task.FailKey} »");
+            Assert.AreEqual(TaskStatus.Succeeded, task.Status, "niveau 1 réussi : " + task.FailKey);
+        }
     }
 }

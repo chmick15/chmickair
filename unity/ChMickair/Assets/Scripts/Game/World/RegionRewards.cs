@@ -5,24 +5,31 @@ using ChMickair.Sim;
 using UnityEngine;
 using SN = System.Numerics;
 
-// Récompenses de vol (v12, règles v17) : pièces gagnées en l'air, dans le sac partagé (PlayerInventory), sauvegardées à chaque gain.
-//  - une pièce par 5 km parcourus ;
-//  - une pièce par 150 m de gain d'altitude AU-DESSUS DU RECORD du vol (pas de repaiement d'une même ascendance) ;
-//  - plafond de 20 pièces de vol par vol (distance et altitude) ;
-//  - 5 pièces pour un atterrissage à moins de 10 m du centre d'un terrain officiel, une seule fois par terrain ;
-//  - aucune pièce de vol pendant une leçon, une mission ou une compétition (Missions/Competitions.Active).
+// Récompenses de vol (v12, règles v17, refondues au chantier 11) : pièces gagnées en vol, dans le sac partagé (PlayerInventory), sauvegardées à chaque gain.
+//  - CHANTIER 11 : le vol libre est mesuré au pas de simulation (FlightLog : durée, distance, gain, temps au ras du relief, thermiques) ;
+//    au posé (ou à la chute), le BILAN DE VOL paie les paliers franchis, une fois par palier et par vol (FlightBilans, valeurs dans
+//    FlightRewardValues), plafonné à 30 pièces par vol, puis s'affiche (FlightBilanPanel). Les anciens paiements au fil du vol
+//    (1 pièce par 5 km, 1 par 150 m au-dessus du record) sont SUPPRIMÉS : ce sont les mêmes mesures (distance, gain), payées désormais
+//    par paliers : aucun double paiement.
+//  - 5 pièces pour un atterrissage à moins de 10 m du centre d'un terrain officiel, une seule fois par terrain (FlightRewardMeter.PrecisionBonus,
+//    hors plafond du bilan) : inchangé ;
+//  - aucune pièce de vol pendant une leçon, une mission ou une compétition (Missions/Competitions.Active) : pas de bilan non plus
+//    (leurs écrans de résultat existent déjà).
 // Les pièces ramassées à pied sont gérées par le Hike &amp; Fly (HikeFlyGame).
 namespace ChMickair.Game.World
 {
     public sealed class RegionRewards
     {
         readonly ValleyBootstrap _o;
-        readonly FlightRewardMeter _meter = new FlightRewardMeter();
-        SN.Vector3 _prevPos;
-        bool _hasPrev;
+        readonly FlightLog _log = new FlightLog();
+        readonly FlightBilanPanel _panel = new FlightBilanPanel();
         bool _freshFlight = true;   // le prochain vol en l'air commence un nouveau compte (décollage depuis le sol)
-        bool _capNoted;
-        float _flownM;
+        bool _discard;              // une leçon, une mission ou une compétition a été active pendant ce vol : ni paie ni bilan
+
+        /// <summary>Dernier bilan payé (null avant le premier vol libre) : lu par les essais en jeu.</summary>
+        public FlightBilan LastBilan { get; private set; }
+        /// <summary>Le panneau de bilan est à l'écran.</summary>
+        public bool BilanShown => _panel.Shown;
 
         /// <summary>Inventaire partagé (sac et pièces).</summary>
         public Inventory Inv => PlayerInventory.Shared;
@@ -36,55 +43,66 @@ namespace ChMickair.Game.World
         static string CoinsWord(int n) => ChMickair.Sim.TextFormat.Coins(n, Loc.Get);
 
         /// <summary>Vrai pendant une leçon, une mission ou une compétition : le vol ne rapporte alors aucune pièce.</summary>
-        bool Suspended => _o.Missions.Active || _o.Competitions.Active;
+        bool Suspended => !FlightRewardValues.FreeFlightPays(_o.Missions.Active, _o.Competitions.Active);   // MS3 : règle pure, testée
 
         // ------------------------------------------------------------------ en vol
 
-        /// <summary>Chaque pas de vol : distance parcourue et gain d'altitude au-dessus du record du vol.</summary>
-        public void FlightStep(Paraglider pg)
+        /// <summary>Chaque pas de vol : accumule les mesures du bilan ; au posé ou à la chute, paie et montre le bilan.</summary>
+        public void FlightStep(Paraglider pg, float dt)
         {
             var st = pg.CurrentState;
             if (st != Paraglider.State.Flying)
             {
-                _hasPrev = false;
-                // Un arbre n'interrompt pas le vol ; poser, se crasher ou repartir du sol en commence un autre.
-                if (st != Paraglider.State.InTree) _freshFlight = true;
+                // Un arbre ou le secours n'interrompent pas le vol ; poser, se crasher ou repartir du sol le terminent.
+                if (st == Paraglider.State.InTree || st == Paraglider.State.Rescue) return;
+                if (_log.Active) EndFlight(st == Paraglider.State.Crashed);
+                _freshFlight = true;
                 return;
             }
             if (_freshFlight)
             {
-                _meter.StartFlight();
-                _flownM = 0f;
-                _capNoted = false;
+                _log.Start();
+                _discard = Suspended;
                 _freshFlight = false;
+                _panel.Hide();   // le bilan du vol précédent s'efface au décollage
             }
+            if (Suspended) _discard = true;
+            if (_discard) return;
             var p = pg.PilotWorldPosition();
-            float alt = (float)pg.Altitude();
-            if (!_hasPrev)
-            {
-                _prevPos = p;
-                _meter.NoteAltitude(alt);
-                _hasPrev = true;
-                return;
-            }
-            float dh = Waypoint.Horizontal(p.X, p.Z, _prevPos.X, _prevPos.Z);
-            _prevPos = p;
-            if (Suspended)
-            {
-                _meter.NoteAltitude(alt);
-                return;
-            }
-            _flownM += dh;
-            int coins = _meter.AddDistance(dh);
-            if (coins > 0) Reward("REWARD_DISTANCE", coins, Mathf.FloorToInt(_flownM / 1000f), CoinsWord(coins));
+            _log.Step(p.X, p.Z, (float)pg.Altitude(), pg.Vario, pg.HeightAboveGround(), dt);
+        }
 
-            coins = _meter.AddAltitude(alt);
-            if (coins > 0) Reward("REWARD_LIFT", coins, Mathf.RoundToInt(_meter.LiftM), CoinsWord(coins));
-            if (_meter.FlightCapReached && !_capNoted)
+        /// <summary>Fin du vol : paliers franchis payés en une fois, sauvegardés (`milestones`), puis bilan à l'écran.</summary>
+        void EndFlight(bool crashed)
+        {
+            var summary = _log.End(crashed);
+            if (_discard || !FlightBilans.Worth(summary)) return;
+            var bilan = FlightBilans.Evaluate(summary);
+            LastBilan = bilan;
+            var records = new MissionProgress(Inv.Flags).RecordFlightBilan(bilan);
+            if (bilan.Coins > 0)
             {
-                _capNoted = true;
-                _o.Hud.Message(PlayTexts.F("REWARD_CAP", CoinsWord(FlightRewardMeter.FlightCapCoins)), 5f);
+                Inv.Add("coin", bilan.Coins);
+                GameAudio.Play(UiSound.Coin);
             }
+            PlayerInventory.Save();
+            _panel.Show(bilan, records);
+        }
+
+        /// <summary>Chaque image : Entrée ferme le bilan ; il se masque sous un menu ou une fenêtre.</summary>
+        public void Frame(bool modal)
+        {
+            if (!_panel.Shown) return;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (!modal && kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) _panel.Dismiss();
+        }
+
+        /// <summary>Échap ou B : ferme le bilan s'il est à l'écran (vrai si la touche a servi).</summary>
+        public bool DismissBilan()
+        {
+            if (!_panel.Shown) return false;
+            _panel.Dismiss();
+            return true;
         }
 
         /// <summary>Voile posée (EVENT_LANDED) : bonus si le posé est à moins de 10 m du centre d'un terrain officiel,
@@ -117,12 +135,12 @@ namespace ChMickair.Game.World
             PlayerInventory.Save();
         }
 
-        /// <summary>Mesure des récompenses de vol (captures : tests sans pilote).</summary>
-        public void AddFlightDistanceForTests(float m)
+        /// <summary>Captures et essais sans pilote : montre un bilan d'exemple (rien n'est payé ni sauvegardé).</summary>
+        public void ShowSampleBilanForTests(bool crashed = false)
         {
-            _flownM += m;
-            int coins = _meter.AddDistance(m);
-            if (coins > 0) Reward("REWARD_DISTANCE", coins, Mathf.FloorToInt(_flownM / 1000f), CoinsWord(coins));
+            var sample = new FlightSummary { DurationS = 1320f, DistanceM = 8400f, GainM = 1240f, ReliefS = 150f, Thermals = 3, Crashed = crashed };
+            LastBilan = FlightBilans.Evaluate(sample);
+            _panel.Show(LastBilan, new System.Collections.Generic.List<MilestoneKind> { MilestoneKind.Lift });
         }
     }
 }

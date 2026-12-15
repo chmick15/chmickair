@@ -42,6 +42,12 @@ namespace ChMickair.Sim
         public enum BuyResult { Ok, Owned, NoMoney, Secret }
         public enum SellResult { Ok, NotOwned, Worn, NotSellable }
 
+        /// <summary>v34 (multijoueur, récompenses gelées) : vrai pendant une session en ligne. Plus aucun gain ni dépense ni achat,
+        /// plus aucune écriture dans progress.json (voir `CanPersist` et `OnlineEconomyGuard`) : les gains restent l'affaire du solo.</summary>
+        public bool SessionReadOnly;
+        /// <summary>La sauvegarde peut-elle être écrite ? Faux pendant une session en ligne.</summary>
+        public bool CanPersist => !SessionReadOnly;
+
         public InventoryMode Mode = InventoryMode.Simple;
         /// <summary>id → nombre (utilitaires, collection).</summary>
         public Dictionary<string, int> Items = new Dictionary<string, int>();
@@ -84,7 +90,7 @@ namespace ChMickair.Sim
 
         public void AddPlayTime(double seconds)
         {
-            if (!(seconds > 0.0)) return;
+            if (!(seconds > 0.0) || SessionReadOnly) return;
             Flags["play_s"] = PlayS + seconds;
         }
 
@@ -178,6 +184,7 @@ namespace ChMickair.Sim
         /// <summary>Ajoute un objet ; renvoie false si le sac est trop lourd ou si la pièce de collection est déjà possédée.</summary>
         public bool Add(string id, int n = 1)
         {
+            if (SessionReadOnly) return false;
             switch (ItemCatalog.Kind(id))
             {
                 case ItemKind.Coin:
@@ -274,6 +281,7 @@ namespace ChMickair.Sim
         /// <summary>Achète un article (une fois) ; la couleur se choisit ensuite, sans frais.</summary>
         public BuyResult Buy(string article)
         {
+            if (SessionReadOnly) return BuyResult.NoMoney;
             var a = ShopCatalog.Get(article);   // article inconnu : KeyNotFoundException, comme avant
             if (Owns(article)) return BuyResult.Owned;
             if (a.Secret) return BuyResult.Secret;   // v26 : le coloris arc-en-ciel ne s'achète pas (code secret)
@@ -287,6 +295,7 @@ namespace ChMickair.Sim
         /// <summary>Ajoute un article sans le payer (code secret, v26) et prévient le jeu.</summary>
         public void GrantArticle(string article)
         {
+            if (SessionReadOnly) return;
             if (!ShopCatalog.Exists(article) || Owns(article)) return;
             Articles.Add(article);
             Changed?.Invoke();
@@ -331,6 +340,7 @@ namespace ChMickair.Sim
         /// <summary>Vend un article (une unité) ou un objet (une unité) au magasin : les pièces sont versées tout de suite.</summary>
         public SellResult Sell(string id)
         {
+            if (SessionReadOnly) return SellResult.NotSellable;
             if (ShopCatalog.Exists(id))
             {
                 var a = ShopCatalog.Get(id);
@@ -367,6 +377,7 @@ namespace ChMickair.Sim
 
         public bool Spend(int n)
         {
+            if (SessionReadOnly) return false;
             if (Coins < n) return false;
             Coins -= n;
             Changed?.Invoke();

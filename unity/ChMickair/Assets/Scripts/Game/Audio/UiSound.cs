@@ -15,5 +15,7 @@ namespace ChMickair.Game.Audio
         Deny,
         /// <summary>Arpège brillant : pièce spéciale apparue ou ramassée (v25).</summary>
         Special,
+        /// <summary>Tic très discret au déplacement du focus dans les menus (bloc 5 ; jamais joué directement : GameAudio.PlayFocusTick).</summary>
+        FocusTick,
     }
 }

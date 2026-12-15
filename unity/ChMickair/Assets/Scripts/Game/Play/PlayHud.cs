@@ -95,13 +95,13 @@ namespace ChMickair.Game.Play
         PickupKind _pickupShown = (PickupKind)(-1);
         // v27 : style de la ligne du haut. Info : texte doré, sans cadre. Alerte : texte rouge-orange, cadre rouge-orange,
         // pastille « ! ». Objectif : texte cyan, cadre cyan, anneau. Le cadre est l'Outline du fond du texte (UiKit.BackingOf).
-        static readonly Color AlertTint = new Color(1f, 0.55f, 0.38f, 1f);
-        static readonly Color AlertFill = new Color(0.26f, 0.08f, 0.05f, 0.86f);
-        static readonly Color ObjectiveFill = new Color(0.03f, 0.14f, 0.16f, 0.86f);
+        static readonly Color AlertTint = UiTheme.ToneAlert;
+        static readonly Color AlertFill = UiTheme.AlertFill;
+        static readonly Color ObjectiveFill = UiTheme.ObjectiveFill;
         Image _msgBg, _msgIcon;
         Outline _msgOutline;
         TextMeshProUGUI _msgBang;
-        Color _msgTint = new Color(1f, 0.91f, 0.45f, 1f);
+        Color _msgTint = UiTheme.Accent;
         MessageStyle _msgStyleShown = MessageStyle.Info;
         /// <summary>Boussole à pied (v26) : cap, avec le GPS de poignet (position et cap).</summary>
         readonly WalkCompass _walkCompass = new WalkCompass();
@@ -111,6 +111,9 @@ namespace ChMickair.Game.Play
         float _overlapT;
         float _flightSec;
         Paraglider.State _prevState = Paraglider.State.Ground;
+
+        /// <summary>Pile des menus (Sim/Hud/MenuStack) : mise d'accord avec l'état réel à chaque image ; refuse un second menu.</summary>
+        public readonly MenuStack Stack = new MenuStack();
 
         public bool MenuOpen => (_menu != null && _menu.IsOpen) || (_map != null && _map.IsOpen) || _bulletinOpen;
         /// <summary>Une fenêtre (menu, carte, bulletin, boutique, dialogue…) occupe l'écran : le HUD et les invites se taisent.</summary>
@@ -152,8 +155,9 @@ namespace ChMickair.Game.Play
             Loc.DeviceChanged += OnDeviceChanged;
             _settingsChanged = () =>
             {
-                if (GameSettings.TextScaleIndex != _builtScale) _rebuildPending = true;
-                if (_menu != null && _menu.IsOpen) _menu.Refresh();
+                if (ChMickair.Sim.Hud.TextScaleRebuild.Needed(_builtScale, GameSettings.TextScaleIndex)) _rebuildPending = true;
+                // Un réglage change : mise à jour en place des valeurs de la page active (ni reconstruction, ni défilement, ni focus déplacés).
+                if (_menu != null && _menu.IsOpen) _menu.RefreshValues();
             };
             GameSettings.Changed += _settingsChanged;
         }
@@ -182,6 +186,7 @@ namespace ChMickair.Game.Play
 
         void Build()
         {
+            _builtScale = GameSettings.TextScaleIndex;   // sans cette ligne, toute modification de réglage reconstruisait l'interface à 125/150 % (retour client 2026-12-14)
             _hudBlocks.Clear();
             _canvasGo = new GameObject("PlayCanvas");
             var canvas = _canvasGo.AddComponent<Canvas>();
@@ -215,7 +220,7 @@ namespace ChMickair.Game.Play
             _fpCollapse.gameObject.SetActive(false);
             // Rappel de PTV (v18) : discret, en haut à droite sous les pièces, tant que la voile équipée est hors de sa plage.
             // v25 : en haut à gauche (sous le GPS au sol), hors de la colonne du vario.
-            _ptvHud = UiKit.Backed(_flightGroup, "RappelPTV", "", 15f, new Color(1f, 0.75f, 0.45f, 0.95f), TextAlignmentOptions.MidlineLeft,
+            _ptvHud = UiKit.Backed(_flightGroup, "RappelPTV", "", 15f, UiTheme.StateWarning, TextAlignmentOptions.MidlineLeft,
                                   new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(18f, -240f), new Vector2(520f, 22f), true);
             _ptvHud.gameObject.SetActive(false);
             // Alerte de chute (v20) : bandeau au-dessus du centre, avec le mot (et non le seul son du vario).
@@ -223,6 +228,7 @@ namespace ChMickair.Game.Play
                                        new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 190f), new Vector2(700f, 44f), true);
             _sinkBanner.gameObject.SetActive(false);
             BuildProgress(_flightGroup);
+            BuildProbe(_flightGroup);   // chantier 5 (P3) : sonde d'air
             BuildRecovery(_flightGroup);
             _windDial.Build(r);
             _walkCompass.Build(r);
@@ -240,7 +246,7 @@ namespace ChMickair.Game.Play
             if (_msgBg != null)
             {
                 _msgOutline = _msgBg.gameObject.AddComponent<Outline>();
-                _msgOutline.effectDistance = new Vector2(2f, -2f);
+                _msgOutline.effectDistance = new Vector2(UiTheme.OutlineWidth, -UiTheme.OutlineWidth);
                 _msgOutline.enabled = false;
             }
             _msgIcon = UiKit.Box(_message.transform, "Icone", UiKit.Gold, new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(22f, 22f), UiKit.Circle);
@@ -319,6 +325,7 @@ namespace ChMickair.Game.Play
             Reg("Message", _message.rectTransform);
             Reg("Technique", _tech.rectTransform);
             Reg("Progression", _progress);
+            Reg("Sonde", _probeBox);
             Reg("VentBoussole", _windDial.Block);
             Reg("Cap", _walkCompass.Block);
             Reg("Toast", _pickupBox);
@@ -353,11 +360,12 @@ namespace ChMickair.Game.Play
         {
             bool menuOpen = _menu != null && _menu.IsOpen;
             var tab = _menu != null ? _menu.CurrentTab : MainMenu.Tab.Weather;
+            var view = menuOpen ? _menu.CaptureView() : null;   // onglet, défilement et focus : conservés à la reconstruction
             bool mapOpen = _map != null && _map.IsOpen;
             bool bulletinOpen = _bulletinOpen;
             if (_canvasGo != null) { _canvasGo.SetActive(false); UnityEngine.Object.Destroy(_canvasGo); }   // éteint tout de suite : l'ancienne mise en page ne reste pas affichée
             Build();
-            if (menuOpen) _menu.Open(_owner.Started, tab);
+            if (menuOpen) { _menu.Open(_owner.Started, tab); _menu.RestoreView(view); }
             if (bulletinOpen) { _bulletinOpen = false; OpenBulletin(); }
             if (mapOpen) _map.Open(_owner.CurrentMode == ValleyBootstrap.PlayMode.Glider);
         }
@@ -378,6 +386,7 @@ namespace ChMickair.Game.Play
         /// <summary>Échap : ferme la carte ou le bulletin d'abord, sinon ouvre/ferme le menu.</summary>
         public void ToggleMenu()
         {
+            if (!Stack.TryConsumeEscape(Time.frameCount)) return;   // un seul Échap par image : jamais « ferme un panneau puis rouvre le menu »
             if (_map.IsOpen) { _map.Close(); return; }
             if (_bulletinOpen) { CloseBulletin(); return; }
             if (_menu.IsOpen)
@@ -387,6 +396,24 @@ namespace ChMickair.Game.Play
                 _menu.Close();
             }
             else _menu.Open(_owner.Started, _menuTab);
+        }
+
+        /// <summary>Met la pile d'accord avec les menus réellement ouverts ; un menu refusé (carte ou bulletin par-dessus une fenêtre
+        /// du jeu) est refermé tout de suite : jamais deux menus à l'écran.</summary>
+        void SyncMenuStack()
+        {
+            bool window = WindowOpen != null && WindowOpen();
+            var refused = Stack.Sync(new List<(MenuKind, bool)>
+            {
+                (MenuKind.Window, window), (MenuKind.Pause, _menu != null && _menu.IsOpen),
+                (MenuKind.Map, _map != null && _map.IsOpen), (MenuKind.Bulletin, _bulletinOpen),
+            });
+            foreach (var k in refused)
+            {
+                if (k == MenuKind.Map && _map.IsOpen) _map.Close();
+                else if (k == MenuKind.Bulletin && _bulletinOpen) CloseBulletin();
+                else if (k == MenuKind.Pause && _menu.IsOpen) _menu.Close();
+            }
         }
 
         /// <summary>B (manette) : revient d'un cran (confirmation, brevets, carte, bulletin) ; au premier niveau, ferme le menu.
@@ -433,7 +460,7 @@ namespace ChMickair.Game.Play
         {
             bool mini = _miniMap.Shown;
             bool miniLeft = !hike && mini;
-            float msgTop = hike ? 116f : 26f;
+            float msgTop = hike ? 116f : MessageZones.FlightEventTop;
             float msgL = hike ? 372f + 18f : (miniLeft ? 228f + 18f : 24f);
             float msgR = hike ? (mini ? 1372f : 1600f) - 18f : 1280f - 24f;   // à pied : jusqu'à la mini-carte ; en vol : jusqu'au vario
             // v27 : avec une pastille (alerte, objectif), 40 px de plus à gauche : la pastille reste hors des blocs de gauche.
@@ -448,7 +475,7 @@ namespace ChMickair.Game.Play
                 float tw = Mathf.Min(_message.GetPreferredValues(_message.text).x, msgW);
                 _msgIcon.rectTransform.anchoredPosition = new Vector2(-tw * 0.5f - 26f, -_message.fontSize * 0.6f);
             }
-            float y = msgTop + msgH + 6f;
+            float y = msgTop + msgH + MessageZones.StackGap;
             float helpH;
             var helpRt = (RectTransform)_help.transform;
             if (hike)
@@ -460,21 +487,21 @@ namespace ChMickair.Game.Play
             }
             // v25.4 : la barre d'aide reste dans la zone libre, entre le bloc de gauche (350) et le vario (dès 1280 : marge de 18).
             // Le texte se renvoie à la ligne dans cette largeur.
-            const float helpLeft = 350f, helpRight = 1262f;
+            const float helpLeft = MessageZones.StackLeft, helpRight = MessageZones.StackRight;
             helpH = HudLayout.TextHeight(_help.preferredHeight + 4f, 48f, 160f);
             UiKit.Place(helpRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - 800f, -y), new Vector2(helpRight - helpLeft, helpH));
-            y = HudLayout.Below(y, helpH, 6f);
+            y = HudLayout.Below(y, helpH, MessageZones.StackGap);
             _windDial.SetBottom(70f);
             if (_radio.Panel.gameObject.activeSelf)
             {
                 var rr = _radio.Panel;
                 UiKit.Place(rr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(960f, rr.sizeDelta.y));
-                y = HudLayout.Below(y, rr.sizeDelta.y, 6f);
+                y = HudLayout.Below(y, rr.sizeDelta.y, MessageZones.StackGap);
             }
             if (_gauges.Status.gameObject.activeInHierarchy)
             {
                 _gauges.Status.rectTransform.anchoredPosition = new Vector2(0f, -y);
-                y = HudLayout.Below(y, 28f, 6f);
+                y = HudLayout.Below(y, MessageZones.StatusHeight, MessageZones.StackGap);
             }
             if (_recPanel.gameObject.activeInHierarchy) _recPanel.anchoredPosition = new Vector2(0f, -y);
         }
@@ -502,6 +529,10 @@ namespace ChMickair.Game.Play
             HandleKeys();
 
             // v27 : un menu ou une fenêtre cache le HUD : le message ne s'écoule pas pendant qu'on ne le voit pas.
+            // V34 : portée des messages (à pied / mode parapente) : un message d'une autre portée est retiré avant d'être affiché, même
+            // si une fenêtre figeait son minuteur.
+            _queue.SetContext(_owner.CurrentMode == ValleyBootstrap.PlayMode.Hike ? MessageScope.OnFoot : MessageScope.InFlight);
+            _advice.SetContext(_owner.CurrentMode == ValleyBootstrap.PlayMode.Hike ? MessageScope.OnFoot : MessageScope.InFlight);
             if (!Modal) _queue.Tick(dt);
             // Message : fondu en 0,25 s à l'apparition, en 0,8 s à la disparition (le texte ne bouge pas).
             var cur = _queue.Current;
@@ -537,6 +568,7 @@ namespace ChMickair.Game.Play
             _miniMap.Tick(dt, (hike || onGround) && !modal && !menu, _owner.Cam != null ? _owner.Cam.transform.forward : Vector3.forward);
             // La bannière radio se tait pendant le panneau de remise (même place à l'écran, v18 lot A).
             _radio.Tick(dt, _owner, !hike && !modal && !_recPanel.gameObject.activeSelf);
+            SyncMenuStack();
             if (_map.IsOpen) _map.Tick();
             if (_menu.IsOpen) _menu.Tick(dt);
             if (_bulletinOpen)
@@ -545,6 +577,7 @@ namespace ChMickair.Game.Play
                 if (_bulletinTimer > 2f) RefreshBulletin();
             }
             if (hike) RefreshHike(dt); else RefreshFlight(dt);
+            RefreshProbe(hike);
             TrackEnergyAdvice(dt, !hike);
             RefreshWindDial(!hike, modal);
             RefreshWalkCompass(hike, modal);            // v26 : boussole à pied (GPS de poignet)
@@ -564,19 +597,20 @@ namespace ChMickair.Game.Play
             // v25.3 : pendant la saisie d'un texte (code secret, nom), les lettres n'ouvrent ni carte, ni bulletin, ni interface.
             if (UiKit.TextEntry) return;
             var kb = Keyboard.current;
+            if (kb != null && kb.uKey.wasPressedThisFrame && !MenuOpen && !Modal) ProbeAir();   // chantier 5 (P3) : U = sonde d'air
             // Raccourcis manette (v18) : Select seul = carte ; Select + croix = GPS, bulletin, interface (PlayInput).
             var pin = PlayInputReader.Read();
             bool k = kb != null;
             if (((k && (kb.FindKeyOnCurrentKeyboardLayout("m") ?? kb.mKey).wasPressedThisFrame) || pin.MapPressed))   // carte : la lettre M, quelle que soit la disposition
             {
                 if (_map.IsOpen) _map.Close();
-                else if (!_menu.IsOpen && !_bulletinOpen) OpenMap();
+                else if (!_menu.IsOpen && !_bulletinOpen && !(WindowOpen != null && WindowOpen())) OpenMap();
             }
             if (((k && kb.nKey.wasPressedThisFrame) || pin.GpsPressed) && !MenuOpen) _gps.CycleSize();
             // T : bulletin. Jamais par-dessus le menu (v17, lot 7) : la garde !MenuOpen laisse le menu au premier plan.
             if ((k && kb.tKey.wasPressedThisFrame) || pin.BulletinPressed)
             {
-                if (_bulletinOpen) CloseBulletin(); else if (!MenuOpen) OpenBulletin();
+                if (_bulletinOpen) CloseBulletin(); else if (!Modal) OpenBulletin();
             }
             // v22 : J affiche ou masque la mini-carte (réglage gardé) ; PageUp / PageDown la zooment. Jamais par-dessus un menu.
             if (k && kb.jKey.wasPressedThisFrame && !MenuOpen && !_bulletinOpen && !_map.IsOpen)

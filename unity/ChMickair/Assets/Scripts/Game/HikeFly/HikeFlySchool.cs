@@ -151,6 +151,16 @@ namespace ChMickair.Game.HikeFly
                 text = Loc.F("SCH_OFFER_RETRY", LessonName(offer.LessonId)) + "\n" + Loc.F("SCH_ADVICE", Loc.Get(offer.AdviceKey));
             else
                 text = _game.Text(AllPassed(progress, lessons) ? "SCH_HELLO_DONE" : "SCH_HELLO");
+            // Chantier 1b (L1) : le moniteur dit aussi la voile conseillée pour la leçon proposée (taille selon le poids du pilote).
+            var offered = offer != null ? School.Find(offer.LessonId, lessons) : null;
+            if (offered != null)
+            {
+                string repeat = offer.Kind == SchoolOffer.Retry ? LessonInfo.RepeatLine(offered) : "";   // L4 : leçon ratée au moins deux fois d'affilée
+                if (repeat != "") text += "\n" + repeat;
+                string advice = LessonInfo.OfferAdviceLine(offer);   // L4 : voile hors plage de PTV, parakite possédé
+                if (advice != "") text += "\n" + advice;
+                if (!offered.AtShop) text += "\n" + LessonInfo.WingLine(offered);
+            }
             _text.text = text;
 
             ClearRows(_options);
@@ -183,6 +193,8 @@ namespace ChMickair.Game.HikeFly
                 string reason = CauseOf(r.FailKey);
                 text = Loc.F("LS_FAILED", reason) + "\n" + Loc.F("SCH_OFFER_RETRY", LessonTitle(r.Lesson));
                 if (r.Offer != null) text += "\n" + Loc.F("SCH_ADVICE", Loc.Get(r.Offer.AdviceKey));
+                string repeat = LessonInfo.RepeatLine(r.Lesson);   // L4 : ratée au moins deux fois d'affilée
+                if (repeat != "") text += "\n" + repeat;
                 text += "\n" + Loc.Get("V33E_RESULT_KEYS");
                 // V33-ECOLE-FLUX : Recommencer (même départ, état propre) ou Quitter (l'essai se ferme, plus de bandeau).
                 Button(Loc.Get("V33E_BTN_RETRY"), () => _game.RetryAttempt(), Role.Primary);
@@ -196,6 +208,9 @@ namespace ChMickair.Game.HikeFly
                 {
                     var next = School.Find(r.Offer.LessonId, LessonCatalog.All());
                     text += "\n" + Loc.F("SCH_RES_NEXT", LessonTitle(next), PlaceName(next));
+                    string advice = LessonInfo.OfferAdviceLine(r.Offer);   // L4 : conseil lié au profil (voile hors plage, parakite)
+                    if (advice != "") text += "\n" + advice;
+                    if (!next.AtShop) text += "\n" + LessonInfo.WingLine(next);   // chantier 1b (L1)
                     Button(Loc.Get("SCH_BTN_GO"), () => StartLesson(r.Offer.LessonId), Role.Primary);
                     Button(Loc.Get("SCH_BTN_PLUS_TARD"), () => _game.CloseWindow(), Role.Ghost);
                 }
@@ -249,6 +264,7 @@ namespace ChMickair.Game.HikeFly
         string PlaceName(LessonDef d)
         {
             var site = LessonCatalog.SiteOf(d, _game.Boot.Region);
+            if (d.AtShop) return LessonInfo.PlaceOf(d, site);   // L5 : « Choisir sa voile » se fait à la boutique
             return site == null ? "" : Loc.PlaceName(site.Id, site.Name);
         }
 

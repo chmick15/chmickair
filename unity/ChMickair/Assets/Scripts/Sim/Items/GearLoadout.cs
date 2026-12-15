@@ -21,11 +21,15 @@ namespace ChMickair.Sim
     public readonly struct OutfitStyles : IEquatable<OutfitStyles>
     {
         public readonly ClothingStyle Harness, Jacket, Helmet, Gloves, Pants, Shoes, Softshell;
+        /// <summary>Couvre-chef (casquette, bonnet : à pied et au sol) et tour de cou (sous le casque). HeadNone / NeckNone : rien.</summary>
+        public readonly ClothingStyle Headwear, Neck;
 
         public OutfitStyles(ClothingStyle harness, ClothingStyle jacket, ClothingStyle helmet, ClothingStyle gloves,
-                            ClothingStyle pants, ClothingStyle shoes, ClothingStyle softshell)
+                            ClothingStyle pants, ClothingStyle shoes, ClothingStyle softshell,
+                            ClothingStyle headwear = ClothingStyle.HeadNone, ClothingStyle neck = ClothingStyle.NeckNone)
         {
             Harness = harness; Jacket = jacket; Helmet = helmet; Gloves = gloves; Pants = pants; Shoes = shoes; Softshell = softshell;
+            Headwear = headwear; Neck = neck;
         }
 
         /// <summary>Tenue de départ (le matériel de départ de la boutique).</summary>
@@ -35,11 +39,11 @@ namespace ChMickair.Sim
 
         public bool Equals(OutfitStyles o) =>
             Harness == o.Harness && Jacket == o.Jacket && Helmet == o.Helmet && Gloves == o.Gloves
-            && Pants == o.Pants && Shoes == o.Shoes && Softshell == o.Softshell;
+            && Pants == o.Pants && Shoes == o.Shoes && Softshell == o.Softshell && Headwear == o.Headwear && Neck == o.Neck;
 
         public override bool Equals(object obj) => obj is OutfitStyles o && Equals(o);
 
-        public override int GetHashCode() => HashCode3(Harness, Jacket, Helmet, Gloves, Pants, Shoes, Softshell);
+        public override int GetHashCode() => HashCode3(Harness, Jacket, Helmet, Gloves, Pants, Shoes, Softshell, Headwear, Neck);
 
         static int HashCode3(params ClothingStyle[] s)
         {
@@ -56,7 +60,7 @@ namespace ChMickair.Sim
     /// l'inventaire ; un essai (Trial) remplace un emplacement sans toucher à l'inventaire.</summary>
     public sealed class Outfit
     {
-        /// <summary>Article par emplacement, indexé par (int)ShopSlot (Wing à Softshell).</summary>
+        /// <summary>Article par emplacement, indexé par (int)ShopSlot (Wing à Neck).</summary>
         readonly string[] _articles = new string[(int)ShopSlot.Accessory];
 
         /// <summary>Article porté à cet emplacement.</summary>
@@ -66,7 +70,7 @@ namespace ChMickair.Sim
         public OutfitStyles Styles => new OutfitStyles(
             ShopCatalog.StyleOf(Of(ShopSlot.Harness)), ShopCatalog.StyleOf(Of(ShopSlot.Jacket)), ShopCatalog.StyleOf(Of(ShopSlot.Helmet)),
             ShopCatalog.StyleOf(Of(ShopSlot.Gloves)), ShopCatalog.StyleOf(Of(ShopSlot.Pants)), ShopCatalog.StyleOf(Of(ShopSlot.Shoes)),
-            ShopCatalog.StyleOf(Of(ShopSlot.Softshell)));
+            ShopCatalog.StyleOf(Of(ShopSlot.Softshell)), ShopCatalog.StyleOf(Of(ShopSlot.Headwear)), ShopCatalog.StyleOf(Of(ShopSlot.Neck)));
 
         /// <summary>La tenue réellement portée (inventaire).</summary>
         public static Outfit Worn(Inventory inv)

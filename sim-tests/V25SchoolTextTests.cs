@@ -23,7 +23,7 @@ namespace ChMickair.Sim.Tests
             { "SCH_IN_FLIGHT_NEXT", 1 }, { "SCH_BTN_YES_NEXT", 1 }, { "SCH_BTN_YES_RETRY", 1 }, { "SCH_LESSON_ROW", 2 },
             { "SCH_STARTED", 1 }, { "SCH_RES_PASSED", 1 }, { "SCH_RES_LICENCE", 1 }, { "SCH_RES_NEXT", 2 }, { "SCH_RES_LOCKED", 2 },
             { "LS_FAILED", 1 }, { "LS_PASSED_LICENCE", 1 }, { "LS_STARTED", 1 }, { "LS_HUD_STEP", 2 }, { "LS_PAID", 1 },
-            { "LS_NEED_LESSON", 1 }, { "LS_NEED_FLIGHTS", 3 }, { "LS_NEXT", 1 },
+            { "LS_NEED_LESSON", 1 }, { "LS_NEED_FLIGHTS", 3 }, { "LS_NEXT", 1 }, { "LS_NEED_HEIGHT", 2 },
         };
 
         static readonly Regex Placeholder = new Regex(@"%[.\d]*[sdf]");

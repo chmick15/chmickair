@@ -167,6 +167,10 @@ namespace ChMickair.Sim.Tests
                 { "pf_arrondi", 3 }, { "pf_plier", 3 },
                 { "acro_roulis", 2 }, { "acro_tangage", 2 }, { "acro_wingover", 2 }, { "acro_wingover_serie", 2 }, { "acro_360", 2 }, { "acro_abattee", 3 },
                 { "spf_gonflage", 3 }, { "spf_court", 2 }, { "spf_pente", 2 }, { "spf_slalom", 5 }, { "spf_balises", 4 }, { "spf_vitesse", 4 }, { "spf_pose", 3 },
+                // Chantier 9 : figures à régime (index 50 à 54) : préparer, entrer, tenir, sortir.
+                { "acro_looping", 4 }, { "acro_spirale", 4 }, { "acro_sat", 4 }, { "acro_helico", 4 }, { "acro_infinity", 4 },
+                // Chantier 1b (L5) : « Choisir sa voile » (index 55) : ouvrir la boutique, choisir une taille, essayer, acheter ou équiper.
+                { "choix_voile", 4 },
             };
             var all = LessonCatalog.All();
             Assert.AreEqual(expected.Count, all.Count);
@@ -217,7 +221,7 @@ namespace ChMickair.Sim.Tests
             var r = TestData.Region;
             foreach (var m in MissionCatalog.All())
             {
-                if (m.Kind != MissionKind.Distance && m.Kind != MissionKind.Lift) continue;
+                if (m.Kind != MissionKind.Distance && m.Kind != MissionKind.Altitude) continue;
                 var l = r.Poi(m.Launch);
                 bool reachable = false;
                 for (int k = 0; k < 16 && !reachable; k++)

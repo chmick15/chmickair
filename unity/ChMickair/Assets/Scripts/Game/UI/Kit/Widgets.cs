@@ -21,8 +21,10 @@ namespace ChMickair.Game.UI.Kit
                                   string title = null)
         {
             // Filet : un cadre un peu plus grand, placé derrière (un Outline éclaircirait le fond translucide).
-            UiKit.Box(parent, name + " filet", UiTheme.PanelEdge, anchor, pivot, pos, size + new Vector2(2f, 2f));
+            var edge = UiKit.Box(parent, name + " filet", UiTheme.PanelEdge, anchor, pivot, pos, size + new Vector2(2f, 2f));
             var img = UiKit.Box(parent, name, UiTheme.Panel, anchor, pivot, pos, size);
+            UiKit.Soften(img);   // bloc 3 : dégradé doux (le bas plus sombre)
+            FitEdge(edge.rectTransform, img.rectTransform);
             if (accent.HasValue)
                 UiKit.Box(img.rectTransform, "Accent", UiTheme.ToneColor(accent.Value), UiKit.TopLeft, UiKit.TopLeft, Vector2.zero,
                           new Vector2(UiTheme.AccentBar, size.y));
@@ -38,6 +40,33 @@ namespace ChMickair.Game.UI.Kit
                           new Vector2(x, -(pad + 32f + UiTheme.Space.Tight)), new Vector2(size.x - x - pad, 2f), UiKit.Pixel);
             }
             return img;
+        }
+
+        /// <summary>Pose le filet exactement autour du panneau (1 px de chaque côté) : sans cela, le recalage sur la grille de 8 px
+        /// l'élargissait jusqu'à 8 px, et un liseré gris épais dépassait à droite et en bas (visible dans Météo, retour client du 14/12/2026).</summary>
+        public static void FitEdge(RectTransform edge, RectTransform panel)
+        {
+            if (edge == null || panel == null) return;
+            edge.anchorMin = panel.anchorMin;
+            edge.anchorMax = panel.anchorMax;
+            edge.pivot = panel.pivot;
+            edge.sizeDelta = panel.sizeDelta + new Vector2(2f, 2f);
+            edge.anchoredPosition = panel.anchoredPosition + new Vector2(2f * panel.pivot.x - 1f, 2f * panel.pivot.y - 1f);
+        }
+
+        /// <summary>Contour fin (1 px) d'un champ de texte : l'image du champ devient le filet (Brume 45 %), un fond Nuit 80 % la
+        /// recouvre à 1 px du bord. Tout est dans le champ (il peut être placé par une mise en page ou masqué sans laisser de reste).
+        /// Texte AAA et indice AA sur ce fond (paires « Champ » de BrandPaletteTests).</summary>
+        public static void FieldSkin(Image bg)
+        {
+            bg.color = InstrumentTheme.FieldEdge;
+            var fill = UiKit.Box(bg.rectTransform, "Fond", InstrumentTheme.FieldFill, UiKit.TopLeft, UiKit.TopLeft, Vector2.zero, Vector2.zero, UiKit.Rounded);
+            fill.type = Image.Type.Sliced;
+            fill.raycastTarget = false;
+            UiKit.Stretch(fill.rectTransform);
+            fill.rectTransform.offsetMin = new Vector2(1f, 1f);
+            fill.rectTransform.offsetMax = new Vector2(-1f, -1f);
+            fill.transform.SetAsFirstSibling();
         }
 
         /// <summary>Carte : titre coloré et texte d'explication dans un panneau (vignette d'une liste, d'un défi, d'un bilan).</summary>
@@ -94,6 +123,12 @@ namespace ChMickair.Game.UI.Kit
             if (b == null) return;
             UiTheme.RoleColors(role, out var idle, out var high, out var press);
             UiKit.Tint(b, idle, high, press);
+            // Bouton principal : fond or, texte encre (contraste ≥ 7:1). Le focus (fond or clair) garde l'encre.
+            if (role == Role.Primary)
+            {
+                var label = b.GetComponentInChildren<TMP_Text>();
+                if (label != null) label.color = UiTheme.Ink;
+            }
         }
 
         /// <summary>État « choisi » d'un bouton de bascule : onglet actif, ligne de liste sélectionnée, option en cours.
@@ -101,8 +136,23 @@ namespace ChMickair.Game.UI.Kit
         public static void ToggleStyle(Button b, bool on)
         {
             if (b == null) return;
-            if (on) UiKit.Tint(b, UiTheme.TabOn, UiTheme.TabOnHigh, UiTheme.SurfacePress);
+            // Choisi : l'accent or sourd, À L'ÉCRAN (ForTint : sans cela le produit des deux teintes le rendait brun, texte illisible),
+            // texte et icônes en encre (≥ 4,5:1) ; non choisi : l'ardoise (30 %), texte clair.
+            if (on) UiKit.Tint(b, UiTheme.ForTint(UiTheme.TabOn), UiTheme.ForTint(UiTheme.TabOnHigh), UiTheme.ForTint(UiTheme.SurfacePress));
             else UiKit.Tint(b, UiTheme.TabOff, UiTheme.TabOffHigh, UiTheme.TabOffPress);
+            var focus = b.GetComponent<UiKit.FocusLabel>();
+            if (focus == null || !focus.IsOn)
+            {
+                var label = b.GetComponentInChildren<TMP_Text>();
+                if (label != null && label.GetComponent<UiKit.KeepColor>() == null) label.color = on ? UiTheme.Ink : UiTheme.TextPrimary;
+            }
+            var iconFocus = b.GetComponent<IconFocus>();
+            foreach (var img in b.GetComponentsInChildren<Image>(true))
+                if (img.name.StartsWith("Icone ", StringComparison.Ordinal))
+                {
+                    img.color = on ? UiTheme.Ink : UiTheme.TextPrimary;
+                    if (iconFocus != null && iconFocus.Icon == img) iconFocus.Idle = img.color;
+                }
         }
 
         /// <summary>Icône posée à gauche d'un élément : la couleur est celle de `color` (blanc par défaut dans le kit).</summary>
@@ -179,13 +229,13 @@ namespace ChMickair.Game.UI.Kit
                                     TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                                     new Vector2(32f, 0f), new Vector2(maxWidth - 40f, 24f), false);
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.overflowMode = TextOverflowModes.Overflow;   // plus de « … » : le texte se réduit
             label.gameObject.AddComponent<UiKit.KeepColor>();
             label.ForceMeshUpdate();
             float w = Mathf.Min(maxWidth, Mathf.Ceil((32f + label.preferredWidth + UiTheme.Space.Tight) / 8f) * 8f);
             root.sizeDelta = new Vector2(w, 24f);
             label.rectTransform.sizeDelta = new Vector2(w - 40f, 24f);
-            UiKit.Shrinkable(label, 0.8f);   // trop long pour la place : réduit jusqu'à 80 %, puis « … »
+            UiKit.Shrinkable(label, 0.7f);   // trop long pour la place : réduit jusqu'à 70 %
             return root;
         }
 
@@ -218,14 +268,16 @@ namespace ChMickair.Game.UI.Kit
                 if (t != null && reserveRight > 0f) t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x - reserveRight, t.rectTransform.sizeDelta.y);
             // Même taille pour tous les titres et toutes les lignes d'état : retour à la ligne (deux lignes au plus) plutôt que
             // réduction ; la carte grandit de 24 px par ligne ajoutée.
-            int tl = Lines(titleT, TextSize.Body), sl = Lines(subT, TextSize.Caption);
-            if (tl + sl > 2)
+            // 2026-12-14 : hauteurs MESURÉES (texte réel à la taille du réglage, 150 % compris) et non 24 px par ligne : la carte suit le texte,
+            // rien ne déborde ni ne se chevauche (« 1. Revisión previa y viento » en ES à 150 %).
+            float th = Measure(titleT, TextSize.Body), sh = Measure(subT, TextSize.Caption);
+            if (th + sh + 16f > sz.y)
             {
-                h = Mathf.Ceil((24f * (tl + sl) + 8f) / 8f) * 8f;
+                h = Mathf.Ceil((th + sh + 16f) / 8f) * 8f;
                 rt.sizeDelta = new Vector2(sz.x, h);
-                float top = h / 2f - 4f;
-                Lay(titleT, top - tl * 12f, tl);
-                Lay(subT, top - tl * 24f - sl * 12f, sl);
+                float top = h / 2f - 8f;
+                Lay(titleT, top - th / 2f, th);
+                Lay(subT, top - th - sh / 2f, sh);
             }
             var bar = UiKit.Box(rt, "Barre d'etat", selected ? UiTheme.Ink : c, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero,
                                 new Vector2(UiTheme.AccentBar, h));
@@ -233,26 +285,28 @@ namespace ChMickair.Game.UI.Kit
             return b;
         }
 
-        /// <summary>Nombre de lignes (1 ou 2) d'un texte de carte à sa taille de thème, sans réduction (V33-LISIBILITE).</summary>
-        static int Lines(TMP_Text t, TextSize size)
+        /// <summary>Hauteur réelle (px) d'un texte de carte à sa taille de thème, sans réduction, trois lignes au plus (V33-LISIBILITE).</summary>
+        static float Measure(TMP_Text t, TextSize size)
         {
-            if (t == null || string.IsNullOrEmpty(t.text)) return t == null ? 0 : 1;
+            if (t == null) return 0f;
+            if (string.IsNullOrEmpty(t.text)) return 24f;
             UiKit.Fixed(t, UiTheme.Size(size));
-            t.overflowMode = TextOverflowModes.Ellipsis;
-            t.maxVisibleLines = 2;
+            // Retour client du 14/12/2026 : plus de « … » dans les listes ; le nom passe sur trois lignes au plus, la carte grandit.
+            t.overflowMode = TextOverflowModes.Overflow;
+            t.maxVisibleLines = 3;
             t.lineSpacing = -12f;
-            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, 200f);
+            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, 300f);
             t.ForceMeshUpdate();
-            int n = t.textInfo != null && t.textInfo.lineCount > 1 ? 2 : 1;
-            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, 24f * n);
-            return n;
+            float h = Mathf.Max(24f, Mathf.Ceil(t.preferredHeight));
+            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, h);
+            return h;
         }
 
-        static void Lay(TMP_Text t, float centerY, int lines)
+        static void Lay(TMP_Text t, float centerY, float height)
         {
             if (t == null) return;
             t.rectTransform.anchoredPosition = new Vector2(t.rectTransform.anchoredPosition.x, centerY);
-            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, 24f * lines);
+            t.rectTransform.sizeDelta = new Vector2(t.rectTransform.sizeDelta.x, height);
         }
 
         /// <summary>Titre de groupe avec compteur à droite (« 3 / 7 faits ») : titre de section doré, compteur secondaire, filet.
@@ -272,7 +326,8 @@ namespace ChMickair.Game.UI.Kit
             {
                 var n = Text(parent, "Compteur", counter, TextSize.Caption, UiKit.TopLeft, UiKit.TopLeft, new Vector2(pos.x + width - 136f, pos.y),
                              new Vector2(128f, 32f), TextAlignmentOptions.MidlineRight, UiTheme.TextSecondary);
-                UiKit.Shrinkable(n, 0.8f);
+                UiKit.Shrinkable(n, 0.7f);
+                n.textWrappingMode = TextWrappingModes.NoWrap;   // « 0 / 23 hechos » sur une ligne à 150 % (2026-12-14)
                 created?.Invoke(n.gameObject);
             }
             var rule = UiKit.Box(parent, "Filet", UiTheme.Rule, UiKit.TopLeft, UiKit.TopLeft, new Vector2(pos.x, pos.y - th), new Vector2(width, 1f), UiKit.Pixel);

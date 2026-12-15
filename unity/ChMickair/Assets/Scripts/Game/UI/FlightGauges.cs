@@ -20,20 +20,21 @@ namespace ChMickair.Game.UI
 {
     public sealed class FlightGauges
     {
-        static readonly Color Cyan = new Color(0.6f, 0.92f, 1f, 1f);
-        static readonly Color Yellow = new Color(1f, 0.84f, 0.3f, 1f);
-        static readonly Color Track = new Color(1f, 1f, 1f, 0.2f);
-        static readonly Color Soft = new Color(1f, 1f, 1f, 0.92f);
-        static readonly Color Muted = new Color(1f, 1f, 1f, 0.7f);
+        // Charte (bloc 3, lot 3) : plus de couleur en dur ; la plaque derrière les jauges est le fond HUD 96 % (AA prouvé même sur la neige).
+        static readonly Color Cyan = InstrumentTheme.GaugeLevel;
+        static readonly Color Yellow = InstrumentTheme.GaugeAccent;
+        static readonly Color Track = InstrumentTheme.GaugeTrack;
+        static readonly Color Soft = UiTheme.TextPrimary;
+        static readonly Color Muted = UiTheme.TextMuted;
         static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
         const float DiskRadius = 96f;   // rayon des graduations du compas (px de référence)
         const float CompassW = 250f, CompassH = 204f;   // bloc du compas (px de référence), panneau du kit
         // Compas (v32) : couleurs du kit. Les calques translucides se composent en espace linéaire : un blanc à 30 % paraît
         // bien plus clair qu'à l'écran (d'où des valeurs basses). Liseré à 10 %, fond intérieur presque opaque.
-        static readonly Color CompassRing = new Color(1f, 1f, 1f, 0.10f);
-        static readonly Color CompassMajor = new Color(1f, 1f, 1f, 0.90f);
-        static readonly Color CompassMinor = new Color(1f, 1f, 1f, 0.25f);
-        static readonly Color CompassInner = new Color(0f, 0f, 0f, 0.85f);
+        static readonly Color CompassRing = InstrumentTheme.CompassRing;
+        static readonly Color CompassMajor = InstrumentTheme.CompassMajor;
+        static readonly Color CompassMinor = InstrumentTheme.CompassMinor;
+        static readonly Color CompassInner = InstrumentTheme.CompassInner;
 
         RectTransform _rose;
         Image _windMark;
@@ -114,12 +115,12 @@ namespace ChMickair.Game.UI
             // v21 : décalé vers la gauche, pour ne pas toucher la rose du compas (« 1,0 G » et « G max » s'élargissent à 150 %).
             var dial = UiKit.Obj(parent, "Cadran G", new Vector2(1f, 0f), new Vector2(0.5f, 0.5f), new Vector2(-370f, 500f), new Vector2(96f, 96f));
             _dialGos.Add(dial.gameObject);
-            UiKit.Box(dial, "Anneau", new Color(Cyan.r, Cyan.g, Cyan.b, 0.55f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f), UiKit.RingOf(0.05f)).raycastTarget = false;
+            UiKit.Box(dial, "Anneau", InstrumentTheme.GaugeRing, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(96f, 96f), UiKit.RingOf(0.05f)).raycastTarget = false;
             _gDot = UiKit.Box(dial, "Aiguille", Soft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(9f, 9f), UiKit.Circle);
             _gDot.raycastTarget = false;
             _gValue = UiKit.Label(dial, "Valeur", "1.0 G", 18f, Soft, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -6f), new Vector2(92f, 24f));
             // v22 : sur fond sombre translucide (comme les freins) et plus clair, pour lire « G max » sur le ciel.
-            _gMax = UiKit.Backed(dial, "Max", Loc.Get("FLIGHT_MAX_G") + " 1.0", 16f, new Color(1f, 0.85f, 0.6f, 1f), TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(150f, 20f));
+            _gMax = UiKit.Backed(dial, "Max", Loc.Get("FLIGHT_MAX_G") + " 1.0", 16f, UiTheme.StateWarning, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -30f), new Vector2(150f, 20f));
         }
 
         void BuildBrakes(Transform parent)
@@ -134,7 +135,7 @@ namespace ChMickair.Game.UI
             var g = UiKit.Obj(parent, name, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(x, 140f), new Vector2(104f, 104f));
             _brakeGos.Add(g.gameObject);
             // Fond translucide (v21) : un disque sombre derrière l'arc, pour lire le libellé sur le ciel comme sur le pilote.
-            UiKit.Box(g, "FondFrein", new Color(0.02f, 0.03f, 0.04f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+            UiKit.Box(g, "FondFrein", InstrumentTheme.GaugePlate, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
                       new Vector2(124f, 124f), UiKit.Circle).raycastTarget = false;
             UiKit.Box(g, "Piste", Track, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 104f), UiKit.RingOf(0.11f)).raycastTarget = false;
             var fill = UiKit.Box(g, "Niveau", Cyan, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(104f, 104f), UiKit.RingOf(0.11f));
@@ -153,7 +154,7 @@ namespace ChMickair.Game.UI
         {
             // v25 : bandeau des barres en zone réservée sous les freins (x 584 à 1016, de 4 à 72 px du bas) : libellés à gauche
             // des barres, rien ne déborde sur les freins. Fond translucide créé avant les libellés (il reste dessous).
-            _bars = UiKit.Box(parent, "FondBarres", new Color(0.02f, 0.03f, 0.04f, 0.5f), new Vector2(0f, 0f), new Vector2(0f, 0f),
+            _bars = UiKit.Box(parent, "FondBarres", InstrumentTheme.GaugePlate, new Vector2(0f, 0f), new Vector2(0f, 0f),
                               new Vector2(584f, 4f), new Vector2(432f, 68f), UiKit.Rounded);
             _bars.raycastTarget = false;
             _barGos.Add(_bars.gameObject);
@@ -172,7 +173,7 @@ namespace ChMickair.Game.UI
             _shiftMark = UiKit.Box(shift.transform, "Repere", Soft, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(5f, 12f));
             _shiftMark.raycastTarget = false;
             // État (fermeture, oreilles, décrochage) : sa place en haut est fixée par PlayHud (pile des zones réservées).
-            _status = UiKit.Label(parent, "Etat", "", 20f, UiKit.Warm, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(760f, 28f));
+            _status = UiKit.Label(parent, "Etat", "", 20f, UiTheme.StateWarning, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(760f, 28f));
         }
 
         // Accès aux cadres pour le contrôle des chevauchements (PlayHud) et la pile des zones réservées.
@@ -280,7 +281,7 @@ namespace ChMickair.Game.UI
         {
             if (t == null || last == now) return;
             last = now;
-            t.text = now;
+            t.text = ChMickair.Sim.Hud.TabularDigits.Wrap(now);   // chiffres tabulaires (charte) : la valeur ne danse pas
         }
     }
 }

@@ -53,6 +53,71 @@ namespace ChMickair.EditorTools
                       fa.atlasTextures.Length + " atlas).");
         }
 
+        public const string SoraDir = "Assets/Fonts/Sora";
+        public const string SoraRegularAsset = SoraDir + "/Resources/Sora UI SDF.asset";
+        public const string SoraBoldAsset = SoraDir + "/Resources/Sora Bold UI SDF.asset";
+
+        /// <summary>Charte graphique (bloc 1) : police Sora (SIL OFL 1.1, github.com/sora-xor/sora-font), deux graisses
+        /// (Regular, Bold). Crée les deux TMP Font Assets (SDF, échantillonnage 90, marge 9, atlas 2048 dynamique et multi-atlas),
+        /// pré-remplis de tous les caractères du jeu (strings.csv, littéraux C#, ASCII). Bold = graisse 700 du Regular (balise
+        /// &lt;b&gt;, FontStyles.Bold : vrai gras, plus de faux gras). Repli : LiberationSans UI SDF (flèches, grec, ●○, ≈…).
+        /// Sora devient la police par défaut de TextMesh Pro (TMP Settings) ; UiKit.Font la charge en premier.
+        ///   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.TmpSetup.CreateSoraFont</summary>
+        public static void CreateSoraFont()
+        {
+            AssetDatabase.ImportAsset(SoraDir + "/Sora-Regular.ttf", ImportAssetOptions.ForceSynchronousImport);
+            AssetDatabase.ImportAsset(SoraDir + "/Sora-Bold.ttf", ImportAssetOptions.ForceSynchronousImport);
+            var lib = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans UI SDF.asset");
+            if (lib == null) { Debug.LogError("[Ch'Mickair] LiberationSans UI SDF introuvable (repli de Sora) : lancer CreateUiFont."); return; }
+
+            var set = new System.Collections.Generic.SortedSet<uint>();
+            for (uint c = 32; c < 127; c++) set.Add(c);
+            foreach (char c in File.ReadAllText(Path.Combine(Application.dataPath, "StreamingAssets/i18n/strings.csv"))) set.Add(c);
+            foreach (var f in Directory.GetFiles(Application.dataPath, "*.cs", SearchOption.AllDirectories))
+                foreach (char c in File.ReadAllText(f)) if (c > 127) set.Add(c);
+            var uni = new uint[set.Count];
+            set.CopyTo(uni);
+
+            TMP_FontAsset Make(string ttfPath, string dest)
+            {
+                var ttf = AssetDatabase.LoadAssetAtPath<Font>(ttfPath);
+                if (ttf == null) { Debug.LogError("[Ch'Mickair] Police introuvable : " + ttfPath); return null; }
+                if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(dest) != null) AssetDatabase.DeleteAsset(dest);
+                var fa = TMP_FontAsset.CreateFontAsset(ttf, 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 2048, 2048,
+                                                       AtlasPopulationMode.Dynamic, true);
+                if (fa == null) { Debug.LogError("[Ch'Mickair] Création TMP impossible : " + ttfPath); return null; }
+                fa.name = Path.GetFileNameWithoutExtension(dest);
+                fa.fallbackFontAssetTable = new System.Collections.Generic.List<TMP_FontAsset> { lib };
+                fa.TryAddCharacters(uni, out uint[] missing);
+                AssetDatabase.CreateAsset(fa, dest);
+                foreach (var t in fa.atlasTextures) if (t != null && !AssetDatabase.IsSubAsset(t)) AssetDatabase.AddObjectToAsset(t, fa);
+                if (fa.material != null && !AssetDatabase.IsSubAsset(fa.material)) AssetDatabase.AddObjectToAsset(fa.material, fa);
+                EditorUtility.SetDirty(fa);
+                var miss = missing == null ? "" : new string(System.Array.ConvertAll(missing, m => (char)m));
+                Debug.Log("[Ch'Mickair] " + fa.name + " : " + uni.Length + " caractères, " + (missing == null ? 0 : missing.Length) +
+                          " absents de Sora (repli LiberationSans) : " + miss);
+                return fa;
+            }
+
+            var regular = Make(SoraDir + "/Sora-Regular.ttf", SoraRegularAsset);
+            var bold = Make(SoraDir + "/Sora-Bold.ttf", SoraBoldAsset);
+            if (regular == null || bold == null) return;
+            var table = regular.fontWeightTable;
+            table[7].regularTypeface = bold;   // 700 : vrai gras (le getter rend le tableau interne : modifié en place)
+            EditorUtility.SetDirty(regular);
+
+            var settings = AssetDatabase.LoadAssetAtPath<TMP_Settings>("Assets/TextMesh Pro/Resources/TMP Settings.asset");
+            if (settings != null)
+            {
+                var so = new SerializedObject(settings);
+                so.FindProperty("m_defaultFontAsset").objectReferenceValue = regular;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(settings);
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Ch'Mickair] Sora : police par défaut de l'interface (TMP Settings) ; gras = " + bold.name + ".");
+        }
+
         /// <summary>Police de l'interface en atlas dynamique : les glyphes absents de l'atlas statique (œ, ≈, ↔, −,
         /// ▲ ▼ ●, →…) sont générés à la demande depuis LiberationSans, au lieu de manquer dans le texte.
         ///   tools/unity_batch.sh -executeMethod ChMickair.EditorTools.TmpSetup.EnableDynamicAtlas</summary>

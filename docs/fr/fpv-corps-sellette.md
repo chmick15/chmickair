@@ -70,3 +70,32 @@ figures) ; la passe UI/UX du chantier 2 vérifie ensuite la lisibilité (rien ne
 - Sellette cadrée v23 : `GearPreview.cs` (`GearShot.Harness`, airbag + cocon, yaw 140°,
   pitch 8°) ; tenue = couleurs `GearPreview.Outfit` (Jacket, Glove, Helmet, Pants…).
 - Aucun corps FPV complet n'existe (seuls les poings) : tout est à créer, spécifié ci-dessus.
+
+## 6. Statut (chantier 10 — fait 2026-12-14)
+
+**Constat à la reprise** : le § 1 était en retard sur le code. `PilotRig` (v14 à v33) dessine déjà un corps complet : bras (épaule, coude, poignet) et poings liés
+à la course réelle des mains (`HandLeftCm / BrakeHandTravelCm`, 0 → 80 cm ; Maj = course complète côté clavier ; une main seule en frein de côté), cocon/jambes
+(`BuildLegFairing`), élévateurs en V, tenue de Jimena Julez (haut noir à col montant, gants sans doigts noirs, cargo kaki/beige, baskets, cheveux auburn, yeux verts :
+`GearLook.Apply`). Le travail du chantier a donc porté sur **le choix de posture, le cadrage et les preuves**.
+
+| | Statut | Détail |
+|---|---|---|
+| **F1** postures | fait | `Sim/Pilot/PilotPosture.cs` (pur) : `Standing` (Ready, Recovering), `Lying` (Down), `Seated` (vol, secours, arbre), `Approach` (redressé jambes sorties, `ApproachPosture`, seule posture « debout » en l'air), `Supine` (figure acro : `pg.Acro.Active` ou `pg.AcroDetect.TumbleActive` et dos vers le haut, ou tête en bas franche). Lecture seule de `Sim/Flight`. Le dessin du corps (assis / debout / couché / relevé) suivait déjà `GliderPose` (ps.Standing, Lying, LyingFraction) ; la posture pilote le **cadrage** FPV (`FirstPersonView.Posture`). |
+| **F2** bras et poings | fait (existant, vérifié) | poings = fraction de frein (test `HandsFollowBrakeFraction`, `SimulatedHandsTrackBrakeInput`) ; une main seule en frein de côté (capture `fpv_assis_frein30_gauche`). Écart : à 100 % de frein les poings sont à la hanche, au bord bas du cadre (réaliste) ; ce sont les suspentes de frein et les poulies qui se voient. Compensé par un regard qui suit les mains (`BrakeLookDeg`, jusqu'à +12 ° à 100 %). |
+| **F3** sellette dans le champ | fait (existant, vérifié) + écart | élévateurs en V, poulies de frein, cockpit/radio, dessus du buste visibles ; Jimena vérifiée (`jimena/`). Écart : les **cuisses** ne rentrent pas dans le cadre en vol avec un horizon lisible (le buste les masque depuis l'œil) : non forcé, pour ne pas baisser l'horizon. Cheveux et baskets de Jimena : déjà faits (v32), invisibles en FPV (tête masquée). |
+| **F4** yeux | fait | `ViewTiltDownDeg` 8 ° → **16 °** (poings, avant-bras, élévateurs et dessus du buste dans le bas du cadre, horizon à ~65 % de la hauteur) ; `EyeOffset` (0 ; 0,05 ; −0,26) → (0 ; 0,14 ; −0,26). Œil à 24–28 cm du corps le plus proche (jamais dans la sellette ; banc : seuil 12 cm). FOV 75° et 120° vérifiés. |
+| **F5** preuves | fait | `Editor/Captures/FpvCaptures.cs` (menu « Captures FPV corps (chantier 10) », `-jimena 1` pour Jimena). Le banc `BodyCaptures` (`fp_*`) utilise la valeur par défaut, donc le nouveau cadrage. |
+
+**Dorsal (acro).** Posture `Supine` : cadrage `TiltDownDeg 0` (au lieu de 16) et recul 22 cm, la tête cherche la voile. La caméra suit l'assiette réelle du pilote (donnée par la
+simulation, rien d'animé qui la contredise) ; les changements de posture sont **lissés à vitesse bornée** (0,6 m/s, 40 °/s) pour éviter le mal de mer. Écart : le roulis n'est pas amorti.
+
+**À voir en jeu** : voler en FPV, tirer un frein (la main puis les suspentes descendent, l'horizon baisse un peu), faire un looping avec la voile de voltige (cadre relevé,
+retour sans saut), atterrir (posture d'approche), chuter puis se relever.
+
+## 7. Pilote amélioré (proposition PR #5) : fusion avec la trajectoire des mains (2026-12-14)
+
+Le portage de la proposition (`docs/fr/pilote-ameliore-integration.md`) **n'a pas touché au cadrage FPV** (`FirstPersonView`, `PilotPosture` inchangés) ni à l'arc des mains
+(`BrakeBumpX/Z`, `BrakeHipX/Z`, désormais aussi dans `Sim/Pilot/PilotHandPath.cs`). Ajouts visibles en FPV : micro-corrections des poings ≤ 0,5 cm, poignet qui s'enroule de 10 ° à
+100 % de frein, jambes pendantes qui balancent un peu (bas du cadre) et chevilles légèrement croisées au repos. Mesures `FpvCaptures` avant / après : positions des poings dans le cadre
+identiques (0 % : 0,31/0,10 ; 30 % : 0,32/0,22 ; 60 % : 0,33/0,22 ; 100 % : 0,36/0,13), distance œil-corps inchangée (33,6 cm) ; `BodyCaptures` : toutes les phases ≥ 2 cm (pire 2,1 cm).
+Cocon et sellette de course : jambes inchangées (le fuseau est fixe).

@@ -29,7 +29,7 @@ des éléments jouables de bout en bout, sans blocage, avec un apprentissage cla
 
 ## 2. Bugs de réalisabilité — V1 n'est qu'un EXEMPLE (prioritaire)
 
-- **V1 — « Défi Vol Rasant suivi » : décollage impossible à cause du relief.** Constaté par
+- **V1 — « Défi Vol Rasant suivi » : décollage impossible à cause du relief.** *Statut (2026-12-13) : corrigé (nouveau départ du couloir, lot V33-SPEEDFLY-DECO) et prouvé par `V33SpeedflyCorridorTests.OnFootTakeoffThenLowPassOfLevelOne` : décollage à pied puis vol rasant de 200 m validé. Reste la passe C1–C4 sur les autres éléments.* Constaté par
   le client en jeu. À reproduire, diagnostiquer (pente du décollage, obstacle, vent, point
   d'apparition, zone d'envol trop courte ou en montée) et corriger — puis appliquer la même
   vérification à **tous** les points de départ des défis et missions qui exigent un vol rasant

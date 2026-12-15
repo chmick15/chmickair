@@ -32,7 +32,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.BrakeLeft >= 0.25f && pg.BrakeRight >= 0.25f && !pg.Stalled, dt),
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.BrakeLeft >= 0.25f && pg.BrakeRight >= 0.25f && !pg.Stalled, dt),
             };
         }
 
@@ -45,6 +45,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
+                Measure = pg => new LessonProgress(MathF.Max(left, right), 180f, MeasureUnit.Degrees),
                 Enter = pg => { prev = pg.HeadingDeg; left = right = 0f; started = true; },
                 Done = (pg, dt) =>
                 {

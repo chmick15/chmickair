@@ -1,4 +1,4 @@
-<p align="center"><img src="branding/logo-full_640.png" width="420" alt="Ch'Mickair — Hike & Fly"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="branding/logo-sombre-1200.png"><img src="branding/logo-clair-1200.png" width="520" alt="Ch'Mickair — SABÍA QUE VOLARÍA"></picture></p>
 
 # Ch'Mickair — Hike & Fly
 
@@ -41,7 +41,7 @@ Le jeu est gratuit et non signé : le premier lancement affiche un avertissement
 Physique de vol encore en amélioration — l'état courant et les mesures de banc qui l'accompagnent sont notés dans `docs/CHANGELOG.md`.
 
 ## Presse & identité visuelle
-Textes de page et boutique : [`docs/fr/fiche-itch.md`](docs/fr/fiche-itch.md) (FR) et [`docs/en/itch-page.md`](docs/en/itch-page.md) (EN). Logo, pochette itch (630 × 500) et aperçu social (1280 × 630) générés par code dans [`branding/`](branding/) — la liste de publication figure dans `docs/fr/promotion-plan.md`.
+Textes de page et boutique : [`docs/fr/fiche-itch.md`](docs/fr/fiche-itch.md) (FR) et [`docs/en/itch-page.md`](docs/en/itch-page.md) (EN). Logo (SVG maître + 4 variantes + icône compacte), pochette itch (630 × 500), aperçu social (1280 × 640) et écrans de démarrage générés par code dans [`branding/`](branding/) (`tools/branding/generate_branding.py`, police Sora, couleurs de la charte) — la liste de publication figure dans `docs/fr/promotion-plan.md`.
 
 ## Licence
 Code sous GPL-3.0 ou ultérieure (voir [LICENSE](LICENSE)). Assets : voir `docs/CREDITS.md`.

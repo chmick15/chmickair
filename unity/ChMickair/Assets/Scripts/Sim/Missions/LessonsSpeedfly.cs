@@ -59,10 +59,10 @@ namespace ChMickair.Sim
                     steps.Add(new LessonStep { TextKey = "V33N2_SPF_GONFLAGE_UP", Done = (pg, dt) => pg.CurrentState == Paraglider.State.Ground });
                     var hold = new Hold(3f);
                     steps.Add(new LessonStep { TextKey = "V33N2_SPF_GONFLAGE_HOLD",
-                        Done = (pg, dt) => hold.Update(pg.CurrentState == Paraglider.State.Ground && pg.CollapsedFraction < 0.1f, dt) });
+                        Measure = HoldMeasure(hold), Done = (pg, dt) => hold.Update(pg.CurrentState == Paraglider.State.Ground && pg.CollapsedFraction < 0.1f, dt) });
                     var kill = new Hold(1f);
                     steps.Add(new LessonStep { TextKey = "V33N2_SPF_GONFLAGE_KILL",
-                        Done = (pg, dt) => kill.Update(!TaskRules.Flying(pg) && pg.CurrentState != Paraglider.State.Crashed && pg.CurrentState != Paraglider.State.InTree
+                        Measure = HoldMeasure(kill), Done = (pg, dt) => kill.Update(!TaskRules.Flying(pg) && pg.CurrentState != Paraglider.State.Crashed && pg.CurrentState != Paraglider.State.InTree
                                                        && pg.BrakeLeft > 0.9f && pg.BrakeRight > 0.9f && pg.CollapsedFraction >= 0.5f, dt) });
                     return true;
                 }
@@ -116,6 +116,8 @@ namespace ChMickair.Sim
                         steps.Add(new LessonStep
                         {
                             TextKey = "V33N2_SPF_BALISE",
+                            Measure = pg => new LessonProgress(TrackDist(pg, p), d.PointRadiusM, MeasureUnit.Meters, true),
+                            EndKey = FailGate,
                             Done = (pg, dt) => TaskRules.Flying(pg) && TrackDist(pg, p) <= d.PointRadiusM && pg.HeightAboveGround() <= SpfGateMaxAglM,
                             Aim = new LessonAim(p, k + 1, pts.Count, k + 1 == pts.Count),
                         });
@@ -128,13 +130,13 @@ namespace ChMickair.Sim
                     steps.Add(LaunchStep());
                     var bar = new Hold(4f);
                     steps.Add(new LessonStep { TextKey = "V33N2_SPF_VITESSE_BAR", Fatal = SpeedflyLow,
-                        Done = (pg, dt) => bar.Update(TaskRules.Flying(pg) && pg.Speedbar >= 0.7f, dt) });
+                        Measure = HoldMeasure(bar), Done = (pg, dt) => bar.Update(TaskRules.Flying(pg) && pg.Speedbar >= 0.7f, dt) });
                     var ears = new Hold(3f);
                     steps.Add(new LessonStep { TextKey = "V33N2_SPF_VITESSE_EARS", Fatal = SpeedflyLow,
-                        Done = (pg, dt) => ears.Update(TaskRules.Flying(pg) && pg.BigEars && pg.EarsPull > 0.8f && pg.Vario < -3f, dt) });
+                        Measure = HoldMeasure(ears), Done = (pg, dt) => ears.Update(TaskRules.Flying(pg) && pg.BigEars && pg.EarsPull > 0.8f && pg.Vario < -3f, dt) });
                     var free = new Hold(3f);
                     steps.Add(new LessonStep { TextKey = "V33N2_SPF_VITESSE_GLIDE", Fatal = SpeedflyLow,
-                        Done = (pg, dt) => free.Update(TaskRules.Flying(pg) && !pg.BigEars && pg.EarsPull < 0.05f && pg.Speedbar < 0.05f
+                        Measure = HoldMeasure(free), Done = (pg, dt) => free.Update(TaskRules.Flying(pg) && !pg.BigEars && pg.EarsPull < 0.05f && pg.Speedbar < 0.05f
                                                        && pg.BrakeLeft < 0.1f && pg.BrakeRight < 0.1f && !pg.Stalled, dt) });
                     return true;
                 }
@@ -144,7 +146,7 @@ namespace ChMickair.Sim
                     steps.Add(LaunchStep());
                     var fast = new Hold(2f);
                     steps.Add(new LessonStep { TextKey = "V33N2_SPF_POSE_FAST", Fatal = pg => TaskRules.Ended(pg) ? "LS_FAIL_LANDED" : null,
-                        Done = (pg, dt) => fast.Update(TaskRules.Flying(pg) && pg.Speedbar > 0.5f && pg.HeightAboveGround() >= 12f, dt) });
+                        Measure = HoldMeasure(fast), Done = (pg, dt) => fast.Update(TaskRules.Flying(pg) && pg.Speedbar > 0.5f && pg.HeightAboveGround() >= 12f, dt) });
                     steps.Add(LandingStep("V33N2_SPF_POSE_LAND", target, d.LandingRadiusM));
                     return true;
                 }

@@ -19,7 +19,7 @@ namespace ChMickair.Game.UI.Kit
     {
         /// <summary>Action courante (sauf mention contraire).</summary>
         Normal,
-        /// <summary>Action à retenir (Reprendre, Commencer, Valider) : vert de montagne.</summary>
+        /// <summary>Action à retenir (Reprendre, Commencer, Valider) : teal, texte encre (charte graphique).</summary>
         Primary,
         /// <summary>Action qui quitte ou détruit (Quitter, Supprimer) : brique, rouge au survol.</summary>
         Danger,
@@ -68,65 +68,115 @@ namespace ChMickair.Game.UI.Kit
         /// section, 32 pour un titre ou un affichage.</summary>
         public static float Pad(TextSize s) => UiGrid.PadForTextSize(Size(s));
 
-        /// <summary>Rayon des boutons et des badges (sprite arrondi de UiKit).</summary>
-        public const float RadiusControl = 8f;
-        /// <summary>Rayon des panneaux.</summary>
-        public const float RadiusPanel = 16f;
+        /// <summary>Rayon unique des coins (charte : 12 px) : boutons, badges, cartes et panneaux (sprite UiKit.Rounded).</summary>
+        public const float Radius = BrandTokens.Radius;
+        /// <summary>Rayon des boutons et des badges (= Radius).</summary>
+        public const float RadiusControl = Radius;
+        /// <summary>Rayon des panneaux (= Radius).</summary>
+        public const float RadiusPanel = Radius;
         /// <summary>Hauteur minimale d'une cible de clic ou de manette (px de référence).</summary>
-        public const float TargetMin = 40f;
+        public const float TargetMin = BrandTokens.TargetMin;
         /// <summary>Largeur de la barre d'accent d'un panneau ou d'une alerte.</summary>
-        public const float AccentBar = 4f;   // bordure fine (1 à 4 px) : exception justifiée à la grille, voir ui-guide
+        public const float AccentBar = BrandTokens.AccentBar;   // bordure fine (1 à 4 px) : exception justifiée à la grille, voir ui-guide
+        /// <summary>Contour du focus clavier / manette (px).</summary>
+        public const float FocusWidth = BrandTokens.FocusWidth;
+        /// <summary>Contour d'un message du HUD (px).</summary>
+        public const float OutlineWidth = BrandTokens.OutlineWidth;
+        /// <summary>Ombre du texte (underlay TMP) : décalage, dilatation.</summary>
+        public const float TextShadowOffset = BrandTokens.TextShadowOffset, TextShadowDilate = BrandTokens.TextShadowDilate;
+        /// <summary>Ombre portée d'un panneau (pour le bloc 3) : décalage, flou.</summary>
+        public const float PanelShadowOffset = BrandTokens.PanelShadowOffset, PanelShadowBlur = BrandTokens.PanelShadowBlur;
+        /// <summary>Marges de la plaque sombre d'un texte posé sur la scène (UiKit.Backed).</summary>
+        public const float BackingPadX = BrandTokens.BackingPadX, BackingPadY = BrandTokens.BackingPadY;
 
-        // ------------------------------------------------------------------ palette
+        // ------------------------------------------------------------------ palette de la charte (docs/fr/charte-graphique.md)
+        //
+        // Valeurs : ChMickair.Sim.Hud.BrandPalette (hex, testées hors Unity : BrandPaletteTests) — la MÊME source que le logo.
+        //   60 % DOMINANTE (nuit)      : fond des panneaux et des pages, voiles d'écran -> Panel, PanelSolid, Scrim, HudFill
+        //   30 % SECONDAIRE (crêtes)   : cartes, boutons courants, onglets             -> Card*, Surface*, TabOff*
+        //   10 % ACCENT OR             : événements, focus, détails (titres, onglet choisi) -> Accent, Focus, TabOn
+        //   ACTION (teal)              : le bouton principal, texte encre               -> Primary*
+        //   DESTRUCTIF (brique, rouge) : quitter, supprimer, texte blanc                -> Danger*
+        // Plus les couleurs d'état (succès, avertissement, danger, alerte, objectif), réservées aux états, jamais au décor.
+        // Une couleur = une ligne de BrandPalette ; ici, seulement l'opacité d'usage.
+
+        static Color C(Rgb c, double a = 1.0) => new Color(c.R, c.G, c.B, (float)a);
+
+        /// <summary>60 % : couleur dominante (fond de panneau).</summary>
+        public static Color Dominant => Panel;
+        /// <summary>30 % : couleur secondaire (carte, bouton non actif).</summary>
+        public static Color Secondary => CardIdle;
+        /// <summary>État : succès (texte).</summary>
+        public static readonly Color StateSuccess = C(BrandPalette.Success);
+        /// <summary>État : avertissement (texte).</summary>
+        public static readonly Color StateWarning = C(BrandPalette.Warning);
+        /// <summary>État : danger (texte).</summary>
+        public static readonly Color StateDanger = C(BrandPalette.Danger);
 
         /// <summary>Fond de panneau : sombre et translucide, la vallée reste lisible derrière.</summary>
-        public static readonly Color Panel = new Color(0.02f, 0.03f, 0.045f, 0.92f);
+        public static readonly Color Panel = C(BrandPalette.Night, BrandPalette.PanelAlpha);
+        /// <summary>Fond opaque d'un volet de menu (menu principal, défis) : l'abysse.</summary>
+        public static readonly Color PanelSolid = C(BrandPalette.Abyss);
+        /// <summary>Voile plein écran derrière un menu ou un dialogue.</summary>
+        public static readonly Color Scrim = C(BrandPalette.Scrim, BrandPalette.ScrimAlpha);
+        /// <summary>Fond d'un texte du HUD (message, instrument) : 96 %, AAA jusqu'à une scène gris moyen, AA sur la neige.</summary>
+        public static readonly Color HudFill = C(BrandPalette.Night, BrandPalette.HudAlpha);
         /// <summary>Filet autour d'un panneau.</summary>
-        public static readonly Color PanelEdge = new Color(1f, 1f, 1f, 0.14f);
+        public static readonly Color PanelEdge = C(BrandPalette.White, BrandPalette.EdgeAlpha);
         /// <summary>Fond d'une sous-zone (encart, carte de réglage) posée sur un panneau.</summary>
         public static readonly Color Inset = new Color(0f, 0f, 0f, 0.30f);
         /// <summary>Séparateur fin.</summary>
-        public static readonly Color Rule = new Color(1f, 1f, 1f, 0.12f);
+        public static readonly Color Rule = C(BrandPalette.White, BrandPalette.RuleAlpha);
         /// <summary>Ombre de texte légère (UiKit.AddShadow) : rend le texte lisible sur le paysage.</summary>
-        public static readonly Color TextShadow = new Color(0f, 0f, 0f, 0.75f);
+        public static readonly Color TextShadow = new Color(0f, 0f, 0f, BrandTokens.TextShadowAlpha);
+        /// <summary>Plaque sombre derrière un texte posé sur la scène (UiKit.Backed).</summary>
+        public static readonly Color Backing = new Color(0f, 0f, 0f, BrandTokens.BackingAlpha);
+        /// <summary>Piste d'une jauge ou d'une barre de progression.</summary>
+        public static readonly Color Track = new Color(0f, 0f, 0f, 0.5f);
 
         /// <summary>Texte principal (sur fond sombre) : contraste élevé.</summary>
-        public static readonly Color TextPrimary = new Color(1f, 1f, 1f, 0.95f);
+        public static readonly Color TextPrimary = C(BrandPalette.White, BrandPalette.TextPrimaryAlpha);
         /// <summary>Texte secondaire : libellés, sous-titres.</summary>
-        public static readonly Color TextSecondary = new Color(1f, 1f, 1f, 0.80f);
+        public static readonly Color TextSecondary = C(BrandPalette.White, BrandPalette.TextSecondaryAlpha);
         /// <summary>Texte atténué : aides, pieds de page. Jamais plus bas que 0,66 (contraste minimal).</summary>
-        public static readonly Color TextMuted = new Color(1f, 1f, 1f, 0.68f);
-        /// <summary>Texte sombre, sur fond clair (focus, boutons dorés).</summary>
-        public static readonly Color Ink = new Color(0.07f, 0.08f, 0.07f, 1f);
+        public static readonly Color TextMuted = C(BrandPalette.White, BrandPalette.TextMutedAlpha);
+        /// <summary>Texte désactivé (hors exigence WCAG, mais lisible) : ne porte jamais seul une information.</summary>
+        public static readonly Color TextDisabled = C(BrandPalette.White, BrandPalette.TextDisabledAlpha);
+        /// <summary>Texte sombre, sur fond clair (focus, boutons or et teal).</summary>
+        public static readonly Color Ink = C(BrandPalette.Ink);
 
-        /// <summary>Couleur d'accent unique : titres de section, onglet actif, focus. Doré, comme le reste du jeu.</summary>
-        public static readonly Color Accent = new Color(1f, 0.86f, 0.45f, 1f);
+        /// <summary>Accent or (10 %) : événements, titres de section, onglet actif, focus. Jamais une action.</summary>
+        public static readonly Color Accent = C(BrandPalette.Gold);
+        /// <summary>Or profond : interrupteur allumé, aplat doré.</summary>
+        public static readonly Color AccentDeep = C(BrandPalette.GoldDeep);
         /// <summary>Accent fort (focus clavier et manette : fond doré, texte sombre).</summary>
-        public static readonly Color Focus = new Color(1f, 0.86f, 0.45f, 1f);
+        public static readonly Color Focus = C(BrandPalette.Gold);
+        /// <summary>Action (teal) : texte ou icône d'une action sur fond sombre.</summary>
+        public static readonly Color Action = C(BrandPalette.Teal);
 
         // Couleurs d'état (ton) : mêmes valeurs que MessageStyles et PlayHud.
-        public static readonly Color ToneInfo = new Color(1f, 0.86f, 0.45f, 1f);
-        public static readonly Color ToneSuccess = new Color(0.60f, 1f, 0.70f, 1f);
-        public static readonly Color ToneAlert = new Color(1f, 0.55f, 0.38f, 1f);
-        public static readonly Color ToneObjective = new Color(0.55f, 0.90f, 1f, 1f);
-        public static readonly Color ToneNeutral = new Color(0.78f, 0.84f, 0.88f, 1f);
+        public static readonly Color ToneInfo = C(BrandPalette.Gold);
+        public static readonly Color ToneSuccess = C(BrandPalette.Success);
+        public static readonly Color ToneAlert = C(BrandPalette.Alert);
+        public static readonly Color ToneObjective = C(BrandPalette.Objective);
+        public static readonly Color ToneNeutral = C(BrandPalette.Mist);
 
-        /// <summary>Fond d'une alerte (message rouge-brun, comme PlayHud.AlertFill).</summary>
-        public static readonly Color AlertFill = new Color(0.26f, 0.08f, 0.05f, 0.86f);
-        /// <summary>Fond d'un message d'objectif (bleu nuit, comme PlayHud.ObjectiveFill).</summary>
-        public static readonly Color ObjectiveFill = new Color(0.05f, 0.17f, 0.22f, 0.86f);
+        /// <summary>Fond d'une alerte (message rouge-brun du HUD, 96 %).</summary>
+        public static readonly Color AlertFill = C(BrandPalette.AlertFill, BrandPalette.HudAlpha);
+        /// <summary>Fond d'un message d'objectif (bleu nuit du HUD, 96 %).</summary>
+        public static readonly Color ObjectiveFill = C(BrandPalette.ObjectiveFill, BrandPalette.HudAlpha);
 
         // Boutons : fond ardoise lisible (ni noir ni vert saturé), une couleur par rôle et par état.
-        public static readonly Color SurfaceIdle = new Color(0.55f, 0.63f, 0.67f, 0.98f);
-        public static readonly Color SurfaceHigh = new Color(0.68f, 0.75f, 0.78f, 1f);
-        public static readonly Color SurfacePress = new Color(0.30f, 0.36f, 0.39f, 1f);
+        public static readonly Color SurfaceIdle = C(BrandPalette.Slate, 0.98);
+        public static readonly Color SurfaceHigh = C(BrandPalette.SlateHigh);
+        public static readonly Color SurfacePress = C(BrandPalette.SlatePress);
 
         /// <summary>Carte de liste au repos (lot V33 ; V33-LISIBILITE : un peu plus claire que le panneau, pour qu'on voie la
         /// carte) : le texte atténué (légende) et chaque couleur d'état y gardent 4,5:1 (ItemStatusTests). Valeur À L'ÉCRAN :
         /// pour un bouton, passer par ForTint (voir ce piège ci-dessous).</summary>
-        public static readonly Color CardIdle = new Color(0.20f, 0.25f, 0.29f, 0.96f);
-        public static readonly Color CardHigh = new Color(0.28f, 0.34f, 0.38f, 1f);
-        public static readonly Color CardPress = new Color(0.12f, 0.15f, 0.17f, 1f);
+        public static readonly Color CardIdle = C(BrandPalette.Ridge, BrandPalette.CardAlpha);
+        public static readonly Color CardHigh = C(BrandPalette.RidgeHigh);
+        public static readonly Color CardPress = C(BrandPalette.RidgeLow);
 
         /// <summary>Couleur à donner à un BOUTON pour qu'il s'affiche à la couleur `onScreen` (V33-LISIBILITE). UiKit.Tint met
         /// la même couleur sur l'image (Graphic.color) et sur la teinte de l'état (ColorBlock) : Unity les MULTIPLIE, en
@@ -140,27 +190,43 @@ namespace ChMickair.Game.UI.Kit
         }
 
         /// <summary>Touche du clavier (infobulle) : clair, texte sombre, comme une touche réelle.</summary>
-        public static readonly Color KeyCap = new Color(0.86f, 0.88f, 0.89f, 0.96f);
+        public static readonly Color KeyCap = C(BrandPalette.KeyCap, 0.96);
 
-        public static readonly Color PrimaryIdle = new Color(0.30f, 0.72f, 0.60f, 1f);
-        public static readonly Color PrimaryHigh = new Color(0.45f, 0.85f, 0.72f, 1f);
-        public static readonly Color PrimaryPress = new Color(0.16f, 0.40f, 0.33f, 1f);
+        /// <summary>Bouton principal : l'action teal, texte encre (≥ 7:1). Valeurs À L'ÉCRAN (passer par ForTint pour un bouton).</summary>
+        public static readonly Color PrimaryIdle = C(BrandPalette.Teal);
+        public static readonly Color PrimaryHigh = C(BrandPalette.TealHigh);
+        public static readonly Color PrimaryPress = C(BrandPalette.TealPress);
 
-        public static readonly Color DangerIdle = new Color(0.62f, 0.30f, 0.28f, 0.97f);
-        public static readonly Color DangerHigh = new Color(0.78f, 0.20f, 0.18f, 1f);
-        public static readonly Color DangerPress = new Color(0.45f, 0.10f, 0.10f, 1f);
+        /// <summary>Bouton destructif : brique au repos, rouge au survol, texte blanc (valeurs de teinte).</summary>
+        public static readonly Color DangerIdle = C(BrandPalette.Brick, 0.97);
+        public static readonly Color DangerHigh = C(BrandPalette.Red);
+        public static readonly Color DangerPress = C(BrandPalette.RedDeep);
+
+        /// <summary>Bouton désactivé (bloc 3) : fond opaque et libellé clair, posés tels quels par UiKit.DisabledStyle.</summary>
+        public static readonly Color DisabledFill = C(BrandPalette.DisabledFill);
+        public static readonly Color DisabledText = C(BrandPalette.Mist, BrandPalette.DisabledTextAlpha);
+        public static readonly Color SwitchOff = C(BrandPalette.SwitchOff);
+        public static readonly Color ScrollTrack = new Color(1f, 1f, 1f, 0.10f);
+        public static readonly Color ScrollHandle = C(BrandPalette.Mist, 0.75);
+
+        /// <summary>Couleur affichée de deux teintes multipliées en espace linéaire (image × teinte d'état d'un bouton).</summary>
+        public static Color Shown(Color img, Color tint)
+        {
+            float M(float a, float b) => Mathf.LinearToGammaSpace(Mathf.GammaToLinearSpace(a) * Mathf.GammaToLinearSpace(b));
+            return new Color(M(img.r, tint.r), M(img.g, tint.g), M(img.b, tint.b), img.a * tint.a);
+        }
 
         public static readonly Color GhostIdle = new Color(1f, 1f, 1f, 0.04f);
         public static readonly Color GhostHigh = new Color(1f, 1f, 1f, 0.12f);
         public static readonly Color GhostPress = new Color(0f, 0f, 0f, 0.30f);
 
         /// <summary>Onglet ou ligne choisi : accent doré sourd (fond) et soulignement doré.</summary>
-        public static readonly Color TabOn = new Color(0.62f, 0.48f, 0.14f, 1f);
-        public static readonly Color TabOnHigh = new Color(0.72f, 0.58f, 0.22f, 1f);
+        public static readonly Color TabOn = C(BrandPalette.GoldMuted);
+        public static readonly Color TabOnHigh = C(BrandPalette.GoldMutedHigh);
         /// <summary>Onglet non choisi : fond ardoise discret mais visible (le texte reste lisible sur le panneau).</summary>
-        public static readonly Color TabOff = new Color(0.42f, 0.50f, 0.54f, 0.95f);
-        public static readonly Color TabOffHigh = new Color(0.52f, 0.60f, 0.64f, 1f);
-        public static readonly Color TabOffPress = new Color(0.28f, 0.33f, 0.36f, 1f);
+        public static readonly Color TabOff = C(BrandPalette.Tab, 0.95);
+        public static readonly Color TabOffHigh = C(BrandPalette.TabHigh);
+        public static readonly Color TabOffPress = C(BrandPalette.TabPress);
 
         // ------------------------------------------------------------------ états (lot V33-LISIBILITE)
 
@@ -226,7 +292,7 @@ namespace ChMickair.Game.UI.Kit
         {
             switch (r)
             {
-                case Role.Primary: idle = PrimaryIdle; high = PrimaryHigh; press = PrimaryPress; return;
+                case Role.Primary: idle = ForTint(PrimaryIdle); high = ForTint(PrimaryHigh); press = ForTint(PrimaryPress); return;
                 case Role.Danger: idle = DangerIdle; high = DangerHigh; press = DangerPress; return;
                 case Role.Ghost: idle = GhostIdle; high = GhostHigh; press = GhostPress; return;
                 default: idle = SurfaceIdle; high = SurfaceHigh; press = SurfacePress; return;
@@ -248,6 +314,10 @@ namespace ChMickair.Game.UI.Kit
                 default: return 18f;
             }
         }
+
+        /// <summary>Facteur d'agrandissement des panneaux de menu (menu Échap, boutique) : MenuMetrics.Scale. Une taille de
+        /// texte du kit (18) y vaut 22,5 px au repère 1600 × 896 ; le padding suit la taille du texte (Pad).</summary>
+        public const float MenuScale = ChMickair.Sim.Hud.MenuMetrics.Scale;
 
         /// <summary>Taille réelle à l'écran : la référence multipliée par le réglage « Taille du texte ».</summary>
         public static float Fs(TextSize s) => UiKit.Fs(Size(s));

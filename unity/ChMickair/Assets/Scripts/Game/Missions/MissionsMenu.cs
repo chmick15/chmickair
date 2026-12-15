@@ -31,8 +31,9 @@ namespace ChMickair.Game.Missions
         // v19 : la liste n'affiche qu'une section à la fois (École, Missions ou Compétitions) : sous-onglets en haut de la liste.
         // Kit (lot 8, phase 2) : sous-onglets sur toute la page (828 px), liste à gauche, fiche à droite, sous la ligne des onglets.
         // La liste (ViewH) laisse la place à l'objectif et aux idées de pièces sous elle ; page de 362 px.
-        const float ColW = 400f, Col2 = 432f, PageW = 832f, SubH = 40f, ViewH = 232f, ViewY = 80f, RowH = 56f, RowStep = 64f;
-        const int FactCount = 10;
+        // Retour client du 14/12/2026 : liste plus large (noms de leçons entiers, retour à la ligne), état sur sa propre ligne.
+        const float ColW = 480f, Col2 = 512f, PageW = 908f, SubH = 40f, ViewH = 208f, ViewY = 104f, RowH = 64f, RowStep = 72f;
+        const int FactCount = 16;   // chantier 1b : objectifs, voile conseillée et déblocages s'ajoutent aux faits d'une leçon
         enum Section { School = 0, Missions = 1, Competitions = 2, Stages = 3 }   // v30 : Stages, quatrième sous-onglet
         static readonly string[] SectionKeys = { "MS_SECTION_SCHOOL", "MS_SECTION_MISSIONS", "MS_SECTION_COMP", "MS_SECTION_STAGES" };
         static readonly IconKind[] SectionIcons = { IconKind.School, IconKind.Map, IconKind.Trophy, IconKind.Mountain };
@@ -40,12 +41,12 @@ namespace ChMickair.Game.Missions
         readonly Button[] _secBtns = new Button[4];
         readonly TextMeshProUGUI[] _secLabels = new TextMeshProUGUI[4];
         static readonly Vector2 TL = UiKit.TopLeft;
-        static readonly Color Head = new Color(1f, 0.9f, 0.62f, 1f);
-        static readonly Color Good = new Color(0.6f, 1f, 0.7f, 1f);
-        static readonly Color Warn = new Color(1f, 0.75f, 0.45f, 1f);
-        static readonly Color TabActive = new Color(0.3f, 0.42f, 0.37f, 1f);
-        static readonly Color TabActiveHigh = new Color(0.36f, 0.5f, 0.44f, 1f);
-        static readonly Color PanelBase = new Color(0.055f, 0.075f, 0.1f, 1f);
+        static readonly Color Head = UiTheme.Accent;          // palette 60 / 30 / 10 : titres = l'accent
+        static readonly Color Good = UiTheme.StateSuccess;    // états seulement
+        static readonly Color Warn = UiTheme.StateWarning;
+        static readonly Color TabActive = UiTheme.TabOn;
+        static readonly Color TabActiveHigh = UiTheme.TabOnHigh;
+        static readonly Color PanelBase = UiTheme.PanelSolid;
 
         readonly ValleyBootstrap _owner;
         readonly Selectable _tab;
@@ -58,7 +59,7 @@ namespace ChMickair.Game.Missions
         TextMeshProUGUI _name, _brief, _info, _startLabel, _next, _tips;
         RectTransform _fiche;                       // zone de la fiche (défilante, v20)
         // Fiche : sous les sous-onglets (FicheTop), 390 px de large pour que la barre de défilement reste dans le panneau.
-        const float FicheTop = 56f, FicheW = 384f, FicheH = 296f, RestH = 296f, FW = FicheW - 16f;   // FW : largeur des textes de la fiche (la barre de défilement reste à côté, V33-LISIBILITE)   // fiche jusqu'au bas de la page (56 + 296 = 352, lot V33)
+        const float FicheTop = 56f, FicheW = 388f, FicheH = 296f, RestH = 296f, FW = FicheW - 16f;   // FW : largeur des textes de la fiche (la barre de défilement reste à côté, V33-LISIBILITE)   // fiche jusqu'au bas de la page (56 + 296 = 352, lot V33)
         Button _tipsBtn, _tipsClose;
         TextMeshProUGUI _tipsTitle;
         RectTransform _tipsPanel;   // v20 : volet des idées de pièces (ouvert par _tipsBtn)
@@ -102,12 +103,14 @@ namespace ChMickair.Game.Missions
                 _secBtns[i] = b;
                 _secLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
                 _secLabels[i].margin = new Vector4(40f, 0f, 8f, 0f);
-                UiKit.Shrinkable(_secLabels[i], 0.8f);
+                UiKit.Shrinkable(_secLabels[i], 0.6f);   // « Compétitions 0/11 » sur UNE ligne à 150 % (2026-12-14)
+                _secLabels[i].textWrappingMode = TextWrappingModes.NoWrap;
                 var icon = Widgets.Icon(b.transform, SectionIcons[i], UiTheme.TextPrimary, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                                         new Vector2(12f, 0f), new Vector2(20f, 20f));
                 Widgets.FollowFocus(b, icon);
             }
             var viewport = UiKit.Obj(page, "Zone", TL, TL, V(0f, ViewY), new Vector2(ColW - 10f, ViewH));
+            _viewport = viewport;
             viewport.gameObject.AddComponent<RectMask2D>();
             var vimg = viewport.gameObject.AddComponent<Image>();
             vimg.color = new Color(0f, 0f, 0f, 0.001f);
@@ -120,8 +123,9 @@ namespace ChMickair.Game.Missions
             _scroll.movementType = ScrollRect.MovementType.Clamped;
             _scroll.scrollSensitivity = 36f;
             // V33-LISIBILITE : 232 px = un titre de groupe (40) et trois cartes entières ; fondu fin, qui ne masque plus une carte.
-            UiKit.Box(page, "Fondu liste", PanelBase, TL, TL, V(0f, ViewY + ViewH - 24f), new Vector2(ColW - 10f, 24f), UiKit.Fade);
+            _listFade = UiKit.Box(page, "Fondu liste", PanelBase, TL, TL, V(0f, ViewY + ViewH - 24f), new Vector2(ColW - 10f, 24f), UiKit.Fade).rectTransform;
             var bar = UiKit.VScrollbar(page, "Defilement", TL, TL, V(ColW - 6f, ViewY), new Vector2(6f, ViewH));
+            _listBar = (RectTransform)bar.transform;
             _scroll.verticalScrollbar = bar;
             _scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
             UiKit.Box(page, "Separation", UiTheme.Rule, TL, TL, V(ColW + 16f, FicheTop), new Vector2(1f, RestH), UiKit.Pixel);
@@ -131,12 +135,14 @@ namespace ChMickair.Game.Missions
             // V33-LISIBILITE : l'objectif suivant est « conseillé » (fanion et couleur de l'état), jamais en vert seul.
             // V33-LISIBILITE : l'objectif suivant passe en tête de liste (une ligne), « Comment gagner des pièces » sous la liste :
             // la liste prend toute la hauteur restante.
-            _nextIcon = Widgets.Icon(page, IconKind.Flag, UiTheme.Status(ItemStatus.Recommended), TL, TL, V(0f, SubH + 12f), new Vector2(16f, 16f));
+            _nextIcon = Widgets.Icon(page, IconKind.Flag, UiTheme.Status(ItemStatus.Recommended), TL, TL, V(0f, SubH + 12f), new Vector2(16f, 16f));   // fanion de l'objectif
             _next = UiKit.Label(page, "Prochain", "", UiTheme.Size(TextSize.Body), UiTheme.Status(ItemStatus.Recommended), TextAlignmentOptions.MidlineLeft,
-                                TL, TL, V(24f, SubH + UiTheme.Space.Tight), new Vector2(ColW - 34f, 24f));
-            _next.textWrappingMode = TextWrappingModes.NoWrap;
-            _next.overflowMode = TextOverflowModes.Ellipsis;
-            UiKit.Shrinkable(_next, 0.8f);
+                                TL, TL, V(24f, SubH + UiTheme.Space.Tight), new Vector2(ColW - 34f, 48f));
+            _next.alignment = TextAlignmentOptions.TopLeft;
+            _next.lineSpacing = -4f;
+            UiKit.Fixed(_next, UiTheme.Size(TextSize.Body));   // deux lignes à la taille du corps : « Prochain objectif : leçon 25. Virages doux… » entier (plus de « … »)
+            _next.overflowMode = TextOverflowModes.Overflow;
+            _next.rectTransform.sizeDelta = new Vector2(ColW - 34f, 48f);
             _tipsBtn = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, ViewY + ViewH + UiTheme.Space.Tight), new Vector2(ColW - 10f, 40f), ToggleTips, TextAlignmentOptions.MidlineLeft);
             Widgets.Style(_tipsBtn, Role.Normal);
             // v23 : le volet occupe la colonne de la liste (opaque, à sa place) et passe au-dessus ; « Fermer » est dans
@@ -155,6 +161,28 @@ namespace ChMickair.Game.Missions
         }
 
         Transform _tipsEdge;
+        RectTransform _viewport, _listFade, _listBar;
+        float _viewH = ViewH;
+
+        /// <summary>Place la liste sous l'objectif suivant : une ligne (la liste monte de 24 px) ou deux (le texte passe à la ligne,
+        /// jamais de « … »). Le bas de la liste reste à 312 (au-dessus de « Comment gagner des pièces »).</summary>
+        void LayoutList()
+        {
+            if (_viewport == null || _next == null) return;
+            // Hauteur MESURÉE du texte (2 lignes à 100 %, jusqu'à 3 à 150 % / en espagnol) : la liste commence dessous, jamais de chevauchement
+            // avec le titre de groupe (retour 2026-12-14).
+            _next.rectTransform.sizeDelta = new Vector2(ColW - 34f, 200f);
+            _next.ForceMeshUpdate();
+            float nextH = Mathf.Max(24f, Mathf.Ceil(_next.preferredHeight / 4f) * 4f);
+            UiKit.Resize(_next.rectTransform, new Vector2(ColW - 34f, nextH));
+            float y = SubH + UiTheme.Space.Tight + nextH + UiTheme.Space.Tight;
+            _viewH = ViewY + ViewH - y;
+            UiKit.Move(_viewport, V(0f, y));
+            UiKit.Resize(_viewport, new Vector2(ColW - 10f, _viewH));
+            UiKit.Move(_listFade, V(0f, y + _viewH - 24f));
+            UiKit.Move(_listBar, V(ColW - 6f, y));
+            UiKit.Resize(_listBar, new Vector2(6f, _viewH));
+        }
 
         /// <summary>Ouvre ou ferme le volet des idées de pièces (v20).</summary>
         void ToggleTips()
@@ -185,31 +213,31 @@ namespace ChMickair.Game.Missions
             _brief.lineSpacing = -2f;
             for (int i = 0; i < FactCount; i++)
                 _facts[i] = UiKit.Paragraph(page, "Fiche" + i, UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TL, TL, V(0f, 124f), ColW);   // retours à la ligne : rien ne sort de la colonne (v17, lot 7)
-            _start = UiKit.PrimaryButton(page, "", 17f, TL, TL, V(0f, 316f), new Vector2(176f, 40f), OnStart);
+            _start = UiKit.PrimaryButton(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 316f), new Vector2(176f, 40f), OnStart);
             _startLabel = _start.GetComponentInChildren<TextMeshProUGUI>();
-            _stop = UiKit.Button(page, "", 16f, TL, TL, V(184f, 316f), new Vector2(FW - 184f, 40f), () => StopRequested?.Invoke());
+            _stop = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(184f, 316f), new Vector2(FW - 184f, 40f), () => StopRequested?.Invoke());
             _stop.GetComponentInChildren<TextMeshProUGUI>().text = Loc.Get("MS_STOP");
             Widgets.Style(_stop, Role.Danger);
             UiKit.Shrinkable(_stop.GetComponentInChildren<TextMeshProUGUI>(), 0.75f);   // V33-LISIBILITE : « Arrêter la mission » était coupé
             _info = UiKit.Paragraph(page, "Information", UiTheme.Size(TextSize.Body), Warn, TL, TL, V(0f, 300f), ColW);
-            _levelBtn = UiKit.Button(page, "", 15f, TL, TL, V(0f, 364f), new Vector2(262f, 32f), CycleLevel);
+            _levelBtn = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 364f), new Vector2(FW, 36f), CycleLevel);
             _levelLabel = _levelBtn.GetComponentInChildren<TextMeshProUGUI>();
             // v22 : « Niveau des IA : Confirmé (pièces ×1,5) » tient dans le bouton (réduit au besoin, jamais coupé).
             // v25 : taille fixe lisible (16 px) : la largeur de 400 px suffit à la phrase (à 150 % elle descendait à ~13 px).
             _levelLabel.enableAutoSizing = false;
-            _levelLabel.fontSize = 16f;
+            _levelLabel.fontSize = UiTheme.Size(TextSize.Body);
             _levelLabel.textWrappingMode = TextWrappingModes.NoWrap;
-            _diplomaBtn = UiKit.Button(page, "", 15f, TL, TL, V(0f, 364f), new Vector2(ColW, 34f), ToggleDiplomas);
+            _diplomaBtn = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 364f), new Vector2(FW, 36f), ToggleDiplomas);
             Widgets.Style(_diplomaBtn, Role.Ghost);   // kit : « Mes brevets » discret, pleine largeur, sous les commandes
             _diplomaLabel = _diplomaBtn.GetComponentInChildren<TextMeshProUGUI>();
             UiKit.Shrinkable(_diplomaLabel, 0.75f);   // v24 : « My certificates » touchait le bord à 150 %
             _diplomaLabel.alignment = TextAlignmentOptions.MidlineLeft;   // V33-LISIBILITE : aligné à gauche comme le reste de la fiche
             _diplomaLabel.margin = new Vector4(UiTheme.Space.Default, 0f, UiTheme.Space.Tight, 0f);
             // v25.5 : « Recommencer la leçon », sous l'information, pleine largeur ; visible seulement pendant une leçon (ShowDetails).
-            _restart = UiKit.Button(page, "", 16f, TL, TL, V(0f, 400f), new Vector2(ColW, 34f), () => RestartRequested?.Invoke());
+            _restart = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 400f), new Vector2(FW, 36f), () => RestartRequested?.Invoke());
             _restart.gameObject.SetActive(false);
             // v30 : « Équiper la recommandation », sous « Recommencer » (stage speedfly seulement).
-            _gear = UiKit.Button(page, "", 15f, TL, TL, V(0f, 436f), new Vector2(ColW, 34f), EquipAdvice);
+            _gear = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 436f), new Vector2(FW, 36f), EquipAdvice);
             _gearLabel = _gear.GetComponentInChildren<TextMeshProUGUI>();
             _gear.gameObject.SetActive(false);
             UiKit.Link(_start, _tab, _levelBtn, null, _stop);
@@ -241,6 +269,8 @@ namespace ChMickair.Game.Missions
         {
             public string Title, Key;
             public bool Info;
+            /// <summary>Jamais replié derrière « Voir les réussis » (défi du jour : toujours visible, réussi ou non).</summary>
+            public bool NoFold;
             public readonly List<Entry> Entries = new List<Entry>();
         }
 
@@ -275,21 +305,22 @@ namespace ChMickair.Game.Missions
                 UiKit.Link(_secBtns[i], _tab, _rowSel.Count > 0 ? _rowSel[0] : null, i > 0 ? _secBtns[i - 1] : null, i < 3 ? _secBtns[i + 1] : null);
             }
             UiKit.SetText(_next, MissionText.NextObjective(progress, lessons, MissionCatalog.All()));
+            LayoutList();
             UiKit.SetText(_tipsTitle, Loc.Get("MS_TIPS_TITLE"));
             UiKit.SetText(_tips, Loc.Get("MS_TIPS"));
             UiKit.SetText(_tipsBtn.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("MS_TIPS_BTN"));
             UiKit.SetText(_tipsClose.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get("GLOSS_CLOSE"));
-            float contentH = Math.Max(y, ViewH) + 8f;
+            float contentH = Math.Max(y, _viewH) + 8f;
             UiKit.Resize(_content, new Vector2(ColW - 10f, contentH));
             UiKit.Move(_content, Vector2.zero);
             // La ligne choisie reste visible (la liste défile jusqu'à elle).
             int sel = _rowItems.IndexOf(_selected);
             // Défile juste assez pour que la ligne choisie soit entière (en haut de liste : pas de défilement, le titre reste visible).
-            if (sel >= 0 && contentH > ViewH)
+            if (sel >= 0 && contentH > _viewH)
             {
                 float rowH = ((RectTransform)_rowSel[sel].transform).sizeDelta.y;
-                float offset = Mathf.Max(0f, _rowTop[sel] + rowH + UiTheme.Space.Tight - ViewH);
-                _scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - offset / (contentH - ViewH));
+                float offset = Mathf.Max(0f, _rowTop[sel] + rowH + UiTheme.Space.Tight - _viewH);
+                _scroll.verticalNormalizedPosition = Mathf.Clamp01(1f - offset / (contentH - _viewH));
             }
             UiKit.Column(_rowSel, _secBtns[(int)_section]);
             ShowDetails();
@@ -328,6 +359,16 @@ namespace ChMickair.Game.Missions
             }
             else if (section == Section.Missions)
             {
+                // Défi du jour : une famille à part, en tête de l'onglet (même défi pour tous ce jour-là, récompense une fois par jour).
+                var dc = new GroupSpec { Key = "daily", Title = Loc.Get("DAILY_GROUP"), NoFold = true };
+                groups.Add(dc);
+                var di = Daily();
+                bool dDone = progress.Daily.DoneOn(di.Date);
+                bool dActive = _owner.Missions.Mission != null && _owner.Missions.Mission.Id == di.Def.Id && _owner.Missions.Active;
+                var dSt = ItemStatuses.Of(dDone, true, dActive, 0);
+                int streak = progress.Daily.StreakAt(di.Date);
+                string dCond = MissionText.DateText(di.Date).Substring(0, 5) + (streak > 0 ? " · " + Loc.F("DAILY_STREAK_SHORT", streak) : "");
+                dc.Entries.Add(new Entry { Label = MissionText.F("DAILY_NAME", Loc.Get(di.Def.NameKey)), Status = dSt, Coins = di.Def.RewardCoins, Item = di, Line = LineOf(dSt, dCond) });
                 var g = new GroupSpec { Key = "missions", Title = Loc.Get("MS_MENU_MISSIONS") };
                 groups.Add(g);
                 foreach (var m in MissionCatalog.All())
@@ -443,7 +484,7 @@ namespace ChMickair.Game.Missions
             foreach (int i in ItemStatuses.ReadingOrder(statuses))
             {
                 var e = g.Entries[i];
-                bool isDone = ItemStatuses.Bucket(e.Status) == StatusBucket.Done;
+                bool isDone = ItemStatuses.Bucket(e.Status) == StatusBucket.Done && !g.NoFold;
                 if (isDone && !foldShown)
                 {
                     // Les faits : un bouton les déplie (ou les replie) ; la ligne choisie reste visible même repliée.
@@ -574,7 +615,7 @@ namespace ChMickair.Game.Missions
         }
 
         static bool InSection(object item, Section s) => s == Section.School ? item is LessonDef
-                                                       : s == Section.Missions ? item is MissionDef || item is QuestEntry
+                                                       : s == Section.Missions ? item is MissionDef || item is QuestEntry || item is DailyItem
                                                        : s == Section.Stages ? item is StageExercise : item is CompetitionDef;
 
         bool InSection(object item) => InSection(item, _section);
@@ -609,8 +650,26 @@ namespace ChMickair.Game.Missions
             return comps.Count > 0 ? (object)comps[0] : null;
         }
 
-        static bool IsListed(object item)
+        /// <summary>Défi du jour affiché : l'objet est gardé tant que la date ne change pas (la ligne choisie se retrouve d'une
+        /// reconstruction à l'autre).</summary>
+        sealed class DailyItem
         {
+            public string Date = "";
+            public MissionDef Def;
+        }
+
+        DailyItem _dailyItem;
+
+        DailyItem Daily()
+        {
+            string today = DailyChallenges.DateKey(DateTime.Today);
+            if (_dailyItem == null || _dailyItem.Date != today) _dailyItem = new DailyItem { Date = today, Def = DailyChallenges.DefFor(today) };
+            return _dailyItem;
+        }
+
+        bool IsListed(object item)
+        {
+            if (item is DailyItem di) return di == Daily();
             if (item is MissionDef m) return MissionCatalog.Find(m.Id) != null;
             if (item is CompetitionDef c) return CompetitionCatalog.Find(c.Id) != null;
             if (item is LessonDef d) return LessonCatalog.All().Exists(l => l.Id == d.Id);
@@ -687,7 +746,7 @@ namespace ChMickair.Game.Missions
             // défiler) ; les faits suivent. Ailleurs, l'ordre reste : faits, départ, information, niveau.
             // v25 : missions comme compétitions : « Commencer » juste sous la consigne (plus caché sous les faits à 150 %).
             // v25.5 : pendant une leçon, « Recommencer la leçon » passe lui aussi sous la consigne (sinon il tombait sous les faits).
-            bool top = (_selected is CompetitionDef || _selected is MissionDef || _restart.gameObject.activeSelf) && !_diplomas;
+            bool top = (_selected is CompetitionDef || _selected is MissionDef || _selected is DailyItem || _restart.gameObject.activeSelf) && !_diplomas;
             if (top) y = PlaceCommands(y);
             y = PlaceFacts(y);
             if (!top) y = PlaceCommands(y);
@@ -787,11 +846,12 @@ namespace ChMickair.Game.Missions
             UiKit.SetText(_name, Loc.Get("SCH_BTN_DIPLOMAS"));
             UiKit.SetText(_brief, Loc.Get("SCH_DIPLOMAS_HINT"));
             var lines = MissionText.DiplomaLines(progress);
+            lines.Add(MissionText.DailyBadgeLine(progress));   // MS5 : le badge cosmétique « Défi du jour » (profil du pilote)
             for (int i = 0; i < FactCount; i++) UiKit.SetText(_facts[i], i < lines.Count ? lines[i] : "");
             _restart.gameObject.SetActive(false);
             LayoutFiche();
             _start.gameObject.SetActive(false);   // v24 : « Mes brevets » n'a rien à commencer (plus de « Commencer » grisé)
-            _start.interactable = false;
+            UiKit.SetInteractable(_start, false);
             UiKit.SetText(_startLabel, Loc.Get("MS_START"));
             _startLabel.color = UiKit.Muted;
             _stop.gameObject.SetActive(_owner.Missions.Active || _owner.Competitions.Active);
@@ -816,6 +876,7 @@ namespace ChMickair.Game.Missions
             else if (_selected is StageExercise se) lines = StageFacts(se, _owner.Missions.StageProgress);   // v30
             else if (_selected is CompetitionDef cd) lines = CompetitionFacts(cd);
             else if (_selected is QuestEntry qe) lines = QuestFacts(qe);   // V33-LISIBILITE : quêtes des personnages
+            else if (_selected is DailyItem dq) lines = DailyFacts(dq, progress);
             else { UiKit.SetText(_name, ""); UiKit.SetText(_brief, ""); }
             for (int i = 0; i < FactCount; i++) UiKit.SetText(_facts[i], i < lines.Count ? lines[i] : "");
 
@@ -827,9 +888,9 @@ namespace ChMickair.Game.Missions
             bool renew = Renewable(_selected);
             bool canStart = open && onFoot && !needsReg;
             _start.gameObject.SetActive(!(_selected is QuestEntry));   // une quête se prend auprès du personnage
-            _start.interactable = canStart || renew;
+            UiKit.SetInteractable(_start, canStart || renew);
             UiKit.SetText(_startLabel, renew ? Loc.F("CP_RENEW_BTN", CompetitionProgress.MaxTries) : Loc.Get("MS_START"));
-            _startLabel.color = canStart || renew ? UiKit.Soft : UiKit.Muted;
+            _startLabel.color = canStart || renew ? UiTheme.Ink : UiKit.Muted;   // bouton principal : or, texte encre
             _stop.gameObject.SetActive(_owner.Missions.Active || _owner.Competitions.Active);
             // « Stop » en compétition, « Arrêter la mission » sinon (v19).
             UiKit.SetText(_stop.GetComponentInChildren<TextMeshProUGUI>(), Loc.Get(_owner.Competitions.Active ? "CP_STOP" : "MS_STOP"));
@@ -884,16 +945,24 @@ namespace ChMickair.Game.Missions
             UiKit.SetText(_brief, Loc.Get(d.BriefKey));
             var lessons = LessonCatalog.All();
             var site = LessonCatalog.SiteOf(d, _owner.Region);
+            var advice = LessonAdvice.Of(d, lessons);
             var lines = new List<string>
             {
-                Loc.F("MS_FACT_LAUNCH", site != null ? Loc.PlaceName(site.Id, site.Name) : d.Site),
-                Loc.F("MS_FACT_WEATHER", WeatherName(d.Preset)),
-                Loc.F("MS_FACT_STEPS", LessonCatalog.Build(d).Count),
+                Loc.F("MS_FACT_LAUNCH", LessonInfo.PlaceOf(d, site)),   // L5 : la boutique pour « Choisir sa voile »
+                d.AtShop ? Loc.Get("V34L5_FACT_ONFOOT") : Loc.F("MS_FACT_WEATHER", WeatherName(d.Preset)),
+                // Chantier 1b (prévisualisation, décision client) : TOUS les objectifs avant de commencer, cochés si la leçon est réussie.
+                LessonInfo.ObjectivesBlock(d, _owner.Region, progress.LessonPassed(d.Id)),
                 Loc.Get("MS_FACT_MONITOR"),
             };
+            string wing = LessonInfo.WingLine(advice.WingKey, advice.WingLent);   // L1 : voile conseillée (ou prêtée), taille selon le poids
+            if (wing != "") lines.Add(wing);
+            if (advice.LicenceRequired != "") lines.Add(Loc.F("MS_LOCKED_LICENCE", Loc.Get(MissionText.LicenceKey(advice.LicenceRequired))));
             if (d.Licence != "") lines.Add(Loc.F("MS_FACT_LICENCE", Loc.Get(MissionText.LicenceKey(d.Licence))));
+            lines.AddRange(LessonInfo.UnlockLines(advice));   // L1 : missions et compétitions ouvertes par le brevet
+            float minAgl = LessonHeights.RequiredFor(LessonCatalog.BuildFor(d, _owner.Region));          // retours de vol 10/12, § 5 : hauteur requise
+            if (minAgl > 0f) lines.Add(Loc.F("MS_FACT_MIN_HEIGHT", Mathf.RoundToInt(minAgl)));
             if (LessonCatalog.LendsRescue(d)) lines.Add(Loc.Get("V33N2_FACT_RESCUE"));          // V33-LECONS
-            if (LessonCatalog.LentWingModel(d) != "") lines.Add(Loc.Get("V33N2_FACT_WING"));
+            lines.AddRange(LessonInfo.FigureLines(d));   // chantier 9 : physique mesurée et erreurs classiques de la figure
             if (d.RewardCoins > 0)
                 lines.Add(d.LicenceBonus > 0 ? Loc.F("MS_FACT_LESSON_REWARD", d.RewardCoins, d.LicenceBonus) : Loc.F("MS_FACT_LESSON_COINS", d.RewardCoins));
             if (progress.LessonPassed(d.Id)) lines.Add(Loc.Get("MS_STATUS_DONE"));
@@ -914,13 +983,64 @@ namespace ChMickair.Game.Missions
                 Loc.F("MS_FACT_WEATHER", WeatherName(m.Preset)),
             };
             if (m.Licence != "") lines.Add(Loc.F("MS_LOCKED_LICENCE", Loc.Get(MissionText.LicenceKey(m.Licence))));
+            lines.Add(StepsBlock(m, region, progress.MissionDone(m.Id)));   // MS5 : jalons guidés, visibles avant de partir
             lines.Add(Loc.F("MS_FACT_REWARD", ChMickair.Sim.TextFormat.Coins(m.RewardCoins, Loc.Get)));
             lines.Add(Loc.Get("MS_FACT_ONCE"));   // v19 : une seule fois
+            lines.Add(Loc.Get("V33N3_FACT_NOFREE"));   // MS3 : pas de double paiement (le vol libre ne paie rien pendant la mission)
+            string wing = LessonInfo.WingLine(LessonAdvice.WingOfMission(m.Id), false);   // MS1 : voile conseillée
+            if (wing != "") lines.Add(wing);
             double best = progress.Best(m.Id);
             lines.Add(double.IsNaN(best) ? Loc.Get("MS_NO_BEST") : Loc.F("MS_FACT_BEST", BestText(m, best)));
             if (progress.Tries(m.Id) > 0) lines.Add(Loc.F("MS_FACT_TRIES", progress.Tries(m.Id)));
             return lines;
         }
+
+        /// <summary>« Jalons guidés (3, facultatifs) : » puis une ligne par jalon (cochée si `done`) : les mêmes textes que ceux du vol
+        /// (MissionSteps, LessonPreview.ObjectiveText). Vide si la mission n'a pas de jalon.</summary>
+        static string StepsBlock(MissionDef m, RegionData region, bool done)
+        {
+            var steps = MissionSteps.For(m, MissionCatalog.Build(m, region), region);
+            if (steps.Count == 0) return "";
+            var sb = new System.Text.StringBuilder(Loc.F("MS_FACT_MSTEPS", steps.Count));
+            foreach (var line in MissionSteps.Objectives(steps, Loc.Get)) sb.Append('\n').Append(done ? "[x] " : "[ ] ").Append(line);
+            return sb.ToString();
+        }
+
+        /// <summary>Fiche du défi du jour : date, parcours, météo, récompense (pièces et badge), série, badge, jalons, règle d'une
+        /// récompense par jour.</summary>
+        List<string> DailyFacts(DailyItem di, MissionProgress progress)
+        {
+            var m = di.Def;
+            var region = _owner.Region;
+            var daily = progress.Daily;
+            UiKit.SetText(_name, MissionText.F("DAILY_NAME", Loc.Get(m.NameKey)));
+            UiKit.SetText(_brief, Loc.Get(m.BriefKey));
+            var launch = region.Poi(m.Launch);
+            bool done = daily.DoneOn(di.Date);
+            int streak = daily.StreakAt(di.Date);
+            var lines = new List<string>
+            {
+                Loc.F("DAILY_DATE_LINE", MissionMenuDate(di.Date)),
+                Loc.F("MS_FACT_LAUNCH", launch != null ? Loc.PlaceName(launch.Id, launch.Name) : m.Launch),
+                Loc.F("MS_FACT_TARGET", Target(m, region)),
+                Loc.F("MS_FACT_WEATHER", WeatherName(m.Preset)),
+                StepsBlock(m, region, done),
+                Loc.F("DAILY_FACT_REWARD", ChMickair.Sim.TextFormat.Coins(m.RewardCoins, Loc.Get)),
+                Loc.Get(done ? "DAILY_FACT_DONE_TODAY" : "DAILY_FACT_ONCE"),
+                Loc.F("DAILY_FACT_STREAK", streak, daily.BestStreak),
+                Loc.F("DAILY_FACT_BADGE", daily.BadgeTier == DailyBadge.None ? Loc.Get(DailyBadge.NameKey(DailyBadge.None)) : Loc.Get(DailyBadge.NameKey(daily.BadgeTier))),
+                Loc.Get("DAILY_FACT_NOLICENCE"),
+                Loc.Get("V33N3_FACT_NOFREE"),   // pas de double paiement : le vol libre ne paie rien pendant le défi
+            };
+            if (m.BaseId != "")
+            {
+                string wing = LessonInfo.WingLine(LessonAdvice.WingOfMission(m.BaseId), false);
+                if (wing != "") lines.Add(wing);
+            }
+            return lines;
+        }
+
+        static string MissionMenuDate(string iso) => MissionText.DateText(iso);
 
         static string Target(MissionDef m, RegionData region)
         {
@@ -989,6 +1109,7 @@ namespace ChMickair.Game.Missions
             if (item is LessonDef d) return progress.LessonUnlocked(d, lessons);
             if (item is StageExercise se) return new StageProgress(PlayerInventory.Shared.Flags).Unlocked(se);   // v30
             if (item is MissionDef m) return progress.MissionUnlocked(m);
+            if (item is DailyItem) return true;   // aucun brevet exigé : météo et départ imposés, faisabilité prouvée par modèle
             if (item is CompetitionDef c) return progress.HasLicence(c.Licence);
             return false;
         }
@@ -1082,6 +1203,7 @@ namespace ChMickair.Game.Missions
         void OnStart()
         {
             if (_selected is MissionDef m) MissionRequested?.Invoke(m);
+            else if (_selected is DailyItem dq) MissionRequested?.Invoke(dq.Def);
             else if (_selected is LessonDef d) LessonRequested?.Invoke(d);
             else if (_selected is StageExercise st) ExerciseRequested?.Invoke(st);   // v30 : un niveau se lance à pied, sur place
             else if (_selected is CompetitionDef c && Renewable(c)) { _owner.Competitions.Enlist(c); Refresh(); }
@@ -1104,6 +1226,8 @@ namespace ChMickair.Game.Missions
                 Loc.F("ST_FACT_LEVELS", sp.PassedIn(se.StageId, StageCatalog.All()), LevelCount(se.StageId)),
                 Loc.F("MS_FACT_LESSON_COINS", se.RewardCoins),
             };
+            float stageAgl = LessonHeights.RequiredFor(StageCatalog.Build(se, StageCatalog.LandingOf(se, _owner.Region), StageCatalog.PointsOf(se, _owner.Region), site));
+            if (stageAgl > 0f) lines.Add(Loc.F("MS_FACT_MIN_HEIGHT", Mathf.RoundToInt(stageAgl)));
             if (se.NeedsRescue) lines.Add(Loc.Get("ST_FACT_RESCUE"));
             if (se.StageId == StageIds.Speedfly) lines.Add(Loc.F("ST_FACT_GEAR", GearSummary()));
             if (sp.Passed(se.Id)) lines.Add(Loc.Get("MS_STATUS_DONE"));
@@ -1176,7 +1300,7 @@ namespace ChMickair.Game.Missions
             bool show = se != null && se.StageId == StageIds.Speedfly && GearToWear(PlayerInventory.Shared);
             _gear.gameObject.SetActive(show);
             if (!show) return;
-            _gear.interactable = onFoot;
+            UiKit.SetInteractable(_gear, onFoot);
             UiKit.SetText(_gearLabel, Loc.Get("ST_GEAR_EQUIP"));
             UiKit.Link(_gear, _start, _levelBtn, null, _diplomaBtn);
         }

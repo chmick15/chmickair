@@ -38,3 +38,17 @@ tools/butler/
 export/
 unity/ChMickair/Captures/
 *.trx
+
+# Résultats et hangdumps des tests dotnet (jamais versionnés)
+**/TestResults/
+unity/ChMickair/Assets/PhotonAppId.txt.meta
+# SDK Photon Fusion : importé localement sur chaque machine (licence Photon, 17 Mo), jamais commité ;
+# réglages Photon (pourraient contenir l'AppId) : jamais commités — l'AppId est lu au runtime depuis PhotonAppId.txt
+unity/ChMickair/Assets/Photon/
+unity/ChMickair/Assets/Photon.meta
+# AppId Photon pour un build WebGL (lu par requête web, posé par le build, jamais commité)
+unity/ChMickair/Assets/StreamingAssets/PhotonAppId.txt
+unity/ChMickair/Assets/StreamingAssets/PhotonAppId.txt.meta
+# Symbole CHM_FUSION local (écrit par Editor/FusionSwitch quand Assets/Photon existe)
+unity/ChMickair/Assets/Scripts/Game/Net/Fusion/csc.rsp
+unity/ChMickair/Assets/Scripts/Game/Net/Fusion/csc.rsp.meta

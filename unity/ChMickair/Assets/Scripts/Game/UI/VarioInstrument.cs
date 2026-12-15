@@ -1,4 +1,5 @@
 using System;
+using ChMickair.Game.UI.Kit;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,10 +15,12 @@ namespace ChMickair.Game.UI
     {
         public const int HistN = 60;          // 30 s à raison d'un échantillon toutes les 0,5 s
         const float HistSample = 0.5f;
-        static readonly Color Screen = new Color(0.74f, 0.77f, 0.72f, 1f);
-        static readonly Color ScreenInk = new Color(0.08f, 0.09f, 0.08f, 1f);
-        static readonly Color Faint = new Color(0.08f, 0.09f, 0.08f, 0.22f);
-        static readonly Color Sink = new Color(0.45f, 0.14f, 0.1f, 1f);
+        // Écran LCD : garde son look de verre gris-vert (exception documentée, charte § 11) ; encre, descente, coque et liseré
+        // viennent de la palette (Sim/Hud/InstrumentPalette, paires « Vario LCD » prouvées AA/AAA).
+        static readonly Color Screen = InstrumentTheme.LcdScreen;
+        static readonly Color ScreenInk = InstrumentTheme.LcdInk;
+        static readonly Color Faint = InstrumentTheme.LcdFaint;
+        static readonly Color Sink = InstrumentTheme.LcdSink;
 
         readonly Image[] _bars = new Image[HistN];
         readonly float[] _hist = new float[HistN];
@@ -47,8 +50,8 @@ namespace ChMickair.Game.UI
         {
             Root = UiKit.Obj(parent, "VarioEInk", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -20f), new Vector2(300f, 236f));
             // Boîtier : coque, liseré sombre, écran.
-            UiKit.Box(Root, "Coque", new Color(0.16f, 0.17f, 0.18f, 0.96f), new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(300f, 236f));
-            UiKit.Box(Root, "Liseré", new Color(0.06f, 0.065f, 0.07f, 1f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(4f, 4f), new Vector2(292f, 228f));
+            UiKit.Box(Root, "Coque", InstrumentTheme.LcdCase, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(300f, 236f));
+            UiKit.Box(Root, "Liseré", InstrumentTheme.LcdRim, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(4f, 4f), new Vector2(292f, 228f));
             var screen = UiKit.Box(Root, "Ecran", Screen, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(12f, 12f), new Vector2(276f, 212f));
             var s = screen.rectTransform;
 
@@ -139,7 +142,7 @@ namespace ChMickair.Game.UI
                 rt.sizeDelta = new Vector2(rt.sizeDelta.x, Mathf.Max(h, 1f));
                 float sign = val >= 0f ? 1f : -1f;
                 rt.anchoredPosition = new Vector2(12f + slot * i + slot * 0.5f, -134f + sign * h * 0.5f);
-                _bars[i].color = val > 0.2f ? ScreenInk : val < -1.5f ? Sink : new Color(0.08f, 0.09f, 0.08f, 0.35f);
+                _bars[i].color = val > 0.2f ? ScreenInk : val < -1.5f ? Sink : InstrumentTheme.LcdOff;
             }
         }
 
@@ -153,7 +156,7 @@ namespace ChMickair.Game.UI
         {
             if (t == null || last == now) return;
             last = now;
-            t.text = now;
+            t.text = ChMickair.Sim.Hud.TabularDigits.Wrap(now);   // chiffres tabulaires (charte) : la valeur ne danse pas
         }
     }
 }

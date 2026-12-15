@@ -27,7 +27,7 @@ Résolution visée : **1600 × 900** (comme les existantes). Interface visible o
 | 6 | **École de vol** : leçon avec consigne à l'écran | la progression, pour les débutants | `11_ecole.png` |
 | 7 | **Soaring au crépuscule** (préréglage météo fin de journée, voile face au vent de la dune) | une image d'ambiance | `12_crepuscule.png` |
 
-Une fois prises : les glisser dans `screenshots/`, puis les ajouter à la page itch (ordre conseillé dans `docs/fr/fiche-itch.md` — section « Visuels à uploader »). Si la vue 2 est réussie, relancer `python3 tools/branding/generate_branding.py` en la pointant comme source (variable `SRC` du script) pour rafraîchir pochette et aperçu social avec une voile mieux cadrée.
+Une fois prises : les glisser dans `screenshots/`, puis les ajouter à la page itch (ordre conseillé dans `docs/fr/fiche-itch.md` — section « Visuels à uploader »). La pochette et l'aperçu social sont désormais le logo de la charte sur fond de crêtes (`tools/branding/generate_branding.py`, sans capture) ; les nouvelles vues serviront au montage de l'écran titre (bloc 4).
 
 ## Voiles et pilotes : planches du catalogue (déjà générées)
 
@@ -62,9 +62,9 @@ tools/unity_batch.sh -executeMethod ChMickair.EditorTools.ParagliderCaptures.Run
 
 | Fichier | Usage | Taille |
 |---|---|---|
-| `branding/itch_cover.png` | pochette itch (upload direct) | 630 × 500 |
-| `branding/github_social.png` | aperçu social GitHub (Settings → Social preview) | 1280 × 630 |
-| `branding/logo-full_640.png` | bandeau de tête des README | 200 px de haut |
-| `branding/logo_512.png`, `logo_128.png` | icônes (page itch, favicon) | 512 / 128 |
-| `branding/logo.svg` | master vectoriel du mark | — |
+| `branding/itch-cover-630x500.png` | pochette itch (upload direct) | 630 × 500 |
+| `branding/github-social-1280x640.png` | aperçu social GitHub (Settings → Social preview) | 1280 × 640 |
+| `branding/logo-sombre-1200.png`, `logo-clair-1200.png` | bandeau de tête des README (thème sombre / clair) | 1200 px de large |
+| `branding/icone-512.png`, `icone-128.png`, `icone-32.png` | icônes (page itch, favicon) | 512 / 128 / 32 |
+| `branding/logo-sombre.svg` (maître), `symbole-compact.svg` | masters vectoriels (charte § 9) | — |
 | `docs/fr/voiles-planches/` | planches des 20 voiles (galerie + 1 par modèle, générées par `tools/branding/wing_gallery.py`) | — |

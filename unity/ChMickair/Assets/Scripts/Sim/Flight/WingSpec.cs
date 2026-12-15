@@ -57,6 +57,14 @@ namespace ChMickair.Sim
         /// à nervures et bord de fuite ouvert : le centre de poussée se place plus en avant (0,40-0,50 c,
         /// dossier § 15.10). Réglé dans cette plage : la sortie de décrochage complet (I1) en dépend fortement.</summary>
         public float StallCpShift = 0.21f;
+        /// <summary>Inclinaison vers l'avant (vers le bord d'attaque) de la force d'une section décrochée, en rad. Plaque plane :
+        /// 0 (force normale à la corde). Profil épais, cambré et réflexe (parakite) : le nez gonflé garde une dépression
+        /// résiduelle et la force décrochée penche vers l'avant (composante de corde négative, Hoerner), d'un angle StallForceTilt × σ. Sans elle, la forte
+        /// traînée de profil des parakites (Cd0 0,032-0,044) tient la voile dans un parachutal stable (banc E5 : α 45°,
+        /// chute 9,5 m/s). 0 = comportement historique, au bit près.</summary>
+        public float StallForceTilt = 0f;
+        /// <summary>Figures de voltige permises (régimes AcroRegime). None : la voile n'a aucun régime, le vol est celui du modèle seul.</summary>
+        public AcroFigures AcroSet = AcroFigures.None;
 
         // --- Freins (bord de fuite) ---
         public float BrakeFreePlayCm = 10f;    // garde avant que les freins n'agissent [C] (manuel Windtech)
@@ -105,7 +113,7 @@ namespace ChMickair.Sim
         public float SpeedbarACm = 13f;
         public float RearRiserMaxCm = 20f;        // course utile des élévateurs arrière (C) [E]
         public float BigEarsCm = 45f;             // A' extérieurs tirés [E]
-        public float BigEarsSpan = 0.32f;         // part de demi-envergure repliée (chaque bout) [E]
+        public float BigEarsSpan = 0.32f;         // part de demi-envergure repliée (chaque bout) [E] ; réduite par fiche pour les voiles à forte charge (M2)
         public float BigEarsDrag = 0.74f;        // Cd des bouts repliés (rabattus sous la voile, dans son sillage) [E] : 0,74 → chute oreilles 2,6 m/s (DHV 2,5-3), frein 30 % : −34° en 10 s, sellette : +47°. Au-delà de ~0,8 la sellette s’inverse.
         public float BStallCm = 18f;              // B tirés pour le décrochage aux B [E]
 
@@ -180,6 +188,7 @@ namespace ChMickair.Sim
         /// 4,2-4,6 kg), allongement réduit à 5,0 pour la stabilité au profit de la réactivité.</summary>
         public static WingSpec Acro() => new WingSpec
         {
+            AcroSet = AcroFigures.All,   // chantier 9 : régimes de voltige (looping, SAT, hélicoptère, infinity), AcroRegime
             BrakeAsymGain = 1f,   // réglée sur ses propres critères de virage (§ 15.19 : surcroît asymétrique réservé aux voiles EN-A à EN-D)
             Brand = "Ch'Mick", Model = "Acro", Size = "M", Certification = "Non homologuée", Cells = 48,
             FlatArea = 17.0f, ProjectedArea = 14.3f, FlatSpan = 9.2f, ProjectedSpan = 7.6f,
@@ -201,6 +210,8 @@ namespace ChMickair.Sim
         public static WingSpec Mini() => new WingSpec
         {
             BrakeAsymGain = 1f,   // réglée sur ses propres critères de virage (§ 15.19 : surcroît asymétrique réservé aux voiles EN-A à EN-D)
+            BigEarsSpan = 0.12f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
+            StallForceTilt = 0.10f,   // E5 : force décrochée inclinée de 5,7° vers l'avant (profil épais réflexe) ; sans elle, parachutal stable en lâchant tout (banc : α 45°, chute 9,5 m/s)
             Brand = "Nanard", Model = "Mini", Size = "M", Certification = "Hors EN", Cells = 53,
             FlatArea = 14.1f, ProjectedArea = 12.8f, FlatSpan = 8.2f, ProjectedSpan = 7.0f,
             RootChord = 2.1f, LineLength = 5.0f, TotalLineLength = 150f, CanopyMass = 3.4f, PtvMin = 70f, PtvMax = 110f,
@@ -272,6 +283,8 @@ namespace ChMickair.Sim
         public static WingSpec Soar() => new WingSpec
         {
             BrakeAsymGain = 1f,   // réglée sur ses propres critères de virage (§ 15.19 : surcroît asymétrique réservé aux voiles EN-A à EN-D)
+            BigEarsSpan = 0.12f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
+            StallForceTilt = 0.10f,   // E5 : force décrochée inclinée de 5,7° vers l'avant (profil épais réflexe) ; sans elle, parachutal stable en lâchant tout (banc : α 45°, chute 9,5 m/s)
             Brand = "Nanard", Model = "Soar", Size = "M", Certification = "Hors EN", Cells = 56,
             FlatArea = 18.0f, ProjectedArea = 15.3f, FlatSpan = 9.3f, ProjectedSpan = 7.6f,
             RootChord = 2.2f, LineLength = 5.6f, TotalLineLength = 180f, CanopyMass = 3.9f, PtvMin = 70f, PtvMax = 105f,
@@ -289,7 +302,9 @@ namespace ChMickair.Sim
         /// de la gamme (360° à 30 % en ~15 s, contre ~17 s pour l'Acro). Aérodynamique de l'Acro ; allongement 5,0.</summary>
         public static WingSpec Pivot() => new WingSpec
         {
+            AcroSet = AcroFigures.All,   // chantier 9 : régimes de voltige (looping, SAT, hélicoptère, infinity), AcroRegime
             BrakeAsymGain = 1f,   // réglée sur ses propres critères de virage (§ 15.19 : surcroît asymétrique réservé aux voiles EN-A à EN-D)
+            BigEarsSpan = 0.18f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
             Brand = "Ch'Mick", Model = "Pivot", Size = "M", Certification = "Non homologuée", Cells = 50,
             FlatArea = 16.0f, ProjectedArea = 14.1f, FlatSpan = 8.9f, ProjectedSpan = 7.4f,
             RootChord = 2.1f, LineLength = 5.5f, TotalLineLength = 165f, CanopyMass = 3.8f, PtvMin = 65f, PtvMax = 90f,
@@ -317,6 +332,8 @@ namespace ChMickair.Sim
         public static WingSpec Brisa() => new WingSpec
         {
             BrakeAsymGain = 1f,   // réglée sur ses propres critères (voir Acro)
+            BigEarsSpan = 0.12f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
+            StallForceTilt = 0.10f,   // E5 : force décrochée inclinée de 5,7° vers l'avant (profil épais réflexe) ; sans elle, parachutal stable en lâchant tout (banc : α 45°, chute 9,5 m/s)
             Brand = "Nanard", Model = "Brisa 16", Size = "M", Certification = "Hors EN", Cells = 54,
             FlatArea = 16.5f, ProjectedArea = 14.0f, FlatSpan = 8.9f, ProjectedSpan = 7.3f,
             RootChord = 2.2f, LineLength = 5.4f, TotalLineLength = 165f, CanopyMass = 3.6f, PtvMin = 65f, PtvMax = 100f,
@@ -375,6 +392,8 @@ namespace ChMickair.Sim
         public static WingSpec Zephyr() => new WingSpec
         {
             BrakeAsymGain = 1f,   // réglée sur ses propres critères (voir Acro)
+            BigEarsSpan = 0.12f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
+            StallForceTilt = 0.10f,   // E5 : force décrochée inclinée de 5,7° vers l'avant (profil épais réflexe) ; sans elle, parachutal stable en lâchant tout (banc : α 45°, chute 9,5 m/s)
             Brand = "Nanard", Model = "Zéphyr 22", Size = "M", Certification = "Hors EN", Cells = 56,
             FlatArea = 22.0f, ProjectedArea = 18.6f, FlatSpan = 10.5f, ProjectedSpan = 8.6f,
             RootChord = 2.4f, LineLength = 5.8f, TotalLineLength = 195f, CanopyMass = 4.1f, PtvMin = 60f, PtvMax = 95f,
@@ -417,7 +436,9 @@ namespace ChMickair.Sim
         /// pour apprendre les figures simples. Calage : trim 40, accéléré 52, finesse 7,5, chute mini 1,4 m/s.</summary>
         public static WingSpec Vortex() => new WingSpec
         {
+            AcroSet = AcroFigures.All,   // chantier 9 : régimes de voltige (looping, SAT, hélicoptère, infinity), AcroRegime
             BrakeAsymGain = 1f,   // réglée sur ses propres critères (voir Acro)
+            BigEarsSpan = 0.18f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
             Brand = "Ch'Mick", Model = "Vortex 3", Size = "M", Certification = "Non homologuée", Cells = 46,
             FlatArea = 21.0f, ProjectedArea = 18.0f, FlatSpan = 10.3f, ProjectedSpan = 8.4f,
             RootChord = 2.3f, LineLength = 6.0f, TotalLineLength = 200f, CanopyMass = 4.0f, PtvMin = 60f, PtvMax = 95f,
@@ -513,6 +534,8 @@ namespace ChMickair.Sim
         public static WingSpec Sprint() => new WingSpec
         {
             BrakeAsymGain = 1f,   // réglée sur ses propres critères (voir Acro)
+            BigEarsSpan = 0.12f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
+            StallForceTilt = 0.10f,   // E5 : force décrochée inclinée de 5,7° vers l'avant (profil épais réflexe) ; sans elle, parachutal stable en lâchant tout (banc : α 45°, chute 9,5 m/s)
             Brand = "Nanard", Model = "Sprint 11", Size = "M", Certification = "Hors EN", Cells = 46,
             FlatArea = 11.0f, ProjectedArea = 10.0f, FlatSpan = 6.9f, ProjectedSpan = 5.9f,
             RootChord = 1.9f, LineLength = 4.4f, TotalLineLength = 120f, CanopyMass = 2.9f, PtvMin = 65f, PtvMax = 95f,
@@ -552,6 +575,8 @@ namespace ChMickair.Sim
         public static WingSpec Volta() => new WingSpec
         {
             BrakeAsymGain = 1f,   // réglée sur ses propres critères (voir Acro)
+            BigEarsSpan = 0.12f,   // M2 : oreilles réduites (0,32 de la gamme = décrochage complet sur cette voile, banc : chute 9-12 m/s) ; la voile freine mais vole (Stalled = false, tailles S/M/L)
+            StallForceTilt = 0.10f,   // E5 : force décrochée inclinée de 5,7° vers l'avant (profil épais réflexe) ; sans elle, parachutal stable en lâchant tout (banc : α 45°, chute 9,5 m/s)
             Brand = "Nanard", Model = "Volta 13", Size = "M", Certification = "Hors EN", Cells = 48,
             FlatArea = 13.0f, ProjectedArea = 11.7f, FlatSpan = 7.55f, ProjectedSpan = 6.4f,
             RootChord = 2.0f, LineLength = 4.7f, TotalLineLength = 135f, CanopyMass = 3.1f, PtvMin = 65f, PtvMax = 100f,

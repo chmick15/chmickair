@@ -22,7 +22,7 @@ namespace ChMickair.Game.Play
         /// <summary>v26 : toast de ramassage (objet, pièces gagnées) : une file propre, un message à la fois, en bas au centre.</summary>
         void BuildPickups(Transform r)
         {
-            _pickupBox = UiKit.Panel(r, "Toast", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 300f), new Vector2(440f, 46f), 0.92f).rectTransform;
+            _pickupBox = UiKit.Panel(r, "Toast", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, MessageZones.ToastBottomHike), new Vector2(MessageZones.ToastWidth, MessageZones.ToastHeight), 0.92f).rectTransform;
             _pickupBar = UiKit.Box(_pickupBox, "Bordure", UiKit.Gold, UiKit.TopLeft, UiKit.TopLeft, Vector2.zero, new Vector2(5f, 46f));
             _pickupBar.raycastTarget = false;
             _pickupIcon = UiKit.Box(_pickupBox, "Icone", UiKit.Gold, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(24f, 0f), new Vector2(22f, 22f), UiKit.Circle);
@@ -32,9 +32,10 @@ namespace ChMickair.Game.Play
             _pickupRing.gameObject.SetActive(false);
             _pickupTxt = UiKit.Label(_pickupBox, "Texte", "", 18f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft,
                                      new Vector2(50f, -11f), new Vector2(376f, 24f), true);
-            _pickupTxt.textWrappingMode = TextWrappingModes.NoWrap;
-            _pickupTxt.overflowMode = TextOverflowModes.Ellipsis;
-            UiKit.Shrinkable(_pickupTxt, 0.6f);
+            // Charte : jamais de troncature (« … ») : le texte passe à la ligne et le cadre grandit avec lui (RefreshPickupsAndAdvice).
+            _pickupTxt.textWrappingMode = TextWrappingModes.Normal;
+            _pickupTxt.overflowMode = TextOverflowModes.Overflow;
+            UiKit.Rebase(_pickupTxt);
             _pickupBox.gameObject.SetActive(false);
         }
 
@@ -42,7 +43,7 @@ namespace ChMickair.Game.Play
         /// <summary>v26 : conseil du moniteur (à pied) : bandeau cyan au bas, étiquette « CONSEIL », texte sur deux lignes au plus.</summary>
         void BuildAdvice(Transform r)
         {
-            _adviceBox = UiKit.Panel(r, "Conseil", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 190f), new Vector2(660f, 58f), 0.92f).rectTransform;
+            _adviceBox = UiKit.Panel(r, "Conseil", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, MessageZones.TipBottomHike), new Vector2(MessageZones.TipWidth, MessageZones.TipHeight), 0.92f).rectTransform;
             _adviceBar = UiKit.Box(_adviceBox, "Bordure", UiKit.Cyan, UiKit.TopLeft, UiKit.TopLeft, Vector2.zero, new Vector2(5f, 58f));
             _adviceBar.raycastTarget = false;
             _adviceTag = UiKit.Label(_adviceBox, "Etiquette", "", 13f, UiKit.Cyan, TextAlignmentOptions.MidlineLeft, UiKit.TopLeft, UiKit.TopLeft,
@@ -58,7 +59,7 @@ namespace ChMickair.Game.Play
 
         /// <summary>Conseil du moniteur (v26) : bandeau du bas, à pied. Sa propre file ; un conseil reste lisible sept secondes.
         /// V33-RETRY-POSE : `anyMode` : conseil de reprise, montré aussi en mode parapente (au-dessus des invites de la voile).</summary>
-        public void Advice(string text, float seconds = 7f, bool anyMode = false) => _advice.Post(text, seconds, MessageKind.Event, anyMode ? 1 : 0);
+        public void Advice(string text, float seconds = 7f, bool anyMode = false) => _advice.Post(text, seconds, MessageKind.Event, anyMode ? 1 : 0, anyMode ? MessageScope.Any : MessageScope.OnFoot);
 
         /// <summary>V33-RETRY-POSE : Échap / B referment le conseil affiché. Renvoie vrai si la touche a servi.</summary>
         public bool DismissAdvice()
@@ -84,8 +85,8 @@ namespace ChMickair.Game.Play
             if (_toastPlaced && _toastInFlight == flight) return;
             _toastPlaced = true;
             _toastInFlight = flight;
-            if (flight) UiKit.Place(_pickupBox, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 64f), new Vector2(440f, 46f));
-            else UiKit.Place(_pickupBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 300f), new Vector2(440f, 46f));
+            if (flight) UiKit.Place(_pickupBox, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, MessageZones.ToastBottomFlight), new Vector2(MessageZones.ToastWidth, MessageZones.ToastHeight));
+            else UiKit.Place(_pickupBox, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, MessageZones.ToastBottomHike), new Vector2(MessageZones.ToastWidth, MessageZones.ToastHeight));
         }
 
         /// <summary>Toast et conseil (v26) : mise à jour chaque image (fondu, icône, texte, cadre selon le texte).</summary>
@@ -96,7 +97,8 @@ namespace ChMickair.Game.Play
             if (!modal)
             {
                 _pickups.Tick(dt);
-                _advice.Tick(dt);
+                // Charte : le conseil attend (minuterie figée) tant qu'une progression ou une alerte de sécurité occupe l'écran.
+                if (MessageArbiter.Allowed(MessageRole.Tip, ActiveMessageRoles())) _advice.Tick(dt);
             }
             var p = _pickups.Current;
             bool show = p != null && !modal;
@@ -118,13 +120,25 @@ namespace ChMickair.Game.Play
                 _pickupBar.color = new Color(c.r, c.g, c.b, fade);
                 _pickupIcon.color = new Color(c.r, c.g, c.b, fade);
                 _pickupRing.color = new Color(1f, 1f, 1f, fade);
-                if (_pickupTxt.text != p.Text) UiKit.SetText(_pickupTxt, p.Text);
+                if (_pickupTxt.text != p.Text)
+                {
+                    UiKit.SetText(_pickupTxt, p.Text);
+                    // Hauteur selon le texte (jamais coupé) : rembourrage 8 px haut et bas (texte de 18 px), borne basse = zone nominale.
+                    _pickupTxt.ForceMeshUpdate();
+                    float th = Mathf.Max(MessageZones.ToastHeight, MessageZones.BlockHeight(Mathf.Ceil(_pickupTxt.preferredHeight), 18f, 24f, 160f));
+                    _pickupBox.sizeDelta = new Vector2(MessageZones.ToastWidth, th);
+                    _pickupBar.rectTransform.sizeDelta = new Vector2(5f, th);
+                    var tr = _pickupTxt.rectTransform;
+                    tr.anchoredPosition = new Vector2(50f, -(th - Mathf.Ceil(_pickupTxt.preferredHeight)) * 0.5f);
+                    tr.sizeDelta = new Vector2(MessageZones.ToastWidth - 64f, Mathf.Ceil(_pickupTxt.preferredHeight));
+                    _pickupIcon.rectTransform.anchoredPosition = new Vector2(24f, 0f);
+                }
                 _pickupTxt.color = new Color(UiKit.Soft.r, UiKit.Soft.g, UiKit.Soft.b, fade);
             }
             var a = _advice.Current;
-            bool showA = a != null && (hike || a.Tag == 1) && !modal;
+            bool showA = a != null && (hike || a.Tag == 1) && !modal && MessageArbiter.Allowed(MessageRole.Tip, ActiveMessageRoles());
             // V33-RETRY-POSE : en mode parapente, au-dessus des invites de la voile (232 + 44 px) et sous le centre de l'écran.
-            float adviceY = hike ? 190f : 296f;
+            float adviceY = hike ? MessageZones.TipBottomHike : MessageZones.TipBottomFlight;
             if (!Mathf.Approximately(_adviceBox.anchoredPosition.y, adviceY)) _adviceBox.anchoredPosition = new Vector2(0f, adviceY);
             if (_adviceBox.gameObject.activeSelf != showA) _adviceBox.gameObject.SetActive(showA);
             if (!showA) return;
@@ -134,8 +148,8 @@ namespace ChMickair.Game.Play
                 UiKit.SetText(_adviceTag, Loc.Get("ADVICE_TAG"));
                 UiKit.SetText(_adviceTxt, a.Text);
                 _adviceTxt.ForceMeshUpdate();
-                float h = Mathf.Max(58f, 30f + Mathf.Ceil(_adviceTxt.preferredHeight));
-                _adviceBox.sizeDelta = new Vector2(660f, h);
+                float h = Mathf.Max(MessageZones.TipHeight, 32f + Mathf.Ceil(_adviceTxt.preferredHeight));
+                _adviceBox.sizeDelta = new Vector2(MessageZones.TipWidth, h);
                 _adviceBar.rectTransform.sizeDelta = new Vector2(5f, h);
             }
             _adviceBox.GetComponent<Image>().color = new Color(0.03f, 0.06f, 0.08f, 0.92f * fadeA);
@@ -158,12 +172,23 @@ namespace ChMickair.Game.Play
 
         /// <summary>Message de l'écran (une seule file, v18) : accueil, toast ou événement. `kind` règle la priorité : un message
         /// plus important interrompt l'autre, qui reprend ensuite ; un « Crash » est retiré quand on revole.</summary>
-        public void Message(string text, float seconds = 4f, MessageKind kind = MessageKind.Toast)
+        public void Message(string text, float seconds = 4f, MessageKind kind = MessageKind.Toast, MessageScope scope = MessageScope.Any)
         {
-            _queue.Post(text, seconds, kind);
+            _queue.Post(text, seconds, kind, 0, scope);
             _message.text = _queue.Text;
         }
 
+
+        /// <summary>V34 : le pilote change de lieu (téléportation, départ de leçon) : les messages éphémères d'avant (accueil, toasts, événements)
+        /// et les conseils de marche sont retirés ; les alertes (Crash) et les objectifs restent.</summary>
+        public void Relocated()
+        {
+            _queue.SetContext(MessageScope.OnFoot);   // le pilote est remis à pied : le toast d'arrivée posé juste après est de portée À pied
+            _advice.SetContext(MessageScope.OnFoot);
+            _queue.ClearTransient();
+            _advice.ClearScope(MessageScope.OnFoot);
+            _message.text = _queue.Text;
+        }
 
         /// <summary>Efface le message affiché et ceux en attente (v25.4 : au redémarrage d'une leçon ou d'une mission, l'ancien
         /// résultat ne reste pas à l'écran).</summary>

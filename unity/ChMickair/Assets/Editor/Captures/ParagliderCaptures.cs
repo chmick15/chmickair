@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using ChMickair.Game.Glider;
 using ChMickair.Sim;
@@ -406,8 +407,41 @@ namespace ChMickair.EditorTools
             v.Refresh();
         }
 
+        /// <summary>Hors boucle de jeu, la peau GPU d'un corps FBX n'est pas recalculée entre deux poses : chaque peau visible est figée
+        /// (BakeMesh) en maillage statique le temps du rendu, puis rétablie.</summary>
+        internal static List<(SkinnedMeshRenderer smr, GameObject go)> BakeSkins()
+        {
+            var list = new List<(SkinnedMeshRenderer, GameObject)>();
+            if (Application.isPlaying) return list;
+            foreach (var smr in Object.FindObjectsByType<SkinnedMeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                if (!smr.enabled || smr.sharedMesh == null) continue;
+                var baked = new Mesh();
+                smr.BakeMesh(baked, false);
+                var go = new GameObject("PeauFigee") { layer = smr.gameObject.layer };
+                go.transform.SetPositionAndRotation(smr.transform.position, smr.transform.rotation);
+                go.AddComponent<MeshFilter>().sharedMesh = baked;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterials = smr.sharedMaterials;
+                mr.shadowCastingMode = smr.shadowCastingMode;
+                smr.enabled = false;
+                list.Add((smr, go));
+            }
+            return list;
+        }
+
+        internal static void UnbakeSkins(List<(SkinnedMeshRenderer smr, GameObject go)> list)
+        {
+            foreach (var (smr, go) in list)
+            {
+                if (go != null) { var mf = go.GetComponent<MeshFilter>(); if (mf != null) Object.DestroyImmediate(mf.sharedMesh); Object.DestroyImmediate(go); }
+                if (smr != null) smr.enabled = true;
+            }
+        }
+
         internal static void Render(Camera cam, string dir, string name)
         {
+            var baked = BakeSkins();
             var desc = new RenderTextureDescriptor(W, H, RenderTextureFormat.ARGB32, 24) { msaaSamples = 4, sRGB = true };
             var rt = new RenderTexture(desc);
             cam.targetTexture = rt;
@@ -423,10 +457,14 @@ namespace ChMickair.EditorTools
             cam.targetTexture = null;
             Object.DestroyImmediate(rt);
             Object.DestroyImmediate(tex);
+            UnbakeSkins(baked);
         }
 
         internal static void SetupWorld()
         {
+            ChMickair.Game.Glider.PilotBodyFbx.AlwaysSkin = true;   // corps FBX : peau recalculée hors boucle de jeu
+            if (Arg("-fbx") == "off") ChMickair.Game.Glider.PilotBodyFbx.Enabled = false;   // « avant » : corps procédural de repli
+            if (Arg("-sex") == "woman") ChMickair.Game.Glider.PilotRig.SetSex(ChMickair.Sim.PilotSex.Woman);
             var sky = new Material(Shader.Find("Skybox/Procedural"));
             sky.SetFloat("_SunSize", 0.035f);
             sky.SetFloat("_AtmosphereThickness", 0.9f);

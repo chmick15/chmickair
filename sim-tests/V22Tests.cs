@@ -205,8 +205,11 @@ namespace ChMickair.Sim.Tests
         {
             Assert.That(T("MS_TIPS", 0), Does.Not.Contain("record du vol"));
             Assert.That(T("LOAD_TIP_12", 0), Does.Not.Contain("record du vol"));
-            Assert.That(T("MS_TIPS", 0), Does.Contain("point le plus haut de ce vol"));
-            Assert.That(T("LOAD_TIP_12", 1), Does.Contain("highest point of this flight"));
+            // v34 (chantier 11 + 1b) : la paie au-dessus du point le plus haut a été remplacée par le bilan de vol à paliers ;
+            // les astuces décrivent désormais le bilan et son plafond de 30 pièces.
+            Assert.That(T("MS_TIPS", 0), Does.Contain("bilan"));
+            Assert.That(T("MS_TIPS", 0), Does.Contain("30"));
+            Assert.That(T("LOAD_TIP_12", 0), Does.Not.Contain("150 m"));
         }
 
         [Test]

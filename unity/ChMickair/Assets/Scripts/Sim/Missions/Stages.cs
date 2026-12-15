@@ -502,6 +502,7 @@ namespace ChMickair.Sim
                 default:
                     throw new ArgumentException("Stage inconnu : " + e.Id);
             }
+            LessonHeights.Apply(steps);   // § 5 : hauteur minimale par étape
             return new LessonTask(steps, e.LandingIsSuccess);
         }
 

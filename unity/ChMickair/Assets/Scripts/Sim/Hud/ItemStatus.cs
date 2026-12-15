@@ -73,7 +73,7 @@ namespace ChMickair.Sim.Hud
                 case ItemStatus.Locked: return new Rgb(0.66f, 0.68f, 0.71f);      // gris
                 case ItemStatus.New: return new Rgb(1.00f, 0.60f, 0.88f);         // rose
                 case ItemStatus.Recommended: return new Rgb(0.30f, 0.90f, 0.86f); // turquoise
-                case ItemStatus.Equipped: return new Rgb(1.00f, 0.86f, 0.45f);    // or (l'accent du kit) : pastille PLEINE, texte encre
+                case ItemStatus.Equipped: return BrandPalette.Gold;                // or (l'accent du kit) : pastille PLEINE, texte encre
                 default: return new Rgb(0.90f, 0.92f, 0.95f);                     // possédé : blanc cassé
             }
         }
@@ -231,15 +231,15 @@ namespace ChMickair.Sim.Hud
         }
 
         /// <summary>Fond de panneau du kit (UiTheme.Panel) et d'une carte de liste (UiTheme.CardIdle), avec leur opacité.</summary>
-        public static readonly Rgb PanelRgb = new Rgb(0.02f, 0.03f, 0.045f);
-        public const double PanelAlpha = 0.92;
-        public static readonly Rgb CardRgb = new Rgb(0.20f, 0.25f, 0.29f);
-        public const double CardAlpha = 0.96;
+        public static readonly Rgb PanelRgb = BrandPalette.Night;   // charte : BrandPalette (source unique)
+        public const double PanelAlpha = BrandPalette.PanelAlpha;
+        public static readonly Rgb CardRgb = BrandPalette.Ridge;
+        public const double CardAlpha = BrandPalette.CardAlpha;
         /// <summary>Fond de la pastille d'état (sombre, lisible sur une carte choisie dorée).</summary>
         public static readonly Rgb ChipRgb = new Rgb(0.04f, 0.05f, 0.06f);
         public const double ChipAlpha = 0.90;
         /// <summary>Encre du kit (texte sur fond doré).</summary>
-        public static readonly Rgb Ink = new Rgb(0.07f, 0.08f, 0.07f);
+        public static readonly Rgb Ink = BrandPalette.Ink;
 
         /// <summary>Fond réel d'une carte de liste : carte sur panneau sur la scène `scene`.</summary>
         public static Rgb CardOver(Rgb scene) => Over(CardRgb, CardAlpha, Over(PanelRgb, PanelAlpha, scene));

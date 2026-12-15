@@ -56,6 +56,6 @@ paragliding, flight-sim, hike-and-fly, outdoors, sports, relaxing, singleplayer,
 ## Visuals to upload
 | itch slot | Repository file | Notes |
 |---|---|---|
-| Cover (630 × 500, required) | `branding/itch_cover.png` | ready to use |
+| Cover (630 × 500, required) | `branding/itch-cover-630x500.png` | ready to use |
 | Screenshots (suggested order) | `screenshots/05_hud.png`, `01_titre.png`, `03_velo.png`, `02_vol.png`, `04_pieces.png` | 05 first: the wing is deployed above the valley |
 | New shots wanted | see `docs/fr/captures-a-prendre.md` | inflation at launch, competition, cable car |

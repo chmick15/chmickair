@@ -28,7 +28,7 @@ namespace ChMickair.Sim.Tests
             foreach (var m in MissionCatalog.All())
             {
                 var preset = WeatherPreset.ById(m.Preset);
-                if (m.Kind == MissionKind.Lift || preset.ThermalMs >= MissionFeasibility.ThermalMinMs) continue;
+                if (m.Kind == MissionKind.Altitude || preset.ThermalMs >= MissionFeasibility.ThermalMinMs) continue;
                 var rep = MissionFeasibility.Evaluate(m, TestData.Region, Glide);
                 Assert.LessOrEqual(rep.RequiredGlide, Glide, m.Id + " : finesse requise sans ascendance");
                 Assert.LessOrEqual(rep.ClimbNeededM, 0f, m.Id + " : pas de montée sans ascendance");
@@ -52,7 +52,7 @@ namespace ChMickair.Sim.Tests
         {
             foreach (var m in MissionCatalog.All())
             {
-                if (m.Kind == MissionKind.Lift || m.Kind == MissionKind.Precision) continue;
+                if (m.Kind == MissionKind.Altitude || m.Kind == MissionKind.Precision) continue;
                 var rep = MissionFeasibility.Evaluate(m, TestData.Region, Glide);
                 if (rep.FeasibleWithoutLift) Assert.Greater(rep.ArrivalAglM, 0f, m.Id);
             }
@@ -85,9 +85,9 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void ALiftMissionNeedsMeasuredLiftNotJustAThermalPreset()   // v27 : gain = ascendance mesurée (vent > chute), pas le préréglage
         {
-            var calm = new MissionDef { Id = "calm_lift", Kind = MissionKind.Lift, Launch = "deco_cumulus", TargetM = 200f, Preset = "calm" };
+            var calm = new MissionDef { Id = "calm_lift", Kind = MissionKind.Altitude, Launch = "deco_cumulus", TargetM = 200f, Preset = "calm" };
             Assert.IsFalse(MissionFeasibility.Evaluate(calm, TestData.Region, Glide).FeasibleWithThermals, "calme : aucune ascendance");
-            var ridge = new MissionDef { Id = "ridge_lift", Kind = MissionKind.Lift, Launch = "deco_soaring", TargetM = 80f, Preset = "soaring" };
+            var ridge = new MissionDef { Id = "ridge_lift", Kind = MissionKind.Altitude, Launch = "deco_soaring", TargetM = 80f, Preset = "soaring" };
             Assert.IsTrue(MissionFeasibility.Evaluate(ridge, TestData.Region, Glide).FeasibleWithThermals, "crête : ascendance mesurée");
         }
     }

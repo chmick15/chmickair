@@ -21,7 +21,7 @@ using System.Numerics;
 namespace ChMickair.Sim
 {
     /// <summary>Emplacements. Accessory : pas d'emplacement unique (plusieurs accessoires à la fois).</summary>
-    public enum ShopSlot { Wing, Harness, Jacket, Helmet, Gloves, Pants, Shoes, Softshell, Rescue, Accessory }
+    public enum ShopSlot { Wing, Harness, Jacket, Helmet, Gloves, Pants, Shoes, Softshell, Rescue, Headwear, Neck, Accessory }
 
     /// <summary>Effet de jeu d'un article (en plus de son poids).</summary>
     public enum ArticleEffect { None, Cocoon, Hiking, Flask, Anemometer, Vario, Sunglasses, Radio, Gps, Rescue, Compass, LightPack }
@@ -88,6 +88,9 @@ namespace ChMickair.Sim
         public const string DefaultSoftshell = "softshell_none_aucun";
         /// <summary>Pas de parachute de secours (départ) : rien dans la sellette, zéro gramme.</summary>
         public const string DefaultRescue = "rescue_none_aucun";
+        /// <summary>Rien sur la tête, rien au cou (départ) : casquettes, bonnets et tours de cou s'achètent ensuite (agent 3/3).</summary>
+        public const string DefaultHeadwear = "headwear_none_aucun";
+        public const string DefaultNeck = "neck_none_aucun";
 
         /// <summary>Prix minimum d'un coloris de plus (un modèle gratuit garde des coloris payants).</summary>
         public const int ColourFloorPrice = 6;
@@ -255,7 +258,7 @@ namespace ChMickair.Sim
         public static readonly ShopSlot[] WornSlots =
         {
             ShopSlot.Wing, ShopSlot.Harness, ShopSlot.Jacket, ShopSlot.Helmet, ShopSlot.Gloves,
-            ShopSlot.Pants, ShopSlot.Shoes, ShopSlot.Softshell, ShopSlot.Rescue,
+            ShopSlot.Pants, ShopSlot.Shoes, ShopSlot.Softshell, ShopSlot.Rescue, ShopSlot.Headwear, ShopSlot.Neck,
         };
 
         /// <summary>Exemplaires de voile du catalogue (modèles × tailles × coloris) : 270.</summary>
@@ -302,6 +305,8 @@ namespace ChMickair.Sim
                 case ShopSlot.Shoes: return DefaultShoes;
                 case ShopSlot.Softshell: return DefaultSoftshell;
                 case ShopSlot.Rescue: return DefaultRescue;
+                case ShopSlot.Headwear: return DefaultHeadwear;
+                case ShopSlot.Neck: return DefaultNeck;
                 default: return "";
             }
         }
@@ -320,6 +325,8 @@ namespace ChMickair.Sim
                 case ShopSlot.Shoes: return "shoes";
                 case ShopSlot.Softshell: return "softshell";
                 case ShopSlot.Rescue: return "rescue";
+                case ShopSlot.Headwear: return "headwear";
+                case ShopSlot.Neck: return "neck";
                 default: return "accessory";
             }
         }

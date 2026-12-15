@@ -32,6 +32,9 @@ namespace ChMickair.Game.UI
     public struct GearPreviewLook
     {
         public Color Jacket, Glove, Helmet, Harness, Pants, Boot, Softshell;
+        /// <summary>Couvre-chef et tour de cou (agent 3/3) ; HeadwearInstead : le couvre-chef essayé remplace le casque.</summary>
+        public Color Headwear, Neck;
+        public bool HeadwearInstead;
         /// <summary>Formes portées (modèles de vêtements) : le pilote de l'aperçu est refait si elles changent.</summary>
         public OutfitStyles Styles;
         public WingSpec Wing;
@@ -96,7 +99,7 @@ namespace ChMickair.Game.UI
         /// pantalon, pieds pour les chaussures, buste pour la veste et les gants), puis le cadrage de la catégorie. Les
         /// vignettes gardent ShotOf.</summary>
         public static GearShot ZoneShotOf(ChMickair.Sim.ShopSlot slot)
-            => slot == ChMickair.Sim.ShopSlot.Helmet ? GearShot.Head
+            => slot == ChMickair.Sim.ShopSlot.Helmet || slot == ChMickair.Sim.ShopSlot.Headwear || slot == ChMickair.Sim.ShopSlot.Neck ? GearShot.Head
              : slot == ChMickair.Sim.ShopSlot.Pants ? GearShot.Legs
              : slot == ChMickair.Sim.ShopSlot.Shoes ? GearShot.Feet
              : slot == ChMickair.Sim.ShopSlot.Jacket || slot == ChMickair.Sim.ShopSlot.Softshell
@@ -288,6 +291,8 @@ namespace ChMickair.Game.UI
             PilotRig.SetGearColors(look.Jacket, look.Glove, look.Helmet);
             PilotRig.SetHarnessColor(look.Harness);
             PilotRig.SetWearColors(look.Pants, look.Boot, look.Softshell);
+            PilotRig.SetHeadwearColors(look.Headwear, look.Neck);
+            PilotRig.SetHeadwearInstead(look.HeadwearInstead);
             PilotRig.SetGearStyles(look.Styles);     // avant Rebuild : la voile et le pilote neufs prennent ces formes
             PilotRig.SetAccessories(look.Acc);       // accessoires visibles (refait le pilote seulement s'ils changent)
         }
@@ -418,8 +423,9 @@ namespace ChMickair.Game.UI
             bool any = false;
             foreach (var r in _view.GetComponentsInChildren<Renderer>(false))
             {
-                if (!any) { b = r.bounds; any = true; }
-                else b.Encapsulate(r.bounds);
+                var rb = TightBounds(r);
+                if (!any) { b = rb; any = true; }
+                else b.Encapsulate(rb);
             }
             if ((_shot == GearShot.Head || _shot == GearShot.Legs || _shot == GearShot.Feet) && any)
             {
@@ -454,6 +460,21 @@ namespace ChMickair.Game.UI
             _focus += Vector3.up * 0.2f;
             _dist = radius / Mathf.Sin(Fov * 0.5f * Mathf.Deg2Rad) * 0.92f;
             _framed = true;
+        }
+
+        /// <summary>Boîte d'un rendu pour le cadrage. Le corps FBX est une peau (SkinnedMeshRenderer) dont la boîte de culling est volontairement grande (2,6 m : la peau est
+        /// conduite à la main, ses bornes ne se mettent pas à jour) : prise telle quelle, elle faisait un pilote minuscule et des cadrages de zone décalés. Pour une peau, la
+        /// boîte est celle de ses os, élargie de 10 cm (épaisseur des membres) ; les pièces du jeu (casque, bottes…) donnent le haut de la tête et le bas des pieds.</summary>
+        static Bounds TightBounds(Renderer r)
+        {
+            if (r is SkinnedMeshRenderer smr && smr.bones != null && smr.bones.Length > 0 && smr.bones[0] != null)
+            {
+                var b = new Bounds(smr.bones[0].position, Vector3.zero);
+                foreach (var bone in smr.bones) if (bone != null) b.Encapsulate(bone.position);
+                b.Expand(0.20f);
+                return b;
+            }
+            return r.bounds;
         }
 
         /// <summary>Couche de l'aperçu, pas d'ombres portées ni reçues (la scène de la vallée est loin).</summary>

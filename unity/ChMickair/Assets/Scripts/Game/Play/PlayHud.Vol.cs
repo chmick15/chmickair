@@ -65,7 +65,7 @@ namespace ChMickair.Game.Play
             // V33-ECOLE-FLUX : le bandeau de résultat d'une leçon, d'un stage ou d'un défi est au même endroit : le guide attend
             // qu'il disparaisse (3 s, ou Échap / B), un seul panneau à la fois.
             bool missionBanner = _owner.Missions != null && _owner.Missions.BannerVisible;
-            bool visible = _recovery.Active && !_owner.GroundMenuOpen && !resultUp && !missionBanner;
+            bool visible = _recovery.Active && ModalOrder.StepsListAllowed(false, _owner.Rewards != null && _owner.Rewards.BilanShown, _owner.GroundMenuOpen) && !resultUp && !missionBanner;
             _recPanel.gameObject.SetActive(visible);
             if (!visible) return;
             bool pad = Gamepad.current != null;
@@ -105,6 +105,18 @@ namespace ChMickair.Game.Play
         TextMeshProUGUI _helpChip;
         /// <summary>F1 a ouvert la ligne d'aide complète (en vol, essentiel) ; le mode complet la montre en permanence.</summary>
         bool _helpOpen;
+        /// <summary>Charte des messages : une progression (étalage, pliage, remise) ou une alerte de sécurité (fermeture, décrochage,
+        /// secours, chute rapide) est à l'écran ; le conseil et l'aide contextuelle s'effacent devant elles (MessageArbiter).</summary>
+        bool _progressUp, _safetyUp;
+
+        /// <summary>Rôles de message actifs cette image (charte, MessageArbiter).</summary>
+        ActiveRoles ActiveMessageRoles()
+        {
+            var r = ActiveRoles.None;
+            if (_progressUp) r |= ActiveRoles.Progress;
+            if (_safetyUp) r |= ActiveRoles.Safety;
+            return r;
+        }
 
         void BuildProgress(Transform g)
         {
@@ -112,10 +124,11 @@ namespace ChMickair.Game.Play
                                      new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 18f), new Vector2(180f, 22f), true);
             _helpChip.textWrappingMode = TextWrappingModes.NoWrap;
             _hudBlocks.Add(("AideF1", _helpChip.rectTransform));
-            // v25 : au-dessus des freins (zone réservée : leur bord haut est à 192 px du bas).
-            _progress = UiKit.Obj(g, "Progression", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 214f), new Vector2(620f, 52f));
+            // Charte des messages : zone « progression » seule, au-dessus de la rangée des touches (232 + 40 + 16 px) ; elle n'a plus de doublon
+            // dans l'aide du haut ni dans l'invite du bas (qui ne garde que « Espace maintenu : plus vite »).
+            _progress = UiKit.Obj(g, "Progression", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, MessageZones.ProgressBottom), new Vector2(MessageZones.ProgressWidth, MessageZones.ProgressHeight));
             _progressTxt = UiKit.Backed(_progress, "Texte", "", 24f, UiKit.Gold, TextAlignmentOptions.Center, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                                       new Vector2(0f, -2f), new Vector2(620f, 32f));
+                                       new Vector2(0f, 0f), new Vector2(MessageZones.ProgressWidth, 32f));
             var bar = UiKit.Box(_progress, "Barre", new Color(0f, 0f, 0f, 0.5f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 6f), new Vector2(360f, 8f));
             _progressFill = UiKit.Box(bar.transform, "Niveau", UiKit.Gold, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(360f, 8f));
             _progress.gameObject.SetActive(false);
@@ -151,10 +164,14 @@ namespace ChMickair.Game.Play
             string status = "";
             // Fermeture : seulement en vol. Une voile posée (Settling, Landed, Crashed) ou en étalage/pliage/remise n'est pas fermée.
             bool inFlight = pg.CurrentState == Paraglider.State.Flying && pg.Stowage == Paraglider.WingStowage.Spread;
-            if (pg.CurrentState == Paraglider.State.Rescue) status = Loc.Get("FH_RESCUE");
+            if (pg.CurrentState == Paraglider.State.Rescue)
+                status = Loc.Get(pg.Rescue.OpenStage == RescueChute.Stage.Throw ? "FH_RESCUE_THROW"
+                                 : pg.Rescue.OpenStage == RescueChute.Stage.Inflating ? "FH_RESCUE_OPENING" : "FH_RESCUE");
             else if (pg.BigEars) status = Loc.Get("FH_BIG_EARS");
             else if (inFlight && pg.CollapsedFraction > 0.1f) status = Loc.F("FH_COLLAPSED", Mathf.Round(pg.CollapsedFraction * 100f));
             else if (inFlight && pg.Stalled) status = Loc.Get("FH_STALLED");
+            _safetyUp = status.Length > 0 || AccessRules.SinkAlert(pg.CurrentState == Paraglider.State.Flying, pg.Vario,
+                GearLoadout.HasWristVario(PlayerInventory.Shared) ? GameSettings.SinkAlarm : ChMickair.Sim.Audio.VarioLaw.SinkAlarmDefault);
             // Lot 1 : le vent est fusionné au compas (direction d'où il vient, vitesse avec l'anémomètre), lu au pilote.
             var pilot = pg.PilotWorldPosition();
             var wind = _owner.Weather.WindAt(pilot, (float)_owner.Weather.TimeS);
@@ -273,6 +290,7 @@ namespace ChMickair.Game.Play
         {
             bool spreading = pg.Stowage == Paraglider.WingStowage.Spreading;
             bool folding = pg.Stowage == Paraglider.WingStowage.Folding;
+            _progressUp = spreading || folding || pg.RightingProgress > 0f;
             // Remise de la voile posée (frein tenu 3 s) : même barre, pourcentage de la remise.
             if (!spreading && !folding && pg.RightingProgress > 0f)
             {
@@ -300,7 +318,7 @@ namespace ChMickair.Game.Play
             else
             {
                 // v25.4 : même zone libre que LayoutZones (350 à 1262) ; la hauteur et la position verticale viennent de LayoutZones.
-                const float helpLeft = 350f, helpRight = 1262f;
+                const float helpLeft = MessageZones.StackLeft, helpRight = MessageZones.StackRight;
                 UiKit.Place(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - 800f, rt.anchoredPosition.y),
                             new Vector2(helpRight - helpLeft, rt.sizeDelta.y));
             }
@@ -324,27 +342,14 @@ namespace ChMickair.Game.Play
         /// annoncées que si les incidents sont activés.</summary>
         static string GliderHelp(Paraglider pg)
         {
-            if (pg.Stowage == Paraglider.WingStowage.Spreading) return Loc.Get("HELP_SPREAD");
-            if (pg.Stowage == Paraglider.WingStowage.Folding) return Loc.Get("HELP_FOLDING");
-            // v29 : cobra en cours (voile devant le pilote) : ce qu'il faut faire à chaque étape.
-            if (pg.CobraOn && pg.CurrentState == Paraglider.State.Inflating) return Loc.Get("HELP_COBRA");
-            switch (pg.CurrentState)
-            {
-                case Paraglider.State.Inflating:
-                case Paraglider.State.Ground: return Loc.Get("HELP_FLIGHT_INFLATE");
-                case Paraglider.State.Flying:
-                    return Loc.Get("HELP_FLIGHT") + (GameSettings.Incidents ? "   ·   " + Loc.Get("HELP_COLLAPSES") : "")
-                        + (GearLoadout.HasRescue(PlayerInventory.Shared) && !pg.Rescue.Used ? "   ·   " + Loc.Get("HELP_RESCUE_KEY") : "")
-                        + "   ·   " + Loc.Get("V32U_KEY_PHOTO");   // v32 : touche O (défis photo), en vol
-                case Paraglider.State.Rescue: return Loc.Get("HELP_RESCUE");
-                case Paraglider.State.Landed: return Loc.Get(pg.CanRelaunchFromLanded ? "HELP_LANDED" : "HELP_LANDED_NO");
-                case Paraglider.State.Settling: return Loc.Get("HELP_SETTLING");
-                case Paraglider.State.Aborted: return Loc.Get("HELP_ABORTED");
-                case Paraglider.State.InTree: return Loc.Get("HELP_TREE");
-                case Paraglider.State.Crashed:
-                    return Loc.Get(pg.CollapsedFraction < Paraglider.CanopyDownFraction ? "HELP_CRASH_LOWER" : "HELP_CRASH");
-            }
-            return "";
+            // Charte des messages : étalage et pliage ont leur progression (centre) et leur touche (rangée du bas) ; l'aide du haut
+            // ne les répète plus. V34 : la table état -> clé est dans Sim/Hud/AidRules (testée).
+            string key = AidRules.GliderKey(pg.CurrentState, pg.Stowage, pg.CobraOn, pg.CanRelaunchFromLanded, pg.CollapsedFraction < Paraglider.CanopyDownFraction);
+            if (key.Length == 0) return "";
+            if (key != "HELP_FLIGHT") return Loc.Get(key);
+            return Loc.Get(key) + (GameSettings.Incidents ? "   ·   " + Loc.Get("HELP_COLLAPSES") : "")
+                + (GearLoadout.HasRescue(PlayerInventory.Shared) && !pg.Rescue.Used ? "   ·   " + Loc.Get("HELP_RESCUE_KEY") : "")
+                + "   ·   " + Loc.Get("V32U_KEY_PHOTO");   // v32 : touche O (défis photo), en vol
         }
     }
 }

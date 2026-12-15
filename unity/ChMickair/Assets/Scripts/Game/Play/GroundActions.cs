@@ -2,6 +2,7 @@ using System;
 using ChMickair.Game.UI;
 using ChMickair.Game.UI.Kit;
 using ChMickair.Sim;
+using ChMickair.Sim.Hud;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,7 +24,7 @@ namespace ChMickair.Game.Play
         const int Slots = 4;
         const float PanelW = 540f, PanelH = 452f;
         // Lot UI-2 : lignes en cartes du kit (icône, libellé), raison d'un choix impossible en Légende sous la ligne.
-        const float RowH = 48f, RowGap = 8f, ReasonLineH = 24f, ReasonCharsPerLine = 52f;
+        const float RowH = 48f, RowGap = 8f, RowStep = RowH + RowGap, RowsTop = 80f, ReasonLineH = 24f, ReasonCharsPerLine = 52f;
 
         /// <summary>Déclenché quand le joueur valide une ligne : l'action est exécutée par ValleyBootstrap.</summary>
         readonly Action<GroundAction> _choose;
@@ -33,8 +34,9 @@ namespace ChMickair.Game.Play
         readonly TextMeshProUGUI[] _labels = new TextMeshProUGUI[Slots];
         readonly GroundItem[] _items = new GroundItem[Slots];
         int _count, _sel;
-        // Raison d'une ligne grisée (v21) : affichée sous cette ligne, à la place de la ligne suivante.
-        readonly TextMeshProUGUI[] _reasons = new TextMeshProUGUI[Slots];
+        // Pastille « Conseillé » de chaque ligne et UNE seule raison pour les lignes grisées (retours client 2026-12-14).
+        readonly TextMeshProUGUI[] _badges = new TextMeshProUGUI[Slots];
+        TextMeshProUGUI _reason;
         // v23 : « Fermer » est la dernière case du cycle ↑↓ (indice _count) ; Entrée ou clic le ferment.
         Button _close;
         Paraglider _pg;
@@ -74,14 +76,19 @@ namespace ChMickair.Game.Play
             for (int i = 0; i < Slots; i++)
             {
                 int slot = i;
-                var b = Widgets.ListCard(_panel, "", null, null, IconKind.Arrow, UiTheme.Accent, false, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                                         new Vector2(0f, -86f - 58f * i), new Vector2(PanelW - 48f, RowH), () => Choose(slot));
+                // Valeur " " : réserve la pastille « Conseillé » à droite (affichée sur la ligne recommandée seulement).
+                var b = Widgets.ListCard(_panel, "", null, " ", IconKind.Arrow, UiTheme.Accent, false, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                         new Vector2(0f, -RowsTop - RowStep * i), new Vector2(PanelW - 48f, RowH), () => Choose(slot));
                 _buttons[i] = b;
-                _labels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
-                _reasons[i] = Widgets.Paragraph(_panel, "Raison" + i, TextSize.Caption, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                                                new Vector2(0f, -86f - 58f * i), PanelW - 64f, UiTheme.TextSecondary);
-                _reasons[i].gameObject.SetActive(false);
+                // Le titre est le texte « Titre » de la carte (à droite de l'icône) : le « Texte » du bouton, en dessous, reste vide.
+                // Avant, on écrivait dans « Texte » (marge 12 px) et le chevron recouvrait la première lettre.
+                _labels[i] = b.transform.Find("Titre").GetComponent<TextMeshProUGUI>();
+                _badges[i] = b.transform.Find("Valeur").GetComponent<TextMeshProUGUI>();
             }
+            // Une seule ligne d'explication pour tout le menu, sous les lignes (position et hauteur dans Refresh).
+            _reason = Widgets.Paragraph(_panel, "Raison", TextSize.Caption, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                                        new Vector2(0f, -RowsTop), PanelW - 2f * UiTheme.Space.Section, UiTheme.TextSecondary);
+            _reason.gameObject.SetActive(false);
             Widgets.Text(_panel, "Aide", Loc.Get("GA_HINT"), TextSize.Caption, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 62f),
                          new Vector2(PanelW - 32f, 22f), TextAlignmentOptions.Center);
             _close = Widgets.Button(_panel, Loc.Get("GA_CLOSE"), Role.Ghost, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
@@ -123,6 +130,13 @@ namespace ChMickair.Game.Play
             Refresh(pg);
         }
 
+        /// <summary>Une autre modale passe devant (bilan de vol, résultat, moniteur) : le menu se ferme et pourra se rouvrir seul ensuite.</summary>
+        public void Suspend()
+        {
+            _autoDone = false;
+            Close();
+        }
+
         public void Close()
         {
             _open = false;
@@ -146,35 +160,36 @@ namespace ChMickair.Game.Play
             _pg = pg;
             var items = GroundMenu.Items(pg);
             _count = Math.Min(items.Count, Slots);
-            // Lignes empilées ; sous une ligne grisée, sa raison (v21) : la hauteur suit le texte.
-            float y = 86f;
+            // Lignes empilées (grille de 8 px), la recommandée marquée ; une seule raison sous la dernière ligne.
+            int reco = GroundMenu.Recommended(items);
             for (int i = 0; i < Slots; i++)
             {
                 bool shown = i < _count;
                 _buttons[i].gameObject.SetActive(shown);
-                _reasons[i].gameObject.SetActive(false);
                 if (!shown) continue;
                 _items[i] = items[i];
                 UiKit.SetText(_labels[i], Loc.Get(LabelKey(items[i].Action)));
-                _buttons[i].interactable = items[i].Enabled;
+                UiKit.SetText(_badges[i], i == reco ? Loc.Get("GA_NEXT") : "");
+                UiKit.SetInteractable(_buttons[i], items[i].Enabled);
                 // Couleur du texte : pas pendant le focus (le texte y est sombre sur fond doré, v23).
                 var fl = _buttons[i].GetComponent<UiKit.FocusLabel>();
                 if (fl == null || !fl.IsOn) _labels[i].color = items[i].Enabled ? UiTheme.TextPrimary : UiTheme.TextMuted;
-                ((RectTransform)_buttons[i].transform).anchoredPosition = new Vector2(0f, -y);
-                y += RowH + RowGap;
-                if (items[i].Enabled) continue;
-                string why = Loc.Get(GroundMenu.WhyKey(pg, items[i].Action));
-                int lines = Mathf.Clamp(Mathf.CeilToInt(why.Length / ReasonCharsPerLine), 1, 3);
-                UiKit.SetText(_reasons[i], why);
-                _reasons[i].gameObject.SetActive(true);
-                var rr = (RectTransform)_reasons[i].transform;
-                rr.anchoredPosition = new Vector2(0f, -(y - RowGap + 2f));
-                rr.sizeDelta = new Vector2(PanelW - 64f, lines * ReasonLineH + 4f);
-                y += lines * ReasonLineH + 6f;
             }
-            // Hauteur du panneau selon les lignes et les raisons (pas de vide) ; aide et bouton Fermer en bas.
-            float rowsEnd = Mathf.Max(y, 86f + RowH + RowGap);
-            _panel.sizeDelta = new Vector2(PanelW, rowsEnd + 116f);
+            float y = RowsTop + Mathf.Max(_count, 1) * RowStep;
+            string whyKey = GroundMenu.SingleReasonKey(pg, items);
+            _reason.gameObject.SetActive(whyKey != null);
+            if (whyKey != null)
+            {
+                string why = Loc.Get(whyKey);
+                int lines = Mathf.Clamp(Mathf.CeilToInt(why.Length / ReasonCharsPerLine), 1, 3);
+                UiKit.SetText(_reason, why);
+                var rr = (RectTransform)_reason.transform;
+                rr.anchoredPosition = new Vector2(0f, -y);
+                rr.sizeDelta = new Vector2(PanelW - 2f * UiTheme.Space.Section, lines * ReasonLineH);
+                y += lines * ReasonLineH + UiTheme.Space.Tight;
+            }
+            // Hauteur du panneau selon les lignes et la raison (pas de vide) ; aide et bouton Fermer en bas.
+            _panel.sizeDelta = new Vector2(PanelW, y + 112f);
             if (_count == 0) return;
             // Sélection : la première ligne possible si la sélection courante n'est plus valable (_count = « Fermer »).
             if (_sel > _count || (_sel < _count && !_items[_sel].Enabled)) _sel = FirstEnabled();

@@ -7,7 +7,7 @@ using System.Numerics;
 // utile (du décollage à l'arrivée, sol + marge) ; une mission de balises doit aussi ne pas exiger de passer au-dessus
 // d'un sommet plus haut que le décollage. Le vent n'est pas pris en compte (estimation). Une mission sans ascendance
 // doit tenir avec la finesse de la voile ; une mission dont le préréglage a des thermiques tient avec une marge de
-// finesse et une montée limitée (les thermiques font le reste). v27 : une mission de gain (Lift) n'est plus faisable sur la
+// finesse et une montée limitée (les thermiques font le reste). v27 : une mission de gain (Altitude) n'est plus faisable sur la
 // seule foi du préréglage : il faut une ascendance mesurée (vent vertical > chute de la voile) dans LiftReachM du décollage.
 namespace ChMickair.Sim
 {
@@ -64,7 +64,7 @@ namespace ChMickair.Sim
             var launch = region.Poi(m.Launch);
             if (launch == null) return new FeasibilityReport(float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, false, false);
             float h0 = launch.Y;
-            if (m.Kind == MissionKind.Lift)
+            if (m.Kind == MissionKind.Altitude)
             {
                 // Une mission de gain se fait dans l'ascendance : faisable si le vent mesuré (relief, préréglage, heure) dépasse
                 // la chute de la voile dans LiftReachM, à au moins LiftMinShare des instants (v27 : mesure, plus le seul préréglage).

@@ -35,8 +35,10 @@ namespace ChMickair.Game.UI
         const string NextScene = "Chargement";
         const string BackgroundFile = "Titre/fond_vallee.jpg";
         const float FadeInS = 0.8f, FadeOutS = 0.6f, LoadAfterS = 1.2f;
-        const float VeilAlpha = 0.36f;                // voile sombre sur la vallée (≤ 40 %)
-        const float ColX = 144f, BtnW = 520f, BtnH = 56f, BtnGap = 16f, BtnY = 368f;   // v24 : colonne élargie (sous-ligne de « Continuer »)
+        const float VeilAlpha = 0f;                   // bloc 4 : le voile Nuit (≥ 60 % à gauche) est déjà dans le montage ; repli : image de la vallée + 36 %
+        const float FallbackVeil = 0.36f;
+        const float LogoW = 560f;                      // largeur du logo horizontal (référence 1920 × 1080)
+        const float ColX = 144f, BtnW = 520f, BtnH = 56f, BtnGap = 16f, BtnY = 372f;   // v24 : colonne élargie (sous-ligne de « Continuer »)
         const float ContH = 76f;                       // v24 : « Continuer » sur deux lignes (titre, puis nom · lieu · pièces)
         const float RowH = 62f;                        // ligne de réglage / de crédit
         static readonly Vector2 TL = UiKit.TopLeft;
@@ -144,11 +146,13 @@ namespace ChMickair.Game.UI
             UiKit.Stretch(bgRect);
             _bg = bgRect.gameObject.AddComponent<RawImage>();
             _bg.raycastTarget = false;
-            var tex = LoadBackground();
+            var tex = BrandArt.Montage((float)Screen.width / Mathf.Max(1, Screen.height));
+            bool montage = tex != null;
+            if (!montage) tex = LoadBackground();
             _bg.texture = tex;
             _bg.color = tex != null ? Color.white : new Color(0.1f, 0.14f, 0.17f, 1f);
             FitBackground();
-            var veil = UiKit.Box(_root, "Voile", new Color(0.02f, 0.03f, 0.04f, VeilAlpha), Mid, Mid, Vector2.zero, Vector2.zero, UiKit.Pixel);
+            var veil = UiKit.Box(_root, "Voile", new Color(UiTheme.Scrim.r, UiTheme.Scrim.g, UiTheme.Scrim.b, montage ? VeilAlpha : FallbackVeil), Mid, Mid, Vector2.zero, Vector2.zero, UiKit.Pixel);
             UiKit.Stretch(veil.rectTransform);
             veil.raycastTarget = false;
 
@@ -156,13 +160,24 @@ namespace ChMickair.Game.UI
             UiKit.Stretch(main);
             _mainGroup = main.gameObject.AddComponent<CanvasGroup>();
 
-            var logo = UiKit.Label(main, "Logo", "Ch'Mickair", LogoSize, UiTheme.Accent, TextAlignmentOptions.MidlineLeft, TL, TL, V(ColX - 4f, 110f), new Vector2(1100f, 150f));
-            logo.raycastTarget = false;
-            // Sous-titre : taille « Titre » du thème, en gris clair, sous un filet doré court.
-            var sub = UiKit.Label(main, "Sous-titre", "", UiTheme.Size(TextSize.Title), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft, TL, TL,
-                                  V(ColX, 268f), new Vector2(1000f, 40f));
+            // Bloc 4 : le logo horizontal de la charte (symbole, nom, slogan ; zone de protection comprise) remplace le texte « Ch'Mickair ».
+            var logoTex = BrandArt.Logo;
+            if (logoTex != null)
+            {
+                var logoRect = UiKit.Obj(main, "Logo", TL, TL, V(ColX - 36f, 36f), new Vector2(LogoW, LogoW / BrandArt.LogoAspect));
+                var logoImg = logoRect.gameObject.AddComponent<RawImage>();
+                logoImg.texture = logoTex;
+                logoImg.raycastTarget = false;
+            }
+            else
+            {
+                var logo = UiKit.Label(main, "Logo", "Ch'Mickair", LogoSize, UiTheme.Accent, TextAlignmentOptions.MidlineLeft, TL, TL, V(ColX - 4f, 110f), new Vector2(1100f, 150f));
+                logo.raycastTarget = false;
+            }
+            // Sous-titre : taille « Corps » du thème, en gris clair, sous le logo (plus de filet : le slogan est dans le logo).
+            var sub = UiKit.Label(main, "Sous-titre", "", UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft, TL, TL,
+                                  V(ColX, 262f), new Vector2(1000f, 36f));
             _texts.Add((sub, "LOAD_SUBTITLE"));
-            UiKit.Box(main, "Filet", UiTheme.Accent, TL, TL, V(ColX, 326f), new Vector2(140f, 2f), UiKit.Pixel).raycastTarget = false;
 
             // Fond opaque derrière la colonne de boutons (v21) : « Quitter » reste lisible sur la vallée, quelle que soit la lumière.
             var colImg = UiKit.Box(main, "FondColonne", new Color(0.03f, 0.04f, 0.05f, 0.9f), TL, TL, V(ColX - 24f, BtnY - 22f),

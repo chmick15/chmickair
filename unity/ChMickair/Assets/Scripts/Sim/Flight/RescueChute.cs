@@ -36,6 +36,30 @@ namespace ChMickair.Sim
         /// <summary>Au posé, à partir de cette vitesse verticale (m/s), c'est un crash sous secours (pas un posé).</summary>
         public const float SafeTouchdownMs = 6f;
 
+        // --- Refonte du secours (retours de vol 10/12, § 3) : lancer, apparition, voile principale qui se dégonfle ---
+        /// <summary>Lancer (s) : la poignée est tirée, le sac part ; la coupole n'est pas encore visible. Retour visuel et sonore
+        /// immédiat au lancement, avant le gonflage.</summary>
+        public const float ThrowS = 0.8f;
+        /// <summary>Durée (s) pendant laquelle la voile principale se dégonfle puis se détache : elle perd sa forme, retombe
+        /// derrière le pilote et n'est plus dessinée au-delà.</summary>
+        public const float MainDeflateS = 2.5f;
+        /// <summary>Durée (s) pendant laquelle le pilote se redresse sous le secours (de son assiette à l'ouverture à la verticale).</summary>
+        public const float UprightS = 1.5f;
+        /// <summary>Hauteur (m) du centre du bord de la coupole au-dessus du repère pilote, une fois gonflée (longueur des suspentes).</summary>
+        public const float DomeLiftM = 4.6f;
+        /// <summary>Hauteur de la coupole à l'apparition (m) : le sac vient de s'ouvrir juste au-dessus des épaules.</summary>
+        public const float DomeLiftStartM = 1.2f;
+        /// <summary>Oscillation du pilote sous le secours : période (s), amortissement (s) et amplitude de base (rad).</summary>
+        public const float SwayPeriodS = 2.8f;
+        public const float SwayTauS = 4f;
+        public const float SwayBaseRad = 0.10f;
+        /// <summary>Contrôle directionnel limité : taux de virage maximal (rad/s) et avancée (m/s) sous secours.</summary>
+        public const float MaxYawRateRadS = 0.35f;
+        public const float SteerGlideMs = 0.8f;
+
+        /// <summary>Étapes de l'ouverture : sac lancé (coupole pas encore visible), gonflage, descente stabilisée.</summary>
+        public enum Stage { None, Throw, Inflating, Stable }
+
         public enum Phase { Stowed, Open, Landed }
 
         /// <summary>Secours porté dans la sellette (posé par l'hôte selon l'inventaire, GearLoadout.HasRescue).</summary>
@@ -54,6 +78,25 @@ namespace ChMickair.Sim
         public Vector2 Drift { get; private set; }
         /// <summary>Vitesse verticale au posé (m/s, positive vers le bas).</summary>
         public float LandingVz { get; private set; }
+        /// <summary>Cap sous secours (rad, 0 = nord, sens horaire) : celui du pilote à l'ouverture, puis les virages limités.</summary>
+        public float HeadingRad { get; private set; }
+        /// <summary>Taux de virage courant (rad/s), de la commande de direction (−1..1).</summary>
+        public float YawRateRad { get; private set; }
+        /// <summary>Amplitude initiale de l'oscillation (rad) : fixée à l'ouverture selon l'inclinaison du pilote.</summary>
+        public float SwayAmpRad { get; private set; }
+
+        /// <summary>Étape de l'ouverture selon le temps écoulé.</summary>
+        public Stage OpenStage => State != Phase.Open ? Stage.None : OpenedS < ThrowS ? Stage.Throw : OpenedS < OpenPhaseS ? Stage.Inflating : Stage.Stable;
+        /// <summary>Gonflage de la coupole (0 : sac, 1 : gonflée) : visible après le lancer.</summary>
+        public float DomeInflation => State == Phase.Open ? DomeInflationAt(OpenedS) : State == Phase.Landed ? 1f : 0f;
+        /// <summary>Dégonflage de la voile principale (0 : en vol, 1 : tombée et plus dessinée).</summary>
+        public float MainDeflation => State == Phase.Open ? MainDeflationAt(OpenedS) : State == Phase.Landed ? 1f : 0f;
+        /// <summary>Redressement du pilote sous le secours (0 : assiette d'ouverture, 1 : vertical).</summary>
+        public float Upright => State == Phase.Open ? Smooth(OpenedS / UprightS) : 1f;
+        /// <summary>Hauteur de la coupole au-dessus du pilote (m) à cet instant : elle monte de l'apparition aux suspentes tendues.</summary>
+        public float DomeLiftNowM => DomeLiftStartM + (DomeLiftM - DomeLiftStartM) * DomeInflation;
+        /// <summary>Oscillation courante (rad) : s'amortit après l'ouverture.</summary>
+        public float SwayRad => SwayAt(SwayAmpRad, OpenedS);
 
         /// <summary>Crash sous secours : posé à au moins SafeTouchdownMs.</summary>
         public bool HardLanding => Used && LandingVz >= SafeTouchdownMs;
@@ -66,24 +109,55 @@ namespace ChMickair.Sim
         public bool CanRepack => State == Phase.Landed;
 
         /// <summary>Ouvre le secours avec la descente et la dérive du moment.</summary>
-        public void Deploy(float vz0, Vector2 drift0)
+        public void Deploy(float vz0, Vector2 drift0, float headingRad = 0f, float tiltRad = 0f)
         {
             State = Phase.Open;
             OpenedS = 0f;
+            HeadingRad = headingRad;
+            YawRateRad = 0f;
+            SwayAmpRad = SwayBaseRad + Math.Min(0.35f, Math.Abs(tiltRad)) * 0.5f;
             _vz0 = Math.Max(0f, vz0);
             Vz = _vz0;
             Drift = drift0;
         }
 
         /// <summary>Un pas de la loi de descente : profil d'ouverture puis descente stabilisée, dérive relaxée vers le vent.</summary>
-        public void Advance(float dt, Vector2 wind)
+        public void Advance(float dt, Vector2 wind, float steer = 0f)
         {
             if (!(dt > 0f)) return;
             OpenedS += dt;
             Vz = DescentAt(_vz0, OpenedS);
+            // Direction limitée : virage lent, et une petite avancée dans le cap une fois la coupole gonflée.
+            YawRateRad = Math.Max(-1f, Math.Min(1f, steer)) * MaxYawRateRadS * DomeInflation;
+            HeadingRad += YawRateRad * dt;
+            var fwd = new Vector2(MathF.Sin(HeadingRad), -MathF.Cos(HeadingRad));
             float k = 1f - MathF.Exp(-dt / DriftTauS);
-            Drift += (wind - Drift) * k;
+            Drift += (wind + fwd * (SteerGlideMs * DomeInflation) - Drift) * k;
         }
+
+        /// <summary>Remise à zéro quel que soit l'état (départ, téléportation, « Recommencer » pendant l'ouverture) : le secours
+        /// est de nouveau rangé. Avant, un secours resté ouvert ou posé survivait à la remise à zéro et bloquait la voile.</summary>
+        public void Reset()
+        {
+            State = Phase.Stowed;
+            OpenedS = 0f;
+            Vz = 0f;
+            Drift = Vector2.Zero;
+            LandingVz = 0f;
+            YawRateRad = 0f;
+        }
+
+        /// <summary>Gonflage de la coupole à t (s) après l'ouverture : 0 pendant le lancer, puis progression douce jusqu'à 1 en
+        /// fin de phase d'ouverture. Pure, testée.</summary>
+        public static float DomeInflationAt(float t)
+            => t <= ThrowS ? 0f : Smooth((t - ThrowS) / (OpenPhaseS - ThrowS));
+
+        /// <summary>Dégonflage de la voile principale à t (s) : 0 à l'ouverture, 1 après MainDeflateS. Pure, testée.</summary>
+        public static float MainDeflationAt(float t) => Smooth(t / MainDeflateS);
+
+        /// <summary>Oscillation (rad) à t (s) : amplitude amp0, période SwayPeriodS, amortie (constante SwayTauS). Pure, testée.</summary>
+        public static float SwayAt(float amp0, float t)
+            => amp0 * MathF.Exp(-Math.Max(0f, t) / SwayTauS) * MathF.Cos(2f * MathF.PI * Math.Max(0f, t) / SwayPeriodS);
 
         /// <summary>Posé sous secours à la vitesse verticale donnée (m/s, positive vers le bas).</summary>
         public void Land(float vz)

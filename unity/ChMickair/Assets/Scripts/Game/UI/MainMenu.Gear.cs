@@ -25,9 +25,15 @@ namespace ChMickair.Game.UI
         static readonly float GearCatW = (ColW - 6f * 6f) / 7f;   // (non utilisé depuis la mise en rangées, v20)
 
         // Liste défilante (v17) : tout ce qui est possédé, sous le titre des catégories, au-dessus du bouton « S'équiper ».
-        const float GearItemY = 104f, GearItemStep = 40f, GearItemH = 32f, GearListH = 160f, GearListW = 392f;   // v20 : catégories sur deux rangées
+        const float GearItemY = 104f, GearListH = 128f, GearListW = ColW - 12f;   // v20 : catégories sur deux rangées
 
-        const float GearSwatchY = 272f, GearSwatchW = 40f, GearSwatchStep = 48f;
+        // Bloc 5 : vignettes de la liste plus grandes (rendu 3D de l'article, GearThumbs) : ligne de 48 px à 100 % (vignette 40),
+        // 36 px au-delà (vignette 28 : la fiche doit tenir sous « S'équiper » à 125 / 150 %).
+        static float GearItemH => Stacked ? 36f : 48f;
+        static float GearItemStep => GearItemH + 4f;
+        static float GearThumb => GearItemH - 8f;
+
+        const float GearSwatchY = 240f, GearSwatchW = 40f, GearSwatchStep = 48f;
 
         const float GearSwatchYStacked = 180f;   // au-delà de 100 % : « S'équiper » remonte, la fiche tient sans défiler (v25)
 
@@ -47,55 +53,56 @@ namespace ChMickair.Game.UI
             bool s = Stacked;
             string[] viewKeys = { s ? "GEAR_VIEW_WHOLE_SHORT" : "GEAR_VIEW_WHOLE", "GEAR_VIEW_OUTFIT", "GEAR_VIEW_WING", "GEAR_VIEW_ACC" };   // v25 : « Pilote » seul au-delà de 100 %
             // v25 : à 150 % les quatre onglets ont la même largeur à peu près (« Voile » était deux fois plus étroit).
-            float[] viewW = s ? new[] { 72f, 88f, 72f, 152f } : new[] { 104f, 84f, 84f, 100f };   // v24 : « Accessoires » tient sur une ligne à 150 %
-            float vx = s ? 0f : 8f, vgap = 4f;
+            float[] viewW = s ? new[] { 88f, 96f, 88f, 156f } : new[] { 120f, 96f, 96f, 116f };   // v24 : « Accessoires » tient sur une ligne à 150 %
+            float vx = 0f, vgap = 4f;
             for (int i = 0; i < viewKeys.Length; i++)
             {
                 int idx = i;
-                _gearViewBtns[i] = Btn(page, viewKeys[i], V(vx, 4f), new Vector2(viewW[i], 28f), s ? 15f : 13f, false, () => PickGearView(GearViewShots[idx]));
-                UiKit.Shrinkable(_gearViewBtns[i].GetComponentInChildren<TextMeshProUGUI>(), 0.85f);   // v25 : une ligne ; taille lisible
+                _gearViewBtns[i] = Btn(page, viewKeys[i], V(vx, 4f), new Vector2(viewW[i], 28f), 16f, false, () => PickGearView(GearViewShots[idx]));
+                UiKit.Shrinkable(_gearViewBtns[i].GetComponentInChildren<TextMeshProUGUI>(), 0.6f, oneLine: true);   // v25 : une ligne ; bloc 5 : jamais de seconde ligne (150 %)
                 vx += viewW[i] + vgap;
             }
-            _gearName = UiKit.Label(page, "Nom de l'article", "", 17f, UiKit.Gold, TextAlignmentOptions.MidlineLeft, TL, TL, V(14f, 36f), new Vector2(236f, 26f), true);
-            UiKit.Shrinkable(_gearName, 0.6f);   // v25 : le nom tient sur une ligne (« Coloris d'origine » passait sur deux)
-            _gearUnder = UiKit.Button(page, "", 13f, TL, TL, V(262f, 36f), new Vector2(138f, 26f), ToggleGearUnder);
+            _gearName = UiKit.Label(page, "Nom de l'article", "", UiTheme.Size(TextSize.Body), UiTheme.Accent, TextAlignmentOptions.MidlineLeft, TL, TL, V(14f, 36f), new Vector2(262f, 26f), true);
+            UiKit.Shrinkable(_gearName, 0.5f, oneLine: true);   // v25 : le nom tient sur une ligne (bloc 5 : même à 150 %, plancher 50 %)
+            _gearUnder = UiKit.Button(page, "", 16f, TL, TL, V(280f, 36f), new Vector2(160f, 28f), ToggleGearUnder);
             // Légendes sur des pastilles sombres (lisibles sur la voile comme sur le fond) : poids du sac en haut, commandes en bas.
-            UiKit.Box(page, "Pastille poids", UiKit.InsetFill, TL, TL, V(8f, 74f), new Vector2(250f, 26f), UiKit.Rounded);
-            _gearWeight = UiKit.Label(page, "Poids du sac", "", 13f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, V(16f, 77f), new Vector2(240f, 20f));
-            UiKit.Box(page, "Pastille commandes", UiKit.InsetFill, TL, TL, V(8f, 334f), new Vector2(380f, 26f), UiKit.Rounded);
-            _gearHint = UiKit.Label(page, "Indice apercu", "", 13f, UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(16f, 337f), new Vector2(372f, 20f));
-            UiKit.Shrinkable(_gearHint, 0.6f);   // v24 : à 150 % la légende reste sur une ligne dans sa pastille
+            UiKit.Box(page, "Pastille poids", UiKit.InsetFill, TL, TL, V(8f, 74f), new Vector2(ColW - 16f, 26f), UiKit.Rounded);
+            _gearWeight = UiKit.Label(page, "Poids du sac", "", UiTheme.Size(TextSize.Caption), UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, V(16f, 77f), new Vector2(ColW - 32f, 20f));
+            UiKit.Shrinkable(_gearWeight, 0.6f, oneLine: true);   // bloc 5 : une ligne dans sa pastille, à 150 % aussi
+            UiKit.Box(page, "Pastille commandes", UiKit.InsetFill, TL, TL, V(8f, 334f), new Vector2(ColW - 16f, 26f), UiKit.Rounded);
+            _gearHint = UiKit.Label(page, "Indice apercu", "", UiTheme.Size(TextSize.Caption), UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(16f, 337f), new Vector2(ColW - 32f, 20f));
+            UiKit.Shrinkable(_gearHint, 0.5f, oneLine: true);   // v24 : à 150 % la légende reste sur une ligne dans sa pastille
             _texts.Add((_gearHint, "PREVIEW_HINT"));
 
             // Droite : titre, catégories, liste (possédé seulement), coloris, fiche, message.
             Heading(page, "GEAR_TITLE", Col2, 0f, ColW);
             // Compteur de collection (v20) : articles achetables possédés sur le total, tous rayons confondus.
-            _gearCollection = UiKit.Label(page, "Collection", "", 14f, UiKit.Soft, TextAlignmentOptions.MidlineRight, TL, TL, V(Col2 + ColW - 200f, 2f), new Vector2(200f, 22f));
+            _gearCollection = UiKit.Label(page, "Collection", "", UiTheme.Size(TextSize.Caption), UiKit.Soft, TextAlignmentOptions.MidlineRight, TL, TL, V(Col2 + ColW - 200f, 2f), new Vector2(200f, 22f));
             for (int i = 0; i < GearCatKeys.Length; i++)
             {
                 int idx = i;
-                var b = Btn(page, GearCatKeys[i], V(Col2, 38f), new Vector2(GearCatW, 28f), 12f, false, () => SetGearCat((GearCat)idx));
+                var b = Btn(page, GearCatKeys[i], V(Col2, 38f), new Vector2(GearCatW, 32f), 16f, false, () => SetGearCat((GearCat)idx));
                 _gearCatBtns[i] = b;
-                _gearCatBars[i] = UiKit.Box(b.transform, "Soulignement", UiKit.Gold, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(GearCatW, 3f), UiKit.Pixel);
+                _gearCatBars[i] = UiKit.Box(b.transform, "Soulignement", UiTheme.Accent, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(GearCatW, 3f), UiKit.Pixel);
             }
             LayoutGearCats();
             // Fiche (norme, performances, message) : à 100 % sous « S'équiper » ; au-delà, dans une zone défilante.
             RectTransform detail = page;
-            Vector2 pN = V(Col2, 300f), pP = V(Col2, 318f), pM = V(Col2, 338f);
+            Vector2 pN = V(Col2, 284f), pP = V(Col2, 306f), pM = V(Col2, 332f);
             if (s)
             {
                 detail = ScrollZone(page, Col2, GearSwatchYStacked + 40f, ColW, 362f - (GearSwatchYStacked + 40f), 138f);   // v25 : tient sans défiler
                 pN = V(0f, 0f); pP = V(0f, 58f); pM = V(0f, 116f);
             }
-            _gearNorm = UiKit.Paragraph(detail, "Fiche", 14f, UiKit.Soft, TL, TL, pN, ColW);
+            _gearNorm = UiKit.Paragraph(detail, "Fiche", 16f, UiKit.Soft, TL, TL, pN, ColW);
             _gearNorm.lineSpacing = -2f;
-            _gearPerf = UiKit.Paragraph(detail, "Fiche 2", 14f, UiKit.Soft, TL, TL, pP, ColW);
+            _gearPerf = UiKit.Paragraph(detail, "Fiche 2", 16f, UiKit.Soft, TL, TL, pP, ColW);
             _gearPerf.lineSpacing = -2f;
-            _gearMsg = UiKit.Label(detail, "Message", "", 14f, Warn, TextAlignmentOptions.MidlineLeft, TL, TL, pM, new Vector2(ColW, 22f));
+            _gearMsg = UiKit.Label(detail, "Message", "", 16f, Warn, TextAlignmentOptions.MidlineLeft, TL, TL, pM, new Vector2(ColW, 22f));
             if (s)
             {
-                UiKit.Resize(_gearNorm.rectTransform, new Vector2(ColW, 54f));
-                UiKit.Resize(_gearPerf.rectTransform, new Vector2(ColW, 54f));
+                UiKit.Resize(_gearNorm.rectTransform, new Vector2(ColW - 16f, 54f));   // bloc 5 : sous la barre de la zone défilante (rien de rogné à droite)
+                UiKit.Resize(_gearPerf.rectTransform, new Vector2(ColW - 16f, 54f));
             }
 
             // Liste des articles possédés : zone défilante (molette, glisser, suivi du focus clavier).
@@ -188,8 +195,8 @@ namespace ChMickair.Game.UI
             for (int i = 0; i < _gearCatBtns.Length; i++)
             {
                 bool on = i == (int)_gearCat;
-                UiKit.Tint(_gearCatBtns[i], on ? TabActive : UiKit.ButtonIdle, on ? TabActiveHigh : UiKit.ButtonHigh, UiKit.ButtonPress);
-                _gearCatBars[i].color = on ? UiKit.Gold : Color.clear;
+                Widgets.ToggleStyle(_gearCatBtns[i], on);   // palette 60 / 30 / 10 : choisi = accent or sourd, les autres = ardoise
+                _gearCatBars[i].color = on ? UiTheme.Accent : Color.clear;
             }
 
             string worn = null;
@@ -255,13 +262,15 @@ namespace ChMickair.Game.UI
             var shot = GearShotNow();
             _stage.Show(GearLook.PreviewLook(inv, sel), shot);
             UiKit.SetText(_gearName, sel != null && _gearCat != GearCat.Accessory ? GearLook.ArticleName(sel) : "");
+            UiKit.Refit(_gearName);
             for (int i = 0; i < _gearViewBtns.Length; i++)
             {
                 bool on = GearViewShots[i] == shot;
-                if (_gearViewBtns[i] != null) UiKit.Tint(_gearViewBtns[i], on ? TabActive : UiKit.ButtonIdle, on ? TabActiveHigh : UiKit.ButtonHigh, UiKit.ButtonPress);
+                if (_gearViewBtns[i] != null) Widgets.ToggleStyle(_gearViewBtns[i], on);
             }
             // Légende : commandes, et l'envergure réelle de la voile (la règle au sol la montre à l'échelle).
-            UiKit.SetText(_gearHint, Loc.Get("PREVIEW_HINT") + (_stage.WingSpan > 0f ? "  ·  " + Loc.F("GEAR_SPAN", Dec(_stage.WingSpan, 1)) : ""));
+            UiKit.SetText(_gearHint, Loc.Get("PREVIEW_HINT") + (_stage.WingSpan > 0f && !Stacked ? "  ·  " + Loc.F("GEAR_SPAN", Dec(_stage.WingSpan, 1)) : ""));   // bloc 5 : à 125 / 150 % l'envergure (déjà dans la fiche) ne tient plus sur la ligne
+            UiKit.Refit(_gearHint);
             // « Dessous » : seulement avec la voile (v20), libellé selon le côté montré.
             if (_gearUnder != null)
             {
@@ -271,6 +280,7 @@ namespace ChMickair.Game.UI
             UiKit.SetText(_gearWeight, inv.Mode == InventoryMode.Backpack
                 ? Loc.F("GEAR_WEIGHT", Dec(inv.PackKg(), 1), (int)Inventory.MaxPackKg)
                 : Loc.Get("GEAR_WEIGHT_FREE"));
+            UiKit.Refit(_gearWeight);
 
             // Navigation : catégories (gauche-droite ; haut : onglet ; bas : liste), liste en colonne, puis coloris en rangée.
             var catBtn = _gearCatBtns[(int)_gearCat];
@@ -304,7 +314,9 @@ namespace ChMickair.Game.UI
 
         /// <summary>Emplacements d'une catégorie (v19) : la sellette regroupe la sellette et le secours.</summary>
         static ShopSlot[] SlotsOfCat(GearCat cat)
-            => cat == GearCat.Harness ? new[] { ShopSlot.Harness, ShopSlot.Rescue } : new[] { SlotOf(cat) };
+            => cat == GearCat.Harness ? new[] { ShopSlot.Harness, ShopSlot.Rescue }
+             : cat == GearCat.Helmet ? new[] { ShopSlot.Helmet, ShopSlot.Headwear, ShopSlot.Neck }   // casque, casquette / bonnet, tour de cou (agent 3/3)
+             : new[] { SlotOf(cat) };
 
 
         static bool InCat(GearCat cat, ShopSlot slot) => System.Array.IndexOf(SlotsOfCat(cat), slot) >= 0;
@@ -328,23 +340,36 @@ namespace ChMickair.Game.UI
         void AddItem(int index, string label, string article, Action onClick, bool selected = false, bool equipped = false)
         {
             float y = index * GearItemStep;   // dans la liste défilante
-            var b = UiKit.Button(_gearContent, label, 15f, TL, TL, V(0f, y), new Vector2(GearListW, GearItemH), onClick, TextAlignmentOptions.MidlineLeft);
+            var b = UiKit.Button(_gearContent, label, 16f, TL, TL, V(0f, y), new Vector2(GearListW, GearItemH), onClick, TextAlignmentOptions.MidlineLeft);
             UiKit.AddScrollFollow(b, _gearScroll);
             var text = b.GetComponentInChildren<TextMeshProUGUI>();
-            text.margin = new Vector4(40f, 0f, equipped ? 96f : 8f, 0f);
-            UiKit.Shrinkable(text, 0.8f);   // v25 : une ligne par article à 150 %, taille lisible (plancher 80 %)
+            text.margin = new Vector4(GearThumb + 18f, 0f, equipped ? (Stacked ? 128f : 96f) : 8f, 0f);   // bloc 5 : réserve du badge « Équipé » (plus large à 125 / 150 %)
+            UiKit.Shrinkable(text, 0.55f, oneLine: true);   // v25 : une ligne par article ; bloc 5 : plancher 55 % (badge « Équipé » à droite)
             text.textWrappingMode = TextWrappingModes.NoWrap;      // v25 : jamais de seconde ligne coupée sous la rangée
-            text.overflowMode = TextOverflowModes.Ellipsis;        // ... le reste du nom devient « … »
-            // Vignette du coloris (v31) : la couleur réelle de l'article, dans un carré arrondi.
+            text.overflowMode = TextOverflowModes.Overflow;        // retour client du 14/12/2026 : plus de « … » (le nom se réduit jusqu'à 70 %)
+            // Vignette (bloc 5) : rendu 3D de l'article dans son coloris (voile, sellette, vêtement…), dans un carré arrondi ; en attendant
+            // son rendu (une par image), la couleur réelle de l'article tient la place (v31), jamais une case grise.
             var swatch = UiKit.Box(b.transform, "Vignette coloris", GearLook.ColorOf(article), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                                   new Vector2(9f, 0f), new Vector2(22f, 22f), UiKit.Rounded);
+                                   new Vector2(8f, 0f), new Vector2(GearThumb, GearThumb), UiKit.Rounded);
             swatch.raycastTarget = false;
+            var thumb = UiKit.Obj(swatch.transform, "Vignette 3D", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(GearThumb, GearThumb));
+            var raw = thumb.gameObject.AddComponent<RawImage>();
+            raw.raycastTarget = false;
+            raw.color = Color.clear;
+            var ready = GearThumbs.Request(PlayerInventory.Shared, article, _owner.Cam, t =>
+            {
+                if (raw == null) return;   // la ligne a été reconstruite entre-temps
+                raw.texture = t;
+                raw.color = Color.white;
+                if (swatch != null) swatch.color = Color.clear;
+            });
+            if (ready != null) { raw.texture = ready; raw.color = Color.white; swatch.color = Color.clear; }
             // Carte : fond discret ; choisie : accent doré. Porté : badge « Équipé », à droite.
             if (selected) Widgets.ToggleStyle(b, true);
-            else UiKit.Tint(b, UiTheme.Inset, new Color(1f, 1f, 1f, 0.16f), new Color(0f, 0f, 0f, 0.5f));
+            else UiKit.Tint(b, UiTheme.Inset, UiTheme.GhostHigh, UiTheme.GhostPress);
             if (equipped)
-                _gearWidgets.Add(UiKit.Label(b.transform, "Badge équipé", Loc.Get("SHOP_WORN_NOW"), 13f, Good, TextAlignmentOptions.MidlineRight,
-                                             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(110f, 22f), true).gameObject);
+                _gearWidgets.Add(UiKit.Label(b.transform, "Badge équipé", Loc.Get("SHOP_WORN_NOW"), UiTheme.Size(TextSize.Caption), selected ? UiTheme.Ink : Good, TextAlignmentOptions.MidlineRight,
+                                             new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(Stacked ? 116f : 110f, 22f), true).gameObject);
             _gearWidgets.Add(b.gameObject);
             _gearItems.Add(b);
         }
@@ -395,10 +420,10 @@ namespace ChMickair.Game.UI
             bool worn = inv.Worn(ShopCatalog.SlotOf(sel)) == sel;
             string article = sel;
             // Actif seulement si la sélection n'est pas déjà portée (le badge « Équipé » le dit dans la liste).
-            var b = UiKit.Button(_gearPage, Loc.Get("SHOP_EQUIP"), 15f, TL, TL, V(Col2, Stacked ? GearSwatchYStacked : GearSwatchY), new Vector2(ColW, 34f),
+            var b = UiKit.Button(_gearPage, Loc.Get("SHOP_EQUIP"), UiTheme.Size(TextSize.Body), TL, TL, V(Col2, Stacked ? GearSwatchYStacked : GearSwatchY), new Vector2(ColW, 34f),
                                  () => EquipItem(article), TextAlignmentOptions.Center);
             Widgets.Style(b, Role.Primary);   // v31 : bouton d'action du kit (rôle Primary)
-            b.interactable = !worn;
+            UiKit.SetInteractable(b, !worn);
             _gearWidgets.Add(b.gameObject);
             _gearSwatches.Add(b);
         }
@@ -413,6 +438,7 @@ namespace ChMickair.Game.UI
             else if (r == EquipResult.Ok)
             {
                 Persist();
+                GearThumbs.Clear();   // la tenue change : les vignettes se refont avec l'équipement porté (comme la boutique)
                 Note(Loc.F("SHOP_EQUIPPED", GearLook.ArticleName(id)), Good);
             }
             RefreshGear();

@@ -73,6 +73,63 @@ namespace ChMickair.Sim
             return r;
         }
 
+        /// <summary>Course de frein symétrique (cm de main, entière) la plus petite qui décroche, MESURÉE au banc par dichotomie
+        /// (1 cm de résolution, vol stabilisé au PTV du banc). Renvoie la course totale + 1 si la voile ne décroche jamais.
+        /// Base du plafond de frein clavier (WingStall, chantier voiles M1).</summary>
+        public static float MeasureStallBrakeCm(WingSpec spec, float ptv = FlightBench.DefaultPtv)
+        {
+            int lo = 0, hi = (int)spec.BrakeHandTravelCm;   // lo : ne décroche pas ; hi : décroche
+            if (!StallsAt(spec, hi, ptv)) return hi + 1;
+            while (hi - lo > 1)
+            {
+                int mid = (lo + hi) / 2;
+                if (StallsAt(spec, mid, ptv)) hi = mid; else lo = mid;
+            }
+            return hi;
+        }
+
+        /// <summary>Course de frein (cm de main, entière) d'UN SEUL côté (frein droit, l'autre en haut) qui finit par faire décrocher la
+        /// voile (décrochage en rotation, vrille) en la tenant SideHoldS (30 s : un tour complet de 360° en dure 10 à 25) : base du plafond d'une touche de frein seule (WingStall).
+        /// Plus bas que la course symétrique sur beaucoup de voiles. Renvoie la course totale + 1 si elle ne décroche jamais.</summary>
+        public const float SideHoldS = 30f;
+
+        public static float MeasureSideStallBrakeCm(WingSpec spec, float ptv = FlightBench.DefaultPtv)
+        {
+            // Le décrochage en rotation n'est pas monotone en frein (chaos du virage) : on balaie de 3 en 3 cm depuis le bas et on
+            // garde le PREMIER frein qui décroche, puis on affine au centimètre sous lui.
+            int travel = (int)spec.BrakeHandTravelCm, hi = -1;
+            for (int cm = 6; cm <= travel; cm += 3)
+                if (SideStallsAt(spec, cm, ptv)) { hi = cm; break; }
+            if (hi < 0) return travel + 1;
+            int lo = hi - 3;
+            while (hi - lo > 1)
+            {
+                int mid = (lo + hi) / 2;
+                if (SideStallsAt(spec, mid, ptv)) hi = mid; else lo = mid;
+            }
+            return hi;
+        }
+
+        static bool SideStallsAt(WingSpec spec, int cm, float ptv)
+        {
+            var pg = FlightBench.Make(spec, FlightBench.DefaultAltitude, ptv);
+            float f = cm / spec.BrakeHandTravelCm;
+            int ramp = (int)(2f / FlightBench.Dt), n = (int)(SideHoldS / FlightBench.Dt);
+            for (int i = 0; i < n; i++)
+            {
+                pg.CmdBrakeRight = f * SimMath.Clamp(i / (float)ramp, 0f, 1f);
+                pg.Step(FlightBench.Dt);
+                if (pg.Stalled) return true;
+            }
+            return false;
+        }
+
+        static bool StallsAt(WingSpec spec, int cm, float ptv)
+        {
+            float f = cm / spec.BrakeHandTravelCm;
+            return FlightBench.Steady(spec, f, f, 0f, 40f, FlightBench.DefaultAltitude, ptv).Stalled;
+        }
+
         /// <summary>Essai de toute la gamme (une fiche par modèle, taille M) dans l'ordre du catalogue.</summary>
         public static List<Report> RunAll(IReadOnlyList<WingModel> models)
         {

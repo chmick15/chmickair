@@ -116,7 +116,7 @@ namespace ChMickair.Game.UI
         Vector2 _pressAt, _pressLocal, _lastMouse;
         float _zoomRepeatT;
         Image _scaleBar;
-        TextMeshProUGUI _scaleTxt;
+        TextMeshProUGUI _scaleTxt, _thermLegend;   // chantier 5 (P1) : légende des colonnes de thermique (bas droite de la carte)
         int _mask, _zone = ZoneMap, _fi, _listTop, _rowCount = ListPool;
         string _selKey = "", _ficheKey = "";
         Button _lastFocus;
@@ -141,7 +141,7 @@ namespace ChMickair.Game.UI
             _mask = MapFilter.Clean(PlayerPrefs.GetInt(MaskKey, MapFilter.AllMask));
             _root = UiKit.Obj(canvas, "Carte plein écran", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, UiTheme.RefSize);
             UiKit.Stretch(_root);
-            var bg = UiKit.Box(_root, "Fond", new Color(0.02f, 0.03f, 0.05f, 0.97f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, null);
+            var bg = UiKit.Box(_root, "Fond", InstrumentTheme.MapBack, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, null);
             UiKit.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
 
@@ -149,16 +149,21 @@ namespace ChMickair.Game.UI
             _map = new RegionMapView(_root, owner.Region, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(MapCenterX, 0f), MapSize, true);
             // v26 : clic, glisser et molette sont lus dans Tick (un glisser ne valide pas l'élément sous le pointeur).
             // Curseur de manette : anneau au centre de la carte, caché tant que la manette n'a pas servi.
-            _cursor = UiKit.Box(_map.Viewport, "Curseur", new Color(0.6f, 1f, 0.97f, 0.95f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            _cursor = UiKit.Box(_map.Viewport, "Curseur", InstrumentTheme.MapWaypoint, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                                 Vector2.zero, new Vector2(26f, 26f), UiKit.RingOf(0.14f));
             _cursor.raycastTarget = false;
             _cursor.gameObject.SetActive(false);
             // Échelle (v26) : barre et longueur, en bas à gauche de la carte (suit le zoom).
-            _scaleBar = UiKit.Box(_map.Viewport, "Echelle", new Color(1f, 1f, 1f, 0.9f), new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 40f), new Vector2(100f, 4f));
+            _scaleBar = UiKit.Box(_map.Viewport, "Echelle", UiTheme.TextPrimary, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 40f), new Vector2(100f, 4f));
             _scaleBar.raycastTarget = false;
             _scaleTxt = UiKit.Label(_map.Viewport, "EchelleTexte", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
                                     new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(16f, 12f), new Vector2(300f, 22f));
             _scaleTxt.raycastTarget = false;
+            // Légende des thermiques (P1) : jetons du thème (avertissement = en montée, atténué = coupée du sol), visible seulement
+            // quand la carte les montre (équipement « carte des thermiques »).
+            _thermLegend = UiKit.Backed(_map.Viewport, "LegendeThermiques", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineRight,
+                                       new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-16f, 12f), new Vector2(460f, 22f));
+            _thermLegend.raycastTarget = false;
 
             BuildFiche(_root);
             BuildFilter(_root);
@@ -374,7 +379,7 @@ namespace ChMickair.Game.UI
         static LegendRowDef RowOf(MapCategory c)
         {
             foreach (var r in Rows) if (r.Cat == c) return r;
-            return new LegendRowDef(c, Color.white, false, "");
+            return new LegendRowDef(c, UiTheme.TextPrimary, false, "");
         }
 
         static string KeyOf(MapCategory c) => RowOf(c).Key;
@@ -540,12 +545,29 @@ namespace ChMickair.Game.UI
             string selPoi = sel != null && sel.Poi != null ? sel.Key : "";
             int selMarker = sel != null ? sel.MarkerIndex : -1;
             bool selWp = sel != null && sel.Waypoint;
-            _map.Draw(w.Position.X, w.Position.Z, w.Heading, _o.Region.Trails, w.IsFollowing ? w.Route : null, w.IsFollowing ? w.RouteIndex : 0,
+            var pp = _o.PlayerPosition;
+            _map.Thermals = _o.ThermalMarksForMap();   // chantier 5 (P1)
+            UpdateThermalLegend();
+            _map.Draw(pp.X, pp.Z, _o.PlayerHeading, _o.Region.Trails, w.IsFollowing ? w.Route : null, w.IsFollowing ? w.RouteIndex : 0,
                       null, SitePois(), _poiShown, selPoi, true, false, true, MapSize, _markers, wp,
                       _markerShown, MapFilter.Has(_mask, MapCategory.Player), MapFilter.Has(_mask, MapCategory.Waypoint), selMarker, selWp);
             RefreshList();
             UpdateFilterCaption();
             UpdateFocus();
+        }
+
+        /// <summary>Légende des colonnes de thermique : montrée seulement quand elles sont dessinées ; recomposée au changement de langue.</summary>
+        void UpdateThermalLegend()
+        {
+            if (_map.Thermals == null) { UiKit.SetText(_thermLegend, ""); return; }   // texte vide : le fond du texte disparaît avec lui
+            string txt = Loc.F("THERMMAP_LEGEND", ColorUtility.ToHtmlStringRGB(RegionMapView.ThermalRising), ColorUtility.ToHtmlStringRGB(RegionMapView.ThermalCut));
+            // V34 : liste vide (matin, thermiques trop faibles) : la légende dit pourquoi la carte ne montre rien.
+            if (_map.Thermals.Count == 0)
+            {
+                string why = ChMickair.Sim.ThermalAvailability.KeyOf(_o.ThermalAvailabilityNow());
+                if (why.Length > 0) txt = Loc.Get(why);
+            }
+            if (_thermLegend.text != txt) UiKit.SetText(_thermLegend, txt);
         }
 
         /// <summary>Clavier, souris et manette, lus à chaque image : le dernier périphérique utilisé affiche le cadre de focus.
@@ -843,7 +865,7 @@ namespace ChMickair.Game.UI
             _cand.Clear();
             _picks.Clear();
             _entries.Clear();
-            var pos = _o.Walker.Position;
+            var pos = _o.PlayerPosition;
             foreach (var p in SitePois())
             {
                 if (!_poiShown(p)) continue;
@@ -1052,7 +1074,7 @@ namespace ChMickair.Game.UI
             }
             var p = e.Poi;
             // Entête : type et altitude ; distance à vol d'oiseau depuis toi, et dénivelé (D+ à monter, D− à descendre).
-            float dh = p.Y - _o.Walker.Position.Y;
+            float dh = p.Y - _o.PlayerPosition.Y;
             string dist = Loc.F("MAP_DIST_LINE", UiKit.Km(e.Dist)) + "  ·  " + Loc.Get(dh >= 0f ? "ELEV_UP" : "ELEV_DOWN") + " " +
                           Math.Round(Math.Abs(dh)).ToString("0") + " m";
             SetHeader(e.Cat, Loc.PlaceName(p.Id, p.Name), Loc.Get("POI_" + p.Type.ToUpperInvariant()) + " · " + Math.Round(p.Y).ToString("0") + " m", dist);
@@ -1181,7 +1203,7 @@ namespace ChMickair.Game.UI
         string WaypointLine()
         {
             if (!_o.Target.IsSet) return "";
-            var w = _o.Walker.Position;
+            var w = _o.PlayerPosition;
             float d = ChMickair.Sim.Waypoint.Horizontal(w.X, w.Z, _o.Target.X, _o.Target.Z);
             float dh = _o.Region.Hf.HeightAt(_o.Target.X, _o.Target.Z) - w.Y;
             string elev = (dh >= 0f ? Loc.Get("ELEV_UP") : Loc.Get("ELEV_DOWN")) + " " + Math.Round(Math.Abs(dh)).ToString("0") + " m";

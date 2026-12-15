@@ -59,7 +59,7 @@ Le réglage « Taille du texte » (100, 125, 150 %) s'applique à toutes ces tai
 - **Panneau** : `Panel` (92 %), filet `PanelEdge`.
 - **Accent** : `Accent` / `Focus` (doré) ; onglet ou carte choisi : `TabOn` (doré sourd) + soulignement `Gold`.
 - **Onglet non choisi** : `TabOff` (ardoise discret, visible).
-- **Cartes et boutons** : `SurfaceIdle` (ardoise), `PrimaryIdle` (vert de montagne), `DangerIdle` (brique), `GhostIdle` (quasi transparent).
+- **Cartes et boutons** : `SurfaceIdle` (ardoise), `PrimaryIdle` (**or**, depuis le 14/12/2026 : plus de vert de montagne), `DangerIdle` (brique), `GhostIdle` (quasi transparent). La règle 60 / 30 / 10 est au § 15.
 - **Tons** : Info doré, Success vert, Alert orangé (`AlertFill`), Objective cyan (`ObjectiveFill`), Neutral gris-bleu. Ce sont les couleurs de `MessageStyles` (`Sim/Hud/MessageQueue.cs`).
 
 Attention : les couleurs sont appliquées en espace linéaire et le rendu est plus sombre que la valeur écrite. **Valider chaque couleur sur une capture** (pixel). Mesures : fond de bouton du menu avant refonte (2, 14, 3), après (74, 98, 111).
@@ -131,7 +131,7 @@ Règles de l'écran de vol :
 - **GPS** : plus d'heure (elle est au vario) ni de vent (au compas) ; en vol, finesse air, finesse sol et vitesse sol. Le libellé « GPS 3D » du vario est retiré.
 - **Messages** : en vol, le toast d'objet est dans une colonne en bas à gauche, au-dessus de la pastille ; la ligne de messages reste une zone haute, jamais devant le pilote.
 - **Compétition** : classement compact en vol (trois lignes, haut à gauche, sous les messages), repliable avec − / +.
-- **Mission et leçon en vol** : une ligne (titre · valeur) ; la consigne de leçon sans check-list (la check-list reste au sol).
+- **Mission et leçon en vol** : une ligne (titre · valeur) pour une mission. **Leçon (chantier 1b, décision client du 2026-12-09)** : la consigne et sa mesure en direct (« 18/30 m »), les deux objectifs suivants et le compte des validés ; la liste complète des objectifs (`[x]` / `>` / `[ ]`) reste à pied, avant le départ. Panneau haut gauche, hauteur calculée, infobulle sous le panneau.
 
 ### À pied (marche)
 Livré (lot 2) : un seul bloc « randonnée » en bas à gauche (lieu, altitude, dénivelé, temps, distance, vitesse, sentier, énergie et tendance, trajet) ; vent et cap dans un même cadran, verdict de décollage en une ligne sous le cadran (anémomètre emporté) ; invites du sol (décoller, cobra…) en pastilles « touche : action » en bas au centre, une ou deux à la fois. Détail : § 8, lots 2 et 9.
@@ -150,6 +150,8 @@ Une seule file (`MessageQueue`), trois styles : information (doré), alerte (ora
 - Le toast d'objet : en vol, colonne en bas à gauche (lot 1) ; à pied, à droite du centre bas, pas au centre du personnage.
 - Le conseil du moniteur est une carte en bas à gauche (ton Info).
 - En vol, un toast et un message visibles à la fois au plus.
+
+**Charte des messages (2026-12-13)** : une seule zone par rôle, priorité Sécurité > Événement > Progression > Ramassage > Conseil > Touches, jamais de texte brut, tronqué ou superposé. Zones, priorités, inventaire et tests : `docs/fr/ui-messages-charte.md` (code `Sim/Hud/MessageZones.cs`). La progression du pliage est seule au centre bas, la touche « Espace maintenu : plus vite » seule dans la rangée du bas.
 
 ## 6. Navigation
 
@@ -501,3 +503,99 @@ Source : `Sim/Hud/ItemStatus.cs` (`ItemStatus`, `ItemStatuses`, pur, testé hors
 - Bulletin et HUD (`PlayHud`) non modifiés (autre lot en cours).
 
 **Retouches** : Défis : liste de 232 px (titre et trois cartes) avec l'objectif suivant en tête, titres et lignes d'état à taille constante sur deux lignes au besoin (`StatusCard` grandit), textes de la fiche à sa largeur, « Mes brevets » à gauche. Sac : cadres au fond `Panel` du kit (`ForTint` reste réservé aux cartes), fiche sans barre et jusqu'à 16 px des boutons. Conseil de voile : la voile portée hors boutique (Rufus) compte.
+
+## 15. Menus agrandis, palette 60 / 30 / 10 et boutique à filtres (retour client, 2026-12-14)
+
+> **Charte graphique (2026-12-15)** : la palette, la police (Sora), les tokens (rayon 12, ombres, contours, opacités) et les
+> usages permis / interdits sont désormais définis dans **[`charte-graphique.md`](charte-graphique.md)** — source unique
+> `Sim/Hud/BrandPalette.cs`. Le bouton principal est **teal** (plus or) ; l'or est réservé aux événements, au focus et aux détails.
+> Les valeurs ci-dessous sont l'historique du 2026-12-14.
+
+Retour client après essai en jeu : boutique « pas facile de naviguer et trouver ce que je veux », noms de leçons tronqués, réglages dont
+la musique recharge à chaque option. Consigne : « tous les menus plus grands, plus lisibles, meilleure navigation, penser couleur
+règle 60 / 30 / 10 ». Captures (français, anglais, espagnol) : `unity/ChMickair/Captures/v34_menus/` (dossier ignoré par git ;
+`tools/unity_batch.sh -executeMethod ChMickair.EditorTools.V34MenusCaptures.Run -captureDir <dossier> -screen-width 1600 -screen-height 900`).
+
+### Palette 60 / 30 / 10 (`UiTheme`, valeurs testées dans `Sim/Hud/MenuMetrics.cs` → `MenuPalette`)
+
+| Part | Rôle | Couleur (sRGB) | Où |
+|---|---|---|---|
+| **60 %** | Dominante neutre | `Dominant` = `Panel` (0,02 · 0,03 · 0,045, 92 %) | Fond des panneaux, des pages, des fenêtres |
+| **30 %** | Secondaire | `Secondary` = `CardIdle` (0,20 · 0,25 · 0,29) ; `SurfaceIdle` / `TabOff` (ardoise) | Cartes et lignes de liste, boutons non actifs, onglets non choisis, sélecteurs |
+| **10 %** | Accent, **une seule** couleur d'action | `Accent` (or 1 · 0,86 · 0,45) ; `TabOn` (or sourd) ; `PrimaryIdle` (or franc) | Sélection (onglet, ligne), bouton principal (Acheter, Équiper, Commencer, Reprendre), prix et valeurs importantes, titres de section, focus clavier, interrupteurs allumés, remplissage des curseurs |
+| états | Réservées aux états, jamais au décor | `StateSuccess` (vert menthe), `StateWarning` (orange doux), `StateDanger` (corail) ; brique pour « Quitter » | Messages de réussite, avertissements (PTV, niveau, sac), actions qui quittent |
+
+Ce qui a été retiré des menus : le **vert de montagne** du bouton principal et des interrupteurs (devenus or), le **cyan** des curseurs (or),
+les couleurs d'icônes par type de lieu dans « Aller à… » (une seule couleur neutre ; la forme de l'icône distingue le type), les badges de
+niveau à quatre couleurs de la boutique (le niveau est écrit : `●●○○ Intermédiaire`), le beige `Head` des titres (accent). Les neuf états de
+liste (`ItemStatuses` : à faire, en cours, fait, à retenter, verrouillé, nouveau, conseillé, équipé, possédé) gardent leurs couleurs
+testées (daltonisme, contraste ≥ 4,5 : `ItemStatusTests`) : ce sont des états, toujours accompagnés d'une icône et d'un libellé.
+
+Règles : texte principal blanc 95 % sur 60/30 % ; texte sur l'accent = **encre** (`UiTheme.Ink`, contraste ≥ 7 : onglet choisi, bouton
+principal, ligne choisie) ; au plus une couleur d'accent par écran ; la couleur n'est jamais seule (icône ou texte avec). `ToggleStyle`
+(onglet ou ligne « choisi ») et `Role.Primary` passent par `ForTint` : sans cela, la double multiplication de couleur les rendait brun
+foncé (texte illisible, vu sur la capture de la boutique).
+
+### Noms des tokens (à réutiliser)
+
+- Couleurs (`UiTheme`) : `Dominant` (= `Panel`), `Secondary` (= `CardIdle`), `Accent` (= `Focus`), `TabOn` / `TabOnHigh` (sélection), `PrimaryIdle/High/Press` (bouton principal, or), `Ink` (texte sur accent), `StateSuccess`, `StateWarning`, `StateDanger`. Valeurs pures : `Sim/Hud/MenuMetrics.cs` (`MenuPalette`).
+- Tailles de texte : `UiTheme.Size(TextSize.Display|Title|Heading|Body|Caption)` = 34, 26, 21, 18, 18 ; agrandies par `UiTheme.MenuScale` (1,25) dans les menus.
+- Espacements : `UiTheme.Space.Tight` 8, `Default` 16, `Section` 32 ; `UiTheme.Pad(TextSize)`.
+- Aides : `Widgets.ToggleStyle(button, on)`, `Widgets.Style(button, Role)`, `Widgets.FitEdge`, `UiTheme.ForTint`.
+
+### Tailles : menus agrandis (`MenuMetrics`, `UiTheme.MenuScale` = 1,25)
+
+Les panneaux de menu sont dessinés dans un repère logique puis agrandis d'un facteur unique de **1,25** : le texte de corps (18) vaut
+**22,5 px** au repère 1600 × 896 (≥ 22), le titre de section (21) 26 px, le titre de menu (34) 42 px ; le padding suit la taille du texte
+(`UiTheme.Pad` : 8, 16, 32). Espacements : 8 / 16 / 32 seulement (grille de 8 px, rien de changé).
+
+| Fenêtre | Repère logique | À l'écran | Part de l'écran |
+|---|---|---|---|
+| Menu Échap (Aller à, Défis, Équipement, Météo, Pilotage, Réglages ; dialogues posés dessus) | 980 × 640 (était 900 × 620) | 1225 × 800 | 89 % de la hauteur, 77 % de la largeur |
+| Boutique | 1200 × 640 (était 1304 × 640, texte 18 à l'échelle 1) | 1500 × 800 | 89 % de la hauteur, 94 % de la largeur |
+
+Plus de « … » dans les listes : les noms passent à la ligne (trois lignes au plus, la carte grandit), les textes d'une ligne se réduisent
+(jamais sous 70 %) au lieu d'être coupés. Défis : liste à 480 px (était 400), nom entier, état sur sa propre ligne, « Prochain objectif »
+sur deux lignes au besoin (la liste se place dessous). Équipement, Météo, Pilotage et Réglages suivent la largeur de colonne de 440 px (était 400) ;
+les lignes de réglage passent à 56 px, les sélecteurs à 40 px de haut (224 de large), les curseurs ont une zone cliquable de 32 px et une
+poignée de 20 × 32, les interrupteurs font 60 × 32 ; la page Pilotage défile aussi à 100 % (lignes plus hautes).
+
+### Boutique repensée (`Game/Shop/ShopWindow.cs`, `Sim/Hud/ShopListing.cs`)
+
+- **Liste en une colonne** : vignette, **nom entier**, niveau en pastilles (`●●○○ Intermédiaire`) à gauche, état ou prix à droite, **sur la ligne du dessous**
+  (plus de badge qui chevauche « Équipé »). Pastille d'état sombre dans la couleur de l'état : « Équipé » en accent, « Possédé » en blanc, « Manque 30 » en gris, prix en accent avec pièce.
+- **Filtres et tri** (trois sélecteurs au-dessus de la liste) : **marque** (voiles : Niko, Piej, Nanard, Ch'Mick) ou **catégorie** (sellette, secours, veste, casque, gants, pantalon,
+  chaussures, softshell), **niveau**, **tri** (catalogue, prix croissant ou décroissant, niveau croissant ou décroissant, nom). Compteur « 6 sur 24 affichés ». Les filtres repartent à zéro
+  au changement d'onglet. La liste garde sa position d'une reconstruction à l'autre et montre toujours la ligne de l'article choisi. L'ancien niveau « gamme » (liste des marques, puis modèles) est supprimé : `OpenGamme(marque)` applique le filtre.
+- **Fiche** : le nom, la norme, le **prix** (accent, avec pièce) et les boutons **Acheter / Équiper / Vendre** sont fixes en haut de la fiche ; les détails défilent dessous : tailles et statut PTV
+  par taille, coloris, mesures (polaire mesurée `WingStall`), avertissements (PTV, niveau, sac, parakites, EN-D, hors EN), double appui hors PTV, caractère et effet de la taille (`WingAdvice`). Rien n'a été retiré du chantier voiles M3.
+- **Clavier et manette** : ↑ ↓ parcourent la liste, → va à l'action principale de la fiche, ← revient à la ligne, **Tab / Maj + Tab** changent de zone (filtres, liste, aperçu, fiche),
+  Début, Fin, Page ↑ et Page ↓ sautent dans la liste, **Entrée (ou A) sur l'article déjà choisi l'achète ou l'équipe** (jamais au clic de souris ; une voile hors PTV demande une seconde confirmation),
+  Échap ferme, la molette fait défiler. Après un choix dans un filtre, le focus reste sur ce filtre. Aide des touches en bas de la fenêtre.
+
+### Réglages : la musique ne recharge plus
+
+**Cause** : la musique du menu (onglet Réglages, `TitleMusic`) était une instance créée par chaque `MainMenu`. Changer la **langue** ou la **taille du texte** reconstruit tout le HUD
+(`PlayHud.Rebuild`) : un nouveau menu créait un second `TitleMusic` qui repartait de zéro (fondu d'entrée de 2 s) pendant que l'ancien, jamais éteint, continuait : la musique « rechargeait » et se doublait.
+De plus, `InGameMusic.Apply` s'exécutait à chaque changement de n'importe quel réglage.
+**Correctif** : instance unique `TitleMusic.OptionsInstance()` qui survit à la reconstruction ; `MusicPolicy.ForOptionsMusic(playing, wanted)` ne démarre ni n'arrête rien si l'état voulu est déjà celui du moment ;
+`InGameMusic.Apply` compare l'interrupteur et le volume avec la dernière valeur vue (`MusicPolicy.Diff` puis `Reaction`) : une option sans rapport ne fait rien, le curseur de volume ne change que le volume, en continu.
+Tests : `sim-tests/MenuRedesignTests.cs` (18, dont 6 sur la musique).
+
+### À voir à l'écran
+
+Navigation clavier et manette dans la boutique (Tab, Entrée sur l'article choisi) ; changement de langue et de taille du texte avec la musique des Réglages allumée ; menus à 125 % et 150 %
+(Pilotage et Réglages défilent) ; boutique en anglais et en espagnol (noms longs) ; défilement de la fiche de la boutique avec la molette.
+
+## 16. Navigation des menus (retour client, 2026-12-14)
+Convention commune dans `docs/fr/ui-navigation.md` : flèches / stick pour se déplacer, **Tab / Maj + Tab et LB / RB pour les onglets** (menu pause),
+Entrée / A pour valider, Échap / B pour revenir puis fermer, focus visible en or, premier élément utile sélectionné, mêmes touches rappelées en
+bas de chaque menu. Pile des menus (`Sim/Hud/MenuStack.cs`) : jamais deux menus visibles, un seul Échap par image. Réglages : la musique ne
+redémarre plus au changement d'une option (`MusicPolicy`, § 15) ; volume de la musique éteinte : « Éteinte » à la place du pourcentage.
+
+
+## 17. Menu pause : sections des Réglages et vue conservée (retour client, 2026-12-14)
+- Barre de sections (4 boutons du kit, hauteur 38 px, `SectionBarH` = 46) au-dessus de la zone défilante des Réglages ; palette 60 / 30 / 10 inchangée
+  (boutons `Role.Normal`, focus doré), libellés réduits jusqu'à 75 % plutôt que tronqués.
+- « Reprendre » (accent) reçoit le focus à l'ouverture. Aucun texte tronqué : les noms de pistes du sélecteur « Musique » se réduisent (14-18 pt).
+- Règle : un contrôle n'agit que sur sa valeur (jamais défilement, focus ni reconstruction) ; voir `ui-navigation.md` § 5.

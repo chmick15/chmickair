@@ -55,10 +55,12 @@ namespace ChMickair.Game.UI
         static int _textScale;                                        // taille du texte : 0 100 %, 1 125 %, 2 150 % (v20)
         static bool _reduceFx, _colorBlind;                           // réduire les effets, palette daltonienne (v20)
         static float _master = 1f, _ambience = 1f, _sinkAlarm = ChMickair.Sim.Audio.VarioLaw.SinkAlarmDefault;
-        static bool _gameMusic;                                       // musique d'accompagnement en vol : désactivée par défaut (v25)
+        static bool _gameMusic = true;                                // musique d'accompagnement : ALLUMÉE par défaut (décision client du 2026-12-14)
+        static int _gameMusicTrack;                                   // 0 = Automatique, sinon index dans MusicChoice.Tracks
         static float _gameMusicVol = 0.5f;                            // son de la musique d'accompagnement (v25)
         static bool _windKmh = true;                                  // vitesse du vent : km/h (défaut) ou m/s
         static int _hud;                                              // interface en vol : 0 complète, 1 réduite, 2 immersion (v17)
+        static int _thermViz;                                         // chantier 5 (P7) : visualisation des colonnes en vol (ThermalVizMode), local
         static bool _miniMap = true, _miniNorth;                     // v22 : mini-carte à pied (J) ; nord en haut (sinon : selon le regard)
         static bool _ips;                                             // ligne IPS / qualité en bas à gauche (masquée par défaut)
         static float _fpFov = 110f;                                   // champ de vision horizontal de la 1re personne (75 à 120°)
@@ -169,6 +171,9 @@ namespace ChMickair.Game.UI
         public static int HudSetting { get { Load(); return _hud; } }
         /// <summary>Ligne IPS et qualité (coin bas gauche) : masquée par défaut.</summary>
         public static bool ShowIps { get { Load(); return _ips; } }
+        /// <summary>Chantier 5 (P7) : visualisation des colonnes de thermique en vol (Aucune, Marqueurs, Colonnes, Complet). Réglage
+        /// local, jamais transmis en multijoueur ; il ne change aucun calcul de vol ni la musique.</summary>
+        public static ChMickair.Sim.ThermalVizMode ThermalViz { get { Load(); return ChMickair.Sim.ThermalVizPolicy.Clamp(_thermViz); } }
         /// <summary>Mini-carte à pied (v22) : visible dans le coin du HUD (touche J).</summary>
         public static bool MiniMapOn { get { Load(); return _miniMap; } }
         /// <summary>Mini-carte : nord en haut (faux : la carte tourne selon le regard du joueur).</summary>
@@ -240,7 +245,10 @@ namespace ChMickair.Game.UI
             _vario = PlayerPrefs.GetFloat("cm.vario", 0.8f);
             _master = Mathf.Clamp01(PlayerPrefs.GetFloat("cm.master", 1f));
             _ambience = Mathf.Clamp01(PlayerPrefs.GetFloat("cm.ambience", 1f));
-            _gameMusic = PlayerPrefs.GetInt("cm.gmusic", 0) == 1;
+            // Allumée par défaut ; un joueur qui l'avait éteinte explicitement (ancienne clé cm.gmusic, écrite seulement à un choix) la garde éteinte.
+            _gameMusic = ChMickair.Sim.Audio.MusicChoice.MusicOn(PlayerPrefs.HasKey("cm.gmusic2"), PlayerPrefs.GetInt("cm.gmusic2", 1) == 1,
+                                                                PlayerPrefs.HasKey("cm.gmusic"), PlayerPrefs.GetInt("cm.gmusic", 0) == 1);
+            _gameMusicTrack = Clamp(PlayerPrefs.GetInt("cm.gmusictrack", 0), 0, ChMickair.Sim.Audio.MusicChoice.Count - 1);
             _gameMusicVol = Mathf.Clamp01(PlayerPrefs.GetFloat("cm.gmusicvol", 0.5f));
             _sinkAlarm = ChMickair.Sim.Audio.VarioLaw.ClampSinkAlarm(PlayerPrefs.GetFloat("cm.sinkalarm", ChMickair.Sim.Audio.VarioLaw.SinkAlarmDefault));
             _wxIndex = Clamp(PlayerPrefs.GetInt("cm.wx", DefaultWeatherIndex()), 0, WeatherPreset.All().Count - 1);
@@ -261,6 +269,7 @@ namespace ChMickair.Game.UI
             _viewGlider = Clamp(PlayerPrefs.GetInt("cm.view.glider", 0), 0, 2);
             _hud = Clamp(PlayerPrefs.GetInt("cm.hud", 0), 0, 2);
             _ips = PlayerPrefs.GetInt("cm.ips", 0) == 1;
+            _thermViz = (int)ChMickair.Sim.ThermalVizPolicy.Clamp(PlayerPrefs.GetInt(ChMickair.Sim.ThermalVizPolicy.PrefKey, 0));
             _miniMap = PlayerPrefs.GetInt("cm.minimap", 1) == 1;
             _miniNorth = PlayerPrefs.GetInt("cm.minimap_north", 0) == 1;
             _fpFov = Mathf.Clamp(PlayerPrefs.GetFloat("cm.fpfov", 110f), 75f, 120f);
@@ -354,6 +363,7 @@ namespace ChMickair.Game.UI
         }
 
         public static void SetHudMode(int m) { Load(); Store(ref _hud, Clamp(m, 0, 2), "cm.hud"); }
+        public static void SetThermalViz(int m) { Load(); Store(ref _thermViz, (int)ChMickair.Sim.ThermalVizPolicy.Clamp(m), ChMickair.Sim.ThermalVizPolicy.PrefKey); }
         public static void SetShowIps(bool on) { Load(); StoreBool(ref _ips, on, "cm.ips"); }
         public static void SetMiniMapOn(bool on) { Load(); StoreBool(ref _miniMap, on, "cm.minimap"); }
         public static void SetMiniMapNorth(bool on) { Load(); StoreBool(ref _miniNorth, on, "cm.minimap_north"); }
@@ -461,14 +471,28 @@ namespace ChMickair.Game.UI
             Changed?.Invoke();
         }
 
-        /// <summary>Musique d'accompagnement en vol, à pied, à vélo et au sol (v25) : désactivée par défaut.</summary>
+        /// <summary>Musique d'accompagnement en vol, à pied, à vélo et au sol (v25) : allumée par défaut depuis le 2026-12-14.</summary>
         public static bool GameMusic { get { Load(); return _gameMusic; } }
+        /// <summary>Choix « Musique » (Réglages > Son) : 0 = Automatique, sinon une piste (MusicChoice.Tracks).</summary>
+        public static int GameMusicTrackIndex { get { Load(); return _gameMusicTrack; } }
+        /// <summary>Piste imposée par le joueur (null = Automatique).</summary>
+        public static string GameMusicTrack => ChMickair.Sim.Audio.MusicChoice.TrackOf(GameMusicTrackIndex);
+
+        public static void SetGameMusicTrackIndex(int i)
+        {
+            Load();
+            int v = Clamp(i, 0, ChMickair.Sim.Audio.MusicChoice.Count - 1);
+            if (v == _gameMusicTrack) return;
+            _gameMusicTrack = v;
+            PlayerPrefs.SetInt("cm.gmusictrack", v);
+            Changed?.Invoke();
+        }
         public static float GameMusicVolume { get { Load(); return _gameMusicVol; } }
 
         public static void SetGameMusic(bool on)
         {
             Load();
-            StoreBool(ref _gameMusic, on, "cm.gmusic");
+            StoreBool(ref _gameMusic, on, "cm.gmusic2");
         }
 
         public static void SetGameMusicVolume(float v)

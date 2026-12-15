@@ -8,23 +8,24 @@
 
 | Livrable | Fichier(s) | État |
 |---|---|---|
-| Logo (mark vectoriel) | `branding/logo.svg`, `logo_512.png`, `logo_128.png` | ✅ généré, préréglages figés |
-| Lockup complet (mark + nom + sous-titre) | `branding/logo-full_640.png` | ✅ |
-| Pochette itch.io | `branding/itch_cover.png` (630 × 500) | ✅ prête à uploader |
-| Aperçu social GitHub | `branding/github_social.png` (1280 × 630) | ✅ prêt à uploader |
-| Générateur reproductible | `tools/branding/generate_branding.py` | ✅ testé (aucune police embarquée : cherche DejaVu Bold/Helvetica/Arial, sinon fonte monoline maison) |
+| Logo horizontal (maître + 4 variantes, texte vectorisé) | `branding/logo-sombre.svg` (maître), `logo-clair.svg`, `logo-mono-encre.svg`, `logo-mono-blanc.svg`, `logo-inverse.svg` ; PNG `logo-sombre-1200.png`, `logo-clair-1200.png` | ✅ refonte du 2026-12-15 (charte § 9) |
+| Symbole et icône compacte | `branding/symbole.svg`, `symbole-compact.svg`, `icone-32/64/128/512.png` | ✅ |
+| Pochette itch.io | `branding/itch-cover-630x500.png` | ✅ prête à uploader |
+| Aperçu social GitHub | `branding/github-social-1280x640.png` | ✅ prêt à uploader |
+| Écrans de démarrage | `branding/splash-1600x900.png`, `splash-21x9-2520x1080.png` | ✅ (fond de l'écran titre refait au bloc 4) |
+| Générateur reproductible | `tools/branding/generate_branding.py` (`--proofs` : planches de preuve) | ✅ une commande ; couleurs lues dans `BrandPalette.cs`, police Sora du projet |
 | Fiche itch.io FR (textes prêts à coller) | `docs/fr/fiche-itch.md` | ✅ |
 | Fiche itch.io EN | `docs/en/itch-page.md` | ✅ |
 | Plan de captures manquantes | `docs/fr/captures-a-prendre.md` | ✅ |
 | README mis à jour (logo, section presse) | `README.md`, `README.fr.md`, `README.es.md` | ✅ |
 
-**Règle assets respectée** : tout est dessiné par code ; le texte utilise une police système libre (DejaVu Sans Bold, licence Bitstream Vera) ou, à défaut, la fonte monoline maison — aucun fichier de police commité.
+**Règle assets respectée** : tout est dessiné par code ; le texte est en Sora (SIL OFL 1.1, déjà dans le projet : `unity/ChMickair/Assets/Fonts/Sora/`) converti en tracés dans les SVG.
 
 ---
 
 ## 2. GitHub — actions (une fois la branche fusionnée)
 
-1. **Aperçu social** : Settings → General → Social preview → *Edit* → uploader `branding/github_social.png`. (Upload manuel : GitHub ne le fait pas via le dépôt.)
+1. **Aperçu social** : Settings → General → Social preview → *Edit* → uploader `branding/github-social-1280x640.png`. (Upload manuel : GitHub ne le fait pas via le dépôt.)
 2. **Description du dépôt** : `Simulateur de parapente Hike & Fly gratuit — école, missions, compétitions. Free Hike & Fly paragliding simulator.` (limité à ~350 signes)
 3. **Topics** (Settings → General → Topics) : `unity`, `paragliding`, `flight-simulator`, `hike-and-fly`, `simulator`, `indie`, `gpl3`
 4. **README** : déjà à jour sur la branche (logo en tête, lien itch, section presse) — rien à faire de plus.
@@ -32,7 +33,7 @@
 
 ## 3. itch.io — actions (tableau de bord https://itch.io/dashboard)
 
-1. **Cover** : remplacer par `branding/itch_cover.png` (630 × 500 — itch recadre à cette taille exacte).
+1. **Cover** : remplacer par `branding/itch-cover-630x500.png` (630 × 500 — itch recadre à cette taille exacte).
 2. **Screenshots** : uploader dans l'ordre : `05_hud` (voile déployée au-dessus de la vallée), `01_titre`, `03_velo`, `02_vol`, `04_pieces`. Recharger la page en navigation privée pour voir le changement.
 3. **Textes** : coller depuis `docs/fr/fiche-itch.md` (description courte, corps, tags) — adapter seulement si la page actuelle contient quelque chose que cette fiche n'a pas (alors rapatrier cette ligne dans la fiche pour ne rien perdre).
 4. **Tags** : `paragliding, flight-sim, hike-and-fly, outdoors, sports, relaxing, singleplayer, casual, simulator, free` (max 10).
@@ -41,10 +42,10 @@
 
 ## 4. Captures manquantes (le seul travail « en jeu »)
 
-Suivre `docs/fr/captures-a-prendre.md` : 7 vues listées (gonflage, voile de côté, compétition, précision, téléphérique, école, crépuscule) avec les outils existants (`tools/unity_batch.sh`). Quand la vue « voile de côté » est prise :
+Suivre `docs/fr/captures-a-prendre.md` : 7 vues listées (gonflage, voile de côté, compétition, précision, téléphérique, école, crépuscule) avec les outils existants (`tools/unity_batch.sh`). La pochette et l'aperçu social ne dépendent plus d'une capture (logo sur fond de crêtes, charte) ; pour les régénérer après une retouche du logo :
 
 ```bash
-BRANDING_SRC=screenshots/07_voile.png python3 tools/branding/generate_branding.py
+python3 tools/branding/generate_branding.py   # venv : fonttools, uharfbuzz, pillow ; voir l'en-tête du script
 ```
 
 …puis re-uploader la pochette et l'aperçu social.

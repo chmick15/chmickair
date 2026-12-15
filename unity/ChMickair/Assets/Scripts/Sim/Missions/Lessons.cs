@@ -44,6 +44,28 @@ namespace ChMickair.Sim
         public bool Manual;
         /// <summary>Repère de guidage pendant l'étape (v26), ou null.</summary>
         public LessonAim? Aim;
+        /// <summary>Hauteur minimale au-dessus du sol (m) pour déclencher et valider l'étape (0 : aucune ; retours de vol 10/12, § 5,
+        /// LessonHeights). Plus bas, l'étape attend et la leçon dit « remonte d'abord ».</summary>
+        public float MinAglM;
+        /// <summary>Mesure en direct de l'objectif chiffré (« 18/30 m », « 2/4 s », « 120/180° ») ou null : étape binaire, case cochée ou non
+        /// (chantier 1b, prévisualisation des objectifs). Lue sur la simulation, sans effet sur la validation.</summary>
+        public Func<Paraglider, LessonProgress> Measure;
+        /// <summary>Clé d'échec si le vol se termine pendant cette étape sans que la leçon se finisse par un posé (null : « posé avant la
+        /// fin », LS_FAIL_LANDED). Une balise manquée dit « balise manquée » (chantier 1b, L2).</summary>
+        public string EndKey;
+        /// <summary>L4-L6 (leçon « choisir sa voile ») : étape qui se valide sans parapente, à pied (boutique, dialogue) : la condition ne
+        /// lit que les événements du jeu (`LessonTask.Flags`). Le jeu la fait avancer par `LessonTask.UpdateOnFoot`.</summary>
+        public bool OnFoot;
+    }
+
+    /// <summary>Événements du jeu que les étapes à pied lisent (ouverture de la boutique, taille choisie…), posés par l'interface
+    /// (`MissionController.LessonEvent`). Pur : un simple ensemble de noms ; chaque tâche a le sien.</summary>
+    public sealed class LessonFlags
+    {
+        readonly HashSet<string> _set = new HashSet<string>();
+        public void Set(string name) { if (!string.IsNullOrEmpty(name)) _set.Add(name); }
+        public bool Has(string name) => _set.Contains(name);
+        public int Count => _set.Count;
     }
 
     /// <summary>Leçon en cours : étapes successives, réussie après la dernière, échouée sur une étape fatale.</summary>
@@ -51,12 +73,39 @@ namespace ChMickair.Sim
     {
         readonly List<LessonStep> _steps;
         readonly bool _landingIsSuccess;
-        bool _airborne, _entered;
+        bool _airborne, _entered, _armed;
 
-        public LessonTask(IList<LessonStep> steps, bool landingIsSuccess)
+        /// <summary>Le pilote est trop bas pour l'étape courante (hauteur minimale, LessonHeights) : la consigne devient « remonte d'abord ».</summary>
+        public bool NeedHeight { get; private set; }
+        /// <summary>Hauteur requise (m) de l'étape courante quand NeedHeight, et hauteur actuelle du pilote (m).</summary>
+        public float NeedHeightM { get; private set; }
+        public float NeedHeightNowM { get; private set; }
+
+        public LessonTask(IList<LessonStep> steps, bool landingIsSuccess, LessonFlags flags = null)
         {
             _steps = new List<LessonStep>(steps);
             _landingIsSuccess = landingIsSuccess;
+            Flags = flags ?? new LessonFlags();
+        }
+
+        /// <summary>Événements du jeu lus par les étapes à pied (leçon « choisir sa voile »).</summary>
+        public LessonFlags Flags { get; }
+
+        /// <summary>Un pas à pied (sans parapente) : fait avancer l'étape courante si elle est marquée `OnFoot`. Les autres étapes
+        /// attendent le vol : elles ne se valident jamais ici.</summary>
+        public void UpdateOnFoot(float dt)
+        {
+            if (Status != TaskStatus.Running || Index >= _steps.Count || !_steps[Index].OnFoot) return;
+            if (!_entered)
+            {
+                _entered = true;
+                _steps[Index].Enter?.Invoke(null);
+            }
+            if (!_steps[Index].Done(null, dt)) return;
+            Index++;
+            _entered = false;
+            _armed = false;
+            if (Index >= _steps.Count) Status = TaskStatus.Succeeded;
         }
 
         /// <summary>Index de l'étape courante (0-based) et nombre d'étapes.</summary>
@@ -73,12 +122,33 @@ namespace ChMickair.Sim
         public void Update(Paraglider pg, float dt)
         {
             if (Status != TaskStatus.Running) return;
-            if (TaskRules.Flying(pg)) _airborne = true;
-            if (pg.CurrentState == Paraglider.State.Crashed) { Fail("LS_FAIL_CRASH"); return; }
+            if (TaskRules.Flying(pg))
+            {
+                _airborne = true;
+                // L2 : le dernier incident de pilotage (décrochage, fermeture) explique une chute qui suit de près.
+                _sinceStallS = pg.Stalled ? 0f : _sinceStallS + dt;
+                _sinceCollapseS = pg.CollapsedFraction >= 0.2f ? 0f : _sinceCollapseS + dt;
+            }
+            if (pg.CurrentState == Paraglider.State.Crashed) { Fail(Cause("LS_FAIL_CRASH")); return; }
             if (pg.CurrentState == Paraglider.State.InTree) { Fail("LS_FAIL_TREE"); return; }
-            if (_airborne && !_landingIsSuccess && TaskRules.Ended(pg)) { Fail("LS_FAIL_LANDED"); return; }
+            if (_airborne && !_landingIsSuccess && TaskRules.Ended(pg)) { Fail(_steps[Index].EndKey ?? Cause("LS_FAIL_LANDED")); return; }
             var fatal = _steps[Index].Fatal?.Invoke(pg);
             if (fatal != null) { Fail(fatal); return; }
+            // Hauteur minimale (§ 5) : tant que le pilote n'a pas atteint la hauteur de l'étape, rien n'est déclenché ni validé.
+            NeedHeight = false;
+            float need = _steps[Index].MinAglM;
+            if (need > 0f && !_armed && TaskRules.Flying(pg))
+            {
+                float agl = pg.HeightAboveGround();
+                if (agl < need)
+                {
+                    NeedHeight = true;
+                    NeedHeightM = need;
+                    NeedHeightNowM = agl;
+                    return;
+                }
+                _armed = true;
+            }
             if (!_entered)
             {
                 _entered = true;
@@ -87,6 +157,7 @@ namespace ChMickair.Sim
             if (!_steps[Index].Done(pg, dt)) return;
             Index++;
             _entered = false;
+            _armed = false;
             if (Index >= _steps.Count) Status = TaskStatus.Succeeded;
         }
 
@@ -96,11 +167,31 @@ namespace ChMickair.Sim
             if (Status != TaskStatus.Running || Index >= _steps.Count || !_steps[Index].Manual) return false;
             Index++;
             _entered = false;
+            _armed = false;
             if (Index >= _steps.Count) Status = TaskStatus.Succeeded;
             return true;
         }
 
         void Fail(string key) { Status = TaskStatus.Failed; FailKey = key; }
+
+        /// <summary>Durée (s) pendant laquelle un décrochage ou une fermeture reste la cause d'une chute ou d'un posé raté (L2).</summary>
+        public const float CauseWindowS = 4f;
+        float _sinceStallS = 1e6f, _sinceCollapseS = 1e6f;
+
+        /// <summary>Cause d'un écrasement ou d'un posé prématuré : le décrochage ou la fermeture le plus récent (moins de
+        /// `CauseWindowS`), sinon la cause générique. Le moniteur donne alors le conseil de la récupération (L2).</summary>
+        string Cause(string generic)
+        {
+            bool stall = _sinceStallS <= CauseWindowS, collapse = _sinceCollapseS <= CauseWindowS;
+            if (stall && (!collapse || _sinceStallS <= _sinceCollapseS)) return LessonCatalog.FailStall;
+            if (collapse) return LessonCatalog.FailCollapse;
+            return generic;
+        }
+
+        /// <summary>Mesure en direct de l'objectif courant (« 18/30 m »), ou une mesure vide si l'étape n'est pas chiffrée.</summary>
+        public LessonProgress CurrentMeasure(Paraglider pg)
+            => Status == TaskStatus.Running && Index < _steps.Count && _steps[Index].Measure != null && pg != null
+                ? _steps[Index].Measure(pg) : default;
     }
 
     public enum LessonStart { Ground, Air }
@@ -149,6 +240,9 @@ namespace ChMickair.Sim
         /// <summary>Niveau du parcours de pilotage (v30) : `LessonCatalog.TierBasic`, `TierNormal`, `TierAdvanced`, ou « » pour
         /// le cursus d'origine. Sert à regrouper l'écran de l'école ; l'ordre de déblocage reste celui des index.</summary>
         public string Tier = "";
+        /// <summary>L5 : leçon à pied qui se fait à la boutique (pas de remise en place, pas de météo ni de vol) : `Site` ne sert qu'à
+        /// la remise en place des tests ; le joueur reste où il est, le GPS le mène chez le vendeur.</summary>
+        public bool AtShop;
     }
 
     /// <summary>Les vingt-trois leçons de l'école, dans l'ordre (chaque leçon exige la précédente réussie ; v28 : cinq leçons
@@ -276,10 +370,14 @@ namespace ChMickair.Sim
         public static LessonTask Build(LessonDef d, Vector2? landing = null, IList<Vector2> points = null)
         {
             var steps = new List<LessonStep>();
+            var flags = new LessonFlags();
             var target = landing ?? Vector2.Zero;
             var pts = points ?? new List<Vector2>();
             switch (d.Id)
             {
+                case ShopLesson.Id:
+                    BuildShopLesson(steps, flags);   // L5 : à la boutique, étapes à pied lisant les événements du jeu
+                    break;
                 case "prevol":
                     // Check-list (v19) : étaler, puis cocher une à une. Cases manuelles (Entrée / A) et cases vérifiées (freins
                     // libres 1 s, voile face au vent 2 s). Le secours est en place : le moniteur en prête un pour l'école ; sa poignée et ses
@@ -289,22 +387,22 @@ namespace ChMickair.Sim
                     steps.Add(new LessonStep { TextKey = "LS_CHK_HELMET", Manual = true, Done = (pg, dt) => false });
                     steps.Add(new LessonStep { TextKey = "LS_CHK_LINES", Manual = true, Done = (pg, dt) => false });
                     var brakes = new Hold(1f);
-                    steps.Add(new LessonStep { TextKey = "LS_CHK_BRAKES", Done = (pg, dt) => brakes.Update(pg.Stowage == Paraglider.WingStowage.Spread
+                    steps.Add(new LessonStep { TextKey = "LS_CHK_BRAKES", Measure = HoldMeasure(brakes), Done = (pg, dt) => brakes.Update(pg.Stowage == Paraglider.WingStowage.Spread
                         && pg.BrakeLeft < 0.05f && pg.BrakeRight < 0.05f && pg.CmdBrakeLeft < 0.05f && pg.CmdBrakeRight < 0.05f, dt) });
                     steps.Add(new LessonStep { TextKey = "LS_CHK_RESCUE", Manual = true, Done = (pg, dt) => false });
                     steps.Add(new LessonStep { TextKey = "LS_CHK_RESCUE_HANDLE", Manual = true, Done = (pg, dt) => false });   // v21 : 9e case
                     steps.Add(new LessonStep { TextKey = "LS_CHK_BULLETIN", Manual = true, Done = (pg, dt) => false });
                     var face = new Hold(2f);
-                    steps.Add(new LessonStep { TextKey = "LS_PREVOL_WIND", Done = (pg, dt) => face.Update(pg.Stowage == Paraglider.WingStowage.Spread && FacingWind(pg, 30f), dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_PREVOL_WIND", Measure = HoldMeasure(face), Done = (pg, dt) => face.Update(pg.Stowage == Paraglider.WingStowage.Spread && FacingWind(pg, 30f), dt) });
                     break;
                 case "gonflage":
                     // v26 : gonfler, contrôler au-dessus de la tête, puis tuer la voile (freins à fond) : trois étapes mesurées.
                     steps.Add(new LessonStep { TextKey = "LS_GONFLAGE_INFLATE", Done = (pg, dt) => pg.CurrentState == Paraglider.State.Ground });
                     var hold = new Hold(4f);
-                    steps.Add(new LessonStep { TextKey = "LS_GONFLAGE_HOLD", Done = (pg, dt) => hold.Update(OverheadStable(pg), dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_GONFLAGE_HOLD", Measure = HoldMeasure(hold), Done = (pg, dt) => hold.Update(OverheadStable(pg), dt) });
                     // Au sol, la voile s'affale (état « Settling » ou « Landed », jamais en vol) : freins à fond, 1 s.
                     var kill = new Hold(1f);
-                    steps.Add(new LessonStep { TextKey = "LS_GONFLAGE_KILL", Done = (pg, dt) => kill.Update(!TaskRules.Flying(pg)
+                    steps.Add(new LessonStep { TextKey = "LS_GONFLAGE_KILL", Measure = HoldMeasure(kill), Done = (pg, dt) => kill.Update(!TaskRules.Flying(pg)
                         && pg.CurrentState != Paraglider.State.Crashed && pg.CurrentState != Paraglider.State.InTree
                         && pg.BrakeLeft > 0.9f && pg.BrakeRight > 0.9f && pg.CollapsedFraction >= 0.5f, dt) });
                     break;
@@ -326,14 +424,14 @@ namespace ChMickair.Sim
                 case "oreilles":
                     steps.Add(LaunchStep());
                     var ears = new Hold(3f);
-                    steps.Add(new LessonStep { TextKey = "LS_OREILLES_EARS", Done = (pg, dt) => ears.Update(TaskRules.Flying(pg) && pg.BigEars && pg.EarsPull > 0.8f, dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_OREILLES_EARS", Measure = HoldMeasure(ears), Done = (pg, dt) => ears.Update(TaskRules.Flying(pg) && pg.BigEars && pg.EarsPull > 0.8f, dt) });
                     var bar = new Hold(3f);
-                    steps.Add(new LessonStep { TextKey = "LS_OREILLES_SPEEDBAR", Done = (pg, dt) => bar.Update(TaskRules.Flying(pg) && pg.Speedbar > 0.7f, dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_OREILLES_SPEEDBAR", Measure = HoldMeasure(bar), Done = (pg, dt) => bar.Update(TaskRules.Flying(pg) && pg.Speedbar > 0.7f, dt) });
                     break;
                 case "thermique":
                     steps.Add(LaunchStep());
                     var lift = new Hold(3f);
-                    steps.Add(new LessonStep { TextKey = "LS_THERMIQUE_FIND", Done = (pg, dt) => lift.Update(TaskRules.Flying(pg) && pg.Vario > 0.5f, dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_THERMIQUE_FIND", Measure = HoldMeasure(lift), Done = (pg, dt) => lift.Update(TaskRules.Flying(pg) && pg.Vario > 0.5f, dt) });
                     steps.Add(GainStep("LS_THERMIQUE_GAIN", 30f));
                     break;
                 case "premier_vol":
@@ -342,7 +440,7 @@ namespace ChMickair.Sim
                     steps.Add(new LessonStep
                     {
                         TextKey = "LS_PREMIER_VOL_FLY",
-                        Done = (pg, dt) => glide.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled
+                        Measure = HoldMeasure(glide), Done = (pg, dt) => glide.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled
                                                         && Dist(pg, target) < 400f, dt),
                         Fatal = pg => TaskRules.Ended(pg) ? "LS_FAIL_LANDED" : null,
                     });
@@ -380,7 +478,7 @@ namespace ChMickair.Sim
                 case "soaring":
                     steps.Add(LaunchStep());
                     var ridgeLift = new Hold(3f);
-                    steps.Add(new LessonStep { TextKey = "LS_SOARING_FIND", Done = (pg, dt) => ridgeLift.Update(TaskRules.Flying(pg) && pg.Vario > 0.3f, dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_SOARING_FIND", Measure = HoldMeasure(ridgeLift), Done = (pg, dt) => ridgeLift.Update(TaskRules.Flying(pg) && pg.Vario > 0.3f, dt) });
                     steps.Add(HalfTurnStep("V33V_SOARING_TURN"));   // V33-VALIDATION : demi-tour face à la pente (en ligne droite, le gain se faisait seul)
                     steps.Add(GainStep("LS_SOARING_GAIN", 20f));
                     break;
@@ -410,19 +508,19 @@ namespace ChMickair.Sim
                     // frein tirés ensemble décrochent la voile), spirale engagée (360°, sous 40 m : échec),
                     // puis sortie propre (vol droit et stable 4 s, au-dessus de 40 m).
                     var descEars = new Hold(3f);
-                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_EARS", Done = (pg, dt) => descEars.Update(TaskRules.Flying(pg) && pg.BigEars && pg.EarsPull > 0.8f && pg.Vario < -2f, dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_EARS", Measure = HoldMeasure(descEars), Done = (pg, dt) => descEars.Update(TaskRules.Flying(pg) && pg.BigEars && pg.EarsPull > 0.8f && pg.Vario < -2f, dt) });
                     var descRelease = new Hold(1f);
-                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_RELEASE", Done = (pg, dt) => descRelease.Update(TaskRules.Flying(pg) && !pg.BigEars && pg.EarsPull < 0.05f && !pg.Stalled, dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_RELEASE", Measure = HoldMeasure(descRelease), Done = (pg, dt) => descRelease.Update(TaskRules.Flying(pg) && !pg.BigEars && pg.EarsPull < 0.05f && !pg.Stalled, dt) });
                     steps.Add(TurnStep("LS_DESCENTE_SPIRAL", 1, 360f, false, 0.3f, AcroLow));
                     var descExit = new Hold(4f);
-                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_EXIT", Done = (pg, dt) => descExit.Update(TaskRules.Flying(pg) && !pg.BigEars && pg.EarsPull < 0.05f
+                    steps.Add(new LessonStep { TextKey = "LS_DESCENTE_EXIT", Measure = HoldMeasure(descExit), Done = (pg, dt) => descExit.Update(TaskRules.Flying(pg) && !pg.BigEars && pg.EarsPull < 0.05f
                         && pg.BrakeLeft < 0.1f && pg.BrakeRight < 0.1f && pg.CollapsedFraction < 0.05f && !pg.Stalled && pg.HeightAboveGround() >= AcroMinAglM, dt) });
                     break;
                 case "centrage":
                     // Ascendance repérée (texte du thermique), un tour complet au frein droit franc (30 % au moins), puis 25 m gagnés.
                     steps.Add(LaunchStep());
                     var centreLift = new Hold(3f);
-                    steps.Add(new LessonStep { TextKey = "LS_THERMIQUE_FIND", Done = (pg, dt) => centreLift.Update(TaskRules.Flying(pg) && pg.Vario > 0.5f, dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_THERMIQUE_FIND", Measure = HoldMeasure(centreLift), Done = (pg, dt) => centreLift.Update(TaskRules.Flying(pg) && pg.Vario > 0.5f, dt) });
                     steps.Add(TurnStep("LS_CENTRAGE_CIRCLE", 1, 360f, false, 0.3f));
                     steps.Add(GainStep("LS_CENTRAGE_GAIN", 25f));
                     break;
@@ -434,6 +532,7 @@ namespace ChMickair.Sim
                     steps.Add(new LessonStep
                     {
                         TextKey = "LS_MANCHE_PASS",
+                        Measure = pg => new LessonProgress(Dist(pg, mancheAt), MancheRadiusM, MeasureUnit.Meters, true),
                         Done = (pg, dt) => TaskRules.Flying(pg) && Dist(pg, mancheAt) <= MancheRadiusM && pg.HeightAboveGround() <= MancheMaxAglM,
                         Fatal = pg => TaskRules.Ended(pg) ? "LS_FAIL_FAR" : null,
                         Aim = new LessonAim(mancheAt, 1, 1, true),
@@ -449,6 +548,7 @@ namespace ChMickair.Sim
                     steps.Add(new LessonStep
                     {
                         TextKey = "LS_VENT_HOLD",
+                        Measure = HoldMeasure(windHold),
                         Done = (pg, dt) =>
                         {
                             if (!windHas && TaskRules.Flying(pg)) { windOrigin = TaskRules.PilotXZ(pg); windHas = true; }
@@ -464,7 +564,7 @@ namespace ChMickair.Sim
                     // passer sous 30 m du sol une fois monté au-dessus (les thermiques du matin font monter ; échec « trop bas »).
                     steps.Add(LaunchStep());
                     var ploufSpeed = new Hold(3f);
-                    steps.Add(new LessonStep { TextKey = "LS_PLOUF_SPEED", Done = (pg, dt) => ploufSpeed.Update(TaskRules.Flying(pg) && pg.Speedbar > 0.5f, dt) });
+                    steps.Add(new LessonStep { TextKey = "LS_PLOUF_SPEED", Measure = HoldMeasure(ploufSpeed), Done = (pg, dt) => ploufSpeed.Update(TaskRules.Flying(pg) && pg.Speedbar > 0.5f, dt) });
                     var ploufFar = FarStep("LS_PLOUF_FAR", d.TargetM);
                     bool ploufHigh = false;
                     ploufFar.Fatal = pg =>
@@ -525,12 +625,12 @@ namespace ChMickair.Sim
                     {
                         TextKey = "LS_PN_TANG_PUSH",
                         Enter = pg => tangageRef = pg.LinePitchDeg,
-                        Done = (pg, dt) => tangagePush.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.Speedbar >= 0.9f, dt),
+                        Measure = HoldMeasure(tangagePush), Done = (pg, dt) => tangagePush.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.Speedbar >= 0.9f, dt),
                     });
                     steps.Add(new LessonStep
                     {
                         TextKey = "LS_PN_TANG_DAMP",
-                        Done = (pg, dt) => tangageDamp.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.CollapsedFraction < 0.05f && pg.Speedbar < 0.1f
+                        Measure = HoldMeasure(tangageDamp), Done = (pg, dt) => tangageDamp.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.CollapsedFraction < 0.05f && pg.Speedbar < 0.1f
                                                             && pg.BrakeLeft <= 0.5f && pg.BrakeRight <= 0.5f
                                                             && MathF.Abs(pg.LinePitchDeg - tangageRef) <= 6f, dt),
                     });
@@ -575,7 +675,7 @@ namespace ChMickair.Sim
                     steps.Add(new LessonStep
                     {
                         TextKey = "LS_PA_FERM_HOLD",
-                        Done = (pg, dt) => fermetureHold.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled
+                        Measure = HoldMeasure(fermetureHold), Done = (pg, dt) => fermetureHold.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled
                                                                  && MathF.Abs(TaskRules.WrapDeg(pg.HeadingDeg - fermetureCap)) <= 15f, dt),
                     });
                     break;
@@ -594,7 +694,16 @@ namespace ChMickair.Sim
                     if (!BuildTrack(d, steps, target, pts)) throw new ArgumentException("Leçon inconnue : " + d.Id);   // V33-LECONS
                     break;
             }
-            return new LessonTask(steps, d.LandingIsSuccess);
+            LessonHeights.Apply(steps);   // § 5 : hauteur minimale par étape
+            return new LessonTask(steps, d.LandingIsSuccess, flags);
+        }
+
+        /// <summary>Construit la tâche d'une leçon avec son posé et ses balises lus dans la région : les mêmes étapes que le vol
+        /// (prévisualisation des objectifs : fiche de la leçon, tests).</summary>
+        public static LessonTask BuildFor(LessonDef d, RegionData region)
+        {
+            var landing = LandingOf(d, region);
+            return Build(d, landing == null ? (Vector2?)null : new Vector2(landing.X, landing.Z), PointsOf(d, region));
         }
 
         /// <summary>Lieu de départ d'une leçon : un POI de la région, ou la pente-école (point calé sur le relief réel).</summary>
@@ -673,7 +782,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled, dt),
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled, dt),
             };
         }
 
@@ -684,7 +793,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.BrakeLeft >= share && pg.BrakeRight >= share && !pg.Stalled, dt),
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.BrakeLeft >= share && pg.BrakeRight >= share && !pg.Stalled, dt),
             };
         }
 
@@ -701,6 +810,7 @@ namespace ChMickair.Sim
             {
                 TextKey = key,
                 Fatal = fatal,
+                Measure = pg => new LessonProgress(acc, deg, MeasureUnit.Degrees),
                 Enter = pg => { prev = pg.HeadingDeg; acc = 0f; started = true; },
                 Done = (pg, dt) =>
                 {
@@ -728,6 +838,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
+                Measure = pg => new LessonProgress(gain, metres, MeasureUnit.Meters),
                 Done = (pg, dt) =>
                 {
                     if (!TaskRules.Flying(pg)) { has = false; return false; }
@@ -750,6 +861,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
+                Measure = pg => new LessonProgress(acc, metres, MeasureUnit.Meters),
                 Done = (pg, dt) =>
                 {
                     var p = TaskRules.PilotXZ(pg);
@@ -767,15 +879,18 @@ namespace ChMickair.Sim
         {
             Vector2 origin = Vector2.Zero;
             bool has = false;
+            float far = 0f;
             return new LessonStep
             {
                 TextKey = key,
+                Measure = pg => new LessonProgress(far, metres, MeasureUnit.Meters),
                 Done = (pg, dt) =>
                 {
                     if (!TaskRules.Flying(pg)) return false;
                     var p = TaskRules.PilotXZ(pg);
                     if (!has) { origin = p; has = true; }
-                    return TaskRules.Horizontal(p.X, p.Y, origin.X, origin.Y) >= metres;
+                    far = TaskRules.Horizontal(p.X, p.Y, origin.X, origin.Y);
+                    return far >= metres;
                 },
             };
         }
@@ -787,6 +902,8 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
+                Measure = pg => new LessonProgress(Dist(pg, p), radius, MeasureUnit.Meters, true),
+                EndKey = FailGate,   // L2 : posé avant la balise = balise manquée
                 Done = (pg, dt) => TaskRules.Flying(pg) && Dist(pg, p) <= radius && (!speed || pg.Speedbar > 0.5f),
                 Aim = new LessonAim(p, index, count, index == count),
             };
@@ -797,6 +914,7 @@ namespace ChMickair.Sim
         static LessonStep LandingStep(string key, Vector2 target, float radiusM) => new LessonStep
         {
             TextKey = key,
+            Measure = pg => new LessonProgress(Dist(pg, target), radiusM, MeasureUnit.Meters, true),
             Done = (pg, dt) => pg.CurrentState == Paraglider.State.Landed && pg.PilotState.Standing && Dist(pg, target) <= radiusM,
             Fatal = pg => pg.CurrentState == Paraglider.State.Landed && Dist(pg, target) > radiusM ? "LS_FAIL_FAR" : null,
             Aim = new LessonAim(target, 0, 0, true),
@@ -829,7 +947,7 @@ namespace ChMickair.Sim
             {
                 TextKey = key,
                 Enter = pg => cap = pg.HeadingDeg,
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled && controls(pg)
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f && !pg.Stalled && controls(pg)
                                             && MathF.Abs(TaskRules.WrapDeg(pg.HeadingDeg - cap)) <= tolDeg, dt),
             };
         }
@@ -841,7 +959,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && !pg.Stalled
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && !pg.Stalled
                                             && pg.BrakeLeft >= lo && pg.BrakeLeft <= hi && pg.BrakeRight >= lo && pg.BrakeRight <= hi, dt),
             };
         }
@@ -853,7 +971,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = key,
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.BrakeLeft < 0.05f && pg.BrakeRight < 0.05f
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && !pg.Stalled && pg.BrakeLeft < 0.05f && pg.BrakeRight < 0.05f
                                             && pg.Speedbar < 0.05f, dt),
             };
         }
@@ -875,7 +993,7 @@ namespace ChMickair.Sim
             return new LessonStep
             {
                 TextKey = "LS_SIV_RECOVER",
-                Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f
+                Measure = HoldMeasure(h), Done = (pg, dt) => h.Update(TaskRules.Flying(pg) && pg.CollapsedFraction < 0.05f
                                             && pg.BrakeLeft < 0.1f && pg.BrakeRight < 0.1f, dt),
             };
         }

@@ -111,7 +111,7 @@ namespace ChMickair.Game.Shop
             var slot = ShopCatalog.SlotOf(article);
             // v23 : la vignette d'une sellette montre la sellette seule (cadrage Sellette : pilote assis, trois quarts arrière,
             // airbag, dossier et cocon), et non la veste. Le secours reste sur le buste, de trois quarts arrière (sac dans le dos).
-            var shot = slot == ShopSlot.Rescue ? GearShot.Outfit : GearPreview.ShotOf(slot);
+            var shot = slot == ShopSlot.Rescue ? GearShot.Outfit : slot == ShopSlot.Headwear || slot == ShopSlot.Neck ? GearShot.Head : GearPreview.ShotOf(slot);   // couvre-chef et tour de cou : gros plan de la tête
             _stage.Show(GearLook.PreviewLook(inv, article), shot);
             if (slot == ShopSlot.Rescue) _stage.SetView(160f, 6f, 1f);
             // Sellette : plus serrée que l'aperçu, pour qu'elle se lise à la taille d'une ligne (même vue de trois quarts).

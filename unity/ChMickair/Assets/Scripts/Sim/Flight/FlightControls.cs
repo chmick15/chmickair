@@ -4,7 +4,7 @@
 //
 // Clavier : les touches sont « progressives » — tenir une touche de frein enfonce
 // le frein peu à peu, le relâcher le fait remonter. Une seule touche ne va pas
-// au-delà de 60 % (virage stabilisé) ; 100 % s'obtient en tenant Maj en plus
+// au-delà de 90 % du frein de décrochage de la voile (virage stabilisé) ; 100 % s'obtient en tenant Maj en plus
 // (BrakeFullKey). Les gâchettes de manette donnent directement la position.
 namespace ChMickair.Sim
 {
@@ -32,8 +32,9 @@ namespace ChMickair.Sim
         public const float ReleaseRate = 1f / 0.4f;  // course de frein par seconde en relâchant
         public const float ShiftPullRate = 1f / 0.6f;
         public const float ShiftReleaseRate = 1f / 0.4f;
-        /// <summary>Plafond du frein par une seule touche (chapitre 15.12) : 60 % = virage stabilisé.
-        /// 100 % seulement avec Maj tenue (BrakeFullKey).</summary>
+        /// <summary>Plafond de repli du frein par une seule touche (chapitre 15.12) : 60 %. Depuis le chantier voiles (M1), le
+        /// plafond réel est celui de la voile portée : WingStall.KeyCap = 0,9 × frein de décrochage. 100 % seulement avec Maj
+        /// tenue (BrakeFullKey).</summary>
         public const float KeyBrakeMax = 0.6f;
 
         float _kbLeft, _kbRight, _kbBar, _kbShift;
@@ -42,8 +43,12 @@ namespace ChMickair.Sim
         {
             bool both = input.BrakesBothKey;
             // v33 : S (les deux freins) va jusqu'à son plafond réglé à la molette ; une touche seule garde le plafond de 60 %.
-            float capKey = input.BrakeFullKey ? 1f : KeyBrakeMax;
-            float capSym = input.BrakeFullKey ? 1f : (input.SymBrakeCap > 0f ? input.SymBrakeCap : KeyBrakeMax);
+            // M1 : sans Maj, le plafond est PHYSIQUE, propre à la voile portée (0,9 × frein de décrochage) ; le réglage du joueur (S) ne le dépasse jamais.
+            // Une touche seule freine UN côté : plafond plus bas (SideKeyCap) car un seul frein tenu décroche en rotation plus tôt.
+            float wingCap = pg.Spec != null ? WingStall.KeyCap(pg.Spec) : KeyBrakeMax;
+            float sideCap = pg.Spec != null ? WingStall.SideKeyCap(pg.Spec) : KeyBrakeMax;
+            float capKey = input.BrakeFullKey ? 1f : sideCap;
+            float capSym = input.BrakeFullKey ? 1f : System.MathF.Min(wingCap, input.SymBrakeCap > 0f ? input.SymBrakeCap : KeyBrakeMax);
             float targetL = System.MathF.Max(input.BrakeLeftKey ? capKey : 0f, both ? capSym : 0f);
             float targetR = System.MathF.Max(input.BrakeRightKey ? capKey : 0f, both ? capSym : 0f);
             _kbLeft = RampTo(_kbLeft, targetL, delta);

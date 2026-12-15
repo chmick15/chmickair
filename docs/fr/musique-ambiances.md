@@ -6,7 +6,7 @@ Les quatre ambiances du jeu ont été composées avec le client dans [Strudel](h
 Une cinquième pièce, « Volt » (rythmique, voir § dédié), une sixième, « Veridis Futura »
 (longue forme pour le multijoueur), validées par le client le 2026-12-09, et une septième,
 « Dale Tiempo al Tiempo » (progressive house cinématique, 2026-12-10), attendent leur
-transcription.
+transcription (« Dale » et « Veridis Futura » sont transcrites depuis le 2026-12-14, voir leurs §).
 
 Règles de composition validées :
 
@@ -128,6 +128,19 @@ $: s("~ [rim rim]").vowel("e").gain(.15).delay(.25)
 
 ## « Volt » — 124 BPM, La mineur (rythmique — speedfly, compétitions) ✅
 
+> **Statut (2026-12-14) — ✅ transcrite, à écouter.** Piste `"volt"` jouable par `InGameMusic.SetTrack("volt")`, **rendue par blocs** dans
+> `Sim/Audio/VoltMusic.cs` (même architecture que « Dale » ; flux commun `Game/Audio/BlockStreamer.cs`). Branchée par le routage :
+> speedfly (Cometa) et manches de compétition → « volt » (plus de repli « vallee-montee »). **Mix** : 0,30 par défaut, **0,40 pendant une
+> manche de compétition** (`MusicRouter.LevelFor`, rejoint en ≈ 2 s, retour à 0,30 à la fin). Choix : (1) 16 mesures (30,97 s) en
+> **2 blocs de 8 mesures** (≈ 6 Mo stéréo), bloc suivant rendu en tâche de fond (≈ 0,5 s mesuré) ; (2) structure : intro 0-3 (épiano, nappe,
+> arpège), basse + sub 4-7, beat 8-11 (kick, charleys, clap, texture, cliquetis dès 10), drop 12-15 (lead supersaw) ; (3) `sine.slow(32)`
+> ramené à 16 mesures (les autres balayages gardent leur période) pour que la boucle se raccorde ; (4) nappe et lead = 5 dents de scie
+> désaccordées de ±18 cents, kick à hauteur 120 → 40 Hz, basse en synthèse additive (passe-bas 180 Hz), épiano = fondamental + octave +
+> partiel « tine » ; (5) échelles par famille : sub à 0,35 (ses fondamentales, 17 à 24 Hz, sont presque inaudibles), basse 0,6, kick 1,3.
+> Mesures : crête 0,403, RMS 0,094, énergie intro 0,056 → montée 0,084 → beat 0,110 → drop 0,112. **À écouter en jeu** : équilibre
+> kick/basse/nappe, longueur des queues (épiano à 0,95 de « room »), et si le niveau 0,40 en manche est bien « un cran au-dessus ».
+> « Volt — Calme » : toujours reportée.
+
 Nouvelle pièce validée par le client le 2026-12-09 (« musique qui me plaît énormément »).
 C'est une **mélodic techno** : une nouvelle famille, plus énergique que les quatre ambiances —
 elle s'affranchit de la règle « trois à quatre éléments » (faite pour la discrétion en vol) au
@@ -245,11 +258,34 @@ $: note("<a4 e5 c5 b4 a4 g4 e5 c5>")
   manches de compétition en ligne → « volt »**.
 - **✅ Mix** : niveau discret conservé (0,30 par défaut, réglage « Musique en vol » inchangé) ;
   **un cran au-dessus (0,40) pendant les manches chronométrées** — acté par le client.
+- **✅ Décision client du 2026-12-14 (« je n'entends pas les nouvelles musiques »)** : *rotation au menu* (une piste différente à
+  chaque ouverture du menu pause : ciel-bemol, veridis, dale, volt ; `MusicRotation` dans `Sim/Audio/MusicRotation.cs`, rang mémorisé
+  d'une session à l'autre ; en mode Automatique seulement) ; *musique allumée par défaut* à 0,50 (clé `cm.gmusic2`, l'ancienne
+  clé `cm.gmusic` éteinte explicitement est respectée : `MusicChoice.MusicOn`) ; *choix de la piste* dans Réglages > Son
+  (« Automatique » ou une des 6 pistes ; clé `cm.gmusictrack` ; `MusicContext.Forced` prime sur toutes les règles, changement
+  immédiat sans délai). Aperçu : dans l'onglet Réglages, musique allumée, c'est `InGameMusic` qui joue la piste (le générique
+  `TitleMusic` ne joue que musique éteinte ; `MusicPolicy.ForOptionsMusic(titre, réglages, musiqueAllumée)`, jamais relancé au
+  changement de volume). *WebGL* : le bloc 0 d'une piste par blocs est encore rendu de façon synchrone sur le fil principal au
+  premier `SetTrack` (≈ 0,6 s) ; non corrigé (le fil audio Web n'a pas de tâche de fond) — à surveiller à l'écoute.
 - **P5 — Perf** : 12 couches × ≈ 1,5 M d'échantillons (31 s à 48 kHz) rendues une fois puis
   mises en cache comme les autres pistes (~quelques secondes au premier besoin) — acceptable ;
   si besoin, rendre la piste en arrière-plan au chargement du menu compétitions.
 
 ## « Veridis Futura » — 124 BPM, 160 mesures (longue forme — multijoueur) ✅ usage
+
+> **Statut (2026-12-14) — ✅ transcrite, à écouter.** Piste `"veridis"` jouable par `InGameMusic.SetTrack("veridis")` (fondu croisé 2 s),
+> ajoutée à `MusicTracks.Available` : le lobby multijoueur (`MusicContext.MultiLobby`) joue « veridis » au lieu du repli « ciel-bemol ».
+> Le multijoueur n'est pas encore branché (l'indicateur de lobby est prêt). Moteur : `Sim/Audio/VeridisMusic.cs`, même architecture que
+> « Volt » et « Dale » (rendu par blocs avec queues, bouclage 160 → 0, déterministe, sans allocation, limiteur tanh 0,45) ; flux
+> `Game/Audio/VeridisStreamer.cs` (générique `BlockStreamer`). Choix : (1) **10 blocs de 16 mesures** (≈ 31 s, ≈ 11 Mo stéréo, deux en
+> mémoire) et non 32 : 32 mesures coûtaient ≈ 1,2 s de CPU en moyenne, 1,6 s au drop (> budget 1,5 s) ; 16 mesures : ≈ 0,57 s en moyenne,
+> 0,8 s au pire (machine chargée) ; (2) dix couches transcrites section par section (intro 0-31, build 32-63, break 64-79 et 80-95,
+> drop 96-127, sortie 128-159) avec les gains, coupures et réverbs de la maquette ; (3) **chœur robotique** = synthèse additive à deux
+> formants (voyelles a/o/e qui tournent par mesure), **basse french touch** = scie filtrée 2 pôles + saturation tanh (`distort`), nappe
+> à 3 scies désaccordées par note (coût) ; (4) les balayages `sine.slow(4/8/16)` divisent 160 : filtre sans saut au raccord ;
+> (5) niveaux mesurés : crête 0,426, RMS 0,100 (« dale » 0,105, « volt » 0,094) ; énergie par section : intro 0,028 · build 0,109 · break 1
+> 0,059 · break 2 0,122 · drop 0,137 · sortie 0,095. Tests `sim-tests/VeridisMusicTests.cs` (catégorie `V34Veridis`). À écouter : le
+> chœur (timbre), la basse du drop (saturation), la nappe (3 scies au lieu de 5).
 
 Sixième pièce, validée par le client le 2026-12-09 (« pour le mode multijoueur »). Toujours en
 La mineur sur **Am7 – Fmaj7 – C – G**, mais en **longue forme** : `arrange` déroule **5 blocs de
@@ -447,7 +483,21 @@ d'attente → "veridis"** (la forme longue habille l'attente, la montée coïnci
 - **P4 — Mix** : même politique que Volt — discret par défaut, 0,40 pendant les manches
   chronométrées (✅ acté).
 
-## « Dale Tiempo al Tiempo » — 124 BPM, 84 mesures (progressive house cinématique) — usage ❓
+## « Dale Tiempo al Tiempo » — 124 BPM, 84 mesures (progressive house cinématique) — usage ✅ manches multijoueur
+
+> **Statut (2026-12-14) — ✅ transcrite, à écouter.** Piste `"dale"` jouable par `InGameMusic.SetTrack("dale")` (fondu croisé 2 s),
+> **rendue par blocs** dans `Sim/Audio/DaleMusic.cs` (pas dans `AmbienceMusic.cs` : la piste est stéréo et ne boucle pas comme
+> les autres). Le multijoueur n'est pas encore branché : aucune manche n'appelle `"dale"` pour l'instant (indicateur
+> `ValleyBootstrap.MusicMultiRound`, prêt). Choix : (1) **7 blocs de 12 mesures** (≈ 23 s, ≈ 9 Mo stéréo), le bloc suivant rendu en tâche
+> de fond (`Game/Audio/DaleStreamer.cs`, clip en flux, 2 blocs en mémoire, ≈ 0,6 s de calcul par bloc mesuré) ; (2) positions
+> arrondies depuis le temps exact (124 BPM sans dérive, 84 mesures = 162,58 s) ; (3) chaque son porte sa queue (release, délais,
+> « room ») et un bloc rend les 6 mesures précédentes : le rendu est **identique quel que soit le découpage** (testé) et la boucle
+> 84 → 0 est continue ; (4) briques nouvelles : enveloppes attack/release sur les accords (2 à 6 mesures), **pan animé**
+> `sine.slow(n).range(a,b)` sur mid bass, cliquetis et shakers (équi-puissance), shaker (bruit passe-haut) ; supersaw = 3 dents de scie
+> désaccordées de ±12 cents ; `room` = grappe de 6 échos courts, `delay` = 3 répétitions à 3/4 de temps (≈ 363 ms) ; (5) limiteur
+> doux (tanh, plafond 0,45) : jamais d'écrêtage. Mesures : crête 0,427, RMS 0,105, saut maximal entre deux échantillons 0,33
+> (attaques de bruit des percussions). **À écouter en jeu** : équilibre des couches (échelles par famille dans `KindScale`),
+> longueur des queues, niveau face aux autres pistes (le mix à 0,40 en manche est en place avec « Volt », à valider à l'écoute).
 
 Septième pièce, validée par le client le 2026-12-10. Toujours en La mineur, sur
 **Am7 – Fmaj7 – Cmaj7 – G6**, mais en **progressive house cinématique** à deux drops :

@@ -1,7 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
 
-// v30 : personnage spécial (Nell Varga) et sa voile Rufus. Code « kim_possible », déblocage une seule fois, choix sauvegardé,
+// v30 : personnage spécial (Jimena Julez) et sa voile Rufus. Code « kim_possible », déblocage une seule fois, choix sauvegardé,
 // voile hors gamme (ni boutique, ni achat, ni vente), équipement forcé pour le personnage, fiche de vol EN-B. Logique pure.
 namespace ChMickair.Sim.Tests
 {

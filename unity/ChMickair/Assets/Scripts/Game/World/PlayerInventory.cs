@@ -129,6 +129,7 @@ namespace ChMickair.Game
         public static bool Save()
         {
             if (!Persist || _inventory == null || _pendingReload || _blocked) return false;
+            if (!_inventory.CanPersist) return false;   // v34 : session en ligne, récompenses gelées : progress.json n'est jamais réécrit
             try
             {
                 SaveFile.Write(SaveDir, _inventory.ToJson(), DateTime.Now);

@@ -115,6 +115,7 @@ namespace ChMickair.Sim
                 case "pants_tech":
                 case "softshell_std":
                 case "softshell_doudoune":
+                case "neck_fleece":
                     return GearLevel.Intermediate;
                 case "harness_airbag":
                 case "harness_cocoon":

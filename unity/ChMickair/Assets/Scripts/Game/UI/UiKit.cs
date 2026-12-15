@@ -16,33 +16,36 @@ namespace ChMickair.Game.UI
 {
     public static class UiKit
     {
-        public static readonly Color Ink = new Color(0.07f, 0.08f, 0.07f, 1f);
-        public static readonly Color Soft = new Color(1f, 1f, 1f, 0.92f);
-        public static readonly Color Muted = new Color(1f, 1f, 1f, 0.72f);   // contraste relevé (v17, lot 7)
-        public static readonly Color Gold = new Color(1f, 0.91f, 0.45f, 1f);
-        public static readonly Color Cyan = new Color(0.55f, 0.9f, 1f, 1f);
-        public static readonly Color Warm = new Color(1f, 0.6f, 0.4f, 1f);
-        public static readonly Color PanelColor = new Color(0.05f, 0.07f, 0.1f, 0.9f);
-        public static readonly Color ButtonIdle = new Color(0.2f, 0.25f, 0.23f, 0.97f);
-        public static readonly Color ButtonHigh = new Color(0.32f, 0.42f, 0.38f, 1f);
-        public static readonly Color ButtonPress = new Color(0.13f, 0.17f, 0.16f, 1f);
+        // Couleurs : alias des tokens de la charte (UiTheme, valeurs dans ChMickair.Sim.Hud.BrandPalette). Une valeur = une ligne.
+        public static readonly Color Ink = Kit.UiTheme.Ink;
+        public static readonly Color Soft = Kit.UiTheme.TextPrimary;
+        public static readonly Color Muted = Kit.UiTheme.TextMuted;   // AA prouvé (BrandPaletteTests)
+        public static readonly Color Gold = Kit.UiTheme.Accent;   // un seul or (charte) : #FFDB73
+        public static readonly Color Cyan = Kit.UiTheme.ToneObjective;
+        public static readonly Color Warm = Kit.UiTheme.ToneAlert;
+        public static readonly Color PanelColor = Kit.UiTheme.Panel;
+        /// <summary>Bouton courant : valeurs À L'ÉCRAN (ardoise de la charte, image × teinte d'état), pour les fonds posés tels quels
+        /// (touches du clavier virtuel). Un bouton du kit passe par `Tint` avec Kit.UiTheme.SurfaceIdle/High/Press : même rendu.</summary>
+        public static readonly Color ButtonIdle = Kit.UiTheme.Shown(Kit.UiTheme.SurfaceIdle, Kit.UiTheme.SurfaceIdle);
+        public static readonly Color ButtonHigh = Kit.UiTheme.Shown(Kit.UiTheme.SurfaceIdle, Kit.UiTheme.SurfaceHigh);
+        public static readonly Color ButtonPress = Kit.UiTheme.Shown(Kit.UiTheme.SurfaceIdle, Kit.UiTheme.SurfacePress);
         /// <summary>Focus (v23) : fond doré clair, texte sombre, cadre doré : identique dans toutes les fenêtres
         /// (clavier, manette, et survol souris pour le fond « ButtonHigh »).</summary>
-        public static readonly Color FocusFill = new Color(1f, 0.86f, 0.45f, 1f);
-        /// <summary>Bouton principal (Reprendre, Y aller) : vert de montagne.</summary>
-        public static readonly Color PrimaryIdle = new Color(0.22f, 0.5f, 0.42f, 1f);
-        public static readonly Color PrimaryHigh = new Color(0.3f, 0.62f, 0.52f, 1f);
-        public static readonly Color PrimaryPress = new Color(0.12f, 0.28f, 0.24f, 1f);
+        public static readonly Color FocusFill = Kit.UiTheme.Focus;
+        /// <summary>Bouton principal (Reprendre, Y aller) : l'action teal de la charte (valeur à l'écran).</summary>
+        public static readonly Color PrimaryIdle = Kit.UiTheme.PrimaryIdle;
+        public static readonly Color PrimaryHigh = Kit.UiTheme.PrimaryHigh;
+        public static readonly Color PrimaryPress = Kit.UiTheme.PrimaryPress;
         /// <summary>Action qui quitte (Quitter le jeu, Oui) : brique discrète au repos, rouge au survol et au focus clavier.</summary>
-        public static readonly Color DangerIdle = new Color(0.3f, 0.17f, 0.17f, 0.97f);
-        public static readonly Color DangerHigh = new Color(0.78f, 0.2f, 0.18f, 1f);
-        public static readonly Color DangerPress = new Color(0.45f, 0.1f, 0.1f, 1f);
+        public static readonly Color DangerIdle = Kit.UiTheme.DangerIdle;
+        public static readonly Color DangerHigh = Kit.UiTheme.DangerHigh;
+        public static readonly Color DangerPress = Kit.UiTheme.DangerPress;
         /// <summary>Fond d'une carte de réglage ; encart sombre (bulletin) ; filet de séparation.</summary>
-        public static readonly Color CardFill = new Color(1f, 1f, 1f, 0.06f);
-        public static readonly Color InsetFill = new Color(0f, 0f, 0f, 0.28f);
-        public static readonly Color LineColor = new Color(1f, 1f, 1f, 0.12f);
-        public static readonly Color SwitchOn = new Color(0.4f, 0.78f, 0.68f, 1f);
-        public static readonly Color SwitchOff = new Color(0.28f, 0.32f, 0.31f, 1f);
+        public static readonly Color CardFill = new Color(1f, 1f, 1f, 0.08f);
+        public static readonly Color InsetFill = Kit.UiTheme.Inset;
+        public static readonly Color LineColor = Kit.UiTheme.Rule;
+        public static readonly Color SwitchOn = Kit.UiTheme.AccentDeep;   // 10 % : l'accent or (plus de vert)
+        public static readonly Color SwitchOff = Kit.UiTheme.SwitchOff;
 
         /// <summary>Coin haut gauche : ancre et pivot des éléments placés depuis le haut du panneau.</summary>
         public static readonly Vector2 TopLeft = new Vector2(0f, 1f);
@@ -114,7 +117,10 @@ namespace ChMickair.Game.UI
             int n = 0;
             if (s != null) foreach (char c in s) if (c >= '0' && c <= '9') n++;
             int pad = digits - n;
-            return pad <= 0 ? (s ?? "") : "<mspace=0.556em>" + new string(' ', pad) + "</mspace>" + s;
+            // Chiffres tabulaires de la charte (Sora : chasse 0,676 em, TabularDigits) ; le bourrage a la même chasse.
+            string em = BrandTokens.TabularEm.ToString("0.###", CultureInfo.InvariantCulture);
+            string body = TabularDigits.Wrap(s ?? "");
+            return pad <= 0 ? body : "<mspace=" + em + "em>" + new string(' ', pad) + "</mspace>" + body;
         }
 
         /// <summary>Signe toujours présent (« + » ou « − », même chasse) : « +0.0 » reste aussi large que « −0.1 ».</summary>
@@ -141,7 +147,7 @@ namespace ChMickair.Game.UI
         static Sprite _rounded, _circle, _pixel, _vignette, _fade;
 
         /// <summary>Rectangle arrondi (9 tranches) : fond des panneaux et boutons.</summary>
-        public static Sprite Rounded => _rounded != null ? _rounded : (_rounded = MakeRounded(40, 12));
+        public static Sprite Rounded => _rounded != null ? _rounded : (_rounded = MakeRounded(40, (int)Kit.UiTheme.Radius));
         /// <summary>Disque plein.</summary>
         public static Sprite Circle => _circle != null ? _circle : (_circle = MakeCircle(64));
         /// <summary>Pixel blanc étiré : filets et barres sans arrondi.</summary>
@@ -300,9 +306,12 @@ namespace ChMickair.Game.UI
         }
 
         static TMP_FontAsset _font;
-        /// <summary>Police de l'interface : LiberationSans (SDF, taille 90, marge 9, atlas 2048) créée par
-        /// TmpSetup.CreateUiFont. Repli : la police par défaut de TextMesh Pro.</summary>
-        public static TMP_FontAsset Font => _font != null ? _font : (_font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans UI SDF") ?? TMP_Settings.defaultFontAsset);
+        /// <summary>Police de l'interface (charte graphique) : Sora (SIL OFL 1.1, SDF, taille 90, marge 9, atlas 2048 dynamique),
+        /// gras réel « Sora Bold UI SDF », repli LiberationSans UI SDF pour les glyphes absents (flèches, grec, ●○…), créées par
+        /// TmpSetup.CreateSoraFont. Repli si l'asset manque : LiberationSans, puis la police par défaut de TextMesh Pro.</summary>
+        public static TMP_FontAsset Font => _font != null ? _font : (_font = Resources.Load<TMP_FontAsset>("Sora UI SDF")
+                                                                                ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans UI SDF")
+                                                                                ?? TMP_Settings.defaultFontAsset);
 
         public static TextMeshProUGUI Label(Transform parent, string name, string text, float size, Color color,
                                             TextAlignmentOptions align, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 sz, bool shadow = true)
@@ -340,7 +349,7 @@ namespace ChMickair.Game.UI
         // au moment de la création comme en direct (ApplyTextScale). Corps et consignes : jamais sous 16 px canevas.
         // ------------------------------------------------------------------
 
-        sealed class SizedText { public TMP_Text T; public float Base; public TextWrappingModes Wrap; public float Floor = 1f; public float ShrinkMin; public bool Line; }
+        sealed class SizedText { public TMP_Text T; public float Base; public TextWrappingModes Wrap; public float Floor = 1f; public float ShrinkMin; public bool Line; public bool ShrinkOneLine; }
         static readonly List<SizedText> Sized = new List<SizedText>();
 
         /// <summary>Taille de police d'une taille de base, avec le minimum et le facteur du réglage.</summary>
@@ -377,6 +386,16 @@ namespace ChMickair.Game.UI
                 t.fontSizeMax = full;
                 t.fontSizeMin = full * e.ShrinkMin;
                 t.textWrappingMode = TextWrappingModes.Normal;
+                if (e.ShrinkOneLine)
+                {
+                    // Une ligne réduite si elle tient à la taille minimale ; sinon deux lignes (jamais de débordement).
+                    float avail = t.rectTransform.rect.width - t.margin.x - t.margin.z;
+                    t.enableAutoSizing = false;
+                    t.fontSize = full;
+                    float atMin = t.GetPreferredValues(t.text, float.PositiveInfinity, float.PositiveInfinity).x * e.ShrinkMin;
+                    t.enableAutoSizing = true;
+                    if (avail <= 0f || atMin <= avail) t.textWrappingMode = TextWrappingModes.NoWrap;
+                }
                 return;
             }
             if (GameSettings.TextScale > 1.001f)
@@ -394,6 +413,13 @@ namespace ChMickair.Game.UI
                 t.textWrappingMode = e.Wrap;
                 t.fontSize = full;
             }
+        }
+
+        /// <summary>Réajuste un texte suivi après un changement de contenu (valeur d'un sélecteur : une ou deux lignes).</summary>
+        public static void Refit(TMP_Text t)
+        {
+            foreach (var e in Sized)
+                if (e.T == t) { Fit(e); return; }
         }
 
         /// <summary>Retient le mode de retour à la ligne voulu à 100 % (après une modification faite par la page).</summary>
@@ -425,14 +451,16 @@ namespace ChMickair.Game.UI
         }
 
         /// <summary>Texte qui se réduit pour tenir dans son cadre à tous les réglages, 100 % compris (v24, sous-ligne du bouton
-        /// « Continuer ») : sa taille descend jusqu'à `minFactor` fois la taille du réglage, puis il passe à la ligne.</summary>
-        public static void Shrinkable(TMP_Text t, float minFactor)
+        /// « Continuer ») : sa taille descend jusqu'à `minFactor` fois la taille du réglage, puis il passe à la ligne
+        /// (`oneLine` : jamais de retour à la ligne, valeur d'un sélecteur).</summary>
+        public static void Shrinkable(TMP_Text t, float minFactor, bool oneLine = false)
         {
             if (t == null) return;
             foreach (var e in Sized)
-                if (e.T == t) { e.ShrinkMin = minFactor; Fit(e); return; }
+                if (e.T == t) { e.ShrinkMin = minFactor; e.ShrinkOneLine = oneLine; Fit(e); return; }
             Track(t, 16f);
             Sized[Sized.Count - 1].ShrinkMin = minFactor;
+            Sized[Sized.Count - 1].ShrinkOneLine = oneLine;
             Fit(Sized[Sized.Count - 1]);
         }
 
@@ -479,7 +507,7 @@ namespace ChMickair.Game.UI
         // (taille du texte, longueur). Elle est créée juste avant le texte (dessous) et recalée par SyncBackings.
         // ------------------------------------------------------------------
 
-        public static readonly Color BackingColor = new Color(0f, 0f, 0f, 0.62f);
+        public static readonly Color BackingColor = Kit.UiTheme.Backing;
 
         sealed class Backing { public TextMeshProUGUI Text; public Image Bg; public float PadX, PadY; public bool Dirty = true; public string Last = null; public float LastFs = -1f; public Vector2 LastBox; public Vector2 LastPos; }
         static readonly List<Backing> Backings = new List<Backing>();
@@ -491,7 +519,7 @@ namespace ChMickair.Game.UI
             var bg = Box(parent, name + "Fond", BackingColor, anchor, pivot, pos, sz);
             bg.raycastTarget = false;
             var t = Label(parent, name, text, size, color, align, anchor, pivot, pos, sz, shadow);
-            Backings.Add(new Backing { Text = t, Bg = bg, PadX = 10f, PadY = 4f });
+            Backings.Add(new Backing { Text = t, Bg = bg, PadX = Kit.UiTheme.BackingPadX, PadY = Kit.UiTheme.BackingPadY });
             return t;
         }
 
@@ -554,11 +582,20 @@ namespace ChMickair.Game.UI
         {
             var t = go.GetComponent<TMP_Text>();
             if (t == null) return;
-            t.fontSharedMaterial.EnableKeyword("UNDERLAY_ON");
-            t.fontSharedMaterial.SetColor(ShaderUtilities.ID_UnderlayColor, new Color(0f, 0f, 0f, 0.75f));
-            t.fontSharedMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.6f);
-            t.fontSharedMaterial.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.6f);
-            t.fontSharedMaterial.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.4f);
+            ShadowOn(t.fontSharedMaterial);
+            // Le gras réel (Sora Bold, table des graisses) a son propre matériau : même ombre.
+            var bold = t.font != null && t.font.fontWeightTable != null && t.font.fontWeightTable.Length > 7 ? t.font.fontWeightTable[7].regularTypeface : null;
+            if (bold != null) ShadowOn(bold.material);
+        }
+
+        static void ShadowOn(Material m)
+        {
+            if (m == null) return;
+            m.EnableKeyword("UNDERLAY_ON");
+            m.SetColor(ShaderUtilities.ID_UnderlayColor, Kit.UiTheme.TextShadow);
+            m.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, Kit.UiTheme.TextShadowOffset);
+            m.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -Kit.UiTheme.TextShadowOffset);
+            m.SetFloat(ShaderUtilities.ID_UnderlayDilate, Kit.UiTheme.TextShadowDilate);
         }
 
         public static void SetText(TMP_Text t, string s)
@@ -575,13 +612,104 @@ namespace ChMickair.Game.UI
             colors.highlightedColor = high;
             colors.pressedColor = press;
             colors.selectedColor = FocusFill;   // v23 : l'élément qui a le focus est doré, quel que soit le style du bouton
-            colors.disabledColor = new Color(0.4f, 0.4f, 0.4f, 0.6f);
+            colors.disabledColor = Color.white;   // bloc 3 : le fond désactivé est posé par DisabledStyle (lisible), pas par une teinte
             colors.colorMultiplier = 1f;
             colors.fadeDuration = 0f;   // v23 : changement de couleur immédiat (focus clavier net, captures identiques au jeu)
             b.colors = colors;
             // v24 : un bouton qui a le focus garde sa couleur dorée (et son texte sombre) même si on le repeint (changement de langue).
             var focus = b.GetComponent<FocusLabel>();
             if (b.targetGraphic != null) b.targetGraphic.color = focus != null && focus.IsOn ? FocusFill : idle;
+            var ds = b.GetComponent<DisabledStyle>() ?? b.gameObject.AddComponent<DisabledStyle>();
+            ds.Owner = b;
+            ds.Reapply();
+        }
+
+        /// <summary>Bouton désactivé lisible (bloc 3) : fond ardoise éteinte et libellé clair à 85 % (AA), au lieu d'une teinte grise
+        /// multipliée (un bouton principal teal devenait un teal sombre sous une encre illisible). Surveille `interactable` du bouton
+        /// lui-même (le groupe de la fenêtre, lui, n'éteint pas l'apparence : les dialogues gardent leurs boutons).</summary>
+        public sealed class DisabledStyle : MonoBehaviour
+        {
+            public Button Owner;
+            bool _off;
+            TMP_Text[] _texts = Array.Empty<TMP_Text>();
+            Color[] _saved = Array.Empty<Color>();
+
+            void LateUpdate() { if (Owner != null && Owner.interactable == _off) Reapply(); }
+
+            public void Reapply()
+            {
+                if (Owner == null) return;
+                bool off = !Owner.interactable;
+                if (off == _off && !off) return;
+                var g = Owner.targetGraphic;
+                if (off)
+                {
+                    if (!_off)
+                    {
+                        _texts = Array.FindAll(Owner.GetComponentsInChildren<TMP_Text>(true), t => t.GetComponent<KeepColor>() == null);
+                        _saved = new Color[_texts.Length];
+                        for (int i = 0; i < _texts.Length; i++) _saved[i] = _texts[i].color;
+                    }
+                    _off = true;
+                    if (g != null) g.color = Kit.UiTheme.DisabledFill;
+                    for (int i = 0; i < _texts.Length; i++) if (_texts[i] != null) _texts[i].color = Kit.UiTheme.DisabledText;
+                }
+                else if (_off)
+                {
+                    _off = false;
+                    var focus = Owner.GetComponent<FocusLabel>();
+                    if (g != null) g.color = focus != null && focus.IsOn ? FocusFill : Owner.colors.normalColor;
+                    for (int i = 0; i < _texts.Length; i++) if (_texts[i] != null) _texts[i].color = _saved[i];
+                }
+            }
+        }
+
+        /// <summary>Active ou désactive un bouton ET applique tout de suite son apparence désactivée (sans attendre une image :
+        /// les captures d'éditeur ne font pas tourner LateUpdate).</summary>
+        public static void SetInteractable(Button b, bool on)
+        {
+            if (b == null) return;
+            b.interactable = on;
+            var ds = b.GetComponent<DisabledStyle>();
+            if (ds != null) ds.Reapply();
+        }
+
+        /// <summary>Dégradé doux d'un fond sombre (bloc 3), SANS texture : le bas du maillage est assombri (BrandPalette.GradientBottom).
+        /// Les fonds clairs (focus or, onglet choisi, bouton principal : texte encre) restent à plat, pour que les contrastes prouvés
+        /// (encre sur or, 4,6:1) ne baissent jamais ; un fond translucide (carte de réglage) s'éclaircit seulement en haut.</summary>
+        [RequireComponent(typeof(Graphic))]
+        public sealed class SoftGradientFx : BaseMeshEffect
+        {
+            readonly List<UIVertex> _v = new List<UIVertex>();
+            public override void ModifyMesh(VertexHelper vh)
+            {
+                if (!IsActive() || graphic == null) return;
+                var c = graphic.color;
+                float lum = 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
+                bool translucent = c.a < 0.5f;
+                if (!translucent && lum > 0.45f) return;
+                var r = graphic.rectTransform.rect;
+                if (r.height < 1f) return;
+                vh.GetUIVertexStream(_v);
+                float bottom = (float)BrandPalette.GradientBottom;
+                for (int i = 0; i < _v.Count; i++)
+                {
+                    var v = _v[i];
+                    float t = Mathf.Clamp01(Mathf.InverseLerp(r.yMax, r.yMin, v.position.y));
+                    float k = Mathf.Lerp(1f, translucent ? bottom * 0.6f : bottom, t);
+                    if (translucent) v.color.a = (byte)(v.color.a * k);
+                    else { v.color.r = (byte)(v.color.r * k); v.color.g = (byte)(v.color.g * k); v.color.b = (byte)(v.color.b * k); }
+                    _v[i] = v;
+                }
+                vh.Clear();
+                vh.AddUIVertexTriangleStream(_v);
+            }
+        }
+
+        /// <summary>Ajoute le dégradé doux à un fond (avant FocusFrame : le contour de focus ne reçoit pas le dégradé).</summary>
+        public static void Soften(Graphic g)
+        {
+            if (g != null && g.GetComponent<SoftGradientFx>() == null) g.gameObject.AddComponent<SoftGradientFx>();
         }
 
         /// <summary>Bouton sobre : fond arrondi, texte centré, survol, sélection clavier (cadre doré) et clic.</summary>
@@ -593,7 +721,8 @@ namespace ChMickair.Game.UI
             img.type = Image.Type.Sliced;
             var btn = rt.gameObject.AddComponent<Button>();
             btn.targetGraphic = img;
-            Tint(btn, ButtonIdle, ButtonHigh, ButtonPress);
+            Tint(btn, Kit.UiTheme.SurfaceIdle, Kit.UiTheme.SurfaceHigh, Kit.UiTheme.SurfacePress);
+            Soften(img);
             FocusFrame.Add(img, btn);
             btn.onClick.AddListener(() => onClick?.Invoke());
             var t = Label(rt, "Texte", label, size, Soft, align, Vector2.zero, Vector2.zero, Vector2.zero, sz, true);
@@ -670,7 +799,7 @@ namespace ChMickair.Game.UI
         public static Button PrimaryButton(Transform parent, string label, float size, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 sz, Action onClick)
         {
             var b = Button(parent, label, size, anchor, pivot, pos, sz, onClick);
-            Tint(b, PrimaryIdle, PrimaryHigh, PrimaryPress);
+            Kit.Widgets.Style(b, Kit.Role.Primary);   // teal (action), texte encre (palette 60 / 30 / 10)
             return b;
         }
 
@@ -685,6 +814,9 @@ namespace ChMickair.Game.UI
             public bool On;
         }
 
+        /// <summary>Largeur de l'interrupteur (menus plus grands, retour client du 14/12/2026).</summary>
+        const float SwitchW = 60f;
+
         /// <summary>Ligne à bascule de hauteur `height` (40 par défaut) : survol, focus et clic sur toute la ligne.</summary>
         public static Check ToggleRow(Transform parent, string label, float size, Vector2 pos, float width, bool on, Action<bool> onChange, float height = 40f)
         {
@@ -697,15 +829,16 @@ namespace ChMickair.Game.UI
             var btn = row.gameObject.AddComponent<Button>();
             btn.targetGraphic = bg;
             Tint(btn, CardFill, new Color(1f, 1f, 1f, 0.13f), new Color(1f, 1f, 1f, 0.2f));
+            Soften(bg);
             FocusFrame.Add(bg, btn);
             c.Button = btn;
-            c.Text = Label(row, "Libelle", label, size, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(width - 148f, height - 8f));
+            c.Text = Label(row, "Libelle", label, size, Soft, TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(16f, 0f), new Vector2(width - 164f, height - 8f));
             c.State = Label(row, "Etat", "", size, Soft, TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                            new Vector2(-68f, 0f), new Vector2(56f, height - 8f));
+                            new Vector2(-84f, 0f), new Vector2(56f, height - 8f));
             // v25.3 : le focus dore la ligne ; son libellé passe au texte sombre (même règle que les boutons).
             row.gameObject.AddComponent<FocusLabel>();
-            c.Box = Box(row, "Interrupteur", SwitchOff, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(44f, 24f));
-            c.Mark = Box(c.Box.transform, "Bouton", Soft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(3f, 0f), new Vector2(18f, 18f), Circle);
+            c.Box = Box(row, "Interrupteur", SwitchOff, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-16f, 0f), new Vector2(SwitchW, 32f), Rounded);
+            c.Mark = Box(c.Box.transform, "Bouton", Soft, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(4f, 0f), new Vector2(24f, 24f), Circle);
             Refresh(c);
             btn.onClick.AddListener(() =>
             {
@@ -720,13 +853,13 @@ namespace ChMickair.Game.UI
         {
             if (c == null || c.Box == null) return;
             c.Box.color = c.On ? SwitchOn : SwitchOff;
-            if (c.Mark != null) c.Mark.rectTransform.anchoredPosition = new Vector2(c.On ? 23f : 3f, 0f);
+            if (c.Mark != null) c.Mark.rectTransform.anchoredPosition = new Vector2(c.On ? SwitchW - 28f : 4f, 0f);
             if (c.State != null) SetText(c.State, Loc.Get(c.On ? "V33L_ON" : "V33L_OFF"));
         }
 
         /// <summary>Curseur horizontal 0..1 : la piste reçoit les clics et les glissements ; les flèches gauche et
         /// droite le déplacent quand il a le focus.</summary>
-        public sealed class Slider01 : Selectable, IDragHandler
+        public sealed class Slider01 : Selectable, IDragHandler, IBeginDragHandler, IEndDragHandler, IInitializePotentialDragHandler
         {
             public RectTransform Track;
             public RectTransform Fill;
@@ -750,6 +883,12 @@ namespace ChMickair.Game.UI
             }
 
             public void OnDrag(PointerEventData e) => Drag(e);
+
+            // 2026-12-14 : le curseur consomme tout le geste. Sans ces gestionnaires vides, le début de glissement remontait jusqu'au
+            // ScrollRect de la page (parent) qui pouvait faire défiler la page pendant qu'on règle une valeur.
+            public void OnInitializePotentialDrag(PointerEventData e) { e.useDragThreshold = false; }
+            public void OnBeginDrag(PointerEventData e) { }
+            public void OnEndDrag(PointerEventData e) { }
 
             public override void OnMove(AxisEventData e)
             {
@@ -777,10 +916,10 @@ namespace ChMickair.Game.UI
             var root = Obj(parent, "Curseur", anchor, pivot, pos, size);
             var s = root.gameObject.AddComponent<Slider01>();
             s.transition = Selectable.Transition.None;
-            var track = Box(root, "Piste", new Color(0f, 0f, 0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(size.x, 8f));
+            var track = Box(root, "Piste", Kit.UiTheme.Track, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0f), new Vector2(size.x, 10f));
             track.raycastTarget = true;
-            var fill = Box(track.transform, "Niveau", Cyan, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 8f));
-            var knob = Box(root, "Curseur", Soft, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(14f, 22f), Rounded);
+            var fill = Box(track.transform, "Niveau", Kit.UiTheme.Accent, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(0f, 10f));
+            var knob = Box(root, "Curseur", Soft, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(20f, 32f), Rounded);
             FocusFrame.Add(knob, s);
             s.Track = track.rectTransform;
             s.Fill = fill.rectTransform;
@@ -794,10 +933,12 @@ namespace ChMickair.Game.UI
         /// <summary>Barre de défilement verticale (sans bouton) : suit le ScrollRect qui la référence.</summary>
         public static Scrollbar VScrollbar(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
         {
-            var track = Box(parent, name, new Color(1f, 1f, 1f, 0.07f), anchor, pivot, pos, size);
+            var track = Box(parent, name, Kit.UiTheme.ScrollTrack, anchor, pivot, pos, size);
             track.raycastTarget = true;
-            var handle = Box(track.transform, "Curseur", new Color(0.8f, 0.88f, 0.85f, 0.7f), new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(size.x, size.y * 0.3f));
+            var handle = Box(track.transform, "Curseur", Kit.UiTheme.ScrollHandle, new Vector2(0f, 1f), new Vector2(0f, 1f), Vector2.zero, new Vector2(size.x, size.y * 0.3f));
             handle.raycastTarget = true;
+            // La hauteur du curseur vient des ancres (Scrollbar) : une hauteur propre s'y AJOUTAIT (curseur dépassant sa piste de 30 %).
+            handle.rectTransform.sizeDelta = new Vector2(size.x, 0f);
             var sb = track.gameObject.AddComponent<Scrollbar>();
             sb.transition = Selectable.Transition.None;
             sb.direction = Scrollbar.Direction.BottomToTop;
@@ -847,14 +988,14 @@ namespace ChMickair.Game.UI
                 _pos = pos;
                 _width = width;
                 _onPick = onPick;
-                Button = UiKit.Button(parent, "", 16f, anchor, pivot, pos, new Vector2(width, 36f), Toggle, TextAlignmentOptions.MidlineLeft);
+                Button = UiKit.Button(parent, "", 18f, anchor, pivot, pos, new Vector2(width, 40f), Toggle, TextAlignmentOptions.MidlineLeft);
                 Caption = Button.GetComponentInChildren<TextMeshProUGUI>();
                 Caption.margin = new Vector4(14f, 0f, 34f, 0f);
-                Caption.enableAutoSizing = true;
-                Caption.fontSizeMin = 11f;
-                Caption.fontSizeMax = 16f;
                 Caption.text = options[Selected];
-                var arrow = Label(Button.transform, "Fleche", "▼", 12f, Muted, TextAlignmentOptions.MidlineRight, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(width, 36f), false);
+                // Charte (Sora, ~10 % plus large que LiberationSans) : la valeur se réduit jusqu'à 78 % (18 → 14) à tous les
+                // réglages, sur une ligne, au lieu de déborder sur la flèche (« Todos los niveles ▼ »).
+                Shrinkable(Caption, 0.78f, true);
+                var arrow = Label(Button.transform, "Fleche", "▼", 16f, Muted, TextAlignmentOptions.MidlineRight, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(width, 40f), false);
                 Stretch((RectTransform)arrow.transform);
                 arrow.margin = new Vector4(0f, 0f, 12f, 0f);
             }
@@ -862,9 +1003,13 @@ namespace ChMickair.Game.UI
             /// <summary>Remplace les options (langue, préréglages…) ; la liste sera reconstruite à l'ouverture.</summary>
             public void SetOptions(string[] options, int selected)
             {
+                // Rien n'a changé : on ne touche à rien (la liste ouverte et le focus restent, pas de reconstruction).
+                if (options != null && options.Length > 0 && Options != null && Options.Length == options.Length
+                    && System.Linq.Enumerable.SequenceEqual(Options, options) && Selected == Mathf.Clamp(selected, 0, Options.Length - 1)) return;
                 if (options != null && options.Length > 0) Options = options;
                 Selected = Mathf.Clamp(selected, 0, Options.Length - 1);
                 Caption.text = Options[Selected];
+                Refit(Caption);
                 if (_list != null)
                 {
                     UnityEngine.Object.Destroy(_list.gameObject);
@@ -906,18 +1051,19 @@ namespace ChMickair.Game.UI
 
             void Build()
             {
-                float h = 36f * Options.Length + 12f;
-                _list = Obj(_parent, "Liste", TopLeft, TopLeft, _pos + new Vector2(0f, -40f), new Vector2(_width, h));
+                float h = 40f * Options.Length + 12f;
+                _list = Obj(_parent, "Liste", TopLeft, TopLeft, _pos + new Vector2(0f, -44f), new Vector2(_width, h));
                 var bg = Box(_list, "Fond", new Color(0.04f, 0.06f, 0.07f, 0.98f), new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(_width, h));
                 bg.raycastTarget = true;
                 _items = new Selectable[Options.Length];
                 for (int i = 0; i < Options.Length; i++)
                 {
                     int idx = i;
-                    _items[i] = UiKit.Button(_list, Options[i], 16f, TopLeft, TopLeft, new Vector2(6f, -6f - 36f * i), new Vector2(_width - 12f, 32f), () =>
+                    _items[i] = UiKit.Button(_list, Options[i], 18f, TopLeft, TopLeft, new Vector2(6f, -6f - 40f * i), new Vector2(_width - 12f, 36f), () =>
                     {
                         Selected = idx;
                         Caption.text = Options[idx];
+                        Refit(Caption);
                         Close();
                         var es = Events;
                         if (es != null) es.SetSelectedGameObject(Button.gameObject);
@@ -958,8 +1104,8 @@ namespace ChMickair.Game.UI
             {
                 if (_outline != null) return;
                 _outline = gameObject.GetComponent<Outline>() ?? gameObject.AddComponent<Outline>();
-                _outline.effectColor = new Color(1f, 1f, 1f, 0.95f);   // v23 : contour clair autour du fond doré
-                _outline.effectDistance = new Vector2(3f, -3f);
+                _outline.effectColor = new Color(1f, 1f, 1f, BrandTokens.FocusAlpha);   // v23 : contour clair autour du fond doré
+                _outline.effectDistance = new Vector2(Kit.UiTheme.FocusWidth, -Kit.UiTheme.FocusWidth);
                 _outline.useGraphicAlpha = false;
                 _outline.enabled = false;
             }
@@ -1000,7 +1146,19 @@ namespace ChMickair.Game.UI
         {
             public ScrollRect Scroll;
 
-            public void OnSelect(BaseEventData e) => Reveal();
+            // Le défilement ne suit que le clavier et la manette : une sélection due à la souris (clic, glissement d'un curseur)
+            // ne déplace JAMAIS la page (exigence du client, 2026-12-14).
+            public void OnSelect(BaseEventData e)
+            {
+                if (!ChMickair.Sim.Hud.MenuNavigation.ShouldRevealOnSelect(KeyboardNav, PointerActive())) return;
+                Reveal();
+            }
+
+            static bool PointerActive()
+            {
+                var m = UnityEngine.InputSystem.Mouse.current;
+                return m != null && (m.leftButton.isPressed || m.leftButton.wasPressedThisFrame || m.leftButton.wasReleasedThisFrame);
+            }
 
             void Reveal()
             {

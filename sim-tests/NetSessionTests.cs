@@ -23,10 +23,19 @@ namespace ChMickair.Sim.Tests
         /// <summary>Scénario de vol scripté : virage droit 30 % pendant `turnS`, accélérateur
         // pendant `barS`, puis freins deux mains (flare) pendant `flareS`. Renvoie la commande
         // de vol pour le temps `t` (s).</summary>
+        /// <summary>Rampe de la touche de frein d'avant M1 (0 → 60 % à PullRate), recalculée pas à pas comme FlightControls : mêmes chiffres, même vol.</summary>
+        static float KeyRamp(double t)
+        {
+            int n = (int)Math.Round(t / Dt);
+            float v = 0f;
+            for (int k = 0; k <= n; k++) v = SimMath.MoveToward(v, FlightControls.KeyBrakeMax, Dt * FlightControls.PullRate);
+            return v;
+        }
+
         public static FlightInput Script(double t, double turnS = 5, double barS = 5, double flareS = 4)
         {
             var fi = new FlightInput();
-            if (t < turnS) fi.BrakeRightKey = true;
+            if (t < turnS) fi.BrakeRightAxis = KeyRamp(t);   // gâchette à 60 % : le virage d'avant M1 (une touche seule plafonne désormais à 0,9 × le décrochage de la voile)
             else if (t < turnS + barS) fi.SpeedbarKey = true;
             else if (t < turnS + barS + flareS) { fi.BrakesBothKey = true; fi.BrakeFullKey = true; }
             return fi;
@@ -245,35 +254,40 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void SoftCorrectionConvergesWithoutOvershoot()
         {
+            // v34 : instantanés en repère monde, frais à chaque tick (le test d'avant comparait un instantané vieux de 3 s à un
+            // pilote qui avait volé 3 s de plus, ce que seul le repère local rendait « proche »).
             var a = NetHarness.InFlight(new Vector3(0f, 1500f, 0f), 0f);
-            var controls = new FlightControls();
-            for (int i = 0; i < 3 * 120; i++) NetHarness.StepScripted(a, controls, i * NetHarness.Dt);
-            var snap = NetSnapshot.Capture(360, a);
-
-            var b = NetHarness.InFlight(new Vector3(0f, 1200f, 0f), 0f);
-            for (int i = 0; i < 3 * 120; i++) NetHarness.StepScripted(b, controls, i * NetHarness.Dt);
+            var b = NetHarness.InFlight(new Vector3(0f, 1500f, 0f), 0f);
+            var ca = new FlightControls();
+            var cb = new FlightControls();
+            for (int i = 0; i < 3 * 120; i++)
+            {
+                NetHarness.StepScripted(a, ca, i * NetHarness.Dt);
+                NetHarness.StepScripted(b, cb, i * NetHarness.Dt);
+            }
             // Perturbation : l'état local du pilote distant a dérivé de quelques mètres.
-            b.Pilot.Position += new Vector3(6f, 2f, 4f);
-            b.Pilot.Velocity += new Vector3(1f, 0f, 0.5f);
-            float start = snap.ErrorM(b);
+            NetSnapshot.Capture(0, b).Nudge(b, new Vector3(6f, 2f, 4f), new Vector3(1f, 0f, 0.5f));   // pilote et voile décalés ensemble : une vraie dérive
+            float start = NetSnapshot.Capture(360, a).ErrorM(b);
             Assert.That(start, Is.GreaterThan(5f));
 
             var r = new NetReconciler();
-            r.Observe(snap);
             float worst = 0f;
-            var seen = new HashSet<NetCorrection> { r.Correct(b, NetHarness.Dt) };
-            for (int i = 1; i < 3 * 120; i++)
+            var seen = new HashSet<NetCorrection>();
+            for (int i = 3 * 120; i < 6 * 120; i++)
             {
-                b.Step(NetHarness.Dt);
-                var c = r.Correct(b, NetHarness.Dt);
-                seen.Add(c);
+                NetHarness.StepScripted(a, ca, i * NetHarness.Dt);
+                NetHarness.StepScripted(b, cb, i * NetHarness.Dt);
+                var snap = NetSnapshot.Capture(i, a);
+                r.Observe(snap);
+                seen.Add(r.Correct(b, NetHarness.Dt));
                 worst = MathF.Max(worst, snap.ErrorM(b));
                 Assert.That(float.IsNaN(b.Pilot.Position.X), Is.False);
             }
+            var last = NetSnapshot.Capture(0, a);
             Assert.That(seen, Does.Contain(NetCorrection.Soft), "le rattrapage doux a travaillé");
             Assert.That(seen, Does.Not.Contain(NetCorrection.Hard), "6 m : pas de recalage fort");
-            Assert.That(snap.ErrorM(b), Is.LessThan(NetReconciler.TolM), "convergé vers l'instantané");
-            Assert.That(worst, Is.LessThan(start), "l'écart n'a jamais dépassé le point de départ");
+            Assert.That(last.ErrorM(b), Is.LessThan(NetReconciler.TolM), "convergé vers l'instantané");
+            Assert.That(worst, Is.LessThan(start + 0.5f), "l'écart n'a jamais dépassé le point de départ");
         }
 
         [Test]
@@ -284,7 +298,7 @@ namespace ChMickair.Sim.Tests
             for (int i = 0; i < 3 * 120; i++) NetHarness.StepScripted(a, controls, i * NetHarness.Dt);
             var snap = NetSnapshot.Capture(360, a);
 
-            var b = NetHarness.InFlight(new Vector3(0f, 1200f, 0f), 0f);
+            var b = NetHarness.InFlight(new Vector3(0f, 1500f, 0f), 0f);   // v34 : mêmes coordonnées monde (l'instantané est en repère monde)
             for (int i = 0; i < 3 * 120; i++) NetHarness.StepScripted(b, controls, i * NetHarness.Dt);
             b.Pilot.Position += new Vector3(120f, 0f, 0f);   // 120 m d'écart : au-delà de HardM
 

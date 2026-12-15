@@ -80,12 +80,13 @@ namespace ChMickair.Game.Play
             if (_acc < Interval) return;
             _acc = 0f;
             var w = _o.Walker;
-            SN.Vector3 pos = w.Position;
+            SN.Vector3 pos = _o.PlayerPosition;
             // Cap du regard : Unity (x, z) → cap de la simulation (0 = nord, π/2 = est), comme Conv.Heading.
             float heading = Mathf.Atan2(lookForward.x, lookForward.z);
             bool north = GameSettings.MiniMapNorth;
             _map.Frame(pos.X, pos.Z, Scales[_zoom], !north, heading, Vector2.zero);
             Vector2? wp = _o.Target.IsSet ? new Vector2(_o.Target.X, _o.Target.Z) : (Vector2?)null;
+            _map.Thermals = _o.ThermalMarksForMap();   // chantier 5 (P1)
             _map.Draw(pos.X, pos.Z, heading, _o.Region.Trails, w.IsFollowing ? w.Route : null, w.IsFollowing ? w.RouteIndex : 0,
                       null, _o.Region.Pois, _visible, null, false, false, true, new Vector2(Size, Size), _o.AllMapMarkers(), wp);
         }

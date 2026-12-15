@@ -15,7 +15,7 @@ namespace ChMickair.Sim
     public struct NetSnapshot
     {
         public long Tick;
-        public Vector3 Position;          // pilote (SimRigidBody du pilote)
+        public Vector3 Position;          // pilote, repère MONDE (v34 ; avant : relatif à l'origine de la voile, faux entre deux clients)
         public Vector3 Velocity;
         public float CanopyHeadingDeg;    // cap de la voile : c'est lui qui définit le virage
         public float HeadingDeg;          // cap du pilote
@@ -32,7 +32,7 @@ namespace ChMickair.Sim
             return new NetSnapshot
             {
                 Tick = tick,
-                Position = pg.Pilot.Position,
+                Position = pg.PilotWorldPosition(),   // v34 : repère MONDE (Pilot.Position est relatif à l'origine flottante de chaque voile)
                 Velocity = v,
                 CanopyHeadingDeg = pg.CanopyHeadingDeg,
                 HeadingDeg = pg.HeadingDeg,
@@ -48,7 +48,7 @@ namespace ChMickair.Sim
         }
 
         /// <summary>Distance pilote à pilote entre l'état local et cet instantané (m).</summary>
-        public float ErrorM(Paraglider pg) => Vector3.Distance(pg.Pilot.Position, Position);
+        public float ErrorM(Paraglider pg) => Vector3.Distance(pg.PilotWorldPosition(), Position);
 
         /// <summary>Fin de vol : l'état ne bougera plus (posé, tombé, arbre, secours) —
         // la session doit clore le pilote plutôt que le recaler en vol.</summary>

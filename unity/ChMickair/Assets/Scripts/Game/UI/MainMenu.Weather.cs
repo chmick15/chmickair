@@ -26,18 +26,18 @@ namespace ChMickair.Game.UI
         // ------------------------------------------------------------------
 
         /// <summary>Largeur du groupe des réglages (gauche) et du panneau du bulletin (droite), px de référence.</summary>
-        const float WxSettingsW = 340f, WxBulletinX = 356f, WxBulletinW = 472f;
+        const float WxSettingsW = 420f, WxBulletinX = 436f, WxBulletinW = ContentW - 436f;
 
         void BuildWeather(RectTransform page)
         {
             var f = new KitFlow(0f, WxSettingsW);
             float top = f.Y;
             var g = KitOpen(page, f, "UI3_WX_SETTINGS", "Groupe réglages du ciel");
-            _preset = KitPicker(page, f, "MENU_WEATHER", new[] { "" }, 0, i => ApplyWeather(i, GameSettings.WeatherHour, GameSettings.WeatherSeed), 170f);
+            _preset = KitPicker(page, f, "MENU_WEATHER", new[] { "" }, 0, i => ApplyWeather(i, GameSettings.WeatherHour, GameSettings.WeatherSeed));
             _hour = KitPicker(page, f, "MENU_WX_HOUR", new[] { "" }, 0,
-                              i => ApplyWeather(GameSettings.WeatherIndex, GameSettings.Hours[i], GameSettings.WeatherSeed), 170f);
+                              i => ApplyWeather(GameSettings.WeatherIndex, GameSettings.Hours[i], GameSettings.WeatherSeed));
             // Vitesse du temps (v29) : figé, réel, ×10, ×30, ×60.
-            _clock = KitPicker(page, f, "MENU_CLOCK", new[] { "" }, 0, i => GameSettings.SetClock(i), 170f);
+            _clock = KitPicker(page, f, "MENU_CLOCK", new[] { "" }, 0, i => GameSettings.SetClock(i));
             f.Y += 8f;
             _newDay = Btn(page, "MENU_WX_NEW_DAY", V(f.X + 16f, f.Y), new Vector2(f.W - 32f, 40f), UiTheme.Size(TextSize.Body), false,
                           () => ApplyWeather(GameSettings.WeatherIndex, GameSettings.WeatherHour, GameSettings.WeatherSeed + 1));
@@ -48,7 +48,7 @@ namespace ChMickair.Game.UI
             // Bulletin : panneau du kit (titre doré), zone défilante et barre de défilement à droite.
             var panel = Widgets.Panel(page, "Bulletin météo", TL, TL, V(WxBulletinX, 0f), new Vector2(WxBulletinW, ContentH), null, Loc.Get("UI3_WX_BULLETIN"));
             KitTitle(panel, "UI3_WX_BULLETIN");
-            const float viewW = 430f, viewH = 296f;
+            const float viewW = WxBulletinW - 36f, viewH = 296f;
             var viewport = UiKit.Obj(page, "Bulletin", TL, TL, V(WxBulletinX + 12f, 56f), new Vector2(viewW, viewH));
             viewport.gameObject.AddComponent<RectMask2D>();
             var vimg = viewport.gameObject.AddComponent<Image>();
@@ -82,7 +82,7 @@ namespace ChMickair.Game.UI
             if (_bulletinText == null || _owner.Weather == null) return;
             _bulletinText.text = BulletinText.Build(_owner.Weather, _owner.Region);
             _bulletinText.ForceMeshUpdate();
-            UiKit.Resize(_bulletinContent, new Vector2(430f, Mathf.Max(_bulletinText.preferredHeight + 18f, 296f) + 44f));
+            UiKit.Resize(_bulletinContent, new Vector2(WxBulletinW - 36f, Mathf.Max(_bulletinText.preferredHeight + 18f, 296f) + 44f));
             _bulletinTimer = 0f;
         }
     }

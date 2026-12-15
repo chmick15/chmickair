@@ -9,6 +9,7 @@ using ChMickair.Game.Shop;
 using ChMickair.Game.UI;
 using ChMickair.Game.World;
 using ChMickair.Sim;
+using ChMickair.Sim.Hud;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 using SN = System.Numerics;
@@ -59,6 +60,11 @@ namespace ChMickair.Game
         /// <summary>Voile et pilote en vol (null à pied ou quand la voile est rangée).</summary>
         public ParagliderView Wing => _wing;
         public PlayMode CurrentMode { get; private set; } = PlayMode.Hike;
+        /// <summary>Position du joueur pour la carte et la mini-carte : le pilote sous la voile en mode parapente (au sol comme en
+        /// vol : le marcheur ne suit pas la voile), sinon le marcheur. G1 : la carte ne s'actualisait pas en vol.</summary>
+        public SN.Vector3 PlayerPosition => CurrentMode == PlayMode.Glider && Parapente != null ? Parapente.PilotWorldPosition() : Walker.Position;
+        /// <summary>Cap du joueur (rad, 0 = nord) : voile en mode parapente, sinon marcheur.</summary>
+        public float PlayerHeading => CurrentMode == PlayMode.Glider && Parapente != null ? Parapente.HeadingDeg * Mathf.Deg2Rad : Walker.Heading;
         /// <summary>Interface de jeu (menus, HUD, carte, GPS). Null avant EnsureInit.</summary>
         public PlayHud Hud => _hud;
         /// <summary>Vrai dès que le joueur a choisi un point de départ (« Reprendre » devient possible).</summary>
@@ -67,6 +73,18 @@ namespace ChMickair.Game
         public IHikeExtension Extension { get; set; }
         /// <summary>Anémomètre possédé (fiche de site : vent au sol lu au capteur, sinon « manche à air »). Fourni par HikeFlyGame.</summary>
         public System.Func<bool> AnemometerOwned { get; set; }
+        /// <summary>Chantier 5 (P1) : le joueur porte la carte des thermiques (équipement « thermal_map »).</summary>
+        public System.Func<bool> ThermalMapOwned { get; set; }
+        /// <summary>Colonnes actives pour la carte, le GPS et la mini-carte : lecture de ThermalField à l'instant courant ; null sans
+        /// l'équipement ou sans météo.</summary>
+        public System.Collections.Generic.IList<ChMickair.Sim.ThermalMark> ThermalMarksForMap()
+            => Weather != null && ThermalMapOwned != null && ThermalMapOwned() ? ChMickair.Sim.ThermalMarks.Strongest(ChMickair.Sim.ThermalMarks.Active(Weather.Thermals), ChMickair.Sim.ThermalMarks.MapMax) : null;
+        /// <summary>V34 : pourquoi il y a (ou non) des thermiques autour du joueur maintenant (matin, trop faibles, aucun à moins de 3 km).</summary>
+        public ChMickair.Sim.ThermalAvail ThermalAvailabilityNow()
+        {
+            var p = PlayerPosition;
+            return ChMickair.Sim.ThermalAvailability.Of(Weather, new SN.Vector3(p.X, p.Y, p.Z));
+        }
         /// <summary>Sauvegarde manuelle (v22, menu Échap et Réglages) : Hike &amp; Fly écrit la progression et la position ; renvoie vrai si écrite.</summary>
         public System.Func<bool> SaveGame { get; set; }
         /// <summary>Code secret saisi dans Réglages (v23) : fourni par HikeFlyGame (« bicicleta » débloque le vélo).</summary>
@@ -95,8 +113,14 @@ namespace ChMickair.Game
         public MissionController Missions { get; private set; }
         /// <summary>Commande « Lancer le secours » : R (ou Select + A) tenu 1 s (v19).</summary>
         readonly HoldKey _rescueKey = new HoldKey();
+        bool _rescueHoldShown;
         /// <summary>Compétitions contre IA (jalon 6) : section « Compétitions » de l'onglet « Missions ».</summary>
         public CompetitionController Competitions { get; private set; }
+        /// <summary>Multijoueur (chantier 3) : lobby, manches en ligne sur le relais factice, pilotes fantômes. Fusion se branche derrière.</summary>
+        public ChMickair.Game.Net.OnlineController Online { get; private set; }
+        /// <summary>Dernière commande de vol lue au clavier ou à la manette : la manche en ligne l'envoie aux autres pilotes (15 Hz).</summary>
+        public FlightInput LastFlightInput { get; private set; }
+        bool _weatherAdopted;   // la météo est celle d'une manche en ligne (avancée par la manche, pas par OnTick)
 
         const float TakeoffRadius = 80f;      // m, comme game.gd (_start_launch)
         /// <summary>Rayon (m) de découverte d'un lieu secret : la carte le révèle et le toast « atteint » s'affiche à ce même rayon (v17).</summary>
@@ -115,6 +139,8 @@ namespace ChMickair.Game
         /// <summary>v29 : caméra extérieure qui suit le minibus ou la cabine (distance et hauteur, m).</summary>
         const float VehicleCamDist = 11f, VehicleCamHeight = 4f;
         const float ChaseGliderDist = 17f, ChaseGliderHeight = 5f, ChaseGliderStiffness = 3f;
+        /// <summary>Poursuite sous secours : un peu plus proche et plus basse que sous voile (la coupole ne fait que 7 m).</summary>
+        const float ChaseRescueDist = 14f, ChaseRescueHeight = 3.5f;
         const float FreeLaunchEvery = 0.25f;   // s entre deux relevés du terrain pour l'invite de décollage libre
 
         bool _inited;
@@ -147,6 +173,8 @@ namespace ChMickair.Game
 
         /// <summary>Menu « Au sol » ouvert : le guide des étapes (PlayHud) se masque, un seul panneau à l'écran.</summary>
         public bool GroundMenuOpen => _ground != null && _ground.IsOpen;
+        /// <summary>Une modale du sol est à l'écran (bilan de vol ou menu « Au sol ») : la liste d'étapes « Voile à remettre » se masque.</summary>
+        public bool GroundModalUp => GroundMenuOpen || (Rewards != null && Rewards.BilanShown);
         readonly FlightControls _flight = new FlightControls();
         SN.Vector3 _prevPos;
         float _yaw, _pitch = LookPitchDefault, _dist = HikeCamDist;
@@ -198,6 +226,8 @@ namespace ChMickair.Game
             GameSettings.Changed -= ApplySettings;
             _hud?.Dispose();
             _beacon?.Destroy();
+            _thermViz?.Dispose();
+            _thermBirds?.Dispose();
             if (Instance == this) Instance = null;
         }
 
@@ -270,6 +300,7 @@ namespace ChMickair.Game
             SetupCamera();
             Missions = new MissionController(this);   // avant le menu : son onglet « Missions » en a besoin
             Competitions = new CompetitionController(this);
+            Online = new ChMickair.Game.Net.OnlineController(this);
             _hud = new PlayHud(this, Cam);
             _ground = new GroundActions(DoGroundAction);
             // Pièces et récompenses de vol (distance, thermiques, atterrissage de précision) ; les pièces à pied sont au Hike & Fly.
@@ -549,7 +580,7 @@ namespace ChMickair.Game
             // V33-ECOLE-FLUX : Échap / B pendant que le bandeau de résultat est à l'écran (sans menu ni fenêtre) le renvoient ;
             // la fenêtre Recommencer / Quitter d'un échec s'ouvre alors tout de suite. Le menu s'ouvre à l'appui suivant.
             if ((input.MenuPressed || input.MenuCancelPressed) && !_hud.MenuOpen && !_ground.IsOpen && !(Extension != null && Extension.Modal)
-                && ((Missions != null && Missions.DismissBanner()) || _hud.DismissAdvice()))   // V33-RETRY-POSE : puis le conseil
+                && ((Missions != null && Missions.DismissBanner()) || Rewards.DismissBilan() || _hud.DismissAdvice()))   // V33-RETRY-POSE : puis le conseil
             {
                 input.MenuPressed = false;
                 input.MenuCancelPressed = false;
@@ -558,8 +589,11 @@ namespace ChMickair.Game
             if (input.MenuPressed && _ground.IsOpen) _ground.Close();
             else if (input.MenuPressed) _hud.ToggleMenu();
             else if (input.MenuCancelPressed && _hud.MenuOpen) _hud.BackPressed();   // B (manette) : revient d'un cran, ferme au premier niveau
-            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal);
-            Clock.Paused = menu;
+            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal) || (Online != null && Online.ResultsVisible);
+            Rewards.Frame(menu);   // chantier 11 : Entrée ferme le bilan de vol
+            // En ligne, le temps ne s'arrête pas quand un menu s'ouvre pendant la manche (les autres pilotes volent).
+            Clock.Paused = menu && !(Online != null && Online.RoundRunning);
+            UpdateMusicTrack(dt, menu);   // chantier 6 (d) : piste d'ambiance selon l'état (menu, vol, vitesse, compétition)
             // Curseur verrouillé et masqué en jeu (le regard suit la souris sans clic) ; libre dans les menus et fenêtres.
             SetCursorLock(!menu);
             if (!menu)
@@ -644,6 +678,7 @@ namespace ChMickair.Game
             else if (CurrentMode == PlayMode.Glider)
             {
                 var fi = menu ? new FlightInput() : input.Flight;
+                LastFlightInput = fi;
                 fi.SymBrakeCap = KeyDosage.ToCap(GameSettings.BrakeCapPct);      // v33 : plafond du frein S (molette)
                 fi.SpeedbarCap = KeyDosage.ToCap(GameSettings.SpeedbarCapPct);   // v33 : plafond de l'accélérateur (Alt + molette)
                 _flight.Apply(Parapente, dt, false, fi);
@@ -653,14 +688,22 @@ namespace ChMickair.Game
                 // v25.4 : la fenêtre du moniteur (fin de leçon, au sol ou en vol) passe avant le menu « Au sol », qui se ferme et ne
                 // s'ouvre pas dessous : la proposition ne dépend plus de la voile rangée.
                 bool schoolUp = Extension != null && Extension.Modal;
-                if ((resultUp || schoolUp) && _ground.IsOpen) _ground.Close();
+                // Règle des modales (ModalOrder) : fenêtre extérieure, puis bilan de vol, puis menu « Au sol » : jamais deux ensemble.
+                bool bilanUp = Rewards.BilanShown;
+                if (input.GroundMenuPressed && bilanUp && !resultUp && !schoolUp) { Rewards.DismissBilan(); bilanUp = false; }   // Tab : ferme le bilan, le menu s'ouvre
+                bool groundMayOpen = ModalOrder.GroundMenuMayOpen(resultUp || schoolUp, bilanUp);
+                if (!groundMayOpen && _ground.IsOpen) _ground.Suspend();
                 _ground.Handle(input);   // menu « Au sol » ouvert : flèches, Entrée, Échap
-                if (!resultUp && !schoolUp) _ground.Update(Parapente);   // s'ouvre seul après un posé raté ou un crash ; se ferme quand il n'y a plus rien à faire
+                if (groundMayOpen) _ground.Update(Parapente);   // s'ouvre seul après un posé raté ou un crash ; se ferme quand il n'y a plus rien à faire
                 if (!menu)
                 {
-                    if (input.GroundMenuPressed && !resultUp) _ground.Toggle(Parapente);   // Tab : menu « Au sol » au sol
+                    if (input.GroundMenuPressed && !resultUp && groundMayOpen) _ground.Toggle(Parapente);   // Tab : menu « Au sol » au sol
                     // Lancer le secours (v19) : R (ou Select + A) tenu 1 s, une fois. Refusé avec la raison à l'écran.
                     if (_rescueKey.Update(dt, input.TravelHeld)) TryDeployRescue();
+                    // Retour au maintien (retours de vol 10/12, § 3b) : un message dès que R est tenu, tant qu'il peut s'ouvrir.
+                    bool rescueHolding = _rescueKey.Progress > 0f && Parapente.Rescue.CanDeploy(Parapente.CurrentState == Paraglider.State.Flying, Parapente.HeightAboveGround());
+                    if (rescueHolding && !_rescueHoldShown) _hud.Message(PlayTexts.Get("RESCUE_HOLD"), 1.5f);
+                    _rescueHoldShown = rescueHolding;
                     // Check-list pré-vol (leçon 1, v19) : Entrée (ou A) coche la case en cours.
                     if ((input.SkipPressed || input.MenuAcceptPressed) && !_ground.IsOpen && Missions?.Task is LessonTask lesson)
                         lesson.Confirm();
@@ -706,12 +749,41 @@ namespace ChMickair.Game
             if (CurrentMode == PlayMode.Hike && !menu) RefreshFreeLaunch(dt);
 
             UpdateVisuals(dt);
+            UpdateThermalAids(dt, menu);   // chantier 5 : oiseaux en thermique (P2) et visualisation des colonnes (P7)
             UpdateCamera(dt);
             UpdateTarget();
             if (Extension != null) Extension.Render(dt);
             _hud.Refresh(dt);
             Missions?.Frame(dt);
             Competitions?.Frame(dt);
+            Online?.Frame(dt);
+        }
+
+        ThermalViz _thermViz;
+        ChMickair.Sim.ThermalNotice _thermNotice;
+        ThermalBirdsView _thermBirds;
+        /// <summary>Visualisation des colonnes (essais, captures).</summary>
+        public ThermalViz ThermalVizView => _thermViz;
+        /// <summary>Oiseaux en thermique (essais, captures).</summary>
+        public ThermalBirdsView ThermalBirds => _thermBirds;
+
+        /// <summary>Chantier 5 : lecture de l'air, rendu seulement. Oiseaux (P2) : visibles à pied comme en vol ; colonnes (P7) : en vol,
+        /// sans menu, selon le réglage local. Rien n'est écrit dans la simulation.</summary>
+        void UpdateThermalAids(float dt, bool menu)
+        {
+            if (Weather == null || Cam == null) return;
+            _thermBirds ??= new ThermalBirdsView();
+            _thermViz ??= new ThermalViz(GroundHeightAt);
+            var viewer = PlayerPosition;
+            _thermBirds.Tick(Weather, viewer, true);
+            bool flying = CurrentMode == PlayMode.Glider && Parapente != null && Parapente.CurrentState == Paraglider.State.Flying;
+            _thermViz.Tick(dt, Weather, viewer, Cam, flying && !menu && !_hud.Modal, GameSettings.AccessibleFlight);
+            // V34 : visualisation activée mais aucun thermique : un message par vol (puis pas avant 60 s) dit pourquoi, au lieu du silence.
+            _thermNotice ??= new ChMickair.Sim.ThermalNotice();
+            bool vizOn = ChMickair.Sim.ThermalVizPolicy.Effective(GameSettings.ThermalViz, GameSettings.AccessibleFlight) != ChMickair.Sim.ThermalVizMode.Off;
+            var avail = flying && vizOn ? ChMickair.Sim.ThermalAvailability.Of(Weather, viewer) : ChMickair.Sim.ThermalAvail.Active;
+            if (_thermNotice.ShouldTell(Time.unscaledTimeAsDouble, flying, vizOn, avail))
+                _hud.Message(Loc.Get(ChMickair.Sim.ThermalAvailability.KeyOf(avail)), 7f, MessageKind.Toast, MessageScope.InFlight);
         }
 
         /// <summary>Repère (v12) : la balise 3D le suit (à pied comme en vol) ; à pied, il est atteint à moins de 30 m : message,
@@ -724,7 +796,7 @@ namespace ChMickair.Game
                 if (Target.Reached(d))
                 {
                     Target.Clear();
-                    _hud.Message(PlayTexts.Get("TOAST_WP_REACHED"), 5f);
+                    _hud.Message(PlayTexts.Get("TOAST_WP_REACHED"), 5f, MessageKind.Toast, MessageScope.OnFoot);
                 }
             }
             _beacon ??= new WaypointBeacon();
@@ -768,7 +840,7 @@ namespace ChMickair.Game
 
         void OnTick(long tick, float dt)
         {
-            Weather.Step(dt);
+            if (!_weatherAdopted) Weather.Step(dt);   // en manche en ligne, c'est la manche qui avance l'air (même air chez tous)
             // Nouveau jour (v29) : à 21 h, la journée reprend à 5 h ; on le dit une fois, à la météo libre.
             if (!_weatherForced)
             {
@@ -794,9 +866,9 @@ namespace ChMickair.Game
             // Compétition : au compte à rebours, le joueur est figé (départ au signal, comme les IA) : sa voile ne bouge pas.
             // Énergie du pilote (v29) : la voile lit l'énergie de la marche ; le vol la fait varier (commandes, vol calme).
             Parapente.PilotEnergy = Walker.Energy;
-            if (Competitions == null || !Competitions.PlayerHeld) Parapente.Step(dt);
+            if ((Competitions == null || !Competitions.PlayerHeld) && (Online == null || !Online.PlayerHeld)) Parapente.Step(dt);
             Walker.FlightEnergyStep(dt, Parapente.CommandActivity(), Parapente.RunInput > 0.05f);
-            Rewards.FlightStep(Parapente);
+            Rewards.FlightStep(Parapente, dt);
             Missions?.OnFlightStep(Parapente, dt);
             Extension?.FlightStep(Parapente);
             Competitions?.OnTick(Parapente, CurrentMode == PlayMode.Glider, dt);
@@ -1043,14 +1115,14 @@ namespace ChMickair.Game
                 // ne bloquent que le décollage (§ 15.16). Refus : hors carte, eau, dans un bâtiment, dans un véhicule.
                 if (Extension != null && Extension.HidesHiker)
                 {
-                    _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f);
+                    _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f, MessageKind.Toast, MessageScope.OnFoot);
                     return;
                 }
                 if (!SpreadAllowed(_freeVerdict))
                 {
                     // Refus loin d'un décollage (v21) : un seul message, le motif. Où aller (« Échap : Aller à… ») est dit une
                     // seule fois, par l'invite du bas (PromptText, PROMPT_NO_TAKEOFF).
-                    _hud.Message(PlayTexts.Get(LaunchMessageKey(_freeVerdict)), 5f);
+                    _hud.Message(PlayTexts.Get(LaunchMessageKey(_freeVerdict)), 5f, MessageKind.Toast, MessageScope.OnFoot);
                     return;
                 }
                 heading = _freeVerdict == LaunchVerdict.Ok ? _freeHeading : WindHeading(pos);
@@ -1065,7 +1137,7 @@ namespace ChMickair.Game
             // (« Décoller quand même ? »), une seconde dans les 8 s décolle.
             if (!_foehnGate.TryLaunch(Weather != null && Weather.Preset.Foehn, Time.unscaledTimeAsDouble))
             {
-                _hud.Message(PlayTexts.Get("LAUNCH_FOEHN_CONFIRM"), 6f);
+                _hud.Message(PlayTexts.Get("LAUNCH_FOEHN_CONFIRM"), 6f, MessageKind.Toast, MessageScope.OnFoot);
                 return;
             }
             SpreadAt(pos, heading, false);
@@ -1088,7 +1160,7 @@ namespace ChMickair.Game
             bool ok = instant ? Parapente.SpreadNow(pos, heading) : Parapente.BeginSpreading(pos, heading);
             if (!ok)
             {
-                _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f);
+                _hud.Message(PlayTexts.Get("TOAST_CANNOT_SPREAD"), 3f, MessageKind.Toast, MessageScope.OnFoot);
                 return false;
             }
             Started = true;
@@ -1151,6 +1223,7 @@ namespace ChMickair.Game
                     break;
                 case ChMickair.Sim.GroundAction.Rescue:
                     if (pg.RepackRescue()) _hud.Message(PlayTexts.Get("RESCUE_PACKED"), 4f);
+                    else _hud.Message(PlayTexts.Get(pg.RepackRescueRefusal() is string why && why.Length > 0 ? why : "RESCUE_REPACK_GROUND"), 4f);
                     break;
                 case ChMickair.Sim.GroundAction.Relaunch:
                     if (pg.CanRelaunchFromLanded)
@@ -1208,6 +1281,7 @@ namespace ChMickair.Game
         {
             Missions?.OnPacked();
             Competitions?.OnPacked();
+            Online?.OnPacked();
             var p = Parapente.PilotWorldPosition();
             float heading = Parapente.HeadingDeg * Mathf.Deg2Rad;
             Walker.Teleport(new SN.Vector2(p.X, p.Z), heading);
@@ -1302,7 +1376,7 @@ namespace ChMickair.Game
             }
             if (!TeleportAllowedNow()) return false;
             PutAt(p);
-            _hud.Message(PlayTexts.F("TOAST_ARRIVED", Loc.PlaceName(p.Id, p.Name)), 5f);
+            _hud.Message(PlayTexts.F("TOAST_ARRIVED", Loc.PlaceName(p.Id, p.Name)), 5f, MessageKind.Toast, MessageScope.OnFoot);
             _hud.Teleported(p);
             return true;
         }
@@ -1314,7 +1388,7 @@ namespace ChMickair.Game
         {
             if (!TeleportAllowedNow()) return false;
             PutAt(p);
-            SwapLentWing("");   // V33-LECONS : la voile prêtée par l'école ne sert qu'à ses leçons
+            SwapLentWing("", "");   // V33-LECONS : la voile prêtée par l'école ne sert qu'à ses leçons
             _hud.Teleported(p);
             if (start == WingStart.Spread) SpreadAt(Walker.Position, p.HeadingDeg * Mathf.Deg2Rad, true);
             return true;
@@ -1326,6 +1400,8 @@ namespace ChMickair.Game
         {
             Missions?.OnTeleport();   // une mission en cours part de son propre décollage : elle s'arrête ici
             Competitions?.OnTeleport();
+            Online?.OnPacked();
+            _hud.Relocated();   // V34 : les messages du lieu quitté ne suivent pas (alertes et objectifs restent)
             float face = p.HeadingDeg * Mathf.Deg2Rad;
             float back = p.Type == "takeoff" ? BackOffset : 0f;
             var xz = new SN.Vector2(p.X, p.Z) + new SN.Vector2(-Mathf.Sin(face), Mathf.Cos(face)) * back;
@@ -1437,6 +1513,24 @@ namespace ChMickair.Game
         }
 
         /// <summary>Fin de la météo imposée : retour à la météo des réglages.</summary>
+        /// <summary>Manche en ligne : le jeu vole dans l'air de la manche (même instance que celle des autres pilotes), que la manche avance.</summary>
+        public void AdoptWeather(ChMickair.Sim.Weather w)
+        {
+            if (w == null) return;
+            Weather = w;
+            _weatherForced = true;
+            _weatherAdopted = true;
+            if (Parapente != null) Parapente.Atmosphere = w;
+        }
+
+        /// <summary>Fin de la manche en ligne : retour à la météo des réglages.</summary>
+        public void ReleaseWeather()
+        {
+            if (!_weatherAdopted) return;
+            _weatherAdopted = false;
+            ClearWeatherOverride();
+        }
+
         public void ClearWeatherOverride()
         {
             if (!_weatherForced) return;
@@ -1582,9 +1676,13 @@ namespace ChMickair.Game
                 }
                 // Poursuite : entre le pilote et la voile, derrière et au-dessus, voile entière dans le cadre.
                 var pilot = Conv.ToUnity(Parapente.PilotWorldPosition());
-                var canopy = Conv.ToUnity(Parapente.CanopyWorldPosition());
-                var mid = Vector3.Lerp(pilot, canopy, 0.35f) + Vector3.up * 0.5f;
-                ChaseCamera(mid, Parapente.HeadingDeg, ChaseGliderDist, ChaseGliderHeight, ChaseGliderStiffness, dt);
+                // Sous secours : on cadre le pilote ET la coupole (centre à mi-hauteur des suspentes, un peu plus loin) ; la voile
+                // principale, dégonflée puis masquée, ne compte plus. Posé : retour à la poursuite habituelle.
+                bool underRescue = Parapente.CurrentState == Paraglider.State.Rescue;
+                var canopy = Conv.ToUnity(underRescue ? Parapente.RescueDomeWorldPosition() : Parapente.CanopyWorldPosition());
+                var mid = Vector3.Lerp(pilot, canopy, underRescue ? 0.55f : 0.35f) + Vector3.up * 0.5f;
+                ChaseCamera(mid, Parapente.HeadingDeg, underRescue ? ChaseRescueDist : ChaseGliderDist,
+                            underRescue ? ChaseRescueHeight : ChaseGliderHeight, ChaseGliderStiffness, dt);
                 return;
             }
             Vector3 orbitTarget = anchored ? _anchorPos + Vector3.up * AnchorChestHeight

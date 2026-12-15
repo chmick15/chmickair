@@ -13,7 +13,7 @@ namespace ChMickair.Sim.Tests
     public class V33ValidationCoverageTests
     {
         const string LS = "sim-tests-missions/LessonScenarioTests.cs:", VT = "sim-tests-world/V33ValidationTests.cs:",
-                     LC = "sim-tests-missions/V33LeconsTests.cs:", ST = "sim-tests-missions/StageTests.cs:",
+                     LC = "sim-tests-missions/V33LeconsTests.cs:", AF = "sim-tests-missions/V33AcroFigureLessonsTests.cs:", ST = "sim-tests-missions/StageTests.cs:",
                      SP = "sim-tests/V33SpeedflyCorridorTests.cs:", MV = VT + "MissionIsFlownByAScriptedPilotInTheGameConditions";
 
         /// <summary>Tâche (« genre:id ») → test de réussite, ou exemption.</summary>
@@ -64,6 +64,14 @@ namespace ChMickair.Sim.Tests
             { "lesson:acro_wingover_serie", LC + "AcroWingOversAreFlownWithBrakeAndHarness" },
             { "lesson:acro_360", LC + "AcroTwoEngagedTurnsWithTheBrakeAloneThenACleanExit" },
             { "lesson:acro_abattee", LC + "AcroSurgeIsProvokedAndDamped" },
+            // ---- Chantier 9 : figures à régime (looping, spirale, SAT, hélicoptère, infinity) ----
+            { "lesson:acro_looping", AF + "LoopLessonIsPassedWithSpeedThenFullBrakesThenReleaseAndCleanExit" },
+            { "lesson:acro_spirale", AF + "SpiralLessonIsPassedWithSideBrakeHarnessAndSpeedbarThenReleased" },
+            { "lesson:acro_sat", AF + "SatLessonIsPassedWithAWingOverThenFullBrakesAtTheTopThenReleaseAndSpeedbar" },
+            { "lesson:acro_helico", AF + "HelicopterLessonIsPassedWithAStallThenOneBrakeThenReleaseAndSpeedbar" },
+            { "lesson:acro_infinity", AF + "InfinityLessonIsPassedWithTheBrakesHeldThroughTwoCyclesThenReleaseAndSpeedbar" },
+            // ---- Chantier 1b (L5) : « Choisir sa voile », à la boutique ----
+            { "lesson:choix_voile", "sim-tests-missions/V34Lecons456Tests.cs:ShopLessonIsPassedByTheFourShopGestures" },
             { "lesson:spf_gonflage", LC + "SpeedflyInflationReachesTheKillStepAndTheKillWorks" },
             { "lesson:spf_court", LC + "SpeedflyShortTakeoffAndLanding" },
             { "lesson:spf_pente", LC + "SpeedflyFollowsTheSlopeLow" },
@@ -79,7 +87,7 @@ namespace ChMickair.Sim.Tests
             { "stage:siv_5", "EXEMPT: pas de pilote scripté de réussite ; spirale de 360° et sortie, mêmes étapes que la leçon descente (LessonScenarioTests) ; le pilote passif échoue" },
             { "stage:siv_6", "EXEMPT: pas de pilote scripté de réussite ; accélérateur puis sellette tenus 2 s chacun (commandes directes, sans condition de vol) ; le pilote passif échoue" },
             { "stage:siv_7", ST + "SivReserveLevelIsPassedWhenTheReserveIsOpen" },
-            { "stage:spd_1", "EXEMPT: couloir du speedfly en cours de recalage par le lot V33-SPEEDFLY (hors de ce lot) ; vol rasant 200 m entre 3 et 30 m ; le pilote passif échoue (écrasé au départ, voir V33DecollageTests)" },
+            { "stage:spd_1", SP + "OnFootTakeoffThenLowPassOfLevelOne" },
             { "stage:spd_2", SP + "ScriptedSpeedflyPilotPassesTheSlalomGatesOnTheCorridor" },
             { "stage:spd_3", "EXEMPT: couloir du speedfly en cours de recalage par le lot V33-SPEEDFLY ; deux 180° au frein au-dessus de 6 m (TurnStep) ; le pilote passif échoue" },
             { "stage:spd_4", SP + "ScriptedSpeedflyPilotFliesTheWholeCorridorAndLandsOnTheSpot" },
@@ -123,6 +131,7 @@ namespace ChMickair.Sim.Tests
             foreach (var d in LessonCatalog.All()) list.Add("lesson:" + d.Id);
             foreach (var e in StageCatalog.All()) list.Add("stage:" + e.Id);
             foreach (var m in MissionCatalog.All()) list.Add("mission:" + m.Id);
+            foreach (var m in DailyChallenges.Models()) list.Add("daily:" + m.Id);   // défi du jour : un pilote scripté par modèle
             foreach (var c in SummitChallenges.All()) list.Add("summit:" + c.Id);
             foreach (var c in PhotoChallenges.All()) list.Add("photo:" + c.Id);
             foreach (var (poi, _) in Npcs.Overflights) list.Add("flyover:" + poi);
@@ -144,6 +153,8 @@ namespace ChMickair.Sim.Tests
         public static string TestOf(string task)
         {
             if (Registry.TryGetValue(task, out var t)) return t;
+            if (task.StartsWith("daily:", StringComparison.Ordinal))
+                return "sim-tests-world/V33DailyChallengeTests.cs:EveryDailyModelIsFlownByAScriptedPilotWithAllItsSteps";
             if (task.StartsWith("mission:", StringComparison.Ordinal))
             {
                 string id = task.Substring(8);

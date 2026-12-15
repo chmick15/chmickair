@@ -72,6 +72,7 @@ namespace ChMickair.Game.Glider
 
         Func<Vector3, float, Vector3> _obstaclePush;
         bool _clothToReset;
+        bool _wasHiddenByRescue;
         /// <summary>v32 : les mousquetons du pilote (PilotRig) ont déjà été posés au moins une fois (voir Refresh).</summary>
         bool _carabFresh;
 
@@ -251,14 +252,23 @@ namespace ChMickair.Game.Glider
             if (Wing == null) return;
             // Secours ouvert (v19) : la voile principale ne se montre pas ; la coupole du secours prend sa place.
             bool rescue = Sim != null && Sim.CurrentState == Paraglider.State.Rescue;
-            bool hideWing = Pose.WingPacked || rescue;
+            // Refonte du secours (§ 3d) : la voile principale se dégonfle (écrasée, elle retombe derrière le pilote) puis disparaît.
+            float deflate = rescue ? Sim.Rescue.MainDeflation : 0f;
+            bool rescueHidden = rescue && deflate >= 0.999f;
+            bool hideWing = Pose.WingPacked || rescueHidden;
+            // La voile principale masquée sous secours ne doit plus être mise à jour (son tissu et ses suspentes gardaient une
+            // position périmée) : au retour à l'écran (posé, remballage) le tissu repart de sa forme cible.
+            if (_wasHiddenByRescue && !rescueHidden) _clothToReset = true;
+            _wasHiddenByRescue = rescueHidden;
             if (Wing.gameObject.activeSelf == hideWing) Wing.gameObject.SetActive(!hideWing);
             if (Lines.gameObject.activeSelf == hideWing) Lines.gameObject.SetActive(!hideWing);
-            if (rescue)
+            // Coupole : en descente, puis affaissée au sol à côté du pilote tant que le secours est à remballer.
+            bool showDome = Sim != null && (rescue || Sim.Rescue.Used);
+            if (showDome)
             {
                 if (RescueDome == null) RescueDome = RescueCanopyView.Create(transform, RescueColourA, RescueColourB);
                 if (!RescueDome.gameObject.activeSelf) RescueDome.gameObject.SetActive(true);
-                RescueDome.Sync(Sim);
+                RescueDome.Sync(Sim, GroundHeight, StepTime);
             }
             else if (RescueDome != null && RescueDome.gameObject.activeSelf) RescueDome.gameObject.SetActive(false);
             var wt = Wing.transform;
@@ -300,7 +310,13 @@ namespace ChMickair.Game.Glider
                 wt.localPosition = CanopyLocalPosition;
                 wt.localRotation = CanopyLocalRotation;
             }
-            if (Pose.WingPacked)
+            if (rescue && deflate > 0f)
+            {
+                wt.localScale = new Vector3(1f + 0.15f * deflate, 1f - 0.85f * deflate, 1f - 0.5f * deflate);
+                wt.localPosition += Vector3.down * (3f * deflate);
+            }
+            else if (wt.localScale != Vector3.one) wt.localScale = Vector3.one;
+            if (Pose.WingPacked || rescueHidden)
             {
                 // Voile rangée : seul le pilote reste à l'écran (la voile est dans le sac).
                 Pilot.ApplyPose(Pose, Vector3.up, Vector3.up);

@@ -417,16 +417,35 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void DescentLessonFailsWhenTheSpiralGoesBelowFortyMetres()   // v28 : sécurité, la spirale sous 40 m échoue
         {
+            // Retours de vol 10/12, § 5 : l'étape des oreilles demande 80 m (LessonHeights) ; le départ à 60 m de ce test, qui
+            // vise l'échec « trop bas » (AcroMinAglM), attendrait « remonte d'abord » (test ci-dessous). On neutralise donc la
+            // hauteur minimale ici pour vérifier le garde-fou de sécurité, resté en place sous la hauteur d'armement.
             var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
             pg.StartInFlight(new Vector3(0f, 60f, 0f), 0f);
-            var task = Play("descente", pg, (p, t) =>
+            var task = LessonCatalog.Build(LessonCatalog.All().Find(d => d.Id == "descente"));
+            foreach (var st in task.Steps) st.MinAglM = 0f;
+            for (float t = 0f; t < 120f && task.Status == TaskStatus.Running; t += Dt)
             {
-                Neutral(p);
-                if (t.Index == 0) p.BigEars = true;
-                else if (t.Index == 2) p.CmdBrakeRight = 0.4f;
-            }, 120f, out float s, verbose: false);
+                Neutral(pg);
+                if (task.Index == 0) pg.BigEars = true;
+                else if (task.Index == 2) pg.CmdBrakeRight = 0.4f;
+                pg.Step(Dt);
+                task.Update(pg, Dt);
+            }
             Assert.AreEqual(TaskStatus.Failed, task.Status);
             Assert.AreEqual("LS_FAIL_LOW", task.FailKey);
+        }
+
+        [Test]
+        public void DescentLessonStartedTooLowAsksToClimbFirstInsteadOfFailingLate()   // § 5 : « remonte d'abord »
+        {
+            var pg = MakeGlider(FlightBench.FlatWorld(), new ScenarioAir(Vector3.Zero));
+            pg.StartInFlight(new Vector3(0f, 60f, 0f), 0f);
+            var task = LessonCatalog.Build(LessonCatalog.All().Find(d => d.Id == "descente"));
+            for (int i = 0; i < 120 * 5; i++) { Neutral(pg); pg.BigEars = true; task.Update(pg, Dt); pg.Step(Dt); }
+            Assert.IsTrue(task.NeedHeight, "60 m : trop bas pour les oreilles (80 m)");
+            Assert.AreEqual(0, task.Index, "l'étape n'avance pas");
+            Assert.AreEqual(TaskStatus.Running, task.Status, "et la leçon n'échoue pas tout de suite");
         }
 
         [Test]

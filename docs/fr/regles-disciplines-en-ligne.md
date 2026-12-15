@@ -185,3 +185,16 @@ Extension rétrocompatible : champs absents = valeurs par défaut (`Decode` exis
 5. **Config** : aller-retour `Encode`/`Decode` avec les nouveaux champs ; champs absents → défauts ; roster de 7 refusé.
 6. **Économie** : manche complète en ligne → hash de `progress.json` inchangé (test existant de l'étape 5 du kit).
 7. **Déterminisme** : même graine + mêmes commandes → mêmes scores de manche sur deux exécutions (tests du socle).
+
+---
+
+## 6. Écarts constatés au branchage (chantier 3, 2026-12-14) — décisions mineures, à valider
+
+1. **Catalogue** : les épreuves en ligne vivent dans `CompetitionCatalog.OnlineEvents()` (`speedfly_vitesse`, `speedfly_slalom`, `speedfly_precision`, `altitude`, `slalom`, `soaring`, `precision`), pas dans `All()` : celui-ci porte inscription, licence et pièces du solo, que la session en ligne ne doit pas voir.
+2. **Slalom** : `GateRadiusM` du moteur vaut 400 m, trop large pour un slalom. Les portes sont des cylindres de 60 m (40 m en speedfly) en anneau de 8 portes (rayon 220 m, 140 m en speedfly) autour du décollage ; météo `blue_morning` à 12 h (le préréglage « soaring » donne 10 m/s de vent debout : on n'avance plus).
+3. **`CompetitionKind.Altitude = 4`** : `MaxY` initialisé à l'altitude de départ (gain jamais négatif) ; arrondi à 0,1 m ; aucun plafond.
+4. **Points** : la règle § 1.6 (10/8/6/4/2/1 par manche) s'applique à toutes les disciplines, **précision en série comprise** (la somme des distances du § 1.5 est remplacée par la somme des points ; la distance sert de score de manche et de départage). Course et slalom : seul un arrivé marque ; précision : seul un posé marque ; durée et gain : le score du moment compte. Abandon : 0.
+5. **Textes** : `NET_PLAYER_LEFT` et `NET_RECONNECT` prennent le pseudo (`%s`, pas `%d`). 18 clés ajoutées pour les écrans (`NET_ONLINE_BTN`, `NET_UNAVAILABLE*`, `NET_PSEUDO_REQUIRED`, `NET_DISCIPLINE`, `NET_EVENT`, `NET_DURATION`, `NET_ROUNDS`, `NET_LAPS`, `NET_AI_LEVEL`, `NET_AI_COUNT`, `NET_GHOSTS`, `NET_CREATE_LOCAL`, `NET_LOCAL_INFO`, `NET_JOIN_INFO`, `NET_JOIN_NEEDS_ONLINE`, `NET_NEXT_ROUND`).
+6. **Vol libre ensemble** (`NET_MODE_FREEFLIGHT`) : clé présente, mode non construit (pas de classement : à décider avec Fusion).
+7. **Mini-voiles du speedfly** : imposées à tous (la voile du pilote est gardée si c'en est une, sinon `Brisa, Soar, Mini, Sprint, Volta` selon la place) ; la voile du joueur local est prêtée pour la manche (`ValleyBootstrap.SetOnlineWing`).
+8. **Tests d'acceptation** : les 7 du § 5 sont dans `sim-tests/OnlineNetTests.cs` (`NetAcceptanceTests.T1` à `T7`).
