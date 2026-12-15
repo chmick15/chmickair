@@ -21,16 +21,15 @@ h1{color:var(--or); font-size:1.7rem; margin:.2rem 0 .4rem}
 h2{color:var(--or); font-size:1.25rem; margin:1.4rem 0 .6rem}
 h3{font-size:1rem; margin:0 0 .15rem; font-weight:600}
 p{margin:.35rem 0}
-a{color:var(--or)}
 :focus-visible{outline:3px solid var(--or); outline-offset:2px}
 .intro{color:var(--sourdine); margin-top:0}
 .cache{position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none}
+[hidden]{display:none !important}
 
-/* En-tête */
 .entete{background:var(--abysse); border:1px solid var(--creste); border-radius:10px; padding:16px; margin-bottom:16px}
 .champs{display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px 14px; margin:10px 0}
 label.champ{display:flex; flex-direction:column; gap:4px; font-size:.95rem; color:var(--sourdine)}
-input[type=text],input[type=date],input[type=search],textarea{
+input[type=text],input[type=date],textarea{
   background:var(--nuit); color:var(--texte); border:1px solid var(--creste); border-radius:6px;
   padding:9px 10px; font:inherit; width:100%;
 }
@@ -42,7 +41,9 @@ input:focus,textarea:focus{outline:2px solid var(--or); outline-offset:0; border
 .barre>span{display:block; height:100%; width:0; background:var(--teal); transition:width .2s}
 #cpt-global{font-size:.95rem; color:var(--sourdine); margin:.4rem 0 0}
 
-.actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px}
+.exports{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:8px; margin-top:12px}
+.explic{font-size:.9rem; color:var(--sourdine); margin:6px 0 0}
+.actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
 .btn{
   display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 14px;
   border-radius:8px; border:1px solid transparent; font:inherit; font-weight:600; cursor:pointer;
@@ -54,18 +55,15 @@ input:focus,textarea:focus{outline:2px solid var(--or); outline-offset:0; border
 .btn-petit{min-height:36px; padding:6px 10px; font-size:.9rem}
 
 .alerte{margin:12px 0 0; padding:10px 12px; border-radius:8px; border:1px solid var(--danger); color:var(--danger); background:#2a1816}
-.notice{margin:10px 0 0; padding:8px 12px; border-radius:8px; border:1px solid var(--teal); color:var(--texte); background:#0b2421; font-size:.95rem}
-[hidden]{display:none !important}
+.notice{margin:10px 0 0; padding:8px 12px; border-radius:8px; border:1px solid var(--teal); background:#0b2421; font-size:.95rem}
 
-/* Sommaire */
 .sommaire{display:flex; flex-wrap:wrap; gap:6px; margin:12px 0}
 .sommaire a{
   display:inline-flex; gap:6px; align-items:center; padding:6px 10px; border-radius:999px;
   background:var(--abysse); border:1px solid var(--creste); color:var(--texte); text-decoration:none; font-size:.9rem;
 }
-.sommaire .chip-cpt{color:var(--sourdine); font-variant-numeric:tabular-nums}
+.chip-cpt{color:var(--sourdine); font-variant-numeric:tabular-nums}
 
-/* Sections */
 .section{background:var(--abysse); border:1px solid var(--creste); border-radius:10px; margin:10px 0; overflow:hidden}
 .section>summary{
   cursor:pointer; list-style:none; padding:12px 14px; display:grid; gap:6px;
@@ -79,9 +77,12 @@ input:focus,textarea:focus{outline:2px solid var(--or); outline-offset:0; border
 .section>summary .barre{grid-column:1 / -1}
 .cas-liste{padding:6px 10px 12px; display:grid; gap:10px}
 
-/* Cas */
 .cas{background:var(--creste); border-radius:8px; padding:12px; border:1px solid #475662}
 .cas-tete .detail{color:var(--sourdine); font-size:.9rem; margin:.1rem 0 0}
+.guide{margin:6px 0 0; font-size:.92rem; background:var(--abysse); border-radius:6px; padding:6px 10px}
+.guide p{margin:.25rem 0}
+.guide summary{cursor:pointer; color:var(--or)}
+.guide b{color:var(--or); font-weight:600}
 .statuts{display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 6px}
 .statut{position:relative; display:inline-flex}
 .statut input{position:absolute; opacity:0; width:1px; height:1px; margin:0}
@@ -97,7 +98,15 @@ input:focus,textarea:focus{outline:2px solid var(--or); outline-offset:0; border
 .st-pb input:checked + .lbl{background:var(--danger); color:var(--nuit); border-color:var(--danger)}
 .st-acc input:checked + .lbl{background:var(--avert); color:var(--nuit); border-color:var(--avert)}
 .statut-texte{display:none}
-.comm{display:flex; flex-direction:column; gap:4px; font-size:.92rem; color:var(--sourdine); margin-top:4px}
+
+.comms{display:grid; gap:6px; margin-top:6px}
+.cm{background:var(--abysse); border:1px solid var(--gris); border-radius:6px; padding:8px 10px}
+.cm-txt{white-space:pre-wrap; margin:0}
+.cm-date{font-size:.8rem; color:var(--sourdine); margin:4px 0 0}
+.cm-brouillon{border-color:var(--avert)}
+.cm-brouillon .cm-tag{color:var(--avert); font-size:.8rem; font-weight:600}
+.cm-act{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px}
+.cm-ajout{justify-self:start}
 
 .captures{margin-top:8px}
 .zone-depot{
@@ -110,17 +119,27 @@ input:focus,textarea:focus{outline:2px solid var(--or); outline-offset:0; border
 .btn-fichier:focus-within{outline:3px solid var(--or); outline-offset:2px}
 .vignettes{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
 .vignettes:empty{display:none}
-.vignette{padding:0; border:1px solid var(--or); border-radius:6px; background:var(--nuit); cursor:pointer; width:96px; height:72px; overflow:hidden}
+.vig{position:relative; width:96px; height:72px}
+.vignette{padding:0; border:1px solid var(--or); border-radius:6px; background:var(--nuit); cursor:zoom-in; width:100%; height:100%; overflow:hidden; display:block}
 .vignette img{width:100%; height:100%; object-fit:cover; display:block}
-.vignette:hover{outline:2px solid var(--danger)}
+.vig-x{
+  position:absolute; top:-8px; right:-8px; width:28px; height:28px; border-radius:50%; border:2px solid var(--nuit);
+  background:var(--rouge); color:#fff; font-size:15px; font-weight:700; line-height:1; cursor:pointer; padding:0;
+}
+.vig-x:hover{filter:brightness(1.15)}
 .texte-impr{display:none}
 
-/* Pages libres */
-.libres{background:var(--abysse); border:1px solid var(--creste); border-radius:10px; padding:12px 14px; margin-top:16px}
-.libres label{display:flex; flex-direction:column; gap:4px; margin:8px 0; color:var(--sourdine)}
-.libres textarea{min-height:7rem}
+#zoom{
+  position:fixed; inset:0; z-index:50; background:rgba(5,8,11,.96); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; padding:16px; cursor:zoom-out
+}
+#zoom img{max-width:96vw; max-height:88vh; object-fit:contain; border:1px solid var(--or); border-radius:6px}
+#zoom p{color:var(--sourdine); font-size:.9rem; margin-top:10px}
 
-.consigne{margin:18px 0 8px; padding:12px 14px; border-left:4px solid var(--or); background:var(--abysse); border-radius:6px; color:var(--texte)}
+.libres{background:var(--abysse); border:1px solid var(--creste); border-radius:10px; padding:12px 14px; margin-top:16px}
+.libres h3{color:var(--or); margin-top:10px}
+
+.consigne{margin:18px 0 8px; padding:12px 14px; border-left:4px solid var(--or); background:var(--abysse); border-radius:6px}
 .consigne code{color:var(--or)}
 footer{color:var(--sourdine); font-size:.85rem; margin:16px 0}
 
@@ -129,17 +148,15 @@ footer{color:var(--sourdine); font-size:.85rem; margin:16px 0}
   h1{font-size:1.4rem}
   .actions .btn{flex:1 1 46%}
   .statut .lbl{font-size:.9rem; padding:6px 10px}
-  .vignette{width:80px; height:60px}
 }
 
-/* Impression */
 @media print{
   @page{size:A4; margin:14mm}
   body{background:#fff; color:#000; padding:0; max-width:none; font-size:10pt}
   h1,h2,.s-titre{color:#000}
-  .no-print,.sommaire,.actions,.progression,.alerte,.notice,.consigne,footer,.zone-depot,.cache,.statuts,.section>summary .barre,.s-cpt{display:none !important}
+  .no-print,.sommaire,.actions,.exports,.explic,.progression,.alerte,.notice,.consigne,footer,.zone-depot,.cache,.statuts,.cm-act,.cm-ajout,.vig-x,#zoom,.section>summary .barre,.s-cpt,.guide summary{display:none !important}
   .entete,.libres,.section,.cas{background:#fff !important; color:#000; border:1px solid #999; box-shadow:none}
-  .section{break-inside:auto; margin:0; border:none}
+  .section{margin:0; border:none}
   .section>summary{display:block; padding:0 0 4px}
   .section>summary::before{content:none}
   #sections>details.section{break-before:page}
@@ -147,29 +164,27 @@ footer{color:var(--sourdine); font-size:.85rem; margin:16px 0}
   .libres{break-before:page}
   .cas{break-inside:avoid; margin-bottom:6pt; padding:6pt; border:1px solid #bbb}
   .cas-liste{padding:0; display:block}
-  .cas-tete .detail{color:#333}
+  .cas-tete .detail,.guide{color:#000}
+  .guide{background:none; padding:0}
   .statut-texte{display:block; font-weight:700}
   .cas.vierge{display:none}
-  input[type=text],input[type=date],input[type=search]{border:none; border-bottom:1px solid #999; background:transparent; color:#000; padding:2px 0}
+  .cm{background:none; border:1px solid #bbb; color:#000}
+  .cm-brouillon .cm-tag{color:#000}
   .impression textarea{display:none}
-  .impression .texte-impr{display:block; white-space:pre-wrap; border:1px solid #bbb; padding:3pt; margin-top:3pt; color:#000; min-height:0}
-  .impression .sans-texte{display:none}
+  .impression .texte-impr{display:block; white-space:pre-wrap; border:1px solid #bbb; padding:3pt; margin-top:3pt; color:#000}
   .vignettes{display:flex !important; margin-top:4pt}
-  .vignette{border:1px solid #999; width:5cm; height:auto; cursor:default}
+  .vig{width:5cm; height:auto}
+  .vignette{border:1px solid #999; cursor:default; height:auto}
   .vignette img{width:5cm; height:auto; object-fit:contain}
-  .vignette:hover{outline:none}
-  .comm{color:#000}
-  .libres .comm,.libres label{color:#000}
-  .sommaire{display:none}
   a{color:#000; text-decoration:none}
 }
 </style>
 </head>
-<body class="">
+<body>
 
 <header class="entete">
   <h1>Recette Ch'Mickair</h1>
-  <p class="intro">Outil de recette hors ligne : cochez chaque cas, ajoutez un commentaire ou une capture, puis exportez le rapport. Tout est sauvegardé automatiquement dans ce navigateur.</p>
+  <p class="intro">Outil de recette hors ligne : suivez chaque cas, ajoutez des commentaires validés ou des captures, puis exportez le rapport. Tout est sauvegardé automatiquement dans ce navigateur.</p>
   <div class="champs">
     <label class="champ">Titre de la recette
       <input type="text" id="f-titre" maxlength="120">
@@ -190,9 +205,14 @@ footer{color:var(--sourdine); font-size:.85rem; margin:16px 0}
     <p id="cpt-global" role="status">0 / 0 traités</p>
   </div>
 
+  <nav class="exports no-print" aria-label="Exports">
+    <button type="button" class="btn" id="b-exp-full">Exporter le rapport complet (images intégrées)</button>
+    <button type="button" class="btn btn-secondaire" id="b-exp-light">Exporter le rapport léger + captures</button>
+  </nav>
+  <p class="explic no-print">Complet : un seul fichier .md qui s'affiche partout, captures incluses (peut être lourd). Léger : un .md avec liens vers <code>preuves/</code>, à déposer dans <code>docs/fr/</code> avec les captures téléchargées.</p>
+
   <nav class="actions no-print" aria-label="Actions">
-    <button type="button" class="btn" id="b-export-md">Exporter le rapport (Markdown)</button>
-    <button type="button" class="btn btn-secondaire" id="b-captures">Télécharger les captures</button>
+    <button type="button" class="btn btn-secondaire btn-petit" id="b-captures">Télécharger les captures seules</button>
     <button type="button" class="btn btn-secondaire" id="b-imprimer">Imprimer / PDF</button>
     <button type="button" class="btn btn-secondaire btn-petit" id="b-deplier">Tout déplier</button>
     <button type="button" class="btn btn-secondaire btn-petit" id="b-replier">Tout replier</button>
@@ -202,19 +222,22 @@ footer{color:var(--sourdine); font-size:.85rem; margin:16px 0}
   <p class="notice" id="notice" role="status" hidden></p>
 </header>
 
-<nav class="sommaire" id="sommaire" aria-label="Sections"></nav>
+<nav class="sommaire no-print" id="sommaire" aria-label="Sections"></nav>
 
 <main id="sections"></main>
 
 <section class="libres" id="libres">
   <h2>Pages libres</h2>
-  <label>UI/UX : idées, impressions, priorités
-    <textarea id="t-ui" data-libre="ui" rows="6" data-print></textarea>
-  </label>
-  <label>Fonctionnalités : idées, manques, priorités
-    <textarea id="t-fonc" data-libre="fonc" rows="6" data-print></textarea>
-  </label>
+  <h3>UI/UX : idées, impressions, priorités</h3>
+  <div class="comms-zone" data-comms-box="l:ui"></div>
+  <h3>Fonctionnalités : idées, manques, priorités</h3>
+  <div class="comms-zone" data-comms-box="l:fonc"></div>
 </section>
+
+<div id="zoom" hidden role="dialog" aria-modal="true" aria-label="Aperçu de la capture">
+  <img id="zoom-img" alt="Aperçu de la capture">
+  <p>Cliquer ou appuyer sur Échap pour fermer</p>
+</div>
 
 <p class="consigne no-print">Copiez le .md dans <code>docs/fr/</code> et les captures dans <code>docs/fr/preuves/</code> — Claude les lira directement dans le dépôt.</p>
 <footer class="no-print">Recette hors ligne : aucune donnée n'est envoyée ailleurs. Les captures sont réduites à 800 px et enregistrées dans ce navigateur seulement.</footer>
@@ -222,6 +245,7 @@ footer{color:var(--sourdine); font-size:.85rem; margin:16px 0}
 <script>
 /*--- DEBUT NOYAU ---*/
 const CLE_STOCKAGE = 'chmickair-recette-v1';
+const STATUTS = ['todo', 'ok', 'pb', 'acc', 'na'];
 const LIBELLES = { todo:'À faire', ok:'OK', pb:'Problème', acc:'Accepté', na:'Non disponible' };
 
 const LECONS = [
@@ -244,18 +268,18 @@ const LECONS = [
   "55. Infinity tumbling", "56. Choisir sa voile"
 ];
 
+/* Un cas : [titre, comment tester, attendu]. Un cas est coché par statut ; les commentaires sont par cas. */
 function sec(id, titre, cas, opts){
   return {
     id: id, titre: titre, nd: !!(opts && opts.nd),
     cas: cas.map(function(x, i){
-      return { id: id + '-' + String(i + 1).padStart(2, '0'), label: x[0], detail: x[1] || '' };
+      return { id: id + '-' + String(i + 1).padStart(2, '0'), label: x[0], test: x[1] || '', attendu: x[2] || '' };
     })
   };
 }
-const DETAIL_LECON = "Action claire, hauteur suffisante, fin réalisable.";
-const DETAIL_MISSION = "Décollage possible · conditions de vol claires · atterrissage réalisable · récompense versée.";
-const DETAIL_VOILE = "Achetable en tailles S, M et L ; coloris visibles ; fiche de vol cohérente avec la voile.";
-
+const ATT_LECON = "objectifs visibles, étape validée par l'action, fin réalisable.";
+const TST_MISSION = "Échap › Défis › Missions › « %n » › Lancer ; suivre le brief.";
+const ATT_MISSION = "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin.";
 const MISSIONS = [
   "Trois kilomètres depuis les Alpages", "Posé de précision à Saint-Aile", "Posé de précision au Lac",
   "Six kilomètres du Cumulus", "Balises du Cumulus", "Balises des Alpages", "200 m dans le Cumulus",
@@ -264,9 +288,8 @@ const MISSIONS = [
   "Posé de précision du Cross", "Monter à la crête du Soaring à pied", "180 m au Venturi"
 ];
 const DEFIS = [
-  "Défi du jour : Balises du Cumulus", "Défi du jour : Balises de la Brise", "Défi du jour : Aller-retour du Cumulus",
-  "Défi du jour : Balises du Cumulus à l'envers", "Défi du jour : Balises de Port-Thermique",
-  "Défi du jour : Des Alpages à Saint-Aile"
+  "Balises du Cumulus", "Balises de la Brise", "Aller-retour du Cumulus",
+  "Balises du Cumulus à l'envers", "Balises de Port-Thermique", "Des Alpages à Saint-Aile"
 ];
 const COMPETITIONS = [
   "Course des Alpages", "Précision depuis le Soaring", "Course longue du Cumulus", "Vitesse de la Brise",
@@ -279,115 +302,197 @@ const VOILES = [
   "Nanard Mini", "Nanard Soar", "Nanard Brisa", "Nanard Zéphyr", "Nanard Sprint", "Nanard Volta",
   "Ch'Mick Acro", "Ch'Mick Pivot", "Ch'Mick Vortex", "Ch'Mick Cometa", "Ch'Mick Épure", "Ch'Mick Javelot"
 ];
+const VOILES_TEST = "Échap › Équipement › Boutique › « %n » ; essayer puis acheter en tailles S, M et L.";
+const VOILES_ATT = "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile.";
 
 const SECTIONS = [
   sec('titre', 'Écran titre', [
-    ["Bouton « Continuer »", "Reprend la dernière partie ; absent ou grisé sans sauvegarde."],
-    ["Bouton « Recommencer »", "Demande une confirmation avant d'effacer la progression."],
-    ["Bouton « Langue »", "Change la langue sans quitter l'écran ; le titre reste lisible."],
-    ["Bouton « Crédits »", "Ouvre les crédits ; retour au titre possible."],
-    ["Bouton « Quitter »", "Demande une confirmation puis ferme le jeu."],
-    ["Navigation souris, clavier et manette", "Chaque bouton est atteignable et visible."],
-    ["Logo et fond sans chevauchement à 150 %", ""],
-    ["Aucun libellé tronqué dans les 3 langues", ""]
+    ["Bouton « Continuer »", "Jouer une partie, Échap › Quitter vers le titre, cliquer « Continuer ».", "La partie reprend à l'endroit sauvegardé. Sans sauvegarde : bouton absent ou grisé."],
+    ["Bouton « Recommencer »", "Sur le titre avec une partie existante, cliquer « Recommencer ».", "Une confirmation demande d'effacer la progression ; « Non » ne change rien."],
+    ["Bouton « Langue »", "Cliquer « Langue » trois fois (fr, en, es, fr).", "Les textes du titre changent à chaque clic, sans chevauchement."],
+    ["Bouton « Crédits »", "Cliquer « Crédits », puis Échap.", "Les crédits sont lisibles ; Échap revient au titre."],
+    ["Bouton « Quitter »", "Cliquer « Quitter », puis « Annuler » ; relancer et cliquer « Quitter » « Oui ».", "Annuler reste sur le titre ; Oui ferme le jeu."],
+    ["Navigation souris, clavier et manette", "Souris sur les 5 boutons ; Tab puis Entrée ; stick et bouton A à la manette.", "Chaque bouton est atteint, le focus est visible en or."],
+    ["Logo et fond sans chevauchement à 150 %", "Échap › Réglages › Taille du texte : 150 % ; revenir au titre.", "Logo et boutons ne se chevauchent pas."],
+    ["Aucun libellé tronqué dans les 3 langues", "Passer le titre en FR, EN puis ES.", "Aucun libellé coupé, aucune clé de texte brute."]
   ]),
   sec('chargement', 'Chargement', [
-    ["Barre de progression honnête", "Elle avance avec le vrai chargement, sans blocage apparent."],
-    ["Astuces lisibles et variées", "Pas de doublon d'une partie à l'autre."],
-    ["Fondu d'entrée et de sortie", "Sans saccade ni écran noir prolongé."],
-    ["Texte de chargement", "Pas de pourcentage nu ni clé de texte affichée."],
-    ["Durée d'attente raisonnable", ""]
+    ["Barre de progression honnête", "Lancer une partie depuis le titre et observer la barre.", "La barre avance avec le vrai chargement, sans blocage apparent."],
+    ["Astuces lisibles et variées", "Observer les astuces pendant deux chargements successifs.", "Les astuces changent, sans doublon d'une partie à l'autre."],
+    ["Fondu d'entrée et de sortie", "Lancer une partie, observer le début et la fin du chargement.", "Fondus réguliers, sans saccade ni écran noir prolongé."],
+    ["Texte de chargement", "Lire le texte affiché pendant le chargement, en FR et en ES.", "Pas de pourcentage nu ni clé de texte affichée."],
+    ["Durée d'attente raisonnable", "Chronométrer un chargement de la vallée.", "Aucun blocage visible ; l'attente reste acceptable."]
   ]),
   sec('menus', 'Menus (6 onglets)', [
-    ["Onglet « Aller à »", ""], ["Onglet « Défis »", ""], ["Onglet « Équipement »", ""],
-    ["Onglet « Météo »", ""], ["Onglet « Pilotage »", ""], ["Onglet « Réglages »", ""],
-    ["Navigation à la souris", ""], ["Navigation au clavier", "Tab / flèches / Entrée : le focus reste visible."],
-    ["Navigation à la manette", ""], ["Textes à 150 % : aucun chevauchement", ""],
-    ["Libellés tronqués : aucun", ""], ["Retour arrière cohérent entre onglets", ""]
+    ["Onglet « Aller à » : souris et clavier", "Échap, puis onglet « Aller à » à la souris, puis Tab / flèches.", "Les lieux se sélectionnent, le focus est visible, le contenu défile."],
+    ["Onglet « Aller à » : manette et 150 %", "Même onglet à la manette (LB/RB), puis Échap › Réglages › 150 %.", "Lisible à 150 %, aucun chevauchement, la manette suit le focus."],
+    ["Onglet « Défis » : souris et clavier", "Échap › Défis à la souris, puis flèches sur les missions.", "Liste complète, défilement sans saut, détail lisible."],
+    ["Onglet « Défis » : manette et 150 %", "Échap › Défis à la manette, puis Réglages › 150 %.", "Aucun texte coupé, la manette atteint toutes les lignes."],
+    ["Onglet « Équipement » : souris et clavier", "Échap › Équipement à la souris, puis Tab / flèches.", "Vêtements et voiles accessibles, focus visible."],
+    ["Onglet « Équipement » : manette et 150 %", "Échap › Équipement à la manette, puis Réglages › 150 %.", "Aucun chevauchement des vignettes et des prix."],
+    ["Onglet « Météo » : souris et clavier", "Échap › Météo à la souris, puis flèches.", "Bulletin et réglages atteignables, focus visible."],
+    ["Onglet « Météo » : manette et 150 %", "Échap › Météo à la manette, puis 150 %.", "Texte entier, pas de chevauchement."],
+    ["Onglet « Pilotage » : souris et clavier", "Échap › Pilotage à la souris, puis flèches.", "Les commandes sont listées et atteignables."],
+    ["Onglet « Pilotage » : manette et 150 %", "Échap › Pilotage à la manette, puis 150 %.", "Les libellés de commande restent entiers."],
+    ["Onglet « Réglages » : souris et clavier", "Échap › Réglages à la souris, puis flèches ; ouvrir une section.", "Entrée entre dans la section, Échap remonte d'un niveau."],
+    ["Onglet « Réglages » : manette et 150 %", "Échap › Réglages à la manette, puis 150 %.", "Chaque réglage reste atteignable et lisible."],
+    ["Libellés tronqués : aucun", "Parcourir les 6 onglets en FR, EN et ES.", "Aucun libellé tronqué."],
+    ["Chevauchements : aucun", "Parcourir les 6 onglets à 150 %.", "Aucun texte superposé à un autre."],
+    ["Retour arrière cohérent entre onglets", "Changer d'onglet puis revenir avec Échap.", "Chaque Échap remonte d'un seul niveau."]
   ]),
-  sec('ecole', 'École (56 leçons)', LECONS.map(function(l){ return [l, DETAIL_LECON]; })),
+  sec('ecole', 'École (56 leçons)', LECONS.map(function(l){
+    const n = parseInt(l, 10);
+    return [l, "Échap › Défis › École › leçon " + n + " › Commencer.", ATT_LECON];
+  })),
   sec('missions', 'Missions, défis et compétitions', [].concat(
-    MISSIONS.map(function(m){ return ["Mission : " + m, DETAIL_MISSION]; }),
-    DEFIS.map(function(d){ return [d, DETAIL_MISSION]; }),
-    COMPETITIONS.map(function(c){ return ["Compétition : " + c, DETAIL_MISSION]; }),
-    [["Défi « Vol rasant suivi » (bug V1)", "Doit pouvoir se terminer et se valider."]]
+    MISSIONS.map(function(m){ return ["Mission : " + m, TST_MISSION.replace('%n', m), ATT_MISSION]; }),
+    DEFIS.map(function(d){ return ["Défi du jour : " + d, "Échap › Défis › Défi du jour › « " + d + " » ; lancer.", ATT_MISSION]; }),
+    COMPETITIONS.map(function(c){ return ["Compétition : " + c, "Échap › Défis › Compétitions › « " + c + " » › Commencer.", ATT_MISSION]; }),
+    [["Défi « Vol rasant suivi » (bug V1)", "Échap › Défis › École › Speedfly › stage 1 « Vol rasant suivi » ; suivre le tracé jusqu'au bout.", "le défi se termine et se valide (bug V1 à vérifier)."]]
   )),
   sec('boutique', 'Boutique', [].concat(
-    VOILES.map(function(v){ return ["Voile : " + v, DETAIL_VOILE]; }),
     [
-      ["Tailles PTV", "Affichage et choix des tailles corrects."],
-      ["Achat hors PTV", "Avertissement puis double appui pour confirmer."],
-      ["Vêtements et accessoires homme", ""],
-      ["Vêtements et accessoires femme", ""],
-      ["Tenue Kim Possible (code « kim_possible »)", "Le code débloque la tenue ; aucun doublon."],
-      ["Prix et pièces affichés correctement", ""],
-      ["Libellés de boutique non tronqués", ""]
-    ]
+      ["Filtres de la boutique", "Échap › Équipement › Boutique ; activer puis désactiver chaque filtre.", "La liste se réduit puis revient complète."],
+      ["Tri de la boutique", "Changer le tri (Nom A à Z, puis prix).", "L'ordre change et reste stable."],
+      ["Aperçu 3D", "Ouvrir une voile et la faire tourner.", "La voile tourne sans saccade, coloris visibles."],
+      ["Essai d'une voile", "Essayer une voile avant achat.", "L'essai est réversible, rien n'est débité."],
+      ["Achat d'une voile", "Acheter une voile payable (pièces suffisantes).", "Pièces débitées une fois, voile présente dans l'équipement."],
+      ["Vente d'une voile", "Revendre une voile possédée.", "Le prix de revente est affiché, pièces créditées."],
+      ["Tailles PTV", "Choisir les tailles PTV sur une voile.", "Affichage et choix des tailles corrects."],
+      ["Achat hors PTV", "Choisir une taille hors PTV, puis acheter.", "Un avertissement apparaît, puis un double appui est demandé."],
+      ["Vêtements et accessoires homme", "Échap › Équipement › Vêtements, pilote homme.", "Chaque vêtement s'applique sur le pilote."],
+      ["Vêtements et accessoires femme", "Même test sur le pilote femme.", "Chaque vêtement s'applique sur la pilote."],
+      ["Tenue Kim Possible (code « kim_possible »)", "Saisir le code « kim_possible » dans la boutique.", "La tenue se débloque une seule fois, sans doublon."],
+      ["Prix et pièces affichés correctement", "Comparer le prix affiché et le solde avant et après achat.", "Les montants concordent."],
+      ["Libellés de boutique non tronqués", "Parcourir la boutique en FR, EN, ES et à 150 %.", "Aucun libellé coupé."]
+    ],
+    VOILES.map(function(v){ return ["Voile : " + v, VOILES_TEST.replace('%n', v), VOILES_ATT]; })
   )),
   sec('vol', 'Vol', [
-    ["Décollage : technique 1", ""], ["Décollage : technique 2", ""], ["Décollage : technique 3", ""],
-    ["Thermiques : ascendance perceptible", ""], ["Oreilles", "Ouverture et fermeture, effet sur la vitesse."],
-    ["Décrochage", "Signal clair, sortie possible."], ["Fermeture", ""], ["Pliage de la voile", ""],
-    ["Posé", "Atterrissage réalisable dans la zone."], ["Amerrissage au lac", ""],
-    ["Secours : rangement", ""], ["Secours : lancement", ""], ["Secours : voile principale", ""]
+    ["Gonflage et temporisation", "Au sol, gonfler la voile, attendre la temporisation indiquée.", "La voile se gonfle sans se retourner ; le message de temporisation disparaît."],
+    ["Décollage face voile", "Voile face au vent, la tirer au-dessus puis décoller.", "La voile monte au-dessus, le pilote décolle sans à-coup."],
+    ["Décollage dos voile", "Voile derrière soi, se retourner en tirant les élévateurs.", "La voile se redresse et le décollage se fait."],
+    ["Décollage cobra", "Technique cobra : tirer franchement puis décoller.", "La voile passe en cobra et l'élan est suffisant."],
+    ["Thermiques : ascendance perceptible", "Vol après 10 h, cercler dans une bulle.", "Le vario monte, la voile prend de l'altitude."],
+    ["Oreilles", "En vol, tirer les oreilles, puis relâcher.", "Vitesse et chute changent, retour à la normale au relâcher."],
+    ["Décrochage", "Freiner progressivement jusqu'au décrochage, puis relâcher.", "Le signal est clair, la sortie est possible."],
+    ["Fermeture asymétrique", "Provoquer une fermeture à gauche (leçon 11), contre-braquer.", "La voile se referme, la correction rétablit le vol."],
+    ["Pliage de la voile", "Au sol, plier la voile après l'atterrissage.", "La voile se plie sans message brut."],
+    ["Posé précis", "Mission « Posé de précision à Saint-Aile » : atterrir dans la zone.", "Le posé valide la mission dans la zone."],
+    ["Posé raté", "Atterrir hors de la zone, puis relancer.", "Un message explique l'échec ; la relance est proposée."],
+    ["Amerrissage au lac", "Se poser sur le lac à la mission Port-Thermique.", "L'eau est détectée, le retour sur la berge se fait."],
+    ["Secours : rangement", "Au sol, ranger le secours (après le posé).", "Le rangement est accepté et explicable."],
+    ["Secours : lancement", "En vol au-dessus de 150 m, maintenir R.", "« SECOURS LANCÉ » puis « OUVERTURE », la coupole sort."],
+    ["Secours : voile principale", "Après le secours, observer la voile principale.", "La voile principale se dégonfle en 2 à 3 s."]
   ]),
   sec('hud', 'Affichage (HUD)', [
-    ["Vario", ""], ["GPS", ""], ["Carte (touche M)", ""], ["Mini-carte", ""],
-    ["Mode essentiel", ""], ["Mode standard", ""], ["Mode complet", ""],
-    ["Messages : jamais bruts, tronqués ni superposés", ""],
-    ["Carte et instructions de leçon", "Ne se chevauchent pas."]
+    ["Vario", "En vol, observer le vario en monté et en descente.", "Valeurs cohérentes avec le vol, lisibles."],
+    ["GPS", "Suivre l'indication GPS sur un trajet.", "La position et le cap sont mis à jour."],
+    ["Carte (touche M)", "Appuyer sur M.", "La carte s'ouvre et se ferme, sans bloquer le vol."],
+    ["Mini-carte", "Voler sans ouvrir la carte.", "La mini-carte suit le vol, sans chevauchement."],
+    ["Mode essentiel", "Échap › Réglages › Affichage : « Essentiel ».", "Seuls les éléments vitaux restent visibles."],
+    ["Mode standard", "Échap › Réglages › Affichage : « Standard ».", "Vario, GPS et messages sont visibles, sans surcharge."],
+    ["Mode complet", "Échap › Réglages › Affichage : « Complet ».", "Tous les éléments sont visibles sans chevauchement."],
+    ["Messages : jamais bruts, tronqués ni superposés", "Déclencher plusieurs messages (secours, posé raté).", "Un message lisible à la fois, texte complet."],
+    ["Carte et instructions de leçon", "Leçon en vol avec la carte ouverte.", "La carte et les instructions ne se chevauchent pas."]
   ]),
   sec('rando', 'Randonnée (Hike & Fly)', [
-    ["Marche", ""], ["Vélo", ""], ["Minibus / bus magique", ""], ["Remontées mécaniques", ""],
-    ["Itinéraires", ""], ["Fatigue", "Effet visible et réversible."], ["Sac", ""]
+    ["Marche", "Marcher depuis le lieu de départ.", "Déplacement fluide, fatigue cohérente."],
+    ["Vélo", "Prendre le vélo sur un trajet.", "Vitesse et déplacement cohérents."],
+    ["Minibus / bus magique", "Monter dans le minibus ou le bus magique.", "Le trajet est accepté et on arrive au bon lieu."],
+    ["Remontées mécaniques", "Prendre la remontée jusqu'au sommet.", "La cabine monte et on arrive au lieu indiqué."],
+    ["Itinéraires", "Suivre un itinéraire indiqué sur la carte.", "Le chemin est lisible et suivi."],
+    ["Fatigue", "Marcher longtemps sans pause.", "L'indicateur de fatigue monte, effet réversible au repos."],
+    ["Sac", "Ouvrir le sac et le fermer.", "Le contenu est lisible et l'accès fonctionne."]
   ]),
   sec('meteo', 'Météo', [
-    ["Préréglages", ""], ["Bulletin", ""], ["Vent", ""], ["Brises", ""], ["Fœhn", ""], ["Radio", ""],
-    ["Thermiques après environ 10 h", ""], ["Sonde U", ""], ["Oiseaux", ""],
-    ["Visualisation : 4 modes", ""], ["Carte des thermiques", ""]
+    ["Préréglages", "Échap › Météo : choisir chaque préréglage.", "Chaque préréglage change les conditions annoncées."],
+    ["Bulletin", "Ouvrir le bulletin météo.", "Texte complet, lisible, cohérent avec le ciel."],
+    ["Vent", "Lire le vent au décollage puis en vol.", "Direction et force cohérentes avec le bulletin."],
+    ["Brises", "Observer une brise de vallée en fin de matinée.", "La brise s'installe et se perçoit."],
+    ["Fœhn", "Préréglage fœhn, observer les rafales.", "Rafales perceptibles, sans bruit de texte."],
+    ["Radio", "Ouvrir la radio pendant le vol.", "Les annonces se lisent et ne bloquent pas le jeu."],
+    ["Thermiques après 10 h", "Voler avant puis après 10 h.", "Les thermiques n'apparaissent qu'après environ 10 h."],
+    ["Sonde U avant 10 h", "Utiliser la sonde U avant 10 h.", "Aucune indication d'ascendance fiable avant 10 h."],
+    ["Sonde U après 10 h", "Utiliser la sonde U après 10 h, près d'une bulle.", "L'indication signale l'ascendance proche."],
+    ["Oiseaux", "Voler près d'une colonne active, observer les oiseaux.", "Les oiseaux tournent dans la colonne et marquent l'ascendance."],
+    ["Visualisation : mode 1", "Météo › Visualisation : mode 1.", "Le mode 1 s'affiche correctement."],
+    ["Visualisation : mode 2", "Météo › Visualisation : mode 2.", "Le mode 2 s'affiche correctement."],
+    ["Visualisation : mode 3", "Météo › Visualisation : mode 3.", "Le mode 3 s'affiche correctement."],
+    ["Visualisation : mode 4", "Météo › Visualisation : mode 4.", "Le mode 4 s'affiche correctement."],
+    ["Carte des thermiques", "Ouvrir la carte des thermiques en vol.", "Les bulles sont lisibles et placées au bon endroit."]
   ]),
   sec('audio', 'Audio', [
-    ["Musique « Ciel Bémol » (menu)", ""], ["Musique « Vallée » (vol)", ""],
-    ["Musique « Vallée » (montée cross)", ""], ["Musique « Volt » (speedfly / compétition)", ""],
-    ["Musique « Veridis » (lobby)", ""], ["Musique « Dale » (manche)", ""],
-    ["Choix de piste et rotation du menu", ""],
-    ["Volumes musique / effets / ambiance (bug G2)", "Chaque curseur agit réellement."],
-    ["Son repris après la pause", ""], ["Son coupé dans les réglages", ""]
+    ["Musique « Ciel Bémol » : menu", "Échap depuis le titre, écouter la musique du menu.", "La musique se lance, la piste est jouée."],
+    ["Musique « Vallée » : vol", "Démarrer un vol en vallée.", "La piste Vallée joue pendant le vol."],
+    ["Musique « Vallée » : montée cross", "Monter en cross dans la vallée.", "La piste Vallée (montée cross) se joue."],
+    ["Musique « Volt » : speedfly et compétition", "Lancer un speedfly ou une compétition.", "La piste Volt se joue."],
+    ["Musique « Veridis » : lobby", "Entrer dans le lobby en ligne.", "La piste Veridis se joue dans le lobby."],
+    ["Musique « Dale » : manche", "Lancer une manche (leçon 21).", "La piste Dale se joue pendant la manche."],
+    ["Choix de piste et rotation du menu", "Échap › Réglages › Musique : choisir une piste, puis observer la rotation.", "Le choix est respecté ; le menu change de piste en rotation."],
+    ["Volumes musique / effets / ambiance (bug G2)", "Échap › Réglages › Audio : baisser puis monter chaque curseur.", "Chaque curseur agit réellement (bug G2 à vérifier)."],
+    ["Son repris après la pause", "Ouvrir la pause puis reprendre.", "Le son reprend à la même piste."],
+    ["Son coupé dans les réglages", "Couper le son dans les réglages puis rouvrir.", "Le son reste coupé jusqu'à réactivation."]
   ]),
   sec('multi', 'Multijoueur (« En ligne »)', [
-    ["Créer une salle", ""], ["Rejoindre par code", ""], ["6 places maximum", ""],
-    ["Manche jouable à plusieurs", ""], ["Classement identique pour tous", ""],
-    ["Pas de pièces gagnées en ligne", ""], ["Déconnexion propre", "Retour au menu sans blocage."]
+    ["Créer une salle", "Échap › En ligne › Créer une salle.", "Une salle est créée, son code est affiché."],
+    ["Rejoindre par code", "Sur un second poste, Échap › En ligne › Rejoindre avec le code.", "Le second poste entre dans la salle."],
+    ["Code faux", "Saisir un code inexistant.", "Un message clair indique le code invalide, sans blocage."],
+    ["6 places maximum", "Faire entrer 6 joueurs dans la salle.", "6 joueurs entrent, les places sont affichées."],
+    ["7e joueur refusé", "Tenter d'entrer un 7e joueur.", "Le 7e joueur est refusé avec un message clair."],
+    ["Manche jouable à plusieurs", "Lancer une manche à 2 joueurs ou plus.", "Tous les joueurs voient les autres voler."],
+    ["Classement identique pour tous", "Finir une manche sur 2 postes et comparer le classement.", "Le classement est identique sur les deux postes."],
+    ["Pas de pièces gagnées en ligne", "Finir une manche en ligne, vérifier le solde.", "Aucune pièce n'est gagnée en ligne."],
+    ["Déconnexion propre", "Quitter la salle en cours de manche.", "Retour au menu sans blocage ; les autres joueurs continuent."]
   ]),
   sec('acro', 'Acro', [
-    ["Wing-over", ""], ["Looping", ""], ["Spirale", ""], ["SAT", ""], ["Hélicoptère", ""], ["Infinity", ""],
-    ["Décrochage (voile Nanard)", ""]
+    ["Wing-over", "Leçon 33 (wing-over léger) : deux balancements sellette.", "Le virage se fait sans spirale ; la leçon valide l'étape."],
+    ["Looping", "Leçon 51 : entrer, tenir, sortir selon les étapes.", "Les quatre étapes sont validées dans l'ordre."],
+    ["Spirale", "Leçon 52 (spirale asymétrique) : entrer, tenir, sortir.", "La spirale se stabilise, la sortie est validée."],
+    ["SAT", "Leçon 53 : engager le SAT puis sortir.", "La figure est reconnue et la sortie validée."],
+    ["Hélicoptère", "Leçon 54 : entrer, tourner, sortir.", "La rotation est reconnue, la sortie validée."],
+    ["Infinity", "Leçon 55 : enchaîner l'infinity tumbling.", "Les figures s'enchaînent, la leçon se termine."],
+    ["Décrochage (voile Nanard)", "Décrocher une voile Nanard puis sortir.", "Le décrochage est signalé et la sortie possible."]
   ]),
   sec('pilote', 'Pilote', [
-    ["Pilote homme (FBX)", ""], ["Pilote femme (FBX)", ""], ["Tenues", ""],
-    ["FPV : mains visibles", "Les poings restent visibles pendant le freinage."]
+    ["Pilote homme (FBX)", "Échap › Pilotage : observer le pilote homme.", "Le modèle s'affiche sans artefact."],
+    ["Pilote femme (FBX)", "Échap › Pilotage : observer le pilote femme.", "Le modèle s'affiche sans artefact."],
+    ["Tenues", "Changer de tenue sur chaque pilote.", "La tenue s'applique sans décalage."],
+    ["FPV : mains visibles", "Vue FPV, freiner à 30 % puis 60 %.", "Les poings restent visibles pendant le freinage."]
   ]),
   sec('mobile', 'Mobile du pilote', [
-    ["Photos", "Peut être absent : cocher « Non disponible »."],
-    ["Journal de vol", "Peut être absent : cocher « Non disponible »."],
-    ["Options", "Peut être absent : cocher « Non disponible »."]
+    ["Photos", "Ouvrir le mobile du pilote, onglet Photos.", "Les photos s'affichent, ou « Non disponible » si absent."],
+    ["Journal de vol", "Ouvrir le journal de vol.", "Le journal s'affiche, ou « Non disponible » si absent."],
+    ["Options", "Ouvrir les options du mobile.", "Les options s'affichent, ou « Non disponible » si absent."]
   ], { nd: true }),
   sec('recompenses', 'Récompenses et pièces', [
-    ["Bilan de vol", ""], ["Paliers", ""], ["Plafond à 30 pièces", ""], ["Sauvegarde des pièces", ""]
+    ["Bilan de vol", "Terminer un vol, lire le bilan.", "Le bilan liste les gains."],
+    ["Paliers", "Atteindre un palier de gains.", "Le palier se déclenche une seule fois."],
+    ["Plafond à 30 pièces", "Dépasser 30 pièces dans une session.", "Le gain est plafonné à 30."],
+    ["Sauvegarde des pièces", "Quitter et relancer, vérifier le solde.", "Le solde est conservé."]
   ]),
   sec('sauvegarde', 'Sauvegarde et chargement', [
-    ["Reprise d'une partie", ""], ["Export de la sauvegarde", ""], ["Retour au titre", ""]
+    ["Reprise d'une partie", "Titre › Continuer après une partie sauvegardée.", "La partie reprend au même endroit."],
+    ["Export de la sauvegarde", "Échap › Réglages › Sauvegarde : exporter.", "Un fichier est produit et lisible."],
+    ["Retour au titre", "Échap › Quitter vers le titre.", "Le titre s'affiche, la partie reste sauvegardée."]
   ]),
   sec('langues', 'Langues FR / EN / ES', [
-    ["Français", ""], ["Anglais", ""], ["Espagnol", ""],
-    ["Aucun pourcentage nu", ""], ["Aucune clé de texte manquante", ""],
-    ["Changement de langue en cours de partie (bug G3)", ""]
+    ["Français", "Échap › Réglages › Langue : Français, parcourir les menus.", "Tous les textes sont en français."],
+    ["Anglais", "Même test en English.", "Tous les textes sont en anglais."],
+    ["Espagnol", "Même test en Español.", "Tous les textes sont en espagnol."],
+    ["Aucun pourcentage nu", "Parcourir les 3 langues, chercher un « % » isolé.", "Aucun pourcentage nu."],
+    ["Aucune clé de texte manquante", "Parcourir les 3 langues.", "Aucune clé brute affichée."],
+    ["Changement de langue en cours de partie (bug G3)", "En vol, Échap › Réglages › Langue : changer.", "Le texte change sans redémarrer (bug G3 à vérifier)."]
   ]),
   sec('performance', 'Performance', [
-    ["Chargement de la vallée", ""], ["IPS en vol", ""], ["Chargement d'une épreuve", ""]
+    ["Chargement de la vallée", "Lancer une partie en vallée, chronométrer.", "Chargement raisonnable, sans gel."],
+    ["IPS en vol", "Voler 2 minutes en vallée, observer le compteur d'images.", "Fluidité constante, pas de chute brutale."],
+    ["Chargement d'une épreuve", "Lancer une mission, chronométrer.", "Chargement raisonnable, sans gel."]
   ]),
   sec('accessibilite', 'Accessibilité', [
-    ["Texte à 150 %", ""], ["Mode daltonien", ""], ["Jeu jouable à la manette seule", ""]
+    ["Texte à 150 %", "Échap › Réglages › Taille du texte : 150 %, parcourir les menus.", "Aucun chevauchement ni texte coupé."],
+    ["Mode daltonien", "Activer le mode daltonien, vérifier statuts et voiles.", "Les informations restent distinguables."],
+    ["Jeu jouable à la manette seule", "Parcourir le titre, un menu et un vol à la manette.", "Tout est atteignable sans souris ni clavier."]
   ])
 ];
 
@@ -396,9 +501,39 @@ function aujourdhui(){
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 function valideDate(s){ return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
+function p2(n){ return String(n).padStart(2, '0'); }
+function fmtDate(iso){
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
 function etatDefaut(){
-  return { v: 1, entete: { titre: "Recette Ch'Mickair", date: aujourdhui(), version: '', pseudo: '' },
-           cas: {}, libres: { ui: '', fonc: '' } };
+  return { v: 2, entete: { titre: "Recette Ch'Mickair", date: aujourdhui(), version: '', pseudo: '' },
+           cas: {}, libres: { ui: [], fonc: [] } };
+}
+function normItem(x){
+  return { t: String((x && x.t) || ''), v: !!(x && x.v), d: String((x && x.d) || '') };
+}
+/* Migration : ancien format (un commentaire texte par cas, pages libres en texte) vers la liste. */
+function normaliser(o){
+  const d = etatDefaut();
+  const e = { v: 2, entete: Object.assign(d.entete, o.entete || {}), cas: {}, libres: { ui: [], fonc: [] } };
+  const libres = o.libres || {};
+  ['ui', 'fonc'].forEach(function(k){
+    const v = libres[k];
+    if (Array.isArray(v)) e.libres[k] = v.map(normItem);
+    else if (typeof v === 'string' && v.trim()) e.libres[k] = [{ t: v, v: true, d: '' }];
+  });
+  Object.keys(o.cas || {}).forEach(function(id){
+    const st = o.cas[id] || {};
+    let cs = [];
+    if (Array.isArray(st.cs)) cs = st.cs.map(normItem);
+    else if (typeof st.c === 'string' && st.c.trim()) cs = [{ t: st.c, v: true, d: '' }];
+    e.cas[id] = { s: STATUTS.indexOf(st.s) >= 0 ? st.s : 'todo', cs: cs,
+                  p: Array.isArray(st.p) ? st.p.filter(function(x){ return x && typeof x.d === 'string'; }) : [] };
+  });
+  return e;
 }
 function slug(s){
   return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -408,8 +543,11 @@ function statutDe(etat, id){
   const st = etat.cas && etat.cas[id];
   return (st && st.s) || 'todo';
 }
+function commentairesNonVides(st){
+  return ((st && st.cs) || []).filter(function(c){ return String(c.t || '').trim() !== ''; });
+}
 function estExporte(st){
-  return !!st && ((!!st.s && st.s !== 'todo') || String(st.c || '').trim() !== '' || (!!st.p && st.p.length > 0));
+  return !!st && ((!!st.s && st.s !== 'todo') || commentairesNonVides(st).length > 0 || (!!st.p && st.p.length > 0));
 }
 function listeCaptures(etat, sections){
   const out = [];
@@ -433,7 +571,7 @@ function compterStatuts(etat, sections){
     s.cas.forEach(function(c){
       const v = statutDe(etat, c.id);
       r.tot++; p.tot++; r[v]++;
-      if (v !== 'todo') { r.fait++; p.fait++; }
+      if (v !== 'todo'){ r.fait++; p.fait++; }
     });
     r.par[s.id] = p;
   });
@@ -443,7 +581,6 @@ function compterStatuts(etat, sections){
 function mdEchap(s){
   return String(s == null ? '' : s).replace(/[\\`*_\[\]<>|#~]/g, '\\$&');
 }
-/* Une ligne de texte libre : on neutralise aussi les marqueurs de liste ou de titre en début de ligne. */
 function mdLigne(l){
   return mdEchap(l).replace(/^(\s*)([-+]|\d+\.)(?=\s)/, '$1\\$2');
 }
@@ -452,15 +589,12 @@ function mdLignes(texte, suite){
     .map(function(l){ return l.trim(); }).filter(function(l){ return l !== ''; })
     .map(function(l, i){ return (i === 0 ? '' : suite) + mdLigne(l); }).join('\n');
 }
-function mdCitation(texte){
-  const t = String(texte || '').replace(/\r/g, '').split('\n');
-  return t.map(function(l){ return l.trim() ? '> ' + mdLigne(l.trim()) : '>'; }).join('\n');
-}
 function mdCellule(s){
   const t = String(s || '').replace(/\s+/g, ' ').trim();
   return t ? mdEchap(t) : '—';
 }
-function construireMarkdown(etat, sections){
+function construireMarkdown(etat, sections, opts){
+  const embed = !!(opts && opts.embed);
   const e = etat.entete || {};
   const date = valideDate(e.date) ? e.date : aujourdhui();
   const titre = String(e.titre || '').trim() || "Recette Ch'Mickair";
@@ -469,7 +603,8 @@ function construireMarkdown(etat, sections){
   L.push('| Champ | Valeur |', '|---|---|');
   L.push('| Date | ' + date + ' |');
   L.push('| Version du jeu | ' + mdCellule(e.version) + ' |');
-  L.push('| Testeur | ' + mdCellule(e.pseudo) + ' |', '');
+  L.push('| Testeur | ' + mdCellule(e.pseudo) + ' |');
+  L.push('| Format | ' + (embed ? 'complet (captures intégrées)' : 'léger (captures dans preuves/)') + ' |', '');
 
   const k = compterStatuts(etat, sections);
   L.push('## Résumé', '');
@@ -482,6 +617,10 @@ function construireMarkdown(etat, sections){
 
   const numero = {};
   listeCaptures(etat, sections).forEach(function(x){ numero[x.cas + '|' + x.idx] = x; });
+  const etiquetteCom = function(c){
+    if (!c.v) return 'Commentaire (brouillon)';
+    return 'Commentaire (validé' + (c.d ? ', ' + fmtDate(c.d) : '') + ')';
+  };
 
   sections.forEach(function(s, i){
     L.push('## ' + (i + 1) + '. ' + mdEchap(s.titre), '');
@@ -489,13 +628,14 @@ function construireMarkdown(etat, sections){
     s.cas.forEach(function(c){
       const st = etat.cas && etat.cas[c.id];
       if (!estExporte(st)) return;
-      const v = statutDe(etat, c.id);
-      lignes.push('- **' + mdEchap(c.label) + '** : ' + LIBELLES[v]);
-      const com = String(st.c || '').trim();
-      if (com) lignes.push('    - Commentaire : ' + mdLignes(com, '      '));
+      lignes.push('- **' + mdEchap(c.label) + '** : ' + LIBELLES[statutDe(etat, c.id)]);
+      commentairesNonVides(st).forEach(function(cm){
+        lignes.push('    - ' + etiquetteCom(cm) + ' : ' + mdLignes(cm.t.trim(), '      '));
+      });
       (st.p || []).forEach(function(p, idx){
         const x = numero[c.id + '|' + idx];
-        lignes.push('    - ![capture](preuves/' + x.nomFichier + ')');
+        const src = embed ? p.d : 'preuves/' + x.nomFichier;
+        lignes.push('    - ![capture](' + src + ')');
       });
     });
     if (lignes.length) L.push(lignes.join('\n'), '');
@@ -505,8 +645,13 @@ function construireMarkdown(etat, sections){
   L.push('## Pages libres', '');
   [['UI/UX', 'ui'], ['Fonctionnalités', 'fonc']].forEach(function(p){
     L.push('### ' + p[0], '');
-    const txt = String((etat.libres && etat.libres[p[1]]) || '').trim();
-    L.push(txt ? mdCitation(txt) : '_Rien à signaler._', '');
+    const items = commentairesNonVides({ cs: (etat.libres && etat.libres[p[1]]) || [] });
+    if (!items.length){ L.push('_Rien à signaler._', ''); return; }
+    items.forEach(function(cm){
+      const tag = cm.v ? '' : '(brouillon) ';
+      L.push('- ' + tag + mdLignes(cm.t.trim(), '  '));
+    });
+    L.push('');
   });
   return L.join('\n') + '\n';
 }
@@ -516,6 +661,8 @@ function construireMarkdown(etat, sections){
 let etat = etatDefaut();
 let alerteQuota = false;
 let timerSauve = null;
+let timerNotice = null;
+let impressionPrete = false;
 const $ = function(s){ return document.querySelector(s); };
 const $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
 
@@ -525,32 +672,23 @@ function esc(s){
 }
 function alerte(msg){
   const a = $('#alerte');
-  if (!msg) { a.hidden = true; a.textContent = ''; return; }
+  if (!msg){ a.hidden = true; a.textContent = ''; return; }
   a.textContent = msg; a.hidden = false;
 }
-let timerNotice = null;
 function notifier(msg){
   const n = $('#notice');
   n.textContent = msg; n.hidden = false;
   clearTimeout(timerNotice);
-  timerNotice = setTimeout(function(){ n.hidden = true; }, 6000);
+  timerNotice = setTimeout(function(){ n.hidden = true; }, 7000);
 }
 function charger(){
   try{
     const raw = localStorage.getItem(CLE_STOCKAGE);
     if (raw){
       const o = JSON.parse(raw);
-      if (o && typeof o === 'object'){
-        const d = etatDefaut();
-        etat = {
-          v: 1,
-          entete: Object.assign(d.entete, o.entete || {}),
-          cas: (o.cas && typeof o.cas === 'object') ? o.cas : {},
-          libres: Object.assign(d.libres, o.libres || {})
-        };
-      }
+      if (o && typeof o === 'object') etat = normaliser(o);
     }
-  }catch(err){ /* stockage indisponible ou données illisibles : on repart d'un état vide */ }
+  }catch(err){ /* stockage indisponible ou données illisibles : état vide */ }
   if (!valideDate(etat.entete.date)) etat.entete.date = aujourdhui();
 }
 function sauver(){
@@ -563,7 +701,7 @@ function sauver(){
       Object.keys(sans.cas).forEach(function(k){ delete sans.cas[k].p; });
       localStorage.setItem(CLE_STOCKAGE, JSON.stringify(sans));
       alerteQuota = true;
-      alerte("Stockage du navigateur plein à cause des captures : les textes sont sauvegardés, mais les captures ne le seront pas après rechargement. Exportez le rapport et les captures avant de fermer la page.");
+      alerte("Stockage du navigateur plein à cause des captures : les textes sont sauvegardés, mais les captures ne le seront pas après rechargement. Exportez le rapport complet avant de fermer la page.");
     }catch(err2){
       alerteQuota = true;
       alerte("Le stockage du navigateur est indisponible (quota dépassé ou navigation privée) : rien n'est sauvegardé. Exportez le rapport avant de fermer la page.");
@@ -575,9 +713,38 @@ function sauverDiffere(){
   timerSauve = setTimeout(sauver, 400);
 }
 function etatCas(id){
-  if (!etat.cas[id]) etat.cas[id] = { s: 'todo', c: '', p: [] };
+  if (!etat.cas[id]) etat.cas[id] = { s: 'todo', cs: [], p: [] };
+  if (!etat.cas[id].cs) etat.cas[id].cs = [];
   if (!etat.cas[id].p) etat.cas[id].p = [];
   return etat.cas[id];
+}
+/* owner : "c:<id du cas>" ou "l:ui" / "l:fonc" (pages libres) */
+function listeComms(owner){
+  const i = owner.indexOf(':');
+  const kind = owner.slice(0, i), id = owner.slice(i + 1);
+  if (kind === 'l') return etat.libres[id];
+  return etatCas(id).cs;
+}
+function commsHtml(owner){
+  const arr = listeComms(owner);
+  const items = arr.map(function(c, i){
+    if (c.v){
+      return '<li class="cm" data-i="' + i + '"><p class="cm-txt">' + esc(c.t) + '</p>' +
+        '<p class="cm-date">Validé le ' + esc(fmtDate(c.d) || '—') + '</p>' +
+        '<div class="cm-act no-print"><button type="button" class="btn btn-secondaire btn-petit" data-cm-edit>Modifier</button>' +
+        '<button type="button" class="btn btn-danger btn-petit" data-cm-del>Supprimer</button></div></li>';
+    }
+    return '<li class="cm cm-brouillon" data-i="' + i + '"><span class="cm-tag">Brouillon, non validé</span>' +
+      '<textarea rows="2" data-cm-txt aria-label="Commentaire">' + esc(c.t) + '</textarea>' +
+      '<div class="cm-act no-print"><button type="button" class="btn btn-petit" data-cm-ok>Valider</button>' +
+      '<button type="button" class="btn btn-danger btn-petit" data-cm-del>Supprimer</button></div></li>';
+  }).join('');
+  return '<ul class="comms" data-owner="' + esc(owner) + '" style="list-style:none;padding:0;margin:0">' + items + '</ul>' +
+    '<div class="no-print"><button type="button" class="btn btn-secondaire btn-petit cm-ajout" data-cm-add>+ Ajouter un commentaire</button></div>';
+}
+function rendreComms(owner){
+  const box = document.querySelector('[data-comms-box="' + owner + '"]');
+  if (box) box.innerHTML = commsHtml(owner);
 }
 
 function rendreEntete(){
@@ -585,10 +752,14 @@ function rendreEntete(){
   $('#f-date').value = valideDate(etat.entete.date) ? etat.entete.date : aujourdhui();
   $('#f-version').value = etat.entete.version || '';
   $('#f-pseudo').value = etat.entete.pseudo || '';
-  $('#t-ui').value = etat.libres.ui || '';
-  $('#t-fonc').value = etat.libres.fonc || '';
 }
-
+function guideHtml(c){
+  const long = (c.test + c.attendu).length > 140;
+  const corps = '<p><b>Comment tester :</b> ' + esc(c.test) + '</p><p><b>Attendu :</b> ' + esc(c.attendu) + '</p>';
+  if (!c.test && !c.attendu) return '';
+  return long ? '<details class="guide"><summary>Comment tester et attendu</summary>' + corps + '</details>'
+              : '<div class="guide">' + corps + '</div>';
+}
 function rendreCas(s, c){
   const st = etat.cas[c.id] || {};
   const v = st.s || 'todo';
@@ -600,10 +771,10 @@ function rendreCas(s, c){
   }).join('');
   return '<article class="cas" id="c-' + c.id + '">' +
     '<div class="cas-tete"><h3>' + esc(c.label) + '</h3>' +
-    (c.detail ? '<p class="detail">' + esc(c.detail) + '</p>' : '') + '</div>' +
+    (c.test || c.attendu ? '' : '') + '</div>' + guideHtml(c) +
     '<div class="statuts" role="radiogroup" aria-label="Statut : ' + esc(c.label) + '">' + radios + '</div>' +
     '<p class="statut-texte">Statut : ' + LIBELLES[v] + '</p>' +
-    '<label class="comm"><span>Commentaire</span><textarea rows="2" data-cas-texte="' + c.id + '">' + esc(st.c || '') + '</textarea></label>' +
+    '<div class="comms-zone" data-comms-box="c:' + c.id + '">' + commsHtml('c:' + c.id) + '</div>' +
     '<div class="captures">' +
       '<div class="zone-depot no-print" data-cas-zone="' + c.id + '" tabindex="0">' +
         '<p>Glisser une image ici, ou</p>' +
@@ -619,14 +790,16 @@ function rendreVignettes(id){
   if (!box) return;
   const st = etat.cas[id] || {};
   box.innerHTML = (st.p || []).map(function(p, i){
-    return '<button type="button" class="vignette" data-cas-vign="' + id + '" data-idx="' + i + '" title="Cliquer pour retirer cette capture" aria-label="Retirer la capture ' + (i + 1) + '">' +
-      '<img src="' + p.d + '" alt="Capture ' + (i + 1) + '"></button>';
+    return '<div class="vig">' +
+      '<button type="button" class="vignette" data-zoom="' + id + '" data-idx="' + i + '" title="Agrandir" aria-label="Agrandir la capture ' + (i + 1) + '">' +
+      '<img src="' + p.d + '" alt="Capture ' + (i + 1) + '"></button>' +
+      '<button type="button" class="vig-x" data-cas-del="' + id + '" data-idx="' + i + '" title="Supprimer cette capture" aria-label="Supprimer la capture ' + (i + 1) + '">✕</button>' +
+    '</div>';
   }).join('');
 }
 function majStatutCas(id){
   const art = document.getElementById('c-' + id);
-  if (!art) return;
-  art.querySelector('.statut-texte').textContent = 'Statut : ' + LIBELLES[statutDe(etat, id)];
+  if (art) art.querySelector('.statut-texte').textContent = 'Statut : ' + LIBELLES[statutDe(etat, id)];
 }
 function rendreSections(){
   let html = '', somm = '';
@@ -643,7 +816,10 @@ function rendreSections(){
   $('#sommaire').innerHTML = somm;
   SECTIONS.forEach(function(s){ s.cas.forEach(function(c){ rendreVignettes(c.id); }); });
 }
-
+function rendreLibres(){
+  rendreComms('l:ui');
+  rendreComms('l:fonc');
+}
 function maj(){
   const k = compterStatuts(etat, SECTIONS);
   const pct = k.tot ? Math.round(100 * k.fait / k.tot) : 0;
@@ -664,6 +840,7 @@ function maj(){
 function rendreTout(){
   rendreEntete();
   rendreSections();
+  rendreLibres();
   maj();
 }
 
@@ -714,61 +891,118 @@ async function ajouterFichiers(id, fichiers){
   if (erreurs.length) notifier(erreurs.join(' '));
 }
 
-function surStatut(e){
-  const id = e.target.getAttribute('data-cas');
-  etatCas(id).s = e.target.value;
-  majStatutCas(id);
-  sauver();
-  maj();
+/* Zoom : aperçu plein écran, Échap ou clic pour fermer */
+function ouvrirZoom(src){
+  $('#zoom-img').src = src;
+  $('#zoom').hidden = false;
+}
+function fermerZoom(){
+  $('#zoom').hidden = true;
+  $('#zoom-img').src = '';
 }
 
-/* Délégation d'événements */
 function brancherEvenements(){
   const host = $('#sections');
   host.addEventListener('change', function(e){
     const t = e.target;
-    if (t.matches('input[type=radio][data-cas]')) surStatut(e);
-    else if (t.matches('input[type=file][data-cas-fichier]')){
-      const id = t.getAttribute('data-cas-fichier');
-      ajouterFichiers(id, t.files);
+    if (t.matches('input[type=radio][data-cas]')){
+      etatCas(t.getAttribute('data-cas')).s = t.value;
+      majStatutCas(t.getAttribute('data-cas'));
+      sauver();
+      maj();
+    } else if (t.matches('input[type=file][data-cas-fichier]')){
+      ajouterFichiers(t.getAttribute('data-cas-fichier'), t.files);
       t.value = '';
     }
   });
-  host.addEventListener('input', function(e){
-    const t = e.target;
-    if (t.matches('textarea[data-cas-texte]')){
-      etatCas(t.getAttribute('data-cas-texte')).c = t.value;
+  /* Commentaires : saisie dans les brouillons, sans re-rendu (pas de perte de focus) */
+  const brancherComms = function(root){
+    root.addEventListener('input', function(e){
+      const t = e.target;
+      if (!t.matches('textarea[data-cm-txt]')) return;
+      const owner = t.closest('[data-owner]').getAttribute('data-owner');
+      const i = parseInt(t.closest('li').getAttribute('data-i'), 10);
+      listeComms(owner)[i].t = t.value;
       sauverDiffere();
-    }
-  });
-  host.addEventListener('click', function(e){
-    const b = e.target.closest('[data-cas-vign]');
+    });
+  };
+  brancherComms(host);
+  brancherComms($('#libres'));
+  const clicComms = function(e){
+    const b = e.target.closest('button');
     if (!b) return;
-    const id = b.getAttribute('data-cas-vign');
-    const i = parseInt(b.getAttribute('data-idx'), 10);
-    if (!confirm('Retirer cette capture ?')) return;
-    const st = etatCas(id);
-    st.p.splice(i, 1);
-    rendreVignettes(id);
-    sauver();
-    maj();
+    const zone = b.closest('[data-owner]') || b.closest('.comms-zone');
+    let owner = null;
+    if (b.hasAttribute('data-cm-add')) owner = b.closest('[data-comms-box]').getAttribute('data-comms-box');
+    else if (zone && b.closest('li')) owner = zone.getAttribute('data-owner') || zone.getAttribute('data-comms-box');
+    if (!owner) return;
+    const arr = listeComms(owner);
+    if (b.hasAttribute('data-cm-add')){
+      arr.push({ t: '', v: false, d: '' });
+      rendreComms(owner);
+      const ta = document.querySelector('[data-comms-box="' + owner + '"] li:last-child textarea');
+      if (ta) ta.focus();
+      sauver();
+      return;
+    }
+    const i = parseInt(b.closest('li').getAttribute('data-i'), 10);
+    if (b.hasAttribute('data-cm-ok')){
+      if (!String(arr[i].t || '').trim()){ notifier('Écrivez le commentaire avant de le valider.'); return; }
+      arr[i].v = true;
+      arr[i].d = new Date().toISOString();
+      rendreComms(owner);
+      sauver();
+    } else if (b.hasAttribute('data-cm-edit')){
+      arr[i].v = false;
+      rendreComms(owner);
+      const ta = document.querySelector('[data-comms-box="' + owner + '"] li[data-i="' + i + '"] textarea');
+      if (ta) ta.focus();
+      sauver();
+    } else if (b.hasAttribute('data-cm-del')){
+      if (!confirm('Supprimer ce commentaire ?')) return;
+      arr.splice(i, 1);
+      rendreComms(owner);
+      sauver();
+    }
+  };
+  host.addEventListener('click', function(e){
+    const z = e.target.closest('[data-zoom]');
+    if (z){
+      const st = etat.cas[z.getAttribute('data-zoom')];
+      const p = st && st.p[parseInt(z.getAttribute('data-idx'), 10)];
+      if (p) ouvrirZoom(p.d);
+      return;
+    }
+    const del = e.target.closest('[data-cas-del]');
+    if (del){
+      if (!confirm('Supprimer cette capture ?')) return;
+      const id = del.getAttribute('data-cas-del');
+      etatCas(id).p.splice(parseInt(del.getAttribute('data-idx'), 10), 1);
+      rendreVignettes(id);
+      sauver();
+      maj();
+      return;
+    }
+    clicComms(e);
   });
+  $('#libres').addEventListener('click', clicComms);
+
   host.addEventListener('dragover', function(e){
-    const z = e.target.closest('[data-cas-zone]');
-    if (!z) return;
+    const zn = e.target.closest('[data-cas-zone]');
+    if (!zn) return;
     e.preventDefault();
-    z.classList.add('survol');
+    zn.classList.add('survol');
   });
   host.addEventListener('dragleave', function(e){
-    const z = e.target.closest('[data-cas-zone]');
-    if (z) z.classList.remove('survol');
+    const zn = e.target.closest('[data-cas-zone]');
+    if (zn) zn.classList.remove('survol');
   });
   host.addEventListener('drop', function(e){
-    const z = e.target.closest('[data-cas-zone]');
-    if (!z) return;
+    const zn = e.target.closest('[data-cas-zone]');
+    if (!zn) return;
     e.preventDefault();
-    z.classList.remove('survol');
-    ajouterFichiers(z.getAttribute('data-cas-zone'), e.dataTransfer.files);
+    zn.classList.remove('survol');
+    ajouterFichiers(zn.getAttribute('data-cas-zone'), e.dataTransfer.files);
   });
   host.addEventListener('keydown', function(e){
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[data-cas-zone]')){
@@ -782,15 +1016,17 @@ function brancherEvenements(){
   $('#f-date').addEventListener('input', function(e){ etat.entete.date = e.target.value; sauverDiffere(); });
   $('#f-version').addEventListener('input', function(e){ etat.entete.version = e.target.value; sauverDiffere(); });
   $('#f-pseudo').addEventListener('input', function(e){ etat.entete.pseudo = e.target.value; sauverDiffere(); });
-  $('#t-ui').addEventListener('input', function(e){ etat.libres.ui = e.target.value; sauverDiffere(); });
-  $('#t-fonc').addEventListener('input', function(e){ etat.libres.fonc = e.target.value; sauverDiffere(); });
 
-  $('#b-export-md').addEventListener('click', exporterMd);
+  $('#b-exp-full').addEventListener('click', exporterComplet);
+  $('#b-exp-light').addEventListener('click', exporterLeger);
   $('#b-captures').addEventListener('click', telechargerCaptures);
   $('#b-imprimer').addEventListener('click', function(){ window.print(); });
   $('#b-deplier').addEventListener('click', function(){ $$('details.section').forEach(function(d){ d.open = true; }); });
   $('#b-replier').addEventListener('click', function(){ $$('details.section').forEach(function(d){ d.open = false; }); });
   $('#b-reset').addEventListener('click', toutReinitialiser);
+
+  $('#zoom').addEventListener('click', fermerZoom);
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && !$('#zoom').hidden) fermerZoom(); });
 
   window.addEventListener('beforeprint', preparerImpression);
   window.addEventListener('afterprint', restaurerImpression);
@@ -807,10 +1043,16 @@ function telecharger(nom, contenu, type){
   a.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
 }
-function exporterMd(){
-  const date = valideDate(etat.entete.date) ? etat.entete.date : aujourdhui();
-  telecharger('recette-' + date + '.md', construireMarkdown(etat, SECTIONS), 'text/markdown;charset=utf-8');
-  notifier('Rapport exporté : recette-' + date + '.md. Copiez-le dans docs/fr/.');
+function dateFichier(){ return valideDate(etat.entete.date) ? etat.entete.date : aujourdhui(); }
+function exporterComplet(){
+  const d = dateFichier();
+  telecharger('recette-' + d + '-complet.md', construireMarkdown(etat, SECTIONS, { embed: true }), 'text/markdown;charset=utf-8');
+  notifier('Rapport complet exporté : recette-' + d + '-complet.md (captures intégrées).');
+}
+function exporterLeger(){
+  const d = dateFichier();
+  telecharger('recette-' + d + '.md', construireMarkdown(etat, SECTIONS, { embed: false }), 'text/markdown;charset=utf-8');
+  telechargerCaptures();
 }
 function telechargerCaptures(){
   const caps = listeCaptures(etat, SECTIONS);
@@ -828,7 +1070,6 @@ function telechargerCaptures(){
 }
 
 /* Impression : sections dépliées, cas vierges et champs vides masqués */
-let impressionPrete = false;
 function preparerImpression(){
   if (impressionPrete) return;
   impressionPrete = true;
@@ -837,12 +1078,10 @@ function preparerImpression(){
   $$('.cas').forEach(function(art){
     const id = art.id.replace(/^c-/, '');
     const st = etat.cas[id];
-    const vierge = statutDe(etat, id) === 'todo' && !String((st && st.c) || '').trim() && !(st && st.p && st.p.length);
+    const vierge = statutDe(etat, id) === 'todo' && !commentairesNonVides(st).length && !(st && st.p && st.p.length);
     art.classList.toggle('vierge', !!vierge);
   });
   $$('textarea').forEach(function(t){
-    const lab = t.closest('label');
-    if (!t.value.trim() && lab) lab.classList.add('sans-texte');
     const d = document.createElement('div');
     d.className = 'texte-impr';
     d.textContent = t.value;
@@ -855,7 +1094,6 @@ function restaurerImpression(){
   document.body.classList.remove('impression');
   $$('details.section').forEach(function(d){ if (d.dataset.ouvert !== '1') d.open = false; });
   $$('.vierge').forEach(function(a){ a.classList.remove('vierge'); });
-  $$('.sans-texte').forEach(function(a){ a.classList.remove('sans-texte'); });
   $$('.texte-impr').forEach(function(d){ d.remove(); });
 }
 
