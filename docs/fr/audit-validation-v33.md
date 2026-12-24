@@ -45,12 +45,8 @@ oblige à ajouter sa ligne.
 
 ## Défaut ouvert
 
-- **Grand Décollage du Cross (`deco_cross`, défi `precision_cross`)** : par air calme ou faible (« blue_morning », « calm », « cross_day »),
-  la pente (10° qui s'aplatit à 70 m) ne fait pas décoller la voile de départ : elle quitte le sol puis retouche (posé), même sans
-  arbre. Le point à 40 m à l'est (cap 180°, pente 22°) décolle en relief brut, mais le relief fin est cuit autour du point actuel
-  (`TerrainRefiner`, zone de 120 m) : un déplacement demande une nouvelle cuisson (`tools/bake_region.sh`), hors de ce lot. À faire
-  par le level design. Le cas `EveryGroundStartTakesOffAndClimbsClearOfTheTrees(deco_cross, blue_morning)` est ignoré avec cette raison
-  (à réactiver après la correction).
+- **Grand Décollage du Cross (`deco_cross`, défi `precision_cross`) : corrigé le 24/12/2026.** Déplacé de 100 m vers l’est (−4300 ; −8350), cap 200°, relief fin recuit
+  (`tools/bake_terrain.sh --local deco_cross --no-dune`). Les cas ignorés sont réactivés.
 
 - **Leçon `spf_court` (lot V33-LECONS)** : un pilote passif la réussit (décollage court au clavier, puis posé n'importe où). L'action
   exigée est le décollage en moins de 45 m ; le posé n'a pas de zone. Signalé au lot V33-LECONS (non modifié ici), exemption écrite.

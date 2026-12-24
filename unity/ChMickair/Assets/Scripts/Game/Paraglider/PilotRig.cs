@@ -2984,7 +2984,11 @@ namespace ChMickair.Game.Glider
             return Part(name, k, _pants, _pantsPatch);
         }
 
-        Transform BuildBoot(string name, ClothingStyle style)
+        Transform BuildBoot(string name, ClothingStyle style) => Part(name, BootKit(style), _boot, _rubber, _web, _sole, _metal);
+
+        /// <summary>Chaussure (repère pied : origine à la cheville, +Z vers la pointe) : 0 tige, 1 caoutchouc, 2 lacets, 3 col, 4 crochets. Portée aussi par les
+        /// personnages (NpcFigures).</summary>
+        internal static MeshKit BootKit(ClothingStyle style)
         {
             // Repère pied : origine à la cheville, +Z vers la pointe, +Y vers le tibia.
             // Formes : basses (tige à la cheville, baskets), montantes (départ), randonnée (tige haute, plus large).
@@ -3031,7 +3035,7 @@ namespace ChMickair.Game.Glider
             foreach (int sd in new[] { -1, 1 })
                 for (int i = 0; i < (low ? 0 : 3); i++)
                     k.Sphere(new Vector3(sd * 0.026f, 0.05f + i * 0.03f, 0.05f), 0.0045f, 8, 5);
-            return Part(name, k, _boot, _rubber, _web, _sole, _metal);
+            return k;
         }
 
         /// <summary>Veste de marche (calque sur le buste) : coupe-vent mince, softshell à coutures, doudoune matelassée.

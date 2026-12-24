@@ -7,7 +7,7 @@ Relancer : `tools/unity_playtest.sh LOG -executeMethod ChMickair.EditorTools.Rec
 
 | Section | Essayé | Résultat |
 |---|---|---|
-| 5. Missions et défis du jour | départ à pied, étalage, envol, 15 s de vol (18 missions, 6 défis) | 23 sur 24 ; « Posé de précision du Cross » ne décolle pas |
+| 5. Missions et défis du jour | départ à pied, étalage, envol, 15 s de vol (18 missions, 6 défis) | 23 sur 24, puis 24 sur 24 après la correction du Cross |
 | 5. Compétitions | inscription, départ, 25 s de course, abandon (11) | 11 sur 11, après correction de « Durée au soaring » |
 | 6. Boutique | 24 voiles en S, M, L (essai, achat, débit), vente, bourse vide, code Kim Possible, 33 vêtements homme et femme, 3 langues à 100 et 150 % | tout passe, après correction des textes et de l'aperçu |
 | 7. Vol | fermeture gauche et droite, posé précis, posé raté et relance, amerrissage | tout passe |
@@ -15,7 +15,7 @@ Relancer : `tools/unity_playtest.sh LOG -executeMethod ChMickair.EditorTools.Rec
 
 ## Défauts ouverts
 
-1. **Posé de précision du Cross** : le Grand Décollage du Cross ne permet de décoller par aucune des 7 météos, de 9 h à 17 h (pente de 10° qui s'aplatit, voile qui retouche, ou arbres). Il faut déplacer le point de 40 m vers l'est (pente de 22°) et recuire le relief.
+1. ~~Posé de précision du Cross~~ **corrigé le 24/12** : décollage déplacé de 100 m vers l’est, cap 200°, relief recuit ; décollage vérifié à 9 h, 12 h et 15 h par les cinq météos favorables.
 2. **Montée de la crête du Soaring** : le classement montre dès le départ les temps d'arrivée des adversaires (56 min à 1 h 02).
 3. **Tour de cou** : caché par le casque dans l'aperçu ; on ne voit pas ce qu'on achète. Vignette « Bonnet à pompon » trop petite pour la pilote.
 4. **Posé raté** : « Atterrissage réussi ! » et « Mission échouée » s'affichent ensemble.

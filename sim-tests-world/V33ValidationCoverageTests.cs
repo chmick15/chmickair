@@ -160,7 +160,6 @@ namespace ChMickair.Sim.Tests
                 string id = task.Substring(8);
                 if (Array.IndexOf(V33ValidationTests.ScriptedMissions, id) >= 0) return MV;
                 if (id == "hike_soaring") return VT + "HikeAndFlyFlightReachesItsSixtyMetreGateAfterTheWalk";
-                if (id == "precision_cross") return "EXEMPT: DÉFAUT OUVERT : le Grand Décollage du Cross ne décolle pas par air calme (pente de 10° qui s'aplatit à 70 m : la voile retouche le sol) ; à déplacer par le level design avec une nouvelle cuisson (docs/fr/audit-validation-v33.md)";
                 return "EXEMPT: faisabilité par le calcul (sim-tests-missions/MissionFeasibilityTests : finesse requise et ascendance mesurée avec la voile de départ) ; le pilote scripté en physique complète n'est pas concluant (posé trop loin, arbre) ; le pilote passif échoue (V33ValidationTests)";
             }
             if (task.StartsWith("competition:", StringComparison.Ordinal))

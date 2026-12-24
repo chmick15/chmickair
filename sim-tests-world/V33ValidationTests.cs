@@ -285,9 +285,6 @@ namespace ChMickair.Sim.Tests
                 if (seen.Add(site + "|" + preset + "|" + hour))
                 {
                     var c = new TestCaseData(site, preset, hour);
-                    // Défaut ouvert (docs/fr/audit-validation-v33.md) : pente qui s'aplatit, la voile retouche ; déplacer le décollage
-                    // demande une nouvelle cuisson du relief fin (zone de 120 m autour du point).
-                    if (site == "deco_cross") c = c.Ignore("V33-VALIDATION, défaut ouvert : le Grand Décollage du Cross ne décolle pas par air calme (cuisson à refaire)");
                     yield return c;
                 }
         }

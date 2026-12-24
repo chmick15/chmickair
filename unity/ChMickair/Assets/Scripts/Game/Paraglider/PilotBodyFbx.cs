@@ -26,6 +26,8 @@ namespace ChMickair.Game.Glider
             public bool Woman;
             public Material Mat;
             public Mesh Body, Head;
+            /// <summary>Corps avec les mains du modèle (personnages de la vallée : pas de gants).</summary>
+            public Mesh BodyHands;
             public Texture2D Tex;
             // Repos, dans l'espace du corps (échelle 1, monde d'une instance posée à l'origine) : position et orientation des os.
             public readonly Vector3[] P = new Vector3[PilotBodyRig.BoneCount];
@@ -193,6 +195,13 @@ namespace ChMickair.Game.Glider
                 if (PilotBodyRig.IsHeadBone(bones[bw[i].boneIndex0].name)) rear = Mathf.Min(rear, m.MultiplyPoint3x4(verts[i]).z);
             float zc = 0.5f * (headFront + rear);
             var zones = new byte[size * size];
+            // Mains (personnages de la vallée) : peau, posées d'abord ; toute autre zone sur un texel partagé l'emporte.
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                int a = tri[i], b = tri[i + 1], c = tri[i + 2];
+                if (!PilotBodyRig.IsHandBone(bones[bw[a].boneIndex0].name) && !PilotBodyRig.IsHandBone(bones[bw[b].boneIndex0].name) && !PilotBodyRig.IsHandBone(bones[bw[c].boneIndex0].name)) continue;
+                PilotAtlas.Rasterize(zones, size, uv[a].x, uv[a].y, uv[b].x, uv[b].y, uv[c].x, uv[c].y, PilotZone.Skin);
+            }
             // Ordre : le haut, le bas, puis la peau et les cheveux (la peau passe en dernier sur un texel partagé).
             for (int pass = 0; pass < 2; pass++)
                 for (int i = 0; i < tri.Length; i += 3)
@@ -480,11 +489,12 @@ namespace ChMickair.Game.Glider
                 if (PilotBodyRig.IsNeckBone(bones[bw[i].boneIndex0].name)) capMinY = Mathf.Min(capMinY, m.MultiplyPoint3x4(sv[i]).y);
             var body = new List<int>(tri.Length);
             var head = new List<int>(tri.Length / 4);
+            var hands = new List<int>();
             for (int i = 0; i < tri.Length; i += 3)
             {
                 int a = tri[i], b = tri[i + 1], c = tri[i + 2];
                 string na = bones[bw[a].boneIndex0].name, nb = bones[bw[b].boneIndex0].name, nc = bones[bw[c].boneIndex0].name;
-                if (PilotBodyRig.IsHandBone(na) || PilotBodyRig.IsHandBone(nb) || PilotBodyRig.IsHandBone(nc)) continue;
+                if (PilotBodyRig.IsHandBone(na) || PilotBodyRig.IsHandBone(nb) || PilotBodyRig.IsHandBone(nc)) { hands.Add(a); hands.Add(b); hands.Add(c); continue; }
                 // Chaussures du modèle (baskets, talons hauts) retirées : les chaussures de randonnée du jeu les remplacent.
                 if ((PilotAtlas.IsFootBone(na) || PilotAtlas.IsFootBone(nb) || PilotAtlas.IsFootBone(nc)) && BelowAnkle(s, src, m, a, b, c)) continue;
                 // Tête : triangles touchant la tête ou le cou (la calotte de peau du haut du cou en fait partie : masquée en vue 1re personne).
@@ -503,6 +513,8 @@ namespace ChMickair.Game.Glider
             var slim = SlimArms(smr, s, m);
             s.Body = Derive(src, body, src.name + "_corps", slim);
             s.Head = Derive(src, head, src.name + "_tete", slim);
+            hands.AddRange(body);
+            s.BodyHands = Derive(src, hands, src.name + "_corps_mains", slim);
         }
 
 
@@ -757,6 +769,159 @@ namespace ChMickair.Game.Glider
         }
 
         // ------------------------------------------------------------------
+        // Personnages de la vallée (NpcFigures) : même corps que le joueur, mains nues, visage remodelé
+        // ------------------------------------------------------------------
+
+        /// <summary>Passe au corps d'un personnage : mains du modèle (pas de gants) et tête remodelée par <paramref name="shape"/> (repère de la tête du jeu, m : œil en
+        /// ProcEye ; reçoit la position et rend la position voulue). Le cou ne bouge pas (la tête est pesée par l'os). Maillage de tête propre au personnage.</summary>
+        public Mesh UseNpc(System.Func<Vector3, Vector3> shape)
+        {
+            BodyRenderer.sharedMesh = _s.BodyHands;
+            var src = _s.Head;
+            var verts = src.vertices; var bw = src.boneWeights; var bones = HeadRenderer.bones;
+            var back = _s.MeshToWorld.inverse;
+            foreach (int i in new HashSet<int>(src.triangles))
+            {
+                float w = HeadWeight(bw[i], bones);
+                if (w <= 0f) continue;
+                var q = ToHead(verts[i]);
+                var p = q + (shape(q) - q) * w;
+                verts[i] = back.MultiplyPoint3x4((p + HeadAttach) / _k + _s.P[(int)PilotBone.Head]);
+            }
+            var mesh = new Mesh { name = src.name + "_pnj", indexFormat = UnityEngine.Rendering.IndexFormat.UInt16 };
+            mesh.vertices = verts; mesh.normals = src.normals; mesh.uv = src.uv; mesh.boneWeights = bw; mesh.bindposes = src.bindposes;
+            mesh.SetTriangles(src.triangles, 0);
+            mesh.bounds = src.bounds;
+            HeadRenderer.sharedMesh = mesh;
+            return mesh;
+        }
+
+        /// <summary>Peintre d'un personnage, appelé pour chaque texel : tête ou corps, position au repos (tête : repère de la tête du jeu ; corps : repère du buste, m),
+        /// normale vers l'avant (z), zone de l'atlas, couleur d'origine et couleur recolorée ; rend la couleur finale.</summary>
+        public delegate Color NpcPainter(bool head, Vector3 q, float nz, PilotZone zone, Color orig, Color baked);
+
+        const int NpcTex = 512;
+
+        /// <summary>Peinture d'un personnage : le calcul (Run) ne touche à aucun objet Unity, il peut tourner sur un autre fil ; Apply pose la texture (fil principal).</summary>
+        public sealed class NpcPaintJob
+        {
+            internal System.Action Work;
+            internal Color32[] Pixels;
+            internal PilotBodyFbx Body;
+            public void Run() => Work();
+            public void Apply()
+            {
+                var tex = new Texture2D(NpcTex, NpcTex, TextureFormat.RGBA32, true, false) { name = "PilotAtlas_pnj", anisoLevel = 4, wrapMode = TextureWrapMode.Clamp };
+                tex.SetPixels32(Pixels);
+                tex.Apply(true, true);
+                var mat = new Material(Body._s.Mat) { name = "PilotFbx_pnj" };
+                mat.SetTexture("_BaseMap", tex);
+                Body.BodyRenderer.sharedMaterial = mat;
+                Body.HeadRenderer.sharedMaterial = mat;
+                Pixels = null;
+            }
+        }
+
+        /// <summary>Épaule et coude du modèle au repos (repère du buste, m), côté droit : pour couper les manches à la peinture.</summary>
+        public void RestArm(out Vector3 shoulder, out Vector3 elbow)
+        {
+            shoulder = (_s.P[(int)PilotBone.UpperArmR] - _s.Anchor) * _k;
+            elbow = (_s.P[(int)PilotBone.ForearmR] - _s.Anchor) * _k;
+        }
+
+        /// <summary>Texture propre à un personnage : la recoloration des tenues, puis le peintre (barbe, sourcils, motifs), en 512².</summary>
+        public NpcPaintJob PaintNpc(PilotAtlasLook look, NpcPainter paint)
+        {
+            var s = _s;
+            if (s.Pixels == null) return null;
+            int n = s.TexSize; const int N = NpcTex;
+            float r = (float)n / N;
+            // Sommets au repos (fil principal) : tête dans le repère de la tête, corps dans celui du buste.
+            var verts = s.Body.vertices; var nrm = s.Body.normals; var uv = s.Body.uv;
+            var ph = new Vector3[verts.Length]; var pb = new Vector3[verts.Length]; var nz = new float[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                ph[i] = ToHead(verts[i]);
+                pb[i] = (s.MeshToWorld.MultiplyPoint3x4(verts[i]) - s.Anchor) * _k;
+                nz[i] = s.MeshToWorld.MultiplyVector(nrm[i]).normalized.z;
+            }
+            int[] triBody = s.BodyHands.triangles, triHead = s.Head.triangles;
+            var dst = new Color32[N * N];
+            byte[] src = s.Pixels, zones = s.Zones;
+            var avg = s.AvgLum;
+
+            Color At(byte[] a, float x, float y)
+            {
+                if (x < 0f) x = 0f; else if (x > n - 1.001f) x = n - 1.001f;
+                if (y < 0f) y = 0f; else if (y > n - 1.001f) y = n - 1.001f;
+                int xi = (int)x, yi = (int)y; float u = x - xi, v = y - yi;
+                int o = (yi * n + xi) * 4, o2 = o + n * 4;
+                float w00 = (1f - u) * (1f - v) / 255f, w10 = u * (1f - v) / 255f, w01 = (1f - u) * v / 255f, w11 = u * v / 255f;
+                return new Color(a[o] * w00 + a[o + 4] * w10 + a[o2] * w01 + a[o2 + 4] * w11,
+                                 a[o + 1] * w00 + a[o + 5] * w10 + a[o2 + 1] * w01 + a[o2 + 5] * w11,
+                                 a[o + 2] * w00 + a[o + 6] * w10 + a[o2 + 2] * w01 + a[o2 + 6] * w11, 1f);
+            }
+
+            void Fill(byte[] bk, int[] tri, Vector3[] pos, bool head)
+            {
+                for (int i = 0; i < tri.Length; i += 3)
+                {
+                    int a = tri[i], b = tri[i + 1], c = tri[i + 2];
+                    Vector2 A = uv[a] * N, B = uv[b] * N, C = uv[c] * N;
+                    float area = (B.x - A.x) * (C.y - A.y) - (C.x - A.x) * (B.y - A.y);
+                    if (Mathf.Abs(area) < 1e-4f) continue;
+                    int x0 = Mathf.Max(0, (int)Mathf.Min(A.x, Mathf.Min(B.x, C.x)) - 2), x1 = Mathf.Min(N - 1, (int)Mathf.Max(A.x, Mathf.Max(B.x, C.x)) + 2);
+                    int y0 = Mathf.Max(0, (int)Mathf.Min(A.y, Mathf.Min(B.y, C.y)) - 2), y1 = Mathf.Min(N - 1, (int)Mathf.Max(A.y, Mathf.Max(B.y, C.y)) + 2);
+                    // Tolérance d'un pixel et demi autour du triangle (coutures d'atlas).
+                    float inv = 1f / area, sz = Mathf.Abs(area);
+                    float ta = 1.5f * (C - B).magnitude / sz, tb = 1.5f * (A - C).magnitude / sz, tc = 1.5f * (B - A).magnitude / sz;
+                    for (int y = y0; y <= y1; y++)
+                        for (int x = x0; x <= x1; x++)
+                        {
+                            float px = x + 0.5f, py = y + 0.5f;
+                            float wa = ((B.x - px) * (C.y - py) - (C.x - px) * (B.y - py)) * inv;
+                            float wb = ((C.x - px) * (A.y - py) - (A.x - px) * (C.y - py)) * inv;
+                            float wc = 1f - wa - wb;
+                            if (wa < -ta || wb < -tb || wc < -tc) continue;
+                            float fx = px * r - 0.5f, fy = py * r - 0.5f;
+                            int z = ((int)(py * r)) * n + (int)(px * r);
+                            dst[y * N + x] = paint(head, pos[a] * wa + pos[b] * wb + pos[c] * wc, nz[a] * wa + nz[b] * wb + nz[c] * wc, (PilotZone)zones[z], At(src, fx, fy), At(bk, fx, fy));
+                        }
+                }
+            }
+
+            return new NpcPaintJob
+            {
+                Body = this, Pixels = dst,
+                Work = () =>
+                {
+                    var bk = new byte[src.Length];
+                    PilotAtlas.Bake(src, bk, zones, n, avg, look);
+                    for (int y = 0; y < N; y++)
+                        for (int x = 0; x < N; x++)
+                        {
+                            int o = ((int)(y * r) * n + (int)(x * r)) * 4;
+                            dst[y * N + x] = new Color32(bk[o], bk[o + 1], bk[o + 2], 255);
+                        }
+                    Fill(bk, triBody, pb, false);
+                    Fill(bk, triHead, ph, true);
+                },
+            };
+        }
+
+        static float HeadWeight(BoneWeight b, Transform[] bones)
+        {
+            float w = 0f;
+            if (b.weight0 > 0f && PilotBodyRig.IsHeadBone(bones[b.boneIndex0].name)) w += b.weight0;
+            if (b.weight1 > 0f && PilotBodyRig.IsHeadBone(bones[b.boneIndex1].name)) w += b.weight1;
+            if (b.weight2 > 0f && PilotBodyRig.IsHeadBone(bones[b.boneIndex2].name)) w += b.weight2;
+            if (b.weight3 > 0f && PilotBodyRig.IsHeadBone(bones[b.boneIndex3].name)) w += b.weight3;
+            return w;
+        }
+
+        Vector3 ToHead(Vector3 v) => (_s.MeshToWorld.MultiplyPoint3x4(v) - _s.P[(int)PilotBone.Head]) * _k - HeadAttach;
+
+        // ------------------------------------------------------------------
         // Pose
         // ------------------------------------------------------------------
 
@@ -814,6 +979,19 @@ namespace ChMickair.Game.Glider
                 Aim(PilotBodyRig.Leg(i, 0), (shin[i].localPosition - thigh[i].localPosition));
                 Aim(PilotBodyRig.Leg(i, 1), (foot[i].localPosition - shin[i].localPosition));
                 _b[(int)PilotBodyRig.Leg(i, 2)].rotation = WQ(foot[i].localRotation * s.R[(int)PilotBodyRig.Leg(i, 2)]);
+            }
+        }
+
+        /// <summary>Conduit les membres d'un personnage par ses articulations (repère du pilote) : bras et jambes [côté, articulation 0..2], et l'orientation des pieds.</summary>
+        public void PoseLimbs(Vector3[,] arm, Vector3[,] leg, Quaternion[] foot)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                Aim(PilotBodyRig.Arm(i, 0), arm[i, 1] - arm[i, 0]);
+                Aim(PilotBodyRig.Arm(i, 1), arm[i, 2] - arm[i, 1]);
+                Aim(PilotBodyRig.Leg(i, 0), leg[i, 1] - leg[i, 0]);
+                Aim(PilotBodyRig.Leg(i, 1), leg[i, 2] - leg[i, 1]);
+                _b[(int)PilotBodyRig.Leg(i, 2)].rotation = WQ(foot[i] * _s.R[(int)PilotBodyRig.Leg(i, 2)]);
             }
         }
 

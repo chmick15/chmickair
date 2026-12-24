@@ -25,7 +25,7 @@ namespace ChMickair.EditorTools
     public static class PromoCaptures
     {
         const float Fps = 30f;
-        const float WatchdogS = 1500f;
+        const float WatchdogS = 2700f;
 
         sealed class Shot
         {
@@ -36,6 +36,11 @@ namespace ChMickair.EditorTools
             /// <summary>Caméra : temps (s, 0 au début de la prise) → place la caméra. Null : caméra du jeu.</summary>
             public Action<float> View;
             public int W = 1920, H = 1080;
+            /// <summary>Vitesse du jeu pendant la prise (0,5 = ralenti) ; Ui : l'interface du jeu est filmée aussi.</summary>
+            public float Speed = 1f;
+            public bool Ui;
+            /// <summary>Appelé à chaque image filmée, avant l'avance du jeu.</summary>
+            public Action<float> Each;
         }
 
         static string _dir;
@@ -90,6 +95,9 @@ namespace ChMickair.EditorTools
                     _boot.Scripted = true;
                     _cam = _boot.Cam;
                     AudioListener.volume = 0f;
+                    // Qualité Ultra fixe, sans l'enregistrer : la « qualité auto » baisse la définition quand l'ordinateur travaille.
+                    typeof(GameSettings).GetField("_gfx", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).SetValue(null, GameSettings.PresetUltra);
+                    GameSettings.ApplyPipeline();
                     QualitySettings.vSyncCount = 0;
                     Application.targetFrameRate = -1;
                     QualitySettings.shadowDistance = Mathf.Max(QualitySettings.shadowDistance, 400f);
@@ -118,9 +126,12 @@ namespace ChMickair.EditorTools
             Debug.Log("[Ch'Mickair] promo : " + s.Name);
         }
 
-        static void Advance(Shot s, float t)
+        static void Advance(Shot s, float t, float speed = 1f)
         {
-            for (int k = 0; k < 2; k++) _boot.Frame(0.5f / Fps, s.Keys(t + k * 0.5f / Fps));
+            var pg = _boot.Parapente;
+            if (pg != null && _boot.CurrentMode == ValleyBootstrap.PlayMode.Glider && Arg("-promoTrace") != null && (int)(t * 2f) != (int)((t - speed / Fps) * 2f))
+                Debug.Log($"[Ch'Mickair] promo vol {s.Name} t{t:0.0} V{pg.Airspeed:0.0} lean{pg.Acro.LeanSmoothDeg:0} {pg.Acro.Mode} freins {pg.BrakeLeft:0.00}/{pg.BrakeRight:0.00} G{pg.GLoad:0.0} set {pg.Spec.AcroSet} h{pg.HeightAboveGround():0}");
+            for (int k = 0; k < 2; k++) _boot.Frame(0.5f * speed / Fps, s.Keys(t + k * 0.5f * speed / Fps));
         }
 
         static void Tick()
@@ -131,14 +142,23 @@ namespace ChMickair.EditorTools
             _v = Vector3.Lerp(_v, (q - _p) * Fps, 0.15f);
             _p = q;
             float t = _n / Fps;
+            s.Each?.Invoke(t);
             s.View?.Invoke(t);
             if (_n > 0 && _n % _step == 0) Save(s, _n / _step);
             if (++_n > s.DurS * Fps) { Next(); return; }
-            Advance(s, s.PreS + t);
+            Advance(s, s.PreS + t * s.Speed, s.Speed);
         }
 
         static void Save(Shot s, int index)
         {
+            string file = Path.Combine(_dir, s.Name, index.ToString("0000") + ".jpg");
+            if (s.Ui)
+            {
+                var ui = HudCapture.Frame(_cam, s.W, s.H);
+                File.WriteAllBytes(file, ImageConversion.EncodeToJPG(ui, 94));
+                UnityEngine.Object.Destroy(ui);
+                return;
+            }
             if (_rt == null || _rt.width != s.W || _rt.height != s.H)
             {
                 if (_rt != null) UnityEngine.Object.Destroy(_rt);
@@ -153,7 +173,7 @@ namespace ChMickair.EditorTools
             RenderTexture.active = null;
             _cam.targetTexture = null;
             _cam.ResetAspect();
-            File.WriteAllBytes(Path.Combine(_dir, s.Name, index.ToString("0000") + ".jpg"), ImageConversion.EncodeToJPG(_tex, 94));
+            File.WriteAllBytes(file, ImageConversion.EncodeToJPG(_tex, 94));
         }
 
         static void Finish(int code)
@@ -186,7 +206,12 @@ namespace ChMickair.EditorTools
             return inv;
         }
 
-        static void Wear(Inventory inv) { PlayerInventory.UseForTests(inv); _boot.ApplyEquipment(inv); }
+        /// <summary>Équipe le joueur ; en vol, il est d'abord ramené à pied (le jeu ne change pas de voile en l'air).</summary>
+        static void Wear(Inventory inv)
+        {
+            if (_boot.CurrentMode == ValleyBootstrap.PlayMode.Glider) _boot.PlaceForLesson(_boot.Region.Poi("deco_ecole"), WingStart.Packed);
+            PlayerInventory.UseForTests(inv); _boot.ApplyEquipment(inv);
+        }
 
         static Vector3 Target()
         {
@@ -239,6 +264,244 @@ namespace ChMickair.EditorTools
 
         static PlayInput Thermal(float t) => Fly(new FlightInput { BrakeRightKey = true, ShiftRight = 0.6f });
         static PlayInput Walk(float t) => new PlayInput { Move = new Vector2(0f, 1f), Run = t > 1f };
+
+        // ------------------------------------------------------------------ histoire (v0.35) : outils
+
+        static HikeFlyGame Game => _boot.Extension as HikeFlyGame;
+        static T Priv<T>(object o, string field) => (T)o.GetType().GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(o);
+        static void SetPriv(object o, string field, object v) => o.GetType().GetField(field, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(o, v);
+
+        static void Cam(Vector3 pos, Vector3 look, float fov, float minAgl = 0.5f)
+        {
+            pos.y = Mathf.Max(pos.y, Ground(pos) + minAgl);
+            _cam.fieldOfView = fov;
+            _cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(look - pos));
+        }
+
+        static Vector3 OnGround(float x, float z) => new Vector3(x, Ground(new Vector3(x, 0f, z)), z);
+        static Vector3 Dir(float azimuth) => Quaternion.Euler(0f, azimuth, 0f) * Vector3.forward;
+        static void Run(float seconds, Func<PlayInput> keys = null) { for (int k = 0; k < seconds * 60f; k++) _boot.Frame(1f / 60f, keys == null ? default : keys()); }
+
+        static readonly Dictionary<string, (Vector3, Quaternion)> _npcHome = new Dictionary<string, (Vector3, Quaternion)>();
+        static Transform Npc(string id) => UnityEngine.Object.FindObjectsByType<NpcAnchor>().First(a => a.Id == id).transform;
+        /// <summary>Déplace la figure d'un personnage pour une prise (la simulation ne change pas), tournée vers `look`.</summary>
+        static Transform MoveNpc(string id, Vector3 at, Vector3 look)
+        {
+            var t = Npc(id);
+            if (!_npcHome.ContainsKey(id)) _npcHome[id] = (t.position, t.rotation);
+            var d = look - at; d.y = 0f;
+            t.SetPositionAndRotation(at, Quaternion.LookRotation(d));
+            HideMark(t);
+            return t;
+        }
+        /// <summary>Cache le repère « quête à faire » au-dessus d'un personnage (gros plans).</summary>
+        static void HideMark(Transform npc) { var m = npc.Find("RepereQuete"); if (m != null) m.localScale = Vector3.zero; }
+        static void NpcsHome() { foreach (var kv in _npcHome) Npc(kv.Key).SetPositionAndRotation(kv.Value.Item1, kv.Value.Item2); _npcHome.Clear(); }
+
+        /// <summary>Finit le trajet en cours (télésiège, cabine, navette) : sinon le joueur y reste assis à la prise suivante.</summary>
+        static void EndRide()
+        {
+            for (int k = 0; k < 60 * 60 && (_boot.Lifts.Busy || _boot.Lifts.Waiting || Game.Travelling); k++) _boot.Frame(1f / 60f, new PlayInput { SkipPressed = k % 30 == 0 });
+        }
+
+        /// <summary>Le joueur à pied, en (x, z) Unity, tourné vers `look`.</summary>
+        static void Stand(Vector3 at, Vector3 look)
+        {
+            EndRide();
+            if (_boot.CurrentMode == ValleyBootstrap.PlayMode.Glider) _boot.PlaceForLesson(_boot.Region.Poi("deco_ecole"), WingStart.Packed);
+            _boot.Walker.Teleport(new SN.Vector2(at.x, -at.z));
+            var d = look - at;
+            _boot.Walker.Heading = Mathf.Atan2(d.x, d.z);
+            Run(0.6f);
+        }
+
+        // Figures : mêmes gestes que sim-tests/AcroFiguresTests.cs.
+        static Func<float, PlayInput> Loop() => t =>
+        {
+            var k = new FlightInput();
+            if (t < 6f) k.SpeedbarKey = true; else if (t < 7.3f) { k.BrakesBothKey = true; k.BrakeFullKey = true; }
+            return Fly(k);
+        };
+
+        static Func<float, PlayInput> Sat(float hold)
+        {
+            float latch = -1f; int above = 0;
+            return t =>
+            {
+                if (t < 0.02f) { latch = -1f; above = 0; }
+                var k = new FlightInput();
+                if (latch >= 0f)
+                {
+                    if (t - latch < hold) { k.BrakesBothKey = true; k.BrakeFullKey = true; }
+                    else if (t - latch < hold + 3.5f) k.SpeedbarKey = true;
+                    return Fly(k);
+                }
+                if (t < 2f) return Fly(k);
+                if (Mathf.Abs(_boot.Parapente.Acro.LeanSmoothDeg) >= 40f) { if (++above >= 3) { latch = t; Debug.Log("[Ch'Mickair] promo : figure engagée à " + t.ToString("0.0") + " s"); return Fly(k); } } else above = 0;
+                return WingOver(t);
+            };
+        }
+
+        static PlayInput Heli(float t)
+        {
+            var k = new FlightInput();
+            if (t > 1f && t < 3f) { k.BrakesBothKey = true; k.BrakeFullKey = true; }
+            else if (t >= 3f && t < 10f) { k.BrakeLeftKey = true; k.BrakeFullKey = true; }
+            else if (t >= 10f && t < 13.5f) k.SpeedbarKey = true;
+            return Fly(k);
+        }
+
+        /// <summary>Les scènes de l'histoire : une journée dans la vallée, de l'aube au village jusqu'au soir (tools/promo_histoire.sh).</summary>
+        static void Story(List<Shot> list)
+        {
+            var r = _boot.Region;
+            Vector3 U(string id) { var p = r.Poi(id); return new Vector3(p.X, p.Y, -p.Z); }
+            var va = U("saint_aile");
+            const float lx = -5700f, lz = -1500f;   // au-dessus du lac, devant Port-Thermique
+
+            list.Add(new Shot { Name = "h_aube", PreS = 0f, DurS = 7f,
+                Setup = () => { Wear(Gear("")); _boot.SetWeatherOverride("calm", 8.1f, 5); Stand(va + Dir(200f) * 30f, va); },
+                View = t => Cam(va + Dir(135f - 4f * t) * (165f - 9f * t) + Vector3.up * (52f - 4.5f * t), va + Vector3.up * 14f, 48f) });
+            list.Add(new Shot { Name = "h_bus", PreS = 0f, DurS = 6f,
+                Setup = () =>
+                {
+                    Wear(Gear("")); _boot.SetWeatherOverride("calm", 8f, 5);
+                    var st = _boot.Shuttle.Stops["atterro_saint_aile"].Pos;
+                    Stand(Conv.ToUnity(st), va);
+                    Debug.Log("[Ch'Mickair] promo bus : " + Game.DepartShuttle("atterro_saint_aile", "saint_aile"));
+                    for (int k = 0; k < 60 * 400 && !(Priv<bool>(Game, "_shuttling") && _boot.Walker.VehicleRemainingS < 14f && _boot.Walker.VehicleRemainingS > 0f); k++) _boot.Frame(1f / 60f, default);
+                    SetPriv(Game, "_travelIndex", 0);
+                    Debug.Log("[Ch'Mickair] promo bus : en route, reste " + _boot.Walker.VehicleRemainingS);
+                },
+                View = t => { if (Game.VehicleView(out var c, out float h, out _)) { _busAt = c; _busH = h; } Cam(_busAt + Dir(_busH + 38f + 5f * t) * 9.5f + Vector3.up * 1.6f, _busAt + Vector3.up * 0.3f, 52f, 0.9f); } });
+            list.Add(new Shot { Name = "h_village", PreS = 1.2f, DurS = 6f, Keys = t => new PlayInput { Move = new Vector2(0f, 1f) },
+                Setup = () => { Wear(Gear("")); _boot.SetWeatherOverride("calm", 9f, 5); Stand(va + Dir(230f) * 24f, va + Dir(50f) * 60f); },
+                View = t => Look(_boot.Walker.Heading * Mathf.Rad2Deg + 196f + 3f * t, 9f, 5.2f, 1.2f, 58f, 0.38f, 0.42f, 0.6f) });
+            // Portraits : le joueur est à deux pas, ils le regardent et lui parlent.
+            foreach (var (id, hour, az) in new[] { ("lucie", 9.5f, 28f), ("marcel", 10f, -26f), ("organisateur", 9.5f, -28f), ("aubin", 17f, 26f), ("vendeur", 10f, 28f), ("elena", 10f, -26f), ("bruno", 10f, 26f) })
+                list.Add(new Shot { Name = "h_" + id, PreS = 2.5f, DurS = 4f,
+                    Setup = () => { Wear(Gear("")); _boot.SetWeatherOverride("calm", hour, 5); var n = Npc(id); HideMark(n); Stand(n.position + n.forward * 2.9f, n.position); },
+                    View = t => { var n = Npc(id); var hd = n.position + Vector3.up * 1.52f; Cam(hd + Quaternion.Euler(0f, az, 0f) * n.forward * (1.95f - 0.07f * t) + Vector3.up * 0.02f, hd + n.right * -0.1f * Mathf.Sign(az), 34f); } });
+            list.Add(new Shot { Name = "h_boutique", PreS = 0.6f, DurS = 6f, Ui = true,
+                Setup = () =>
+                {
+                    var inv = Gear(""); inv.Coins = 900; Wear(inv); _boot.SetWeatherOverride("calm", 10f, 5);
+                    var n = Npc("vendeur"); Stand(n.position + n.forward * 2.4f, n.position);
+                    Game.OpenShop();
+                    SetPriv(Priv<ChMickair.Game.Shop.ShopWindow>(Game, "_shop"), "_inv", inv);
+                },
+                Each = t =>
+                {
+                    var shop = Priv<ChMickair.Game.Shop.ShopWindow>(Game, "_shop");
+                    string[] show = { "chmick_acro", "piej_cross", "chmick_vortex", "chmick_cometa", "chmick_pivot", "chmick_acro" };
+                    int i = Mathf.Min(show.Length - 1, (int)(t / 0.97f));
+                    if (i == _shopAt) return;
+                    _shopAt = i;
+                    shop.SelectSlot(ShopSlot.Wing);
+                    shop.Select(ShopCatalog.WingId(show[i], "M", WingRange.Models.First(m => m.Key == show[i]).Colours[i == 5 ? 1 : 0].Key));
+                } });
+            list.Add(new Shot { Name = "h_ecole", PreS = 0.2f, DurS = 7f,
+                Keys = t =>
+                {
+                    var pg = _boot.Parapente;
+                    bool temper = pg.CurrentState == Paraglider.State.Inflating && pg.InflationRate > 0.9f;
+                    return new PlayInput { Move = new Vector2(0f, 1f), Flight = new FlightInput { MoveForward = 1f, BrakesBothKey = temper } };
+                },
+                Setup = () =>
+                {
+                    Game.CloseWindow(); GameSettings.SetThermalViz(0); Wear(Gear("")); _boot.SetWeatherOverride("calm", 10.5f, 5);
+                    _boot.PlaceForLesson(r.Poi("deco_ecole"), WingStart.Spread);
+                    float h = r.Poi("deco_ecole").HeadingDeg;
+                    var p = Target(); var at = p + Dir(h + 80f) * 3.4f;
+                    MoveNpc("moniteur", OnGround(at.x, at.z), p);
+                    _ecole = p;
+                },
+                View = t => { float h = r.Poi("deco_ecole").HeadingDeg; _look = Vector3.Lerp(_ecole, _p, 0.75f) + Vector3.up * 1.7f; Cam(_ecole + Dir(h + 105f) * 8.5f + Dir(h) * (0.6f * t) + Vector3.up * 1.3f, _look, 58f, 0.7f); } });
+            list.Add(new Shot { Name = "h_siege", PreS = 0f, DurS = 5f,
+                Setup = () =>
+                {
+                    NpcsHome();
+                    var inv = Gear(""); inv.Add("cable_pass"); inv.Coins = 500; Wear(inv); _boot.SetWeatherOverride("calm", 11f, 5);
+                    var l = _boot.Lifts.Lines.First(x => x.Spec.Id == ChairliftCatalog.VenturiId);
+                    Stand(Conv.ToUnity(l.Bottom), Conv.ToUnity(l.Top));
+                    _boot.Lifts.Board(l, true);
+                    for (int k = 0; k < 60 * 300 && !_boot.Lifts.Riding; k++) _boot.Frame(1f / 60f, default);
+                    Run(34f);
+                },
+                View = t => { Game.VehicleView(out var c, out float h, out _); Cam(c + Dir(h + 38f + 6f * t) * 5.2f + Vector3.up * 1.1f, c + Vector3.up * 0.2f, 56f, 1f); } });
+            list.Add(new Shot { Name = "h_cable", PreS = 0f, DurS = 6f,
+                Setup = () =>
+                {
+                    EndRide(); _boot.TeleportTo(r.Poi("saint_aile"));
+                    var inv = Gear(""); inv.Add("cable_pass"); Wear(inv); _boot.SetWeatherOverride("calm", 11f, 5);
+                    var l = _boot.Lifts.Cable;
+                    Stand(Conv.ToUnity(l.BoardPoint(true)), Conv.ToUnity(l.Top));
+                    _boot.Lifts.Board(l, true);
+                    for (int k = 0; k < 60 * 300 && !_boot.Lifts.Riding; k++) _boot.Frame(1f / 60f, default);
+                    for (int k = 0; k < 60 * 600 && _boot.Lifts.Progress < l.Length * 0.45f; k++) _boot.Frame(1f / 60f, default);
+                    Debug.Log("[Ch'Mickair] promo câble : " + _boot.Lifts.Progress + " / " + l.Length);
+                },
+                View = t => { Game.VehicleView(out var c, out float h, out _); Cam(c + Dir(h - 30f + 7f * t) * 13f + Vector3.up * (4.5f - 0.3f * t), c, 55f, 2f); } });
+            list.Add(new Shot { Name = "h_marche", PreS = 1.5f, DurS = 6f, Keys = t => new PlayInput { Move = new Vector2(0f, 1f) },
+                Setup = () =>
+                {
+                    EndRide(); _boot.TeleportTo(r.Poi("deco_cumulus")); Wear(Gear("")); _boot.SetWeatherOverride("calm", 12f, 5);
+                    var route = _boot.Trails.RouteToPoi(r.PoiPosition("deco_cumulus"), "pic_cumulus");
+                    var a = Conv.ToUnity(route[Mathf.Min(route.Count - 2, route.Count * 6 / 10)]); var b = Conv.ToUnity(route[Mathf.Min(route.Count - 1, route.Count * 6 / 10 + 2)]);
+                    Stand(a, b);
+                },
+                View = t => Look(_boot.Walker.Heading * Mathf.Rad2Deg + 158f + 5f * t, 10f, 7.5f + 0.8f * t, 1.2f, 55f, 0.4f, 0.4f, 0.6f) });
+            list.Add(new Shot { Name = "h_deco", PreS = 0.4f, DurS = 16f,
+                Keys = t =>
+                {
+                    var pg = _boot.Parapente;
+                    bool temper = pg.CurrentState == Paraglider.State.Inflating && pg.InflationRate > 0.9f;
+                    return new PlayInput { Move = new Vector2(0f, 1f), Flight = new FlightInput { MoveForward = 1f, BrakesBothKey = temper || (pg.CurrentState == Paraglider.State.Ground && pg.Airspeed > 7f && t % 1.2f < 0.5f) } };
+                },
+                Setup = () => { EndRide(); GameSettings.SetThermalViz(0); Wear(Gear("")); _boot.SetWeatherOverride("calm", 12f, 5); _boot.PlaceForLesson(r.Poi("deco_cumulus"), WingStart.Spread); },
+                View = t => Look(r.Poi("deco_cumulus").HeadingDeg + 150f - 5.5f * t, 7f, 13f + 0.35f * t, 2.4f, 58f) });
+            list.Add(new Shot { Name = "h_survol", PreS = 2f, DurS = 6f, Keys = t => Fly(new FlightInput { SpeedbarKey = true }),
+                Setup = () => { GameSettings.SetThermalViz(0); Wear(Gear("")); Air("calm", 13f, 6500f - 190f, 920f, 653f + 78f, 90f); },
+                View = t => Look(90f + 150f + 3f * t, 26f, 15f, 1.5f, 66f, 0.5f, 0.62f) });
+
+            // Voltige : au-dessus du lac, en fin d'après-midi.
+            void Acro(string name, string wing, PilotSex sex, float y, float hour, float pre, float dur, Func<float, PlayInput> keys, Action<float> view, float speed = 1f, Action after = null)
+                => list.Add(new Shot { Name = name, PreS = pre, DurS = dur, Keys = keys, View = view, Speed = speed,
+                    Setup = () => { NpcsHome(); GameSettings.SetThermalViz(0); GameSettings.SetViewMode(true, view == null ? 0 : 1); Wear(Gear(wing, sex)); Air("calm", hour, lx, lz, y, 90f); after?.Invoke(); } });
+            Acro("h_wingover", "", PilotSex.Man, 1080f, 17.5f, 6.5f, 8f, WingOver, t => Look(255f - 7f * t, 8f, 12f, 1.8f, 62f));
+            Acro("h_spirale", "chmick_vortex", PilotSex.Woman, 1300f, 17f, 6f, 5f, Spiral, t => Look(120f + 26f * t, 34f, 12f, 1.2f, 64f));
+            Acro("h_heli", "chmick_pivot", PilotSex.Woman, 1150f, 17f, 3.4f, 5f, Heli, t => Look(60f + 8f * t, 4f, 12f, 2.6f, 62f));
+            Acro("h_sat", "chmick_acro", PilotSex.Man, 1150f, 17.8f, 6.2f, 8f, Sat(3f), t => Look(250f + 6f * t, 8f, 13f, 0.8f, 64f), 0.65f);
+            Acro("h_loop", "chmick_vortex", PilotSex.Woman, 1150f, 17.8f, 5.6f, 8f, Loop(), t => Look(4f + 5f * t, 4f, 14.5f, 1.6f, 64f), 0.55f);
+            Acro("h_loopfpv", "chmick_vortex", PilotSex.Woman, 1150f, 17.8f, 6.2f, 4.5f, Loop(), null, 0.9f);
+            Acro("h_infinity", "chmick_acro", PilotSex.Man, 1350f, 18.0f, 6.6f, 14f, Sat(9f), t => Look(240f + 11f * t, 6f + 1.5f * t, 14f, 0f, 64f), 0.8f);
+
+            // Le soir : la vallée te connaît.
+            list.Add(new Shot { Name = "h_soir", PreS = 1f, DurS = 9f,
+                Setup = () =>
+                {
+                    _boot.TeleportTo(r.Poi("saint_aile")); Wear(Gear("")); _boot.SetWeatherOverride("calm", 18.6f, 5);
+                    // Sur la place, devant l'église.
+                    var church = _boot.Layout.Buildings.Where(x => x.Kind == BuildingKind.Church).OrderBy(x => Vector3.Distance(Conv.ToUnity(x.Pos), va)).First();
+                    var cp = Conv.ToUnity(church.Pos);
+                    var away = va - cp; away.y = 0f; away = away.magnitude > 5f ? away.normalized : Dir(120f);
+                    _feteAz = Mathf.Atan2(away.x, away.z) * Mathf.Rad2Deg;
+                    var c = OnGround(cp.x + away.x * 30f, cp.z + away.z * 30f);
+                    Stand(c, cp);
+                    string[] ids = { "lucie", "marcel", "vendeur", "organisateur", "moniteur", "elena", "bruno", "julia", "gaspard", "flavie", "aubin" };
+                    for (int i = 0; i < ids.Length; i++)
+                    {
+                        float a = _feteAz + 180f + Mathf.Lerp(-105f, 105f, i / (ids.Length - 1f));
+                        var at = c + Dir(a) * (2.9f + 0.7f * (i % 2));
+                        MoveNpc(ids[i], OnGround(at.x, at.z), c);
+                    }
+                },
+                View = t => { var c = Target(); float e = Mathf.SmoothStep(0f, 1f, t / 9f); Cam(c + Dir(_feteAz + 20f - 26f * e) * Mathf.Lerp(3.2f, 10.5f, e) + Vector3.up * Mathf.Lerp(1.9f, 3.6f, e), c + Vector3.up * Mathf.Lerp(1.35f, 2.6f, e), 55f, 1.4f); } });
+        }
+
+        static Vector3 _busAt, _ecole, _look;
+        static float _busH, _feteAz;
+        static int _shopAt = -1;
 
         static List<Shot> Build()
         {
@@ -329,6 +592,7 @@ namespace ChMickair.EditorTools
             list.Add(new Shot { Name = "soir", PreS = 3f, DurS = 9f,
                 Setup = () => { if (_boot.Online.Active) _boot.Online.Leave(); Wear(Gear("niko_bio")); Air("calm", 19.3f, lakeX + 1500f, lakeZ, 1250f, 270f); },
                 View = t => Look(90f + 3f * t, 3f, 24f - t, 3f, 50f) });
+            Story(list);
             return list;
         }
 
