@@ -421,6 +421,9 @@ namespace ChMickair.Game.Competition
             switch (Run.Kind)
             {
                 case CompetitionKind.Race:
+                    if (me.Finished) return MissionText.F("CP_OUT_ARRIVED", CompetitionHud.Clock(me.FinishS));   // arrivé, puis posé avant la fin des IA : pas « hors course »
+                    if (me.Landed && Run.Course.LandToFinish && !float.IsNaN(me.DistNextM))
+                        return MissionText.F("CP_OUT_LANDED_FAR", Mathf.RoundToInt(me.DistNextM), Mathf.RoundToInt(Run.Course.Gates[Run.Course.Gates.Count - 1].RadiusM));
                     return Loc.Get(me.Landed ? "CP_OUT_LANDED_RACE" : "CP_OUT_CRASH_RACE");
                 case CompetitionKind.Precision:
                     return me.Landed && !float.IsNaN(me.DistanceM)
@@ -469,7 +472,7 @@ namespace ChMickair.Game.Competition
                 else if (Def.Kind == CompetitionKind.Precision)
                     aim = new GateGuide.Aim { Active = true, X = c.TargetX, Z = c.TargetZ, GroundM = _o.Region.GroundAt(c.TargetX, c.TargetZ), IsFinal = true };
             }
-            if (!flying) { _guide.Update(aim, 0f, 0f, 0f, float.NaN, 0f, false, 0f, false); return; }
+            if (!flying) { _guide.Update(aim, 0f, 0f, 0f, float.NaN, 0f, false, dt, false); return; }   // dt : « Balise validée ! » s'efface aussi au sol
             var p = pg.PilotWorldPosition();
             float glide = pg.Vario < -0.05f ? pg.GroundSpeed / Mathf.Max(-pg.Vario, 0.05f) : float.PositiveInfinity;
             _guide.Update(aim, p.X, p.Z, pg.HeadingDeg, glide, (float)pg.Altitude(), true, dt, !_o.Hud.Modal);
@@ -507,7 +510,7 @@ namespace ChMickair.Game.Competition
             if (coins > 0) PlayerInventory.Shared.Add("coin", coins);
             PlayerInventory.Save();
             // Résultat une seule fois (v17, lot 7) : plus de toast ; le bandeau (CompetitionHud) affiche rang, pièces et record.
-            SettleNote = (coins > 0 ? MissionText.F("CP_RESULT_PAID", ChMickair.Sim.TextFormat.Coins(coins, Loc.Get)) : Loc.Get("CP_RESULT_NOPAY"))
+            SettleNote = (coins > 0 ? MissionText.F("CP_RESULT_PAID", ChMickair.Sim.TextFormat.Coins(coins, Loc.Get)) : rank > 0 ? Loc.Get("CP_RESULT_NOPAY") : "")   // hors classement : le titre le dit déjà
                        + (record ? "  " + Loc.Get("CP_BEST") : "");
             _resultLeftS = ResultSeconds;
             if (coins > 0) GameAudio.Play(UiSound.Coin);

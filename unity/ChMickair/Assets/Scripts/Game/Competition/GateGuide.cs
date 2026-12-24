@@ -91,6 +91,8 @@ namespace ChMickair.Game.Competition
                 _flash.gameObject.SetActive(true);
                 if (_flashLeftS <= 0f) _flash.gameObject.SetActive(false);
             }
+            _line1.gameObject.SetActive(_flashLeftS <= 0f);   // le bandeau « Balise validée ! » prend la place des deux lignes (il s'écrivait dessus)
+            _line2.gameObject.SetActive(_flashLeftS <= 0f);
             if (!on) { _arrow.Begin(); _arrow.End(); _textLeftS = 0f; return; }
             _panel.gameObject.SetActive(true);
 

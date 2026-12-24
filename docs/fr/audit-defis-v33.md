@@ -71,7 +71,7 @@ vallées sans vent (`valley_breeze`) restent sans ascendance au sommet : les deu
 | Matylde → Ramon (colis) | `deco_crete_lac` | Matylde à 300 m, Ramon à 45 m | faisable, court | calcul | Aucune |
 | Gaspard, gant perdu | `deco_speedfly` + 35 m (couloir Speedfly, listé) | marche depuis `deco_ecole`, environ 1 km | faisable (couloir non modifié) | — | Aucune |
 | Odile, bague perdue | `atterro_ecole` + 700 m au nord | marche depuis `deco_ecole` (120 m) | faisable | — | Aucune |
-| Compétition `montee_soaring` (hike & fly) | Saint-Aile → crête du Soaring | 0,9 h de marche (55 min), limite 120 min | faisable | `V30HikeFlyTests` | Aucune |
+| Compétition `montee_soaring` (hike & fly) | Saint-Aile → crête du Soaring | 0,9 h de marche (55 min), limite 120 min | faisable | `V30HikeFlyTests` | 24/12 : arrivée au posé, à moins de 100 m |
 
 ### Compétitions (`CompetitionCatalog`, temps mini = air calme au trim, finesse requise sans ascendance)
 

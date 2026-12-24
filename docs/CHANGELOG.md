@@ -2,6 +2,12 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-24 — « Montée de la crête du Soaring » : l'arrivée est un vrai posé
+- La course se terminait dès l'envol : la balise d'arrivée faisait 400 m de rayon et le terrain est à 315 m du décollage. Il faut maintenant s'y poser à moins de 100 m de la manche à air ; le chronomètre s'arrête quand les pieds touchent (`CompetitionDef.FinishLandingM`, `CourseSpec.LandToFinish`). Posé plus loin : « Posé à 115 m du but (maximum 100 m) : hors course ». Consigne mise à jour (fr, en, es).
+- Adversaires : ils rejoignent le terrain, puis y perdent leur hauteur ; en approche dès l'envol, ils spiralaient contre la pente. 117 sur 120 arrivent (`TheSoaringClimbEndsWithALanding`, 3 niveaux × 8 graines). Leur vol, caché, reste toujours en modèle simplifié : près du joueur, la physique complète en bloquait un et la manche durait 2 h de course.
+- Toutes les courses : arriver puis se poser avant la fin des adversaires affichait « hors course » ; l'écran dit maintenant « Arrivée franchie en… ». « Balise validée ! » ne s'écrit plus sur le guidage et s'efface aussi une fois au sol. Hors classement, la ligne « rang déjà égalé » n'apparaît plus.
+- `RecettePlayTest -recette montee` : envol, posé réussi, posé trop loin, avance rapide, pièces.
+
 ## 2026-12-24 — Recette : les trois derniers défauts de la première partie
 - **Montée de la crête du Soaring** : le classement montrait dès le départ l'heure d'arrivée des adversaires (leur vol est simulé tout de suite, leur marche ajoutée au temps). Il suit maintenant leur horaire : « à pied », « en vol », puis le temps d'arrivée (`CompetitionRun.AheadOfSchedule`, `StandingStatus.Walking`). Leur voile et leur repère sur la carte n'apparaissent plus en avance. Résultat final inchangé. Test : `LiveRankingNeverShowsAnArrivalBeforeItsTime`.
 - **Boutique** : essayer un tour de cou retire le casque, qui le cachait ; il se porte par-dessus le col (il remplace le col roulé du pull), dans l'aperçu comme en jeu. Tête cadrée sur sa hauteur et non sur la largeur des bras : casques, bonnets et casquettes plus grands dans l'aperçu et les vignettes, surtout pour la pilote.

@@ -20,7 +20,7 @@ using TaskStatus = ChMickair.Sim.TaskStatus;
 // Recette jouée par un pilote scripté, dans le vrai jeu (scène Vallée en lecture, mêmes touches, réglages par défaut) : missions, défis,
 // compétitions (5), boutique (6), fermeture, posés, amerrissage (7), voltige (13). Une ligne OK / ÉCHEC par cas dans <-captureDir>/recette.txt,
 // une image par cas. Lancer SANS -quit : tools/unity_playtest.sh LOG -executeMethod ChMickair.EditorTools.RecettePlayTest.Run
-//   -captureDir D [-recette missions,compet,boutique,vol,acro]
+//   -captureDir D [-recette missions,compet,montee,boutique,vol,acro]
 namespace ChMickair.EditorTools
 {
     public static class RecettePlayTest
@@ -100,6 +100,7 @@ namespace ChMickair.EditorTools
                     if (Want("boutique")) Boutique();
                     if (Want("missions")) Missions();
                     if (Want("compet")) Compet();
+                    if (Want("montee")) Montee();
                     return;
                 }
                 if (_idle > 0) { bool busy = (bool)typeof(ValleyBootstrap).GetField("_epreuveLoading", Priv).GetValue(_boot); _idle = busy ? 90 : _idle - 1; Step(default); return; }
@@ -289,6 +290,79 @@ namespace ChMickair.EditorTools
                     c.Quit();
                     Wait(0.5f);
                     Check("compétition " + d.Id + " abandon", c.Run == null);
+                });
+        }
+
+        static void Montee()
+        {
+            // Montée de la crête du Soaring jusqu'à l'arrivée : l'envol ne finit plus la course, il faut se poser à moins de 100 m.
+            foreach (bool good in new[] { true, false })
+                _jobs.Enqueue(() =>
+                {
+                    Use(NewInventory(500));
+                    var c = _boot.Competitions;
+                    var d = CompetitionCatalog.Find("montee_soaring");
+                    var top = _boot.Region.Poi(d.Launch);
+                    string climb = "";
+                    bool early = false, walked = false;
+                    int before = 0;
+                    void Begin()
+                    {
+                        c.Stop(null);
+                        if (_boot.CurrentMode == ValleyBootstrap.PlayMode.Glider) _boot.PlaceForLesson(_boot.Region.Poi("deco_ecole"), WingStart.Packed);
+                        Wait(0.2f);
+                        c.Enlist(d);
+                        c.Start(d, (AiLevel)0);
+                        before = PlayerInventory.Shared.Coins;
+                        Wait(6f);
+                        _boot.Walker.Teleport(new SN.Vector2(top.X, top.Z - 25f), top.HeadingDeg * Mathf.Deg2Rad);   // la marche est abrégée ; à l'écart de l'arrêt de la navette
+                        Wait(1f);
+                        walked = c.Run != null && c.Run.Entrants[0].Walked;
+                        if (climb != "") return;   // le décollage n'est joué qu'une fois ; ensuite, seul le posé est ajusté
+                        bool fly = TakeOff(out float s);
+                        Wait(3f);
+                        early = c.Run == null || c.Run.Entrants[0].Finished;
+                        climb = $"envol {fly} en {s:0.0} s, arrivé {early} 3 s plus tard";
+                    }
+                    // Petite finale (la météo change à chaque essai : pas de correction d'un posé à l'autre). Trop loin : plusieurs côtés
+                    // essayés, il y a des arbres autour du terrain.
+                    var goal = _boot.Region.Poi(d.GatePois[0]);
+                    float miss = 999f, back = 100f;
+                    string tries = "";
+                    for (int k = 0; k < 6; k++)
+                    {
+                        Begin();
+                        var g = new SN.Vector3(goal.X, _boot.Region.GroundAt(goal.X, goal.Z), goal.Z);
+                        float h = HeadWind(g + new SN.Vector3(0f, 20f, 0f)) + (good ? 90f : 0f), r = h * Mathf.Deg2Rad;   // réussi : à flanc, vent de travers ; face au vent, le terrain descend et la voile plane jusqu'à 150 m plus loin
+                        var fwd = new SN.Vector3(Mathf.Sin(r), 0f, -Mathf.Cos(r));
+                        float side = k * 60f * Mathf.Deg2Rad;
+                        var p = g - fwd * (good ? back : 60f) + (good ? SN.Vector3.Zero : new SN.Vector3(Mathf.Sin(side), 0f, -Mathf.Cos(side)) * 260f);
+                        p.Y = _boot.Region.GroundAt(p.X, p.Z) + 15f;
+                        _boot.StartFlightAt(p, h);
+                        Until(90f, () => new PlayInput { Flight = new FlightInput { BrakesBothKey = Pg.HeightAboveGround() < 2.2f, BrakeFullKey = Pg.HeightAboveGround() < 1.2f } }, () => Pg.CurrentState != Paraglider.State.Flying);
+                        var at = Pg.PilotWorldPosition();
+                        miss = new Vector2(at.X - g.X, at.Z - g.Z).magnitude;
+                        bool down = Pg.CurrentState == Paraglider.State.Settling || Pg.CurrentState == Paraglider.State.Landed;
+                        tries += $" [{Pg.CurrentState}, {(good ? back : 260f):0} m, dépassé de {SN.Vector3.Dot(at - g, fwd):0} m, à {miss:0} m]";
+                        if (down && (good ? miss < 90f : miss > 110f)) break;
+                        back = Mathf.Clamp(back + 0.7f * SN.Vector3.Dot(at - g, fwd), 40f, 260f);
+                    }
+                    for (float t = 0f; t < 12f && c.Run != null && !c.Run.Entrants[0].Ended && !c.Finished; t += Dt) Step(default);
+                    Wait(1f);
+                    var me = c.Run?.Entrants[0];
+                    Shot(good ? "montee_arrivee" : "montee_pose_loin");
+                    string raw = Raw(), reason = c.OutReasonLine();
+                    Check(good ? "montée du Soaring, posé à l'arrivée" : "montée du Soaring, posé trop loin", me != null && walked && !early && me.Finished == good && me.Landed && raw == "",
+                        $"au décollage {walked}, {climb} ; essais{tries} ; posé à {miss:0} m, arrivé {me?.Finished}, temps {me?.FinishS:0} s, {reason} ; {raw} ; {Texts()}");
+                    // Avance rapide (Y) : les IA finissent, le résultat et les pièces tombent.
+                    c.RequestFastForward(false);
+                    for (float t = 0f; t < 60f && c.Run != null && !c.Finished; t += Dt) Step(default);
+                    Wait(1f);
+                    int gain = PlayerInventory.Shared.Coins - before;
+                    Shot(good ? "montee_resultat" : "montee_resultat_hors_course");
+                    Check(good ? "montée du Soaring, pièces de l'arrivée" : "montée du Soaring, hors course sans pièces", c.Finished && (good ? gain > 0 : gain <= 0),
+                        $"gain {gain} pièces ; " + Texts());
+                    c.Stop(null);
                 });
         }
 

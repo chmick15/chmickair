@@ -72,6 +72,8 @@ namespace ChMickair.Sim
         public readonly List<bool> RoundLanded = new List<bool>();
         /// <summary>Position du pilote (repère de la simulation), pour la carte et la 3D.</summary>
         public Vector3 Position;
+        /// <summary>Posé d'arrivée : l'IA a rejoint le terrain, elle y perd sa hauteur puis se pose.</summary>
+        public bool OverFinish;
         public int GatesPassed => Course == null ? 0 : Course.Passed;
         /// <summary>v34 : portes franchies depuis le départ, tours compris (classement en vol d'un slalom multi-tours).</summary>
         public int GatesTotal => Course == null ? 0 : LapsDone * Course.Gates.Count + Course.Passed;
@@ -221,6 +223,7 @@ namespace ChMickair.Sim
                 e.MaxDistM = 0f;
                 e.AirTimeS = 0.0;
                 e.LapsDone = 0;
+                e.OverFinish = false;
                 e.MaxY = Course.Start.Y;
                 e.Flown = false;
                 e.Walked = !Course.HasWalk || !e.IsPlayer;
@@ -284,6 +287,9 @@ namespace ChMickair.Sim
                 // Précision : physique complète près de la cible seulement ; autres formats : près du joueur.
                 bool precision = Kind == CompetitionKind.Precision;
                 float radius = precision ? PrecisionFullRadiusM : FullRadiusM;
+                // Hike & fly : le vol d'une IA est simulé en avance et ne se voit pas : polaire seule. Près du joueur, la physique complète en
+                // laissait une debout au sol sans fin de vol, et la manche ne finissait qu'à la durée limite.
+                if (e.WalkS > 0.0) radius = 0f;
                 var fx = precision ? TargetFocus() : focus;
                 e.Ai.Step(dt, (float)timeS, World, fx, tx, tz, World.Ground(tx, tz), landing, radius, Course.CeilingM);
                 e.Position = e.Ai.Position;
@@ -365,7 +371,23 @@ namespace ChMickair.Sim
                 return (last.X, last.Z, true);
             }
             var g = e.Course.Next.Value;
-            return (g.X, g.Z, false);
+            // Posé d'arrivée : d'abord en transit jusqu'au terrain, l'approche ensuite. En approche dès l'envol, une IA trop haute perdait sa
+            // hauteur en spirale contre la pente du décollage et la touchait en 15 à 20 s.
+            return (g.X, g.Z, LandingLeg(e) && e.OverFinish);
+        }
+
+        /// <summary>Distance (m) au centre du terrain d'arrivée où une IA commence son approche.</summary>
+        public const float FinishApproachM = 60f;
+
+        /// <summary>Vrai si la prochaine balise est le posé d'arrivée.</summary>
+        bool LandingLeg(Entrant e) => Course.LandToFinish && e.Course.Passed == e.Course.Gates.Count - 1;
+
+        /// <summary>Vrai une fois les pieds au sol après le vol, voile tuée (le chronomètre n'attend pas que la voile soit à plat).</summary>
+        static bool TouchedDown(Entrant e, Paraglider player)
+        {
+            var pg = e.IsPlayer ? player : e.Glider;
+            if (pg == null) return e.Ended && e.Landed;
+            return e.Flown && (pg.CurrentState == Paraglider.State.Settling || pg.CurrentState == Paraglider.State.Landed);
         }
 
         void UpdateProgress(Entrant e, Paraglider player, float dt)
@@ -375,7 +397,9 @@ namespace ChMickair.Sim
             switch (Kind)
             {
                 case CompetitionKind.Race:
-                    if (!e.Finished && flying && e.Course.Update(p.X, p.Z) && e.Course.Completed)
+                    if (!e.OverFinish && flying && !e.Finished && !e.Course.Completed && LandingLeg(e)
+                        && TaskRules.Horizontal(p.X, p.Z, e.Course.Next.Value.X, e.Course.Next.Value.Z) < FinishApproachM) e.OverFinish = true;
+                    if (!e.Finished && !e.Course.Completed && (LandingLeg(e) ? TouchedDown(e, player) : flying) && e.Course.Update(p.X, p.Z) && e.Course.Completed)
                     {
                         if (e.LapsDone + 1 < Course.Laps)
                         {

@@ -19,10 +19,10 @@ Relancer : `tools/unity_playtest.sh LOG -executeMethod ChMickair.EditorTools.Rec
 2. ~~Montée de la crête du Soaring~~ **corrigé le 24/12** : le classement suit l'horaire de chacun (à pied, en vol, puis temps d'arrivée à l'heure dite).
 3. ~~Tour de cou et bonnet à pompon~~ **corrigé le 24/12** : casque retiré pendant l'essai, tour de cou porté par-dessus le col, tête cadrée de près (aperçu et vignettes).
 4. ~~Posé raté~~ **corrigé le 24/12** : pendant une épreuve, le message dit « Posé : 0,2 m/s vertical… » ; seule l'épreuve dit si c'est réussi.
-5. **Montée de la crête du Soaring, arrivée** (trouvé en corrigeant le 2) : la balise d'arrivée fait 400 m de rayon et le terrain est à 315 m du décollage ; la course se termine donc dès l'envol, alors que la consigne demande de se poser.
+5. ~~Montée de la crête du Soaring, arrivée~~ **corrigé le 24/12** : la course finissait dès l'envol (balise de 400 m de rayon, terrain à 315 m) ; il faut maintenant se poser à moins de 100 m de la manche à air. Jouée jusqu'au résultat : posé à 27 m, 1er, 30 pièces ; posé à 114 m, hors course (marche et trajet en vol abrégés).
 
 ## Non couvert par ces essais
 
 - Missions jouées jusqu'au bout avec récompense : seul le posé de précision à Saint-Aile l'est ici ; `sim-tests-world` en vole 6 autres jusqu'au bout, sans la récompense.
-- Compétitions terminées, filtres et tri de la boutique, double appui hors PTV, défi « Vol rasant suivi », rotation de l'aperçu à la souris.
+- Compétitions terminées (sauf la montée du Soaring), filtres et tri de la boutique, double appui hors PTV, défi « Vol rasant suivi », rotation de l'aperçu à la souris.
 - Tout ce qui se juge à la main : sensations, sons, fluidité.

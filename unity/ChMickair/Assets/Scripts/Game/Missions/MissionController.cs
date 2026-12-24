@@ -750,7 +750,7 @@ namespace ChMickair.Game.Missions
         {
             var pg = _o.Parapente;
             bool flying = glider && pg != null && TaskRules.Flying(pg);
-            if (!flying) { _guide.Update(aim, 0f, 0f, 0f, float.NaN, 0f, false, 0f, false); return; }
+            if (!flying) { _guide.Update(aim, 0f, 0f, 0f, float.NaN, 0f, false, dt, false); return; }
             var p = pg.PilotWorldPosition();
             float glide = pg.Vario < -0.05f ? pg.GroundSpeed / Mathf.Max(-pg.Vario, 0.05f) : float.PositiveInfinity;
             _guide.Update(aim, p.X, p.Z, pg.HeadingDeg, glide, (float)pg.Altitude(), true, dt, !_o.Hud.Modal);
