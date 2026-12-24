@@ -48,6 +48,16 @@ namespace ChMickair.Game.Glider
             rt.anchoredPosition = new Vector2(Mathf.Clamp(-h.Offset.X * 260f, -10f, 10f), Mathf.Clamp(-h.Offset.Y * 320f, -14f, 14f));
         }
 
+        /// <summary>Films : la couche passe par la caméra donnée (une image filmée ne contient pas les couches d'écran) ; null : retour à l'écran.</summary>
+        public void FilmWith(Camera cam)
+        {
+            Refresh();
+            if (_canvas == null) return;
+            _canvas.renderMode = cam != null ? RenderMode.ScreenSpaceCamera : RenderMode.ScreenSpaceOverlay;
+            _canvas.worldCamera = cam;
+            if (cam != null) { _canvas.planeDistance = cam.nearClipPlane + 0.002f; Canvas.ForceUpdateCanvases(); }
+        }
+
         void Build()
         {
             var go = new GameObject("Bord du casque");

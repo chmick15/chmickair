@@ -214,7 +214,10 @@ namespace ChMickair.EditorTools
             }
             _cam.targetTexture = _rt;
             _cam.aspect = s.W / (float)s.H;
+            var visor = s.View == null ? UnityEngine.Object.FindAnyObjectByType<ChMickair.Game.Glider.VisorEdge>() : null;
+            if (visor != null) visor.FilmWith(_cam);
             _cam.Render();
+            if (visor != null) visor.FilmWith(null);
             RenderTexture.active = _rt;
             _tex.ReadPixels(new Rect(0, 0, s.W, s.H), 0, 0);
             RenderTexture.active = null;

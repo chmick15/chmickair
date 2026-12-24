@@ -2,6 +2,10 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-25 — Bande-annonce refilmée, veste de la pilote en vue pilote
+- **Bande-annonce** (français et espagnol) : tous les plans refilmés avec les matières et les ambiances des lots 3 et 4 ; le bord du casque entre dans les plans en vue pilote (`VisorEdge.FilmWith`). Montage, musique et textes inchangés.
+- **Vue pilote, pilote femme** : deux formes perçaient la veste quand on regardait vers le bas ; le buste rapproché garde sa coupe lisse. Vue extérieure inchangée.
+
 ## 2026-12-24 — Décrochage : la voile revole mains hautes, et plus aucun texte superposé
 - **Retour client** : « impossible de récupérer quelle que soit la voile ». Reproduit sur 24 voiles et 9 façons de décrocher : freins relâchés, plusieurs voiles restaient pour toujours en parachutale stable (incidence 45 à 50°, chute de 7 à 8 m/s), d'autres gardaient un bout fermé.
 - **Correction** (`Paraglider.UpdateRelease`, `Recentre`) : les deux freins relâchés, la voile décrochée pique du nez (abattée), reprend sa vitesse, rouvre ses caissons, et le balancier entre la voile et le pilote s'amortit. Mesuré : 214 cas sur 214 revolent, 3 s en moyenne, 7,8 s au pire. L'aide n'agit qu'après 1,6 s mains hautes (2,5 s sur les voiles acro) : la voile repart d'abord seule, avec son abattée d'origine. Freins tenus, le décrochage dure comme avant ; les figures acro sont inchangées.

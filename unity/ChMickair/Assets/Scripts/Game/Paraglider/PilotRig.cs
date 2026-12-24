@@ -1307,7 +1307,7 @@ namespace ChMickair.Game.Glider
                 }
                 // v32, passe 2 : plus de boules d'épaule (deltoïdes) sur le buste : le bout arrondi du bras fait l'épaule, là où
                 // le bras s'attache vraiment (en vol, plus bas que le haut du buste : la boule flottait au-dessus du bras).
-                if (Woman)
+                if (Woman && !fp)   // vue pilote : vues d'en haut, ces formes perçaient la veste ; la coupe lisse du buste suffit
                     foreach (int side in new[] { -1, 1 })   // poitrine (femme, v22)
                         k.Ellipsoid(new Vector3(side * 0.056f, 0.40f, 0.100f), new Vector3(0.058f, 0.050f, 0.050f), Quaternion.identity, 14, 9);
                 // ourlet de taille (sauf haut court), poche de poitrine, coutures d'épaules
