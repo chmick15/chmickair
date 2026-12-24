@@ -118,6 +118,7 @@ namespace ChMickair.EditorTools
 
         static void Next()
         {
+            _boot.Clock.StepScale = 1.0;
             if (++_i >= _shots.Count) { Finish(0); return; }
             var s = _shots[_i];
             _n = 0;
@@ -170,6 +171,7 @@ namespace ChMickair.EditorTools
             var pg = _boot.Parapente;
             if (pg != null && _boot.CurrentMode == ValleyBootstrap.PlayMode.Glider && Arg("-promoTrace") != null && (int)(t * 2f) != (int)((t - speed / Fps) * 2f))
                 Debug.Log($"[Ch'Mickair] promo vol {s.Name} t{t:0.0} V{pg.Airspeed:0.0} lean{pg.Acro.LeanSmoothDeg:0} {pg.Acro.Mode} freins {pg.BrakeLeft:0.00}/{pg.BrakeRight:0.00} G{pg.GLoad:0.0} set {pg.Spec.AcroSet} h{pg.HeightAboveGround():0}");
+            _boot.Clock.StepScale = speed * (1.0 - 1e-6);   // même nombre de pas à chaque image, quelle que soit la vitesse du plan
             int sub = Fps > 45f ? 1 : 2;   // toujours 1/60 s au plus par pas
             for (int k = 0; k < sub; k++) _boot.Frame(speed / Fps / sub, s.Keys(t + k * speed / Fps / sub));
         }

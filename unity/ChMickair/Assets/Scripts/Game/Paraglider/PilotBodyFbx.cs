@@ -957,7 +957,7 @@ namespace ChMickair.Game.Glider
 
         /// <summary>Pose le bassin (la hanche à hipC), la colonne (qH au bassin, qTorso au thorax) et la tête (qHead) ; les épaules, les
         /// hanches, le cou en découlent (os enfants à leur place de repos). Appelé avant la résolution des bras et des jambes.</summary>
-        public void PoseUpper(Vector3 hipC, Quaternion qH, Quaternion qTorso, Quaternion qHead, float weightShift = 0f)
+        public void PoseUpper(Vector3 hipC, Quaternion qH, Quaternion qTorso, Quaternion qHead, float weightShift = 0f, Vector3 shoulderShift = default)
         {
             if (BenchSkipDrive) return;
             var s = _s;
@@ -975,7 +975,7 @@ namespace ChMickair.Game.Glider
             {
                 float inward = Mathf.Clamp01((i == 0 ? -weightShift : weightShift) / 0.6f) * ShoulderTuck;
                 var bone = _b[(int)(i == 0 ? PilotBone.ShoulderL : PilotBone.ShoulderR)];
-                var dirW = _rig.TransformDirection(new Vector3(i == 0 ? inward : -inward, 0f, 0f));
+                var dirW = _rig.TransformDirection(new Vector3(i == 0 ? inward : -inward, 0f, 0f) + shoulderShift);
                 bone.localPosition = _shRest[i] + chest.InverseTransformVector(dirW);
             }
         }

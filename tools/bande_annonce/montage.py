@@ -16,7 +16,7 @@ FPS, BEAT = 60, 28
 SHOTS = [
     # 0-3 ouverture
     ("t_sommet", 20, 8, "in"),
-    ("t_gonfle", 68, 4, ""), ("t_course", 60, 4, "v1.3"),
+    ("t_gonfle", 68, 4, ""), ("t_course", 110, 4, ""),
     # 4 titre
     ("t_passage", 288, 4, "p f"),
     # 5-11 la vallée
@@ -24,15 +24,15 @@ SHOTS = [
     ("h_lucie", 100, 2, "p"), ("h_bruno", 70, 2, "p"),
     ("t_boutique_@", 1, 4, "ui"), ("t_ecole", 90, 4, "x"), ("t_thermique", 60, 4, "x"), ("t_mission_@", 150, 4, "ui"),
     # 12-13 speedfly, puis un temps noir
-    ("t_speedface", 60, 4, "p"), ("t_speedfpv", 90, 3, "x"), ("noir", 0, 1, ""),
+    ("t_speedface", 60, 4, "p"), ("t_speedfpv", 90, 4, "x"),
     # 14-21 voltige : quatre figures, chacune le temps de se lire, à vitesse réelle ou un peu ralentie
-    ("t_wingover2", 10, 8, "f"), ("t_sat", 40, 8, "x"), ("t_loop", 90, 8, "x"), ("t_loopfpv", 90, 8, "x"),
+    ("t_wingover2", 10, 8, "x"), ("t_sat", 40, 8, "x"), ("t_loop", 90, 8, "x"), ("t_loopfpv", 176, 8, "x"),
     # 22-25 multijoueur
-    ("t_multi", 40, 4, "x"), ("t_multi3", 60, 4, "x"), ("t_multihud_@", 30, 4, "ui"), ("t_multi5", 40, 4, "x"),
+    ("t_multi", 40, 4, "x"), ("t_multi3", 210, 4, "x"), ("t_multihud_@", 30, 4, "ui"), ("t_multi5", 40, 4, "x"),
     # 26-29 dernière montée, puis un temps noir
-    ("t_infinity", 60, 8, "x"), ("t_village", 60, 4, "x"), ("t_speed", 120, 3, "x"), ("noir", 0, 1, ""),
+    ("t_infinity", 60, 8, "x"), ("t_village", 60, 4, "x"), ("t_speed", 120, 4, "x"),
     # 30-33 logo
-    ("t_soir", 60, 16, "logo f"),
+    ("t_soir", 60, 16, "logo x"),
 ]
 
 # mesure, temps, durée (temps), style, texte, sous-texte

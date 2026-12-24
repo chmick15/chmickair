@@ -86,11 +86,26 @@ namespace ChMickair.Sim.Tests
             {
                 var r = PilotPosture.RigFor(p);
                 Assert.Less(r.OffsetZ, 0f, "jamais devant l'œil : " + p);
-                Assert.Greater(r.OffsetZ, -0.12f, "vue pilote : la caméra reste aux yeux (avant : 26 cm derrière, on voyait un corps sans tête) : " + p);
+                Assert.Greater(r.OffsetZ, -0.18f, "vue pilote : la caméra reste aux yeux (avant : 26 cm derrière, on voyait un corps sans tête) : " + p);
                 Assert.GreaterOrEqual(r.OffsetY, 0f, "pas sous l'œil : " + p);
             }
             Assert.Greater(PilotPosture.SeatedRig.TiltDownDeg, 0f, "assis : cadre vers le cocon et les mains");
             Assert.Less(PilotPosture.SupineRig.TiltDownDeg, PilotPosture.SeatedRig.TiltDownDeg, "dorsal : cadre relevé vers la voile");
+        }
+
+        [Test]
+        public void HeadHoldsTheHorizonInFlightButNotInFigures()
+        {
+            Assert.AreEqual(-14f, PilotPosture.HeadPitchDeg(-20f), 1e-4f, "piqué de 20° : 14° rattrapés");
+            Assert.AreEqual(14f, PilotPosture.HeadPitchDeg(20f), 1e-4f);
+            Assert.AreEqual(0f, PilotPosture.HeadPitchDeg(80f), 1e-4f, "figure : l'image tourne avec le corps");
+            float prev = PilotPosture.HeadPitchDeg(-90f);
+            for (float p = -90f; p <= 90f; p += 1f)
+            {
+                float h = PilotPosture.HeadPitchDeg(p);
+                Assert.Less(System.Math.Abs(h - prev), 2f, "pas de saut à " + p);
+                prev = h;
+            }
         }
 
         [Test]

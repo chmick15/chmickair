@@ -109,14 +109,15 @@ les disait « dans le cadre » (il ne teste pas ce qui les cache). Nouveaux rég
 
 | Réglage | Avant | Maintenant |
 |---|---|---|
-| Recul / hauteur depuis l'œil | −26 cm / +14 cm | −6 cm / 0 |
+| Recul / hauteur depuis l'œil | −26 cm / +14 cm | −14 cm / 0 |
 | Point de référence | œil calculé | œil du modèle FBX |
 | Regard libre | arc autour du cou | pivot sur place (`ViewBaseLocal`) |
-| Inclinaison | 16° | 14° (figures : 4°) |
+| Inclinaison | 16° | 18° (figures : 8°), horizon tenu à 70 % jusqu'à 20° de tangage, puis de moins en moins |
 | Champ horizontal par défaut | 110° | 100° |
 | Buste | FBX | `TorsoFp`, lisse et fermé, en vue pilote seulement |
 
-Les élévateurs apparaissent à l'accélérateur, au freinage et en virage ; en vol droit ils sont juste hors du cadre, comme dans la réalité.
+Référence : captures du client du 24/12/2026. Mousquetons en bas, élévateurs en V jusqu'au-dessus de l'horizon, poings à l'extérieur, manches vers les coins, cuisses et vario au centre. Le buste de la vue
+pilote est allongé de 40° de plus qu'en vue extérieure (`FpReclineDeg`) et les épaules reculent derrière les yeux (`FpShoulderBack`).
 
 **Pratique.** Vole en vue pilote (touche V) : regarde en bas, sur les côtés, accélère, freine à fond, pose-toi. Captures : `tools/unity_batch.sh -executeMethod ChMickair.EditorTools.FpvCaptures.Run -captureDir <dossier>` (`-sex woman` pour la pilote).
 
