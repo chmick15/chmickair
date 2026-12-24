@@ -50,12 +50,15 @@ namespace ChMickair.Sim
             public float TiltDownDeg;                 // inclinaison vers le bas (°, négatif = vers le haut)
         }
 
-        /// <summary>Assis (v33 chantier 10 : 16° au lieu de 8°, mesuré par FpvCaptures : poings, avant-bras, élévateurs en V et dessus du cocon dans le bas du cadre, horizon à 65 % de la hauteur).</summary>
-        public static readonly EyeRig SeatedRig = new EyeRig { OffsetX = 0f, OffsetY = 0.14f, OffsetZ = -0.26f, TiltDownDeg = 16f };
+        /// <summary>Assis (24/12/2026, vue pilote réaliste) : la caméra est aux yeux du modèle, à 6 cm en retrait seulement (avant : 26 cm derrière et 14 cm au-dessus : on regardait
+        /// par-dessus un corps sans tête). Poings, avant-bras, vario et élévateurs dans le cadre (banc FpvCaptures).</summary>
+        public static readonly EyeRig SeatedRig = new EyeRig { OffsetX = 0f, OffsetY = 0f, OffsetZ = -0.06f, TiltDownDeg = 14f };
+        /// <summary>Champ de vision horizontal par défaut de la vue pilote (°).</summary>
+        public const float DefaultFovDeg = 100f;
         /// <summary>Debout / relevé : même cadrage que l'assis (le regard est piloté ailleurs au sol).</summary>
         public static readonly EyeRig StandingRig = SeatedRig;
         /// <summary>Dorsal (figures) : la tête cherche la voile : cadre relevé, un peu moins de recul.</summary>
-        public static readonly EyeRig SupineRig = new EyeRig { OffsetX = 0f, OffsetY = 0.14f, OffsetZ = -0.22f, TiltDownDeg = 0f };
+        public static readonly EyeRig SupineRig = new EyeRig { OffsetX = 0f, OffsetY = 0f, OffsetZ = -0.06f, TiltDownDeg = 4f };
 
         public static EyeRig RigFor(BodyPosture p) => p == BodyPosture.Supine ? SupineRig : p == BodyPosture.Seated || p == BodyPosture.Approach ? SeatedRig : StandingRig;
 

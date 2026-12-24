@@ -63,7 +63,7 @@ namespace ChMickair.EditorTools
                 var fly = new Vector3(0f, 40f, 0f);
                 var stand = new Vector3(0f, 0.95f, 0f);
                 const string p = "fpv_";
-                ChMickair.Game.UI.GameSettings.SetFirstPersonFov(110f);
+                ChMickair.Game.UI.GameSettings.SetFirstPersonFov(PilotPosture.DefaultFovDeg);
 
                 // Debout : marche (voile au repos derrière, pas de voile étalée : la vue reste devant le pilote).
                 view.transform.SetPositionAndRotation(stand, Quaternion.identity);
@@ -90,6 +90,8 @@ namespace ChMickair.EditorTools
                 // Approche : redressé, jambes sorties (seule posture « debout » en l'air).
                 Settle(view, 1f, new GliderPose { Standing = true });
                 Shot(cam, fp, view, dir, p + "approche", BodyPosture.Approach);
+                Settle(view, 1f, new GliderPose { Standing = true, BrakeLeft = 0.7f, BrakeRight = 0.7f });
+                Shot(cam, fp, view, dir, p + "approche_arrondi", BodyPosture.Approach);
                 Settle(view, 1f, new GliderPose());
 
                 // FOV aux deux extrêmes.
@@ -98,7 +100,7 @@ namespace ChMickair.EditorTools
                     ChMickair.Game.UI.GameSettings.SetFirstPersonFov(fov);
                     Shot(cam, fp, view, dir, p + "assis_fov" + fov.ToString("F0"), BodyPosture.Seated);
                 }
-                ChMickair.Game.UI.GameSettings.SetFirstPersonFov(110f);
+                ChMickair.Game.UI.GameSettings.SetFirstPersonFov(PilotPosture.DefaultFovDeg);
 
                 // Dorsal : pilote sur le dos (looping, passage au zénith), puis tête en bas.
                 foreach (float pitch in new[] { -60f, -100f, -150f })

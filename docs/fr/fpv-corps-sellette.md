@@ -99,3 +99,25 @@ Le portage de la proposition (`docs/fr/pilote-ameliore-integration.md`) **n'a pa
 100 % de frein, jambes pendantes qui balancent un peu (bas du cadre) et chevilles légèrement croisées au repos. Mesures `FpvCaptures` avant / après : positions des poings dans le cadre
 identiques (0 % : 0,31/0,10 ; 30 % : 0,32/0,22 ; 60 % : 0,33/0,22 ; 100 % : 0,36/0,13), distance œil-corps inchangée (33,6 cm) ; `BodyCaptures` : toutes les phases ≥ 2 cm (pire 2,1 cm).
 Cocon et sellette de course : jambes inchangées (le fuseau est fixe).
+
+## 8. Vue pilote réaliste, lot 1 (2026-12-24)
+
+> Ce chapitre remplace les valeurs de cadrage des chapitres 5 à 7.
+
+**Explication.** Mesure du défaut : caméra à (0 ; 0,14 ; −0,26 m) des yeux, donc derrière le cou. On voyait l'encolure ouverte, et au neutre les épaules cachaient les poings, alors que le banc
+les disait « dans le cadre » (il ne teste pas ce qui les cache). Nouveaux réglages :
+
+| Réglage | Avant | Maintenant |
+|---|---|---|
+| Recul / hauteur depuis l'œil | −26 cm / +14 cm | −6 cm / 0 |
+| Point de référence | œil calculé | œil du modèle FBX |
+| Regard libre | arc autour du cou | pivot sur place (`ViewBaseLocal`) |
+| Inclinaison | 16° | 14° (figures : 4°) |
+| Champ horizontal par défaut | 110° | 100° |
+| Buste | FBX | `TorsoFp`, lisse et fermé, en vue pilote seulement |
+
+Les élévateurs apparaissent à l'accélérateur, au freinage et en virage ; en vol droit ils sont juste hors du cadre, comme dans la réalité.
+
+**Pratique.** Vole en vue pilote (touche V) : regarde en bas, sur les côtés, accélère, freine à fond, pose-toi. Captures : `tools/unity_batch.sh -executeMethod ChMickair.EditorTools.FpvCaptures.Run -captureDir <dossier>` (`-sex woman` pour la pilote).
+
+**Exercice.** Mets le champ de vision à 75° puis à 120° dans les Réglages. Lequel fait paraître les montagnes les plus grandes ? (Réponse : 75°.)

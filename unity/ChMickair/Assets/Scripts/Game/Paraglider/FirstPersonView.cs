@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 // pilote, sans stabilisation artificielle au-delà du réflexe de la tête), regard libre
 // à la souris (bouton droit ou curseur verrouillé) ou au stick droit.
 // Vue centrale seule (v14) : les cadrages latéraux gauche / droite sont supprimés (réf. client).
-// Champ de vision : 110° HORIZONTAL par défaut (≈ 75° vertical en 16:9), réglable 75–120°. Pas de distorsion en
+// Champ de vision : 100° HORIZONTAL par défaut (≈ 68° vertical en 16:9), réglable 75–120°. Pas de distorsion en
 // barillet (v26 : l'effet fish-eye a été retiré des Réglages).
 // La tête du pilote ne projette plus que son ombre quand cette vue est active.
 namespace ChMickair.Game.Glider
@@ -23,19 +23,18 @@ namespace ChMickair.Game.Glider
     public sealed class FirstPersonView : MonoBehaviour
     {
         public ParagliderView Target;
-        [Range(75f, 120f)] public float HorizontalFov = 110f;
+        [Range(75f, 120f)] public float HorizontalFov = ChMickair.Sim.PilotPosture.DefaultFovDeg;
         public float MouseSensitivity = 0.12f;      // degrés par pixel
         public float StickSpeed = 140f;             // degrés par seconde
         public float MaxYaw = 150f, MinPitch = -75f, MaxPitch = 80f;
         public float Yaw, Pitch;
-        /// <summary>Décalage de la caméra dans le repère de la tête (m), depuis l'œil : léger recul
-        /// (≈ 26 cm) : élévateurs visibles en V de chaque côté, mains et cockpit dans le bas du cadre.</summary>
-        public Vector3 EyeOffset = new Vector3(0f, 0.14f, -0.26f);
+        /// <summary>Décalage de la caméra depuis les yeux du modèle (m, repère de la vue SANS le regard libre : tourner la tête pivote sur place) :
+        /// 6 cm de recul seulement : ni épaules ni encolure dans le cadre.</summary>
+        public Vector3 EyeOffset = new Vector3(0f, ChMickair.Sim.PilotPosture.SeatedRig.OffsetY, ChMickair.Sim.PilotPosture.SeatedRig.OffsetZ);
         /// <summary>Cadrage en vol normal : inclinaison de la caméra par rapport à la tête (°, négatif = vers le haut).
-        /// +16° (chantier 10, avant : +8° v15) : les deux poings à hauteur du menton tombent dans le bas du cadre, horizon visible au-dessus du
-        /// centre. (−15° : poings hors cadre, bras invisibles.) La voile reste hors cadre : on la regarde à la souris.
+        /// +14° : les deux poings tombent dans le bas du cadre, horizon visible au-dessus du centre. La voile reste hors cadre : on la regarde à la souris.
         /// Banc : BodyCaptures, rapport « FP mains » (position des poings dans le cadre).</summary>
-        public float ViewTiltDownDeg = 16f;
+        public float ViewTiltDownDeg = ChMickair.Sim.PilotPosture.SeatedRig.TiltDownDeg;
         /// <summary>Cadrage (sans effet depuis v14 : toujours centré). Conservé pour l'appelant du cycle V.</summary>
         public CameraSide Side = CameraSide.Centre;
 
@@ -85,6 +84,7 @@ namespace ChMickair.Game.Glider
         {
             if (Target == null || Target.Pilot == null) return;
             _hiddenFor = visible ? null : Target.Pilot;
+            Target.Pilot.FirstPersonBody = !visible;
             foreach (var r in Target.Pilot.HeadRenderers)
                 if (r != null) r.shadowCastingMode = visible ? UnityEngine.Rendering.ShadowCastingMode.On : UnityEngine.Rendering.ShadowCastingMode.ShadowsOnly;
         }
@@ -160,7 +160,7 @@ namespace ChMickair.Game.Glider
                 var seat = ChMickair.Sim.PilotPosture.SeatedRig;
                 var tgtOff = EyeOffset + new Vector3(rig.OffsetX - seat.OffsetX, rig.OffsetY - seat.OffsetY, rig.OffsetZ - seat.OffsetZ);
                 float tgtTilt = ViewTiltDownDeg + (rig.TiltDownDeg - seat.TiltDownDeg);
-                if (Posture == ChMickair.Sim.BodyPosture.Seated) tgtTilt += ChMickair.Sim.PilotPosture.BrakeLookDeg(Target.Pose.BrakeLeft, Target.Pose.BrakeRight);
+                if (Posture == ChMickair.Sim.BodyPosture.Seated || Posture == ChMickair.Sim.BodyPosture.Approach) tgtTilt += ChMickair.Sim.PilotPosture.BrakeLookDeg(Target.Pose.BrakeLeft, Target.Pose.BrakeRight);
                 if (!_rigInit) { _rigOffset = tgtOff; _rigTilt = tgtTilt; _rigInit = true; }
                 else
                 {
@@ -168,7 +168,8 @@ namespace ChMickair.Game.Glider
                     _rigOffset = Vector3.MoveTowards(_rigOffset, tgtOff, RigOffsetRateMps * dt);
                     _rigTilt = ChMickair.Sim.PilotPosture.Approach(_rigTilt, tgtTilt, RigTiltRateDegS, dt);
                 }
-                transform.SetPositionAndRotation(pos + rot * _rigOffset, rot * Quaternion.Euler(_rigTilt, 0f, 0f));
+                var frame = (Target.Pilot.transform.parent != null ? Target.Pilot.transform.parent : Target.Pilot.transform).rotation * Target.Pilot.ViewBaseLocal;
+                transform.SetPositionAndRotation(pos + frame * _rigOffset, rot * Quaternion.Euler(_rigTilt, 0f, 0f));
             }
             _cam.nearClipPlane = 0.03f;
             // Champ de vision : réglage des Réglages (GameSettings.FirstPersonFov, 75 à 120°) ; HorizontalFov n'est plus lu (sans effet).

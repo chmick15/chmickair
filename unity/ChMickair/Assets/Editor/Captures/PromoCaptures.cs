@@ -42,6 +42,9 @@ namespace ChMickair.EditorTools
             public bool Ui;
             /// <summary>Appelé à chaque image filmée, avant l'avance du jeu.</summary>
             public Action<float> Each;
+            /// <summary>Répétition avant la prise : la trajectoire du milieu pilote-voile est relevée puis lissée, et la caméra suit cette courbe calme (Calm) au lieu d'être
+            /// accrochée au pilote qui balance.</summary>
+            public bool Smooth;
         }
 
         static string _dir;
@@ -119,6 +122,16 @@ namespace ChMickair.EditorTools
             var s = _shots[_i];
             _n = 0;
             _boot.Hud.CloseOverlays();
+            _calm = null;
+            if (s.Smooth)
+            {
+                s.Setup();
+                for (int k = 0; k < Mathf.RoundToInt(s.PreS * Fps); k++) Advance(s, k / Fps);
+                int n = Mathf.RoundToInt(s.DurS * Fps) + 2;
+                var raw = new Vector3[n];
+                for (int k = 0; k < n; k++) { raw[k] = Mid(); Advance(s, s.PreS + k / Fps * s.Speed, s.Speed); }
+                _calm = Smoothed(raw, CalmS * Fps);
+            }
             s.Setup();
             Directory.CreateDirectory(Path.Combine(_dir, s.Name));
             // Avant la prise : quelques secondes de vol sans image.
@@ -126,6 +139,30 @@ namespace ChMickair.EditorTools
             _p = Target(); _v = Vector3.zero;
             Debug.Log("[Ch'Mickair] promo état : " + s.Name + " marche " + _boot.Walker.Speed.ToString("0.0") + " m/s, pause " + _boot.Clock.Paused + ", mode " + _boot.CurrentMode);
             Debug.Log("[Ch'Mickair] promo : " + s.Name);
+        }
+
+        const float CalmS = 0.9f;
+        static Vector3[] _calm;
+        /// <summary>Point suivi par la caméra à cette image : trajectoire lissée de la répétition.</summary>
+        static Vector3 Calm() => _calm != null ? _calm[Mathf.Clamp(_n, 0, _calm.Length - 1)] : Mid();
+
+        /// <summary>Lissage gaussien (sigma en images) ; aux bouts, la courbe est prolongée en ligne droite.</summary>
+        static Vector3[] Smoothed(Vector3[] p, float sigma)
+        {
+            int n = p.Length, w = Mathf.CeilToInt(sigma * 2.5f), m = Mathf.Min(n - 1, Mathf.CeilToInt(sigma));
+            var v0 = (p[m] - p[0]) / m; var v1 = (p[n - 1] - p[n - 1 - m]) / m;
+            var o = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                var sum = Vector3.zero; float ws = 0f;
+                for (int d = -w; d <= w; d++)
+                {
+                    int j = i + d; float g = Mathf.Exp(-0.5f * d * d / (sigma * sigma));
+                    sum += g * (j < 0 ? p[0] + v0 * j : j >= n ? p[n - 1] + v1 * (j - n + 1) : p[j]); ws += g;
+                }
+                o[i] = sum / ws;
+            }
+            return o;
         }
 
         static void Advance(Shot s, float t, float speed = 1f)

@@ -28,6 +28,8 @@ namespace ChMickair.Game.Glider
             public Mesh Body, Head;
             /// <summary>Corps avec les mains du modèle (personnages de la vallée : pas de gants).</summary>
             public Mesh BodyHands;
+            /// <summary>Corps de la vue 1re personne : bras et jambes seuls (le buste vu de près est une pièce lisse de PilotRig).</summary>
+            public Mesh BodyFp;
             public Texture2D Tex;
             // Repos, dans l'espace du corps (échelle 1, monde d'une instance posée à l'origine) : position et orientation des os.
             public readonly Vector3[] P = new Vector3[PilotBodyRig.BoneCount];
@@ -513,6 +515,14 @@ namespace ChMickair.Game.Glider
             var slim = SlimArms(smr, s, m);
             s.Body = Derive(src, body, src.name + "_corps", slim);
             s.Head = Derive(src, head, src.name + "_tete", slim);
+            var limbs = new List<int>(body.Count);
+            for (int i = 0; i < body.Count; i += 3)
+            {
+                bool trunk = false;
+                for (int e = 0; e < 3; e++) trunk |= IsTrunk(bones[bw[body[i + e]].boneIndex0].name);
+                if (!trunk) { limbs.Add(body[i]); limbs.Add(body[i + 1]); limbs.Add(body[i + 2]); }
+            }
+            s.BodyFp = Derive(src, limbs, src.name + "_membres", slim);
             hands.AddRange(body);
             s.BodyHands = Derive(src, hands, src.name + "_corps_mains", slim);
         }
@@ -600,6 +610,18 @@ namespace ChMickair.Game.Glider
             var elbow = s.P[(int)PilotBodyRig.Arm(side, 1)];
             var dir = s.Dir[(int)PilotBodyRig.Arm(side, 0)];   // épaule → coude
             return Vector3.Dot(cen - elbow, dir) < 0f ? PilotZone.Sleeve : PilotZone.Forearm;
+        }
+
+        /// <summary>Os du tronc (colonne, thorax, clavicules) : son maillage est remplacé en vue 1re personne.</summary>
+        static bool IsTrunk(string n) { n = n.ToLowerInvariant(); return n.StartsWith("spine") || n.StartsWith("chest") || n.StartsWith("shoulder"); }
+
+        bool _fpBody;
+        /// <summary>Vue 1re personne : seuls les bras et les jambes du modèle sont dessinés (PilotRig montre son buste lisse).</summary>
+        public void SetFirstPerson(bool on)
+        {
+            if (on == _fpBody) return;
+            _fpBody = on;
+            BodyRenderer.sharedMesh = on ? _s.BodyFp : _s.Body;
         }
 
         static bool HeadOrNeck(string n) => PilotBodyRig.IsHeadBone(n) || PilotBodyRig.IsNeckBone(n);
@@ -966,6 +988,8 @@ namespace ChMickair.Game.Glider
         /// <summary>Décalage de la tête procédurale (casque, lunettes) par rapport à l'os de la tête, dans le repère de la tête : l'œil du
         /// modèle tombe sur l'œil de la tête du jeu.</summary>
         public Vector3 HeadAttach => _eyeRel - ProcEye;
+        /// <summary>Œil du modèle par rapport à l'os de la tête (repère de la tête, m).</summary>
+        public Vector3 EyeFromHeadBone => _eyeRel;
 
         /// <summary>Conduit les membres par les articulations posées sur les relais de PilotRig (épaule, coude, poignet ; hanche, genou, cheville).</summary>
         public void PoseLimbs(Transform[] upper, Transform[] fore, Transform[] hand, Transform[] thigh, Transform[] shin, Transform[] foot)

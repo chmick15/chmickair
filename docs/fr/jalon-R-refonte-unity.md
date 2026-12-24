@@ -525,7 +525,7 @@ Il y a plusieurs caméras, et elles sont **choisies par le code**, pas posées �
 - **Troisième personne** : à pied, la caméra revient doucement derrière le randonneur après une seconde sans mouvement de souris (τ 0,6 s) ;
 - **Première personne** : `Game/Paraglider/FirstPersonView.cs` place la caméra aux yeux du pilote, liée à la sellette.
 
-La vue première personne a ses réglages propres. Le champ de vision **horizontal** est de **105°** par défaut (réglable de 75° à 120°). La caméra est reculée de **26 cm** par rapport aux yeux, pour que les élévateurs se voient en V de chaque côté et que les mains tenues sous les poulies apparaissent au bas du cadre. Le code convertit le champ horizontal en champ vertical :
+La vue première personne a ses réglages propres. Le champ de vision **horizontal** est de **100°** par défaut (réglable de 75° à 120°). La caméra est aux yeux du pilote, avec 6 cm de recul (lot 1 du 24/12/2026, voir `fpv-corps-sellette.md`, chapitre 8). Le code convertit le champ horizontal en champ vertical :
 
 ```csharp
 _cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(HorizontalFov, Mathf.Max(0.1f, _cam.aspect));

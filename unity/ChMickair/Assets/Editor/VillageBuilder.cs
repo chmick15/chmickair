@@ -196,16 +196,19 @@ namespace ChMickair.EditorTools
                 AddPylonColliders(go, h, bw, tw);
             }
             var lines = new List<IList<Vector3>>();
+            // Une polyligne par câble : dès que la portée suivante ne part pas du bout de la précédente, c'est une autre remontée (sinon la 1re portée
+            // de chaque télésiège manquait, remplacée par un câble tendu entre deux remontées : les sièges ne tenaient à rien).
             foreach (bool up in new[] { true, false })
             {
-                var pts = new List<Vector3>();
+                List<Vector3> pts = null;
                 foreach (var c in layout.Cables)
                 {
                     if (c.Up != up) continue;
-                    if (pts.Count == 0) pts.Add(Conv.ToUnity(c.A));
+                    var a = Conv.ToUnity(c.A);
+                    // Même remontée : le bout de la portée précédente est au même endroit, à quelques centimètres près dans un angle de la ligne.
+                    if (pts == null || (pts[pts.Count - 1] - a).sqrMagnitude > 4f) { pts = new List<Vector3> { a }; lines.Add(pts); }
                     pts.Add(Conv.ToUnity(c.B));
                 }
-                if (pts.Count > 1) lines.Add(pts);
             }
             var cablesGo = new GameObject("Cables");
             cablesGo.transform.SetParent(gCable, false);

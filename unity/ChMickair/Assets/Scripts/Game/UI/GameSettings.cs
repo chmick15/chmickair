@@ -63,7 +63,7 @@ namespace ChMickair.Game.UI
         static int _thermViz;                                         // chantier 5 (P7) : visualisation des colonnes en vol (ThermalVizMode), local
         static bool _miniMap = true, _miniNorth;                     // v22 : mini-carte à pied (J) ; nord en haut (sinon : selon le regard)
         static bool _ips;                                             // ligne IPS / qualité en bas à gauche (masquée par défaut)
-        static float _fpFov = 110f;                                   // champ de vision horizontal de la 1re personne (75 à 120°)
+        static float _fpFov = ChMickair.Sim.PilotPosture.DefaultFovDeg;                                   // champ de vision horizontal de la 1re personne (75 à 120°)
         static int _brakeCap = KeyDosage.DefaultBrakePct, _speedbarCap = KeyDosage.DefaultSpeedbarPct;   // v33 : plafonds clavier (%)
         static float _stickSens = 1f;                                 // v33 : sensibilité du regard au stick droit (0,5 à 2)
         static int _gfx, _autoPreset = -1;                            // préréglage graphique (0 auto … 4 ultra) ; auto résolu au premier besoin (v20)
@@ -176,7 +176,7 @@ namespace ChMickair.Game.UI
         public static bool MiniMapOn { get { Load(); return _miniMap; } }
         /// <summary>Mini-carte : nord en haut (faux : la carte tourne selon le regard du joueur).</summary>
         public static bool MiniMapNorth { get { Load(); return _miniNorth; } }
-        /// <summary>Champ de vision horizontal de la 1re personne, en degrés (75 à 120, 110 par défaut).</summary>
+        /// <summary>Champ de vision horizontal de la 1re personne, en degrés (75 à 120, 100 par défaut).</summary>
         public static float FirstPersonFov { get { Load(); return _fpFov; } }
 
         public static float WalkSpeedMult => WalkSpeeds[WalkSpeedIndex];
@@ -269,7 +269,13 @@ namespace ChMickair.Game.UI
             _thermViz = (int)ChMickair.Sim.ThermalVizPolicy.Clamp(PlayerPrefs.GetInt(ChMickair.Sim.ThermalVizPolicy.PrefKey, 0));
             _miniMap = PlayerPrefs.GetInt("cm.minimap", 1) == 1;
             _miniNorth = PlayerPrefs.GetInt("cm.minimap_north", 0) == 1;
-            _fpFov = Mathf.Clamp(PlayerPrefs.GetFloat("cm.fpfov", 110f), 75f, 120f);
+            _fpFov = Mathf.Clamp(PlayerPrefs.GetFloat("cm.fpfov", ChMickair.Sim.PilotPosture.DefaultFovDeg), 75f, 120f);
+            // Vue pilote aux vrais yeux (24/12/2026) : l'ancien défaut enregistré (110°) passe une fois au nouveau ; un choix différent du joueur est gardé.
+            if (PlayerPrefs.GetInt("cm.fpfov.v", 1) < 2)
+            {
+                if (Mathf.Abs(_fpFov - 110f) < 0.01f) { _fpFov = ChMickair.Sim.PilotPosture.DefaultFovDeg; PlayerPrefs.SetFloat("cm.fpfov", _fpFov); }
+                PlayerPrefs.SetInt("cm.fpfov.v", 2);
+            }
             _pilotKg = Mathf.Clamp(PlayerPrefs.GetFloat("cm.pilotkg", ChMickair.Sim.GearLoadout.DefaultPilotKg), PilotKgMin, PilotKgMin + PilotKgStep * (PilotKgCount - 1));
             Loc.LangIndex = Clamp(PlayerPrefs.GetInt("cm.lang", Loc.LangIndex), 0, 2);
         }

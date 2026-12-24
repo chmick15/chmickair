@@ -12,30 +12,25 @@ D, WAV, LANG, OUT = sys.argv[1:5]
 DRAFT = "--brouillon" in sys.argv
 FPS, BEAT = 60, 28
 
-# plan | 1re image | temps | options : p = coup de zoom à la coupe, f = éclair blanc, v = vitesse, ui = interface du jeu, in = ouverture au noir, logo = carton de fin
+# plan | 1re image | temps | options : p = léger élan à la coupe, x = fondu enchaîné depuis le plan précédent, f = éclair blanc, v = vitesse, ui = interface du jeu, in = ouverture au noir, logo = carton de fin
 SHOTS = [
     # 0-3 ouverture
     ("t_sommet", 20, 8, "in"),
-    ("t_gonfle", 68, 4, ""), ("t_course", 40, 4, "v1.8"),
+    ("t_gonfle", 68, 4, ""), ("t_course", 60, 4, "v1.3"),
     # 4 titre
     ("t_passage", 288, 4, "p f"),
     # 5-11 la vallée
-    ("t_marche", 60, 2, "p"), ("t_velo", 40, 2, "p"), ("t_siege", 30, 2, "p"), ("t_cable", 150, 2, "p"),
-    ("h_lucie", 130, 1, "p"), ("h_vendeur", 80, 1, "p"), ("h_elena", 130, 1, "p"), ("h_bruno", 80, 1, "p"),
-    ("t_boutique_@", 1, 4, "ui"), ("t_ecole", 90, 4, "p v1.4"), ("t_thermique", 120, 4, "p"), ("t_mission_@", 150, 4, "ui p"),
-    # 12-13 montée, puis un temps noir
-    ("t_speedface", 60, 2, "p"), ("t_speedfpv", 60, 2, "p"), ("t_speed", 330, 1, "p"), ("t_thermique", 250, 1, "p"), ("t_village", 200, 1, "p"), ("noir", 0, 1, ""),
-    # 14-21 voltige
-    ("t_wingover2", 10, 2, "p f"), ("t_hero", 165, 2, "p"), ("t_spirale", 150, 2, "p"), ("t_spirale2", 80, 2, "p"),
-    ("t_sat", 22, 4, "p v1.2"), ("t_loop", 75, 8, "p"), ("t_loopfpv", 60, 4, "p"), ("t_infinity", 12, 4, "p v1.4"), ("t_infinity2", 60, 4, "p v1.4"),
+    ("t_marche", 60, 2, "p"), ("t_velo", 40, 2, "p"), ("t_siege", 30, 2, "p"), ("t_cable", 30, 2, "p"),
+    ("h_lucie", 100, 2, "p"), ("h_bruno", 70, 2, "p"),
+    ("t_boutique_@", 1, 4, "ui"), ("t_ecole", 90, 4, "x"), ("t_thermique", 60, 4, "x"), ("t_mission_@", 150, 4, "ui"),
+    # 12-13 speedfly, puis un temps noir
+    ("t_speedface", 60, 4, "p"), ("t_speedfpv", 90, 3, "x"), ("noir", 0, 1, ""),
+    # 14-21 voltige : quatre figures, chacune le temps de se lire, à vitesse réelle ou un peu ralentie
+    ("t_wingover2", 10, 8, "f"), ("t_sat", 40, 8, "x"), ("t_loop", 90, 8, "x"), ("t_loopfpv", 90, 8, "x"),
     # 22-25 multijoueur
-    ("t_multi5", 108, 4, "p f"), ("t_multi2", 60, 4, "p"), ("t_multi3", 60, 4, "p"), ("t_multihud_@", 100, 4, "ui p"),
-    # 26-29 final
-    ("t_hero", 300, 1, "p f"), ("t_sat2", 40, 1, "p"), ("t_speedface", 200, 1, "p"), ("t_infinityfpv", 60, 1, "p"),
-    ("t_wingover", 40, 1, "p"), ("t_velo", 200, 1, "p"), ("t_loop2", 140, 1, "p"), ("t_multi5", 60, 1, "p"),
-    ("t_spirale", 220, 1, "p"), ("t_village", 60, 1, "p"), ("t_infinity", 290, 1, "p"), ("t_loopfpv", 150, 1, "p"),
-    ("t_wingover2", 300, .5, "p"), ("t_speed", 330, .5, "p"), ("t_sat", 95, .5, "p"), ("t_multi3", 200, .5, "p"), ("t_infinity2", 200, .5, "p"), ("t_passage", 292, .5, "p"),
-    ("noir", 0, 1, ""),
+    ("t_multi", 40, 4, "x"), ("t_multi3", 60, 4, "x"), ("t_multihud_@", 30, 4, "ui"), ("t_multi5", 40, 4, "x"),
+    # 26-29 dernière montée, puis un temps noir
+    ("t_infinity", 60, 8, "x"), ("t_village", 60, 4, "x"), ("t_speed", 120, 3, "x"), ("noir", 0, 1, ""),
     # 30-33 logo
     ("t_soir", 60, 16, "logo f"),
 ]
@@ -54,12 +49,13 @@ T = {
         (11, 0, 3.9, "infob", "18 MISSIONS", "et un défi chaque jour"),
         (12, 0, 3.9, "mot", "SPEEDFLY", ""),
         (13, 0, 2.8, "mot", "ET MAINTENANT…", ""),
-        (14, 0, 3.9, "figure", "WING-OVER", ""), (15, 0, 3.9, "figure", "SPIRALE", ""), (16, 0, 3.9, "figure", "SAT", ""),
-        (17, 0, 7.9, "figure", "LOOPING", ""), (19, 0, 3.9, "figure", "DANS TES YEUX", ""), (20, 0, 7.9, "figure", "INFINITY", ""),
+        (14, 0, 7.9, "figure", "WING-OVER", ""), (16, 0, 7.9, "figure", "SAT", ""),
+        (18, 0, 7.9, "figure", "LOOPING", ""), (20, 0, 7.9, "figure", "DANS TES YEUX", ""),
         (22, 0, 3.9, "info", "JUSQU’À 6 PILOTES", "en ligne, dans le même ciel"),
         (23, 0, 3.9, "info", "5 DISCIPLINES", "slalom, altitude, speedfly, soaring, précision"),
         (24, 0, 3.9, "info", "CRÉE TA SALLE", "partage le code, décollez ensemble"),
         (25, 0, 3.9, "infob", "ET GAGNE LA MANCHE", ""),
+        (26, 0, 7.9, "figure", "INFINITY", ""),
         (31, 0, 11, "fin", "GRATUIT SUR MAC ET WINDOWS", "chmick.itch.io/chmickair"),
     ],
     "es": [
@@ -74,12 +70,13 @@ T = {
         (11, 0, 3.9, "infob", "18 MISIONES", "y un reto cada día"),
         (12, 0, 3.9, "mot", "SPEEDFLY", ""),
         (13, 0, 2.8, "mot", "Y AHORA…", ""),
-        (14, 0, 3.9, "figure", "WING-OVER", ""), (15, 0, 3.9, "figure", "ESPIRAL", ""), (16, 0, 3.9, "figure", "SAT", ""),
-        (17, 0, 7.9, "figure", "LOOPING", ""), (19, 0, 3.9, "figure", "CON TUS OJOS", ""), (20, 0, 7.9, "figure", "INFINITY", ""),
+        (14, 0, 7.9, "figure", "WING-OVER", ""), (16, 0, 7.9, "figure", "SAT", ""),
+        (18, 0, 7.9, "figure", "LOOPING", ""), (20, 0, 7.9, "figure", "CON TUS OJOS", ""),
         (22, 0, 3.9, "info", "HASTA 6 PILOTOS", "en línea, en el mismo cielo"),
         (23, 0, 3.9, "info", "5 DISCIPLINAS", "slalom, altitud, speedfly, soaring, precisión"),
         (24, 0, 3.9, "info", "CREA TU SALA", "comparte el código, despeguen juntos"),
         (25, 0, 3.9, "infob", "Y GANA LA MANGA", ""),
+        (26, 0, 7.9, "figure", "INFINITY", ""),
         (31, 0, 11, "fin", "GRATIS EN MAC Y WINDOWS", "chmick.itch.io/chmickair"),
     ],
 }
@@ -126,7 +123,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         b = a + d
         if style == "murmure":
             ms = int(d * BEAT / FPS * 1000)
-            add(3, a, b, "G", rf"{{\an5\pos(960,945)\fs110\blur6\alpha&HFF&\fsp6\t(0,700,\blur0.5\alpha&H00&)\t(0,{ms},\fsp10)\t({ms - 350},{ms},\alpha&HFF&)}}" + big)
+            add(3, a, b, "G", rf"{{\an5\pos(960,250)\fs110\blur6\alpha&HFF&\fsp6\t(0,700,\blur0.5\alpha&H00&)\t(0,{ms},\fsp10)\t({ms - 350},{ms},\alpha&HFF&)}}" + big)
         elif style == "mot":
             add(3, a, b, "G", pop(230, 960, 880, 5, d, start=150) + big)
         elif style == "titre":
@@ -163,6 +160,9 @@ def run(cmd):
         raise SystemExit(" ".join(cmd)[:900] + "\n" + r.stderr[-2500:])
 
 
+XF = 18   # images de fondu enchaîné
+
+
 def clip(job):
     k, (name, first, beats, opt), n, tmp = job
     out = f"{tmp}/{k:03d}.mp4"
@@ -186,10 +186,8 @@ def clip(job):
         vf.append("eq=contrast=1.10:saturation=1.26:gamma=1.07,format=gbrp,colorbalance=rs=-0.02:gs=-0.012:bs=0.04:rm=0.03:gm=-0.012:rh=0.03:bh=-0.02")
         vf.append("split[a][b];[b]scale=480:270,gblur=sigma=7,curves=all='0/0 0.55/0 1/0.75',scale=1920:1080:flags=bilinear[h];[a][h]blend=all_mode=screen:all_opacity=0.35")
     if "p" in opts:
-        k = 0.035 if "ui" in opts else 0.13
-        vf.append(f"scale=w='2*trunc(1920*(1+{k}*exp(-n/4.5))/2)':h='2*trunc(1080*(1+{k}*exp(-n/4.5))/2)':eval=frame:flags=bicubic,crop=1920:1080")
-        # Léger décalage des couleurs sur les premières images de la coupe.
-        vf.append("format=gbrp,rgbashift=rh=-7:bh=7:enable='lt(n,3)',rgbashift=rh=-3:bh=3:enable='between(n,3,5)'")
+        k = 0.035
+        vf.append(f"scale=w='2*trunc(1920*(1+{k}*exp(-n/9))/2)':h='2*trunc(1080*(1+{k}*exp(-n/9))/2)':eval=frame:flags=bicubic,crop=1920:1080,setsar=1")
     if "ui" not in opts:
         vf.append("vignette=PI/7")
     if "f" in opts:
@@ -215,12 +213,34 @@ def main():
         t, jobs = 0, []
         for k, s in enumerate(SHOTS):
             a, t = round(t * BEAT), t + s[2]
-            jobs.append((k, s, round(t * BEAT) - a, tmp))
+            n = round(t * BEAT) - a
+            # Un plan suivi d'un fondu dure XF images de plus : le fondu mélange cette fin avec le début du plan suivant.
+            tail = XF if k + 1 < len(SHOTS) and "x" in SHOTS[k + 1][3].split() else 0
+            jobs.append((k, s, n + tail, tmp))
         assert t == 34 * 4, f"{t} temps au lieu de 136"
         with ThreadPoolExecutor(3) as ex:
             files = list(ex.map(clip, jobs))
+        joined = []
+        for k, (p, n) in enumerate(files):
+            fade = "x" in SHOTS[k][3].split()
+            tail = n - (jobs[k][2] if not (k + 1 < len(SHOTS) and "x" in SHOTS[k + 1][3].split()) else jobs[k][2] - XF)
+            body = n - tail
+            out = f"{tmp}/j{k:03d}.mp4"
+            enc = ["-frames:v", str(body), "-r", str(FPS), "-pix_fmt", "yuv420p", "-c:v", "libx264", "-crf", "14", "-preset", "ultrafast" if DRAFT else "veryfast", out]
+            if fade:
+                pp, pn = files[k - 1]
+                run(["ffmpeg", "-v", "error", "-y", "-i", p, "-i", pp, "-filter_complex",
+                     f"[1:v]trim=start_frame={pn - XF},setpts=PTS-STARTPTS,setsar=1[old];[0:v]setsar=1,split[a][b];[a]trim=end_frame={XF},setpts=PTS-STARTPTS[new];"
+                     f"[old][new]xfade=transition=fade:duration={XF / FPS:.4f}:offset=0,trim=end_frame={XF},setpts=PTS-STARTPTS[mix];"
+                     f"[b]trim=start_frame={XF}:end_frame={body},setpts=PTS-STARTPTS[rest];[mix][rest]concat=n=2:v=1[v]", "-map", "[v]"] + enc)
+            else:
+                run(["ffmpeg", "-v", "error", "-y", "-i", p] + enc)
+            got = int(subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", out], capture_output=True, text=True).stdout.strip().strip(","))
+            if got != body:
+                raise SystemExit(f"{SHOTS[k][0]} : {got} images assemblées au lieu de {body}")
+            joined.append(out)
         with open(tmp + "/l.txt", "w") as f:
-            f.writelines(f"file '{p}'\n" for p, _ in files)
+            f.writelines(f"file '{p}'\n" for p in joined)
         titles(tmp + "/t.ass")
         length = 34 * 4 * BEAT / FPS
         run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", tmp + "/l.txt", "-i", WAV, "-vf", f"ass={tmp}/t.ass:fontsdir={FONTS}",

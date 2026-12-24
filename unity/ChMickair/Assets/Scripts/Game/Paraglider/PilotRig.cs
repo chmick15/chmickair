@@ -151,6 +151,16 @@ namespace ChMickair.Game.Glider
         public Vector3 SpeedPulleyLeft { get; private set; }
         public Vector3 SpeedPulleyRight { get; private set; }
         public Vector3 EyeLocal { get; private set; }
+        /// <summary>Orientation de la vue sans le regard libre (repère du pilote) : le recul de la caméra 1re personne s'y applique,
+        /// si bien que tourner la tête fait pivoter la vue sur place.</summary>
+        public Quaternion ViewBaseLocal { get; private set; } = Quaternion.identity;
+        /// <summary>Vue 1re personne active sur ce pilote : les mains se tiennent un peu plus devant (FpHandOffset), dans le champ des yeux.
+        /// En vue extérieure, la pose est inchangée.</summary>
+        public bool FirstPersonBody;
+        /// <summary>Buste plus allongé en vue 1re personne (°, en plus de ReclineDeg).</summary>
+        public static float FpReclineDeg = 20f;
+        /// <summary>Décalage des mains en vue 1re personne (repère sellette, m : x = extérieur, y = haut, z = avant).</summary>
+        public static Vector3 FpHandOffset = new Vector3(0.01f, 0.04f, 0.14f);
         public Vector3 CockpitLeft { get; private set; }
         public Vector3 CockpitRight { get; private set; }
         public Quaternion HeadLocalRotation { get; private set; } = Quaternion.identity;
@@ -651,6 +661,7 @@ namespace ChMickair.Game.Glider
             _legs = st.Harness == ClothingStyle.HarnessCocoon || _raceShell ? BuildLegFairing(_raceShell) : null;
             _collar = _fbx != null ? Proxy("Collar") : BuildCollar();   // corps FBX : le cou et le col sont ceux du modèle
             _torso = BuildTorso(!Hiker, st.Jacket);
+            _torsoFp = null;   // reconstruit à la demande (vue 1re personne)
             _builtChar = CharacterLook;
             if (CharacterLook) AddAccessory(_torso, "CeintureModelee", _fbx != null && _fbx.HasTorso ? FbxBeltKit() : BeltKit(), _belt, _gadget, _screen);   // v30 : ceinture marron à poches ; v32 : émetteur vert
             if (Accessories.Radio) AddAccessory(_torso, "Radio", RadioKit(), _plastic, _toggle);
@@ -1066,8 +1077,36 @@ namespace ChMickair.Game.Glider
             return o;
         }
 
-        Transform BuildTorso(bool harness, ClothingStyle style)
+        Transform _torsoFp;
+        Material _jacketFp;
+
+        /// <summary>Vue 1re personne avec le corps FBX : le buste du modèle (peu de facettes, encolure ouverte) laisse la place à un buste lisse et fermé, aux
+        /// couleurs de la veste portée, avec les sangles de la sellette. Les bras, les gants et les jambes restent ceux du modèle. Vue extérieure : rien ne change.</summary>
+        void SyncFirstPersonBody()
         {
+            if (_fbx == null || Hiker) return;
+            bool on = FirstPersonBody;
+            if (on && _torsoFp == null)
+            {
+                if (_jacketFp == null) _jacketFp = GliderMaterials.Lit("JacketFp", Jacket, 0.18f, 0f, 1, 12f, 0.25f);
+                _torsoFp = BuildTorso(true, Styles.Jacket, true);
+            }
+            _fbx.SetFirstPerson(on);
+            if (_torso.gameObject.activeSelf == on) _torso.gameObject.SetActive(!on);
+            if (_torsoFp == null) return;
+            if (_torsoFp.gameObject.activeSelf != on) _torsoFp.gameObject.SetActive(on);
+            if (!on) return;
+            _torsoFp.localPosition = _torso.localPosition;
+            _torsoFp.localRotation = _torso.localRotation;
+            bool vest = Styles.Softshell != ClothingStyle.SoftNone && _softMat != null;   // sur-vêtement : c'est lui qu'on voit sur le buste
+            var col = (vest ? _softMat : _jacket).GetColor("_BaseColor");
+            if (_jacketFp.GetColor("_BaseColor") != col) _jacketFp.SetColor("_BaseColor", col);
+        }
+
+        /// <param name="fp">Buste de la vue 1re personne : toujours la coupe lisse, même avec le corps FBX.</param>
+        Transform BuildTorso(bool harness, ClothingStyle style, bool fp = false)
+        {
+            var _fbx = fp ? null : this._fbx;
             // Repère buste : origine aux hanches, +Y le long du dos, +Z devant.
             var k = new MeshKit(6);
             // v30 : personnage spécial, haut court ; v32, passe 2 : ourlet à 10 cm, bande de ventre de ≈ 5 cm au-dessus de la
@@ -1190,11 +1229,12 @@ namespace ChMickair.Game.Glider
                 k.RoundBox(new Vector3(0f, 0.30f, 0.150f), new Vector3(0.022f, 0.02f, 0.006f), Quaternion.identity, 4f);
                 // radio sur la bretelle gauche
                 k.Sub = 3;
-                k.RoundBox(new Vector3(-0.125f, 0.385f, 0.165f), new Vector3(0.028f, 0.055f, 0.017f), Quaternion.Euler(-12f, 0f, 0f), 4f);
-                k.Cylinder(new Vector3(-0.135f, 0.43f, 0.162f), new Vector3(-0.14f, 0.55f, 0.15f), 0.006f, 0.004f, 8);
+                float rdx = fp ? 0.030f : 0f, rdy = fp ? -0.045f : 0f;   // vue pilote : radio plus bas et plus au centre, hors du bras à l'accélérateur
+                k.RoundBox(new Vector3(-0.125f + rdx, 0.385f + rdy, 0.165f), new Vector3(0.028f, 0.055f, 0.017f), Quaternion.Euler(-12f, 0f, 0f), 4f);
+                k.Cylinder(new Vector3(-0.135f + rdx, 0.43f + rdy, 0.162f), new Vector3(-0.14f + rdx, fp ? 0.45f : 0.55f, 0.15f), 0.006f, 0.004f, 8);   // vue pilote : antenne courte, elle barrait la main gauche
                 }
             }
-            return Part("Torso", k, _jacket, _skin, _web, _plastic, _metal, _pants);
+            return fp ? Part("TorsoFp", k, _jacketFp, _skin, _web, _plastic, _metal, _pants) : Part("Torso", k, _jacket, _skin, _web, _plastic, _metal, _pants);
         }
 
 
@@ -3325,6 +3365,8 @@ namespace ChMickair.Game.Glider
             HipLocal = hipC;
             float runLean = amp * (4f + 11f * run);                              // buste penché vers l'avant (°)
             float recline = Mathf.Lerp(pose.Standing ? 4f : ReclineDeg + sb * 8f, -12f, kn);
+            // Vue 1re personne : buste plus allongé, comme un vrai pilote en vol (tête derrière les élévateurs, poitrine sous le regard).
+            if (FirstPersonBody && !pose.Standing && !pose.Lying && kn <= 0f) recline += FpReclineDeg * (1f - 0.8f * sb) - 8f * sb;   // accélérateur : la sellette bascule déjà (ReclineSpeedbarDeg)
             if (walking) recline = -runLean;
             // Ondulation lente du buste en vol (±1,2°, période 8 s) : casse la raideur robotique (proposition v9).
             if (!pose.Standing && !pose.Lying && kn <= 0f) recline += 1.2f * Mathf.Sin(PoseTime * 0.8f);
@@ -3343,6 +3385,7 @@ namespace ChMickair.Game.Glider
             _back.localRotation = qBack;
             _torso.localPosition = hipC;
             _torso.localRotation = qTorso;
+            SyncFirstPersonBody();
             if (_softshell != null)
             {
                 _softshell.localPosition = hipC;
@@ -3437,11 +3480,18 @@ namespace ChMickair.Game.Glider
             // Orientation de la caméra : roulis partiel du buste (l'horizon s'incline en virage),
             // dossier compensé à CameraHeadStabilize (la tête regarde l'horizon, pas le ciel).
             float camRoll = -(ws * HarnessRollDeg + lean) * CameraRollFactor;
-            float camTilt = -recline * (1f - CameraHeadStabilize);
+            float camTilt = -Mathf.Min(recline, ReclineDeg + 8f) * (1f - CameraHeadStabilize);
             var qHeadCam = Quaternion.Euler(0f, 0f, camRoll) * Quaternion.Euler(camTilt, 0f, 0f)
                            * Quaternion.Euler(0f, pose.LookYaw, 0f) * Quaternion.Euler(-pose.LookPitch, 0f, 0f);
             EyeLocal = neckCam + qHeadCam * new Vector3(0f, 0.127f, 0.083f);
+            if (_fbx != null && !Hiker)
+            {
+                // Vrais yeux du modèle : l'os de la tête, ramené au buste peu penché de la caméra, puis l'œil devant lui.
+                var bone = hipC + qTorsoCam * (Quaternion.Inverse(qTorso) * (headBone - hipC));
+                EyeLocal = bone + qHeadCam * _fbx.EyeFromHeadBone;
+            }
             HeadLocalRotation = qHeadCam;
+            ViewBaseLocal = Quaternion.Euler(0f, 0f, camRoll) * Quaternion.Euler(camTilt, 0f, 0f);
 
             // Bras : poignées de frein (course des mains 0 → 80 cm, de la poulie C à la hanche / sous l'assise).
             var tR = qTorso * Vector3.right;
@@ -3449,6 +3499,8 @@ namespace ChMickair.Game.Glider
             var tF = qTorso * Vector3.forward;
             // 1. Mains : point de prise (poignée, ou élévateur A tenu au gonflage / à la course), poignet, épaule.
             var arms = _arms;
+            bool fpUpright = FirstPersonBody && !Hiker && pose.Standing && !pose.HoldRisers && !moving && kn <= 0f && rise <= 0f
+                             && !pose.Lying && !pose.Stowing && !pose.WingPacked && !pose.WingLaidOut;
             for (int i = 0; i < 2; i++)
             {
                 int side = i == 0 ? -1 : 1;
@@ -3463,6 +3515,12 @@ namespace ChMickair.Game.Glider
                     // décollage : les mains tiennent les A, bras ramenés en arrière, balancement opposé à la jambe du même côté.
                     float swing = walking ? amp * 0.05f * Mathf.Sin(ph + (side < 0 ? Mathf.PI : 0f)) : 0f;
                     grip = carab + rdir * 0.40f + RiserGeometry.ForeAft(rdir, fwd) * (RiserGeometry.Spacing * 0.5f) + fwd * swing;
+                }
+                else if (fpUpright)
+                {
+                    // Vue 1re personne, redressé (approche, prêt au décollage) : mains aux commandes devant la poitrine, qui descendent aux hanches avec le frein (l'arrondi se voit).
+                    grip = hipC + Vector3.Lerp(new Vector3(side * 0.25f, 0.53f, 0.34f), new Vector3(side * 0.29f, 0.24f, 0.32f), b)
+                         + new Vector3(0f, 0f, 0.08f * Mathf.Sin(Mathf.PI * b));
                 }
                 else if (pose.Standing)
                 {
@@ -3482,6 +3540,7 @@ namespace ChMickair.Game.Glider
                     float arc = Mathf.Sin(Mathf.PI * b);   // 0 à 0 % et à 100 %, max à 50 %
                     grip += qH * new Vector3(side * BrakeBumpX * arc, 0f, BrakeBumpZ * arc);
                     grip += (fwd * SpeedHandOffset.z + up * SpeedHandOffset.y + right * (side * SpeedHandOffset.x)) * sb;
+                    if (FirstPersonBody) grip += qH * new Vector3(side * FpHandOffset.x, FpHandOffset.y, FpHandOffset.z) * (1f - 0.35f * b);
                     // Main vivante (proposition v9) : micro-corrections de pilotage, ≤ 0,5 cm (le banc exige 2 cm de dégagement).
                     PilotHandPath.Micro(i, PoseTime, 1f - b * 0.5f, out float mdx, out float mdy);
                     grip += right * (side * mdx) + up * mdy;
@@ -3498,10 +3557,10 @@ namespace ChMickair.Game.Glider
                 }
                 // Vol : poing vertical, pouce en haut ; dos de la main vers l'extérieur et un peu vers l'arrière, paume
                 // vers l'intérieur et l'avant (référence client, le poignet reste droit).
-                bool flightHand = !pose.Standing && !pose.HoldRisers;
+                bool flightHand = fpUpright || (!pose.Standing && !pose.HoldRisers);
                 var lineDir = (pulley - grip).normalized;
                 if (pose.HoldRisers || moving) lineDir = rdir;   // poing serré sur l'élévateur, pouce vers l'avant
-                else if (pose.Standing) lineDir = Vector3.Slerp(up, lineDir, 0.4f).normalized;
+                else if (pose.Standing && !fpUpright) lineDir = Vector3.Slerp(up, lineDir, 0.4f).normalized;
                 else lineDir = up;
                 if (ear > 0f) lineDir = Vector3.Slerp(lineDir, rdir, ear).normalized;
                 var dorsal = flightHand

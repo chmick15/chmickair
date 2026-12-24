@@ -85,7 +85,8 @@ namespace ChMickair.Sim.Tests
             foreach (var p in new[] { BodyPosture.Seated, BodyPosture.Approach, BodyPosture.Supine, BodyPosture.Standing })
             {
                 var r = PilotPosture.RigFor(p);
-                Assert.Less(r.OffsetZ, -0.1f, "caméra reculée de l'œil (jamais dans la tête) : " + p);
+                Assert.Less(r.OffsetZ, 0f, "jamais devant l'œil : " + p);
+                Assert.Greater(r.OffsetZ, -0.12f, "vue pilote : la caméra reste aux yeux (avant : 26 cm derrière, on voyait un corps sans tête) : " + p);
                 Assert.GreaterOrEqual(r.OffsetY, 0f, "pas sous l'œil : " + p);
             }
             Assert.Greater(PilotPosture.SeatedRig.TiltDownDeg, 0f, "assis : cadre vers le cocon et les mains");
