@@ -106,7 +106,9 @@ EVENT_WING_UP,Voile au-dessus de la tête : cours !,Wing overhead: run!,¡Vela
 EVENT_TAKEOFF,Décollage !,Take-off!,¡Despegue!
 EVENT_COLLAPSE,Fermeture ! Contre-braque (tire le frein du côté ouvert) avec la sellette,Collapse! Counter-steer (pull the brake on the open side) with the harness,¡Plegada! Contragira (tira del freno del lado abierto) con el arnés
 EVENT_LANDED,"Atterrissage réussi ! %.1f m/s vertical, %s au sol","Landing successful! %.1f m/s down, %s ground speed","¡Aterrizaje logrado! Velocidad vertical %.1f m/s, %s en tierra"
+EVENT_LANDED_PLAIN,"Posé : %.1f m/s vertical, %s au sol","Touchdown: %.1f m/s down, %s ground speed","Toma: velocidad vertical %.1f m/s, %s en tierra"
 EVENT_HARD_LANDING,"Posé un peu dur, réussi : %.1f m/s vertical, %s au sol (arrondis plus tard et plus fermement)","Firm landing, successful: %.1f m/s down, %s ground speed (flare later and more firmly)","Aterrizaje algo duro, logrado: %.1f m/s vertical, %s en tierra (redondea más tarde y con más decisión)"
+EVENT_HARD_LANDING_PLAIN,"Posé un peu dur : %.1f m/s vertical, %s au sol (arrondis plus tard et plus fermement)","Firm touchdown: %.1f m/s down, %s ground speed (flare later and more firmly)","Toma algo dura: %.1f m/s vertical, %s en tierra (redondea más tarde y con más decisión)"
 EVENT_CRASH,Crash : impact trop violent. Retour au sol.,Crash: impact too hard. Back to the ground.,Impacto: demasiado fuerte. De vuelta al suelo.
 EVENT_CRASH_STALL,Crash : la voile a décroché près du sol. Relâche les freins avant de toucher.,Crash: the wing stalled near the ground. Release the brakes before touching down.,Impacto: la vela entró en pérdida cerca del suelo. Suelta los frenos antes de tocar.
 LAUNCH_FAIL_RUN,"Décollage raté : cours plus longtemps, la voile doit se gonfler au-dessus de toi.","Take-off failed: run longer, the wing has to fill above you.","Despegue fallido: corre más tiempo, la vela tiene que hincharse sobre ti."
@@ -1006,6 +1008,7 @@ CP_PRECISION_LIVE,Posé sur la cible : le plus près gagne,Land on the target: t
 CP_ROW_GATE,balise %d/%d,gate %d/%d,baliza %d/%d
 CP_STATUS_LANDED,posé,landed,aterrizó
 CP_STATUS_FLYING,en vol,flying,en vuelo
+CP_STATUS_WALKING,à pied,on foot,a pie
 CP_STATUS_DNF,hors course,out,fuera
 CP_RESULT_TITLE,Résultat de la manche,Race result,Resultado de la manga
 CP_RESULT_PAID,+%s,+%s,+%s

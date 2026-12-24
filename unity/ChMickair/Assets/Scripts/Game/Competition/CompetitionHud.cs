@@ -217,8 +217,9 @@ namespace ChMickair.Game.Competition
             {
                 case CompetitionKind.Race:
                     if (s.Status == StandingStatus.Finished) return Clock(s.Value);
+                    if (s.Status == StandingStatus.Walking) return Loc.Get("CP_STATUS_WALKING");
                     if (s.Status == StandingStatus.Flying)
-                        return MissionText.F("CP_ROW_GATE", s.Entrant.GatesPassed, run.Course.Gates.Count) + "  " + Loc.Get("CP_STATUS_FLYING");
+                        return MissionText.F("CP_ROW_GATE", run.ShownGates(s.Entrant), run.Course.Gates.Count) + "  " + Loc.Get("CP_STATUS_FLYING");
                     return Loc.Get("CP_STATUS_DNF");
                 case CompetitionKind.Precision:
                     if (s.Status == StandingStatus.Dnf) return Loc.Get("CP_STATUS_DNF");

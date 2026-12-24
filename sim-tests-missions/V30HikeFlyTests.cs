@@ -161,6 +161,41 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
+        public void LiveRankingNeverShowsAnArrivalBeforeItsTime()   // recette du 24/12/2026 : les temps d'arrivée s'affichaient dès le départ
+        {
+            var def = CompetitionCatalog.Find("montee_soaring");
+            var course = CompetitionCatalog.Build(def, TestData.Region);
+            course.Gates[0] = new Gate(course.Gates[0].X, course.Gates[0].Z, 60f);   // balise serrée : le vol dure assez pour voir « en vol »
+            var run = new CompetitionRun(CompetitionKind.Race, course, World(def, 3), CompetitionCatalog.Roster(def, AiLevel.Expert, 3), "Vous")
+            { FullRadiusM = 0f, TimeLimitS = def.TimeLimitS };
+            run.Begin();
+            var walker = new Vector3(course.WalkX - 1500f, 0f, course.WalkZ);
+            var seen = new System.Collections.Generic.HashSet<StandingStatus>();
+            int early = 0;
+            for (int i = 0; i < ((int)def.TimeLimitS + 10) * 120 && run.Phase != RunPhase.Finished; i++)
+            {
+                run.StepWalk(Dt, i * Dt, walker, walker);
+                if (i % 600 != 0 || run.Phase != RunPhase.Running) continue;
+                var rows = run.Ranking();
+                Assert.AreEqual(6, rows.Count);
+                foreach (var s in rows)
+                {
+                    if (s.Entrant.IsPlayer) { Assert.AreEqual(StandingStatus.Walking, s.Status, "le joueur n'a pas décollé"); continue; }
+                    seen.Add(s.Status);
+                    if (run.RaceS < s.Entrant.WalkS) { Assert.AreEqual(StandingStatus.Walking, s.Status, s.Entrant.Name + " marche encore"); Assert.AreEqual(0, run.ShownGates(s.Entrant)); }
+                    if (s.Entrant.Finished && run.RaceS < s.Entrant.FinishS) { early++; Assert.That(s.Status, Is.Not.EqualTo(StandingStatus.Finished)); Assert.IsNaN(s.Value); }
+                    if (s.Status == StandingStatus.Finished) Assert.That(s.Value, Is.LessThanOrEqualTo(run.RaceS));
+                }
+            }
+            Assert.That(early, Is.GreaterThan(0), "le cas du défaut est bien passé");
+            Assert.That(seen, Does.Contain(StandingStatus.Walking));
+            Assert.That(seen, Does.Contain(StandingStatus.Flying));
+            Assert.That(seen, Does.Contain(StandingStatus.Finished));
+            Assert.AreEqual(RunPhase.Finished, run.Phase);
+            foreach (var s in run.Ranking().Where(s => s.Entrant.Finished)) Assert.AreEqual(s.Entrant.FinishS, s.Value, "résultat final inchangé");
+        }
+
+        [Test]
         public void ThePlayerMustWalkToTheTakeOffBeforeFlying()   // le joueur est dans la manche, mais n'est « arrivé » qu'au décollage
         {
             var def = CompetitionCatalog.Find("montee_soaring");

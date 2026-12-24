@@ -661,12 +661,14 @@ namespace ChMickair.Game.Glider
             // Couvre-chef : le randonneur à pied porte sa casquette (celle qu'il a achetée, sinon la casquette de départ) ; le pilote en sellette porte le casque ;
             // l'aperçu de la boutique montre le couvre-chef À LA PLACE du casque quand on l'essaie (HeadwearInstead).
             var headStyle = st.Headwear != ClothingStyle.HeadNone ? st.Headwear : Hiker ? ClothingStyle.HeadCap : ClothingStyle.HeadNone;
-            bool helmetOn = !Hiker && !(HeadwearInstead && st.Headwear != ClothingStyle.HeadNone);
+            bool helmetOn = !Hiker && !HeadwearInstead;
             _head = BuildHead(helmetOn, st.Helmet == ClothingStyle.HelmetFull, headStyle);
             _fbx?.SetHeadCover(PilotHeadCover.Of(helmetOn, st.Helmet == ClothingStyle.HelmetFull, CharacterLook, headStyle));
             if (_fbx != null && _fbx.HasTorso)
             {
-                var colKit = FbxCollarKit(st.Jacket);
+                // Tour de cou porté avec un pull : il prend la place du col roulé, plus épais et plus haut, qui le cachait entièrement.
+                bool neckOverRoll = st.Neck != ClothingStyle.NeckNone && !CharacterLook && st.Jacket == ClothingStyle.JacketPull;
+                var colKit = neckOverRoll ? null : FbxCollarKit(st.Jacket);
                 if (colKit != null) _headRenderers.Add(AddAccessory(_torso, "Col", colKit, _jacket).GetComponent<Renderer>());   // masqué en 1re personne
             }
             if (st.Neck != ClothingStyle.NeckNone && _fbx != null && _fbx.HasTorso && !CharacterLook)
@@ -1248,10 +1250,14 @@ namespace ChMickair.Game.Glider
             var k = new MeshKit(1);
             _fbx.NeckAt(out float ny, out float nz, out float nr);
             bool fleece = style == ClothingStyle.NeckFleece;
-            float h = Woman ? (fleece ? 0.058f : 0.045f) : (fleece ? 0.080f : 0.060f), r = nr + (fleece ? 0.016f : 0.008f);   // cou de la femme : plus court (le tour de cou s'arrête sous le menton)
-            k.Cylinder(new Vector3(0f, ny - 0.018f, nz), new Vector3(0f, ny + h, nz), r * 1.06f, r, 22, false);
+            float h = Woman ? (fleece ? 0.058f : 0.045f) : (fleece ? 0.080f : 0.060f), r = nr + (fleece ? 0.016f : 0.008f);   // cou de la femme : plus court (il s'arrête sous le menton)
+            // Col montant (alpin, pro) : le modèle fin passe par-dessus et le dépasse, sinon le col le cachait. Le col roulé, lui, est remplacé (Refit).
+            if (Styles.Jacket == ClothingStyle.JacketAlpine || Styles.Jacket == ClothingStyle.JacketPro) { r = Mathf.Max(r, nr + 0.014f); h = Mathf.Max(h, 0.058f); }
+            if (!Woman) r = Mathf.Max(r, nr + 0.013f);
+            float foot = r * (Woman ? 1.06f : 1.20f);   // le cou de l'homme s'évase vers les épaules : la peau traversait le bas du tube
+            k.Cylinder(new Vector3(0f, ny - 0.018f, nz), new Vector3(0f, ny + h, nz), foot, r, 22, false);
             k.Torus(new Vector3(0f, ny + h, nz), Quaternion.Euler(90f, 0f, 0f), r - 0.002f, fleece ? 0.013f : 0.007f, 22, 8, 0.8f);
-            k.Torus(new Vector3(0f, ny - 0.018f, nz), Quaternion.Euler(90f, 0f, 0f), r * 1.06f - 0.002f, 0.006f, 22, 6, 0.8f);
+            k.Torus(new Vector3(0f, ny - 0.018f, nz), Quaternion.Euler(90f, 0f, 0f), foot - 0.002f, 0.006f, 22, 6, 0.8f);
             return k;
         }
 

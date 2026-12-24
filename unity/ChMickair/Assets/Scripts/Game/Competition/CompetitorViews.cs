@@ -73,6 +73,13 @@ namespace ChMickair.Game.Competition
                 if (e.IsPlayer || e.Ai == null) continue;
                 var ai = e.Ai;
                 string model = ai.Entry.WingModel;
+                if (run.AheadOfSchedule(e))
+                {
+                    // Hike & fly : le classement dit « à pied » ou « en vol » selon l'horaire ; la voile, simulée en avance, ne se montre pas.
+                    if (_kin.TryGetValue(ai, out var hk)) { hk.Hide(); _kin.Remove(ai); Spare(_spareKin, model, hk); }
+                    if (_full.TryGetValue(ai, out var hf)) { _full.Remove(ai); if (hf != null) { hf.gameObject.SetActive(false); Spare(_spareFull, model, hf); } }
+                    continue;
+                }
                 if (ai.IsFull && ai.Full != null)
                 {
                     if (_kin.TryGetValue(ai, out var kw)) { kw.Hide(); _kin.Remove(ai); Spare(_spareKin, model, kw); }

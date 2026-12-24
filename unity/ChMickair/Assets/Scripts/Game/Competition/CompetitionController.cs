@@ -483,7 +483,7 @@ namespace ChMickair.Game.Competition
             if (Run == null) return list;
             foreach (var e in Run.Entrants)
             {
-                if (e.IsPlayer || e.Ai == null) continue;
+                if (e.IsPlayer || e.Ai == null || Run.AheadOfSchedule(e)) continue;
                 list.Add(new MapMarker(e.Position.X, e.Position.Z, CompetitorViews.ColorOf(e.Ai.Entry.WingModel), e.Name, MapIcon.Disc));
             }
             if (_course != null) list.AddRange(_scene.Markers(_course));

@@ -157,7 +157,8 @@ namespace ChMickair.Game.Shop
                 Headwear = ColorOf(o.Of(ShopSlot.Headwear)),
                 Neck = ColorOf(o.Of(ShopSlot.Neck)),
                 // Un couvre-chef essayé (casquette, bonnet) remplace le casque sur le pilote de l'aperçu ; la tenue seule (sans essai) montre le casque (vol).
-                HeadwearInstead = article != null && ShopCatalog.Exists(article) && ShopCatalog.SlotOf(article) == ShopSlot.Headwear
+                // Tour de cou essayé : casque retiré aussi, il le cachait (on ne voyait pas ce qu'on achète).
+                HeadwearInstead = article != null && ShopCatalog.Exists(article) && ShopCatalog.SlotOf(article) is ShopSlot.Headwear or ShopSlot.Neck
                                   && ShopCatalog.Get(article).ColourKey != "aucun",
                 Styles = o.Styles,
                 // Secours d'essai (v20) : le sac se montre sous la sellette tant qu'on l'essaie.

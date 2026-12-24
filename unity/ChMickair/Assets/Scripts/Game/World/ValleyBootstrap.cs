@@ -950,8 +950,11 @@ namespace ChMickair.Game
             {
                 case "EVENT_LANDED":
                 case "EVENT_HARD_LANDING":
+                    // Pendant une épreuve (mission, leçon, stage, compétition), le posé est décrit sans être jugé : c'est l'épreuve qui dit
+                    // si c'est réussi (« Atterrissage réussi ! » s'affichait avec « Mission échouée »).
+                    bool attempt = Missions?.Task != null || (Competitions != null && Competitions.Active);
                     // Posé (v21) : la vitesse sol suit le réglage km/h ou m/s ; la ligne reste la même dans les trois langues.
-                    _hud.Message(ChMickair.Sim.TextFormat.Touchdown(PlayTexts.Get(key), Parapente.TouchdownVz, Parapente.TouchdownSpeed,
+                    _hud.Message(ChMickair.Sim.TextFormat.Touchdown(PlayTexts.Get(attempt ? key + "_PLAIN" : key), Parapente.TouchdownVz, Parapente.TouchdownSpeed,
                                                                     GameSettings.WindKmh, Loc.Code), 6f,
                                  MessageKind.Event);   // v26 : posé dur = réussi (message neutre, pas un échec)
                     if (key == "EVENT_LANDED") Rewards.Landed(Parapente);   // atterrissage de précision (< 10 m du centre)

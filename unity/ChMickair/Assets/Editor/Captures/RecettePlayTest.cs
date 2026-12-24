@@ -279,6 +279,12 @@ namespace ChMickair.EditorTools
                     int alive = c.Run.Entrants.Count(e => !e.IsPlayer && !e.Ended);
                     Check("compétition " + d.Id, foot ? _boot.CurrentMode == ValleyBootstrap.PlayMode.Hike : (moved > 50f || d.Kind == CompetitionKind.Endurance) && Pg.CurrentState == Paraglider.State.Flying,
                         $"inscription {before - PlayerInventory.Shared.Coins} pièces, {(foot ? "à pied" : $"{moved:0} m en 25 s, {Pg.CurrentState}")}, rang {c.ProvisionalRank}, IA en course {alive}/{c.Run.Entrants.Count - 1}");
+                    if (foot)
+                    {
+                        // Défaut du 24/12/2026 : les temps d'arrivée des IA s'affichaient dès le départ de la marche.
+                        var early = c.Run.Ranking().Where(x => x.Status == StandingStatus.Finished).ToList();
+                        Check("compétition " + d.Id + " classement", early.Count == 0 && Texts(Loc.Get("CP_STATUS_WALKING")) != "", Texts(Loc.Get("CP_STATUS_WALKING")));
+                    }
                     // Abandon par le menu : le jeu rend la main.
                     c.Quit();
                     Wait(0.5f);
@@ -449,7 +455,10 @@ namespace ChMickair.EditorTools
                     if (good) Check("posé précis", ms.Task != null && ms.Task.Status == TaskStatus.Succeeded, $"à {miss:0} m du centre, {state}, tâche {ms.Task?.Status} {ms.Task?.FailKey}, gain {PlayerInventory.Shared.Coins - c0} pièces ; {txt}");
                     else
                     {
-                        Check("posé raté expliqué", ms.Task != null && ms.Task.Status == TaskStatus.Failed, $"à {miss:0} m, {state}, motif {ms.Task?.FailKey} ; {txt}");
+                        // Défaut du 24/12/2026 : « Atterrissage réussi ! » s'affichait avec « Mission échouée ».
+                    string bravo = Texts(Loc.Get("EVENT_LANDED").Split('!')[0].Trim());
+                    Check("posé raté, message", bravo == "" && Texts("m/s") != "", bravo != "" ? bravo : Texts("m/s"));
+                    Check("posé raté expliqué", ms.Task != null && ms.Task.Status == TaskStatus.Failed, $"à {miss:0} m, {state}, motif {ms.Task?.FailKey} ; {txt}");
                         Check("posé raté relance proposée", ms.CanRetryNow);
                         Step(new PlayInput { RestartLessonPressed = true });
                         _idle = 90;   // écran de chargement : il se lève au fil des images

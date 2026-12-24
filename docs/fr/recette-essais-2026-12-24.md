@@ -16,9 +16,10 @@ Relancer : `tools/unity_playtest.sh LOG -executeMethod ChMickair.EditorTools.Rec
 ## Défauts ouverts
 
 1. ~~Posé de précision du Cross~~ **corrigé le 24/12** : décollage déplacé de 100 m vers l’est, cap 200°, relief recuit ; décollage vérifié à 9 h, 12 h et 15 h par les cinq météos favorables.
-2. **Montée de la crête du Soaring** : le classement montre dès le départ les temps d'arrivée des adversaires (56 min à 1 h 02).
-3. **Tour de cou** : caché par le casque dans l'aperçu ; on ne voit pas ce qu'on achète. Vignette « Bonnet à pompon » trop petite pour la pilote.
-4. **Posé raté** : « Atterrissage réussi ! » et « Mission échouée » s'affichent ensemble.
+2. ~~Montée de la crête du Soaring~~ **corrigé le 24/12** : le classement suit l'horaire de chacun (à pied, en vol, puis temps d'arrivée à l'heure dite).
+3. ~~Tour de cou et bonnet à pompon~~ **corrigé le 24/12** : casque retiré pendant l'essai, tour de cou porté par-dessus le col, tête cadrée de près (aperçu et vignettes).
+4. ~~Posé raté~~ **corrigé le 24/12** : pendant une épreuve, le message dit « Posé : 0,2 m/s vertical… » ; seule l'épreuve dit si c'est réussi.
+5. **Montée de la crête du Soaring, arrivée** (trouvé en corrigeant le 2) : la balise d'arrivée fait 400 m de rayon et le terrain est à 315 m du décollage ; la course se termine donc dès l'envol, alors que la consigne demande de se poser.
 
 ## Non couvert par ces essais
 
