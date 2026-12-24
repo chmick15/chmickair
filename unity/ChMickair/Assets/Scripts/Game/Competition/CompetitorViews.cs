@@ -126,8 +126,11 @@ namespace ChMickair.Game.Competition
         /// de 300 m (la voile du joueur reste à chaque image).</summary>
         /// <summary>v28 : à l'écran et près (< 300 m) : une image sur deux ; à l'écran et loin : une sur quatre ; hors champ : une
         /// sur huit (la voile n'est pas vue : seul le pilote reste juste à la reprise).</summary>
+        /// <summary>Tournage des vidéos (PromoCaptures) : toutes les voiles à chaque image, sans allègement. Faux en jeu.</summary>
+        public static bool FullRate;
         public static int LodEvery(Vector3 aiUnity, Paraglider player, bool visible)
         {
+            if (FullRate) return 1;
             if (!visible) return 8;
             if (player == null) return 2;
             var p = player.PilotWorldPosition();

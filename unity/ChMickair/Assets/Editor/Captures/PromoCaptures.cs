@@ -22,9 +22,10 @@ using SN = System.Numerics;
 // Montage : tools/promo_video3.sh.
 namespace ChMickair.EditorTools
 {
-    public static class PromoCaptures
+    public static partial class PromoCaptures
     {
-        const float Fps = 30f;
+        /// <summary>Images par seconde filmées : 30, ou -promoFps 60 (bande-annonce).</summary>
+        static float Fps = 30f;
         const float WatchdogS = 2700f;
 
         sealed class Shot
@@ -60,6 +61,7 @@ namespace ChMickair.EditorTools
         {
             _dir = Path.GetFullPath(Arg("-captureDir") ?? Path.Combine(Application.dataPath, "../Captures/promo"));
             Directory.CreateDirectory(_dir);
+            Fps = float.TryParse(Arg("-promoFps"), out float fps) ? fps : 30f;
             _step = int.TryParse(Arg("-promoStep"), out int st) ? Mathf.Max(1, st) : 1;
             _savedEnabled = EditorSettings.enterPlayModeOptionsEnabled;
             _savedOptions = EditorSettings.enterPlayModeOptions;
@@ -131,7 +133,8 @@ namespace ChMickair.EditorTools
             var pg = _boot.Parapente;
             if (pg != null && _boot.CurrentMode == ValleyBootstrap.PlayMode.Glider && Arg("-promoTrace") != null && (int)(t * 2f) != (int)((t - speed / Fps) * 2f))
                 Debug.Log($"[Ch'Mickair] promo vol {s.Name} t{t:0.0} V{pg.Airspeed:0.0} lean{pg.Acro.LeanSmoothDeg:0} {pg.Acro.Mode} freins {pg.BrakeLeft:0.00}/{pg.BrakeRight:0.00} G{pg.GLoad:0.0} set {pg.Spec.AcroSet} h{pg.HeightAboveGround():0}");
-            for (int k = 0; k < 2; k++) _boot.Frame(0.5f * speed / Fps, s.Keys(t + k * 0.5f * speed / Fps));
+            int sub = Fps > 45f ? 1 : 2;   // toujours 1/60 s au plus par pas
+            for (int k = 0; k < sub; k++) _boot.Frame(speed / Fps / sub, s.Keys(t + k * speed / Fps / sub));
         }
 
         static void Tick()
@@ -139,7 +142,7 @@ namespace ChMickair.EditorTools
             var s = _shots[_i];
             // Les vues ont fait leur LateUpdate depuis le dernier pas : cadrer, filmer, puis avancer d'une image.
             var q = Target();
-            _v = Vector3.Lerp(_v, (q - _p) * Fps, 0.15f);
+            _v = Vector3.Lerp(_v, (q - _p) * Fps, 0.15f * 30f / Fps);
             _p = q;
             float t = _n / Fps;
             s.Each?.Invoke(t);
@@ -593,6 +596,7 @@ namespace ChMickair.EditorTools
                 Setup = () => { if (_boot.Online.Active) _boot.Online.Leave(); Wear(Gear("niko_bio")); Air("calm", 19.3f, lakeX + 1500f, lakeZ, 1250f, 270f); },
                 View = t => Look(90f + 3f * t, 3f, 24f - t, 3f, 50f) });
             Story(list);
+            Trailer(list);
             return list;
         }
 

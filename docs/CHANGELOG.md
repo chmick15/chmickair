@@ -2,6 +2,11 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-24 — Bande-annonce, en français et en espagnol
+- Deux vidéos de 63,5 s en 1080p, 60 images par seconde (`build/promo/chmickair-bande-annonce-fr.mp4` et `-es.mp4`), coupées sur les temps d'une musique composée pour elles (128,57 BPM, lancée par les bips du vario). Fonctions du jeu, voltige (wing-over, spirale, SAT, looping, infinity), multijoueur à six, logo. Mode d'emploi : `tools/bande_annonce/LISEZMOI.md`.
+- `PromoTrailer.cs` : 40 plans au-dessus des crêtes ; `PromoCaptures -promoFps 60`. Multijoueur filmé en salon d'essai local avec cinq pilotes simulés, toutes les voiles à chaque image (`CompetitorViews.FullRate`, faux en jeu).
+- L'hélicoptère n'y figure pas : sa voile décrochée paraît froissée à l'image.
+
 ## 2026-12-24 — Mission de Chusín : un vrai posé aussi
 - « Monter à la crête du Soaring à pied » se validait en survolant l'atterrissage à moins de 60 m du centre. Il faut maintenant s'y poser, à moins de 100 m de la manche à air, comme dans la compétition (`MissionDef.LandToFinish`, `GatesTask`). Posé plus loin : « Posé trop loin de la cible ». Consigne et jalon « Pose-toi au but » mis à jour (fr, en, es).
 - Tests : `HikeAndFlyEndsWithALandingAfterTheWalk`, `HikeAndFlyFailsWhenLandingFarFromTheGoal` ; en jeu, `RecettePlayTest -recette montee` (survol, posé à 46 m : 12 pièces, posé à 208 m : échec).
