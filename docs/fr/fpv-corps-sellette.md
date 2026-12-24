@@ -122,3 +122,12 @@ pilote est allongé de 40° de plus qu'en vue extérieure (`FpReclineDeg`) et le
 **Pratique.** Vole en vue pilote (touche V) : regarde en bas, sur les côtés, accélère, freine à fond, pose-toi. Captures : `tools/unity_batch.sh -executeMethod ChMickair.EditorTools.FpvCaptures.Run -captureDir <dossier>` (`-sex woman` pour la pilote).
 
 **Exercice.** Mets le champ de vision à 75° puis à 120° dans les Réglages. Lequel fait paraître les montagnes les plus grandes ? (Réponse : 75°.)
+
+## 9. Mains et sensations, lot 2 (2026-12-24)
+
+**Explication.** La tête est une masse au bout d'un ressort (le cou) : 1,9 Hz, amortissement 0,62. `HeadMotion.Step` reçoit seulement des grandeurs de la simulation : changement de vitesse du
+pilote, G, vitesse de virage, variation du vent. Bornes : 5,5 cm, menton 4,5°, regard dans le virage 12°, frémissement 0,35°. Mesures en vol : 3,4 cm sous 1,9 G en thermique, 5,4° de regard dans le virage, 3,3 cm au posé.
+
+**Pratique.** Réglages → Affichage → « Vue pilote ». Vole en thermique avec « Mouvements de tête » à 0 %, puis à 100 %.
+
+**Exercice.** À quoi sert de couper l'anticipation du virage quand le joueur tourne la tête à la souris ? (Réponse : sinon le jeu et le joueur bougeraient la vue en même temps.)

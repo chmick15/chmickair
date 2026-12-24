@@ -520,6 +520,14 @@ namespace ChMickair.Game.Glider
             {
                 bool trunk = false;
                 for (int e = 0; e < 3; e++) trunk |= IsTrunk(bones[bw[body[i + e]].boneIndex0].name);
+                // Bout de la manche du modèle : il traversait le gant détaillé ; la manche de PilotRig le recouvre jusque-là.
+                var cen = (m.MultiplyPoint3x4(sv[body[i]]) + m.MultiplyPoint3x4(sv[body[i + 1]]) + m.MultiplyPoint3x4(sv[body[i + 2]])) / 3f;
+                for (int side = 0; side < 2 && !trunk; side++)
+                {
+                    var el = s.P[(int)PilotBodyRig.Arm(side, 1)]; var wr = s.P[(int)PilotBodyRig.Arm(side, 2)];
+                    var ax = wr - el; float al = Vector3.Dot(cen - wr, ax.normalized);
+                    if (al > -0.065f && (cen - wr).magnitude < 0.16f) trunk = true;
+                }
                 if (!trunk) { limbs.Add(body[i]); limbs.Add(body[i + 1]); limbs.Add(body[i + 2]); }
             }
             s.BodyFp = Derive(src, limbs, src.name + "_membres", slim);

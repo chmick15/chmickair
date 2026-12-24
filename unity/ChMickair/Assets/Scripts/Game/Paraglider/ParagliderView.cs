@@ -185,6 +185,9 @@ namespace ChMickair.Game.Glider
         /// <summary>v26 : ce pilote affiche les vraies valeurs sur ses instruments (le pilote du joueur ; les concurrents non).</summary>
         public bool ShowsInstruments;
 
+        /// <summary>Avance de l'affichage sur le dernier pas de simulation (s) : reste de l'horloge du jeu. Sans elle, une image reçoit 1, 2 ou 3 pas et l'aile avance par à-coups.</summary>
+        public float LeadS;
+
         public void SyncFromSim()
         {
             Pose = GliderSimAdapter.ReadPose(Sim, Pose.LookYaw, Pose.LookPitch);
@@ -214,7 +217,11 @@ namespace ChMickair.Game.Glider
             }
             else
             {
-                transform.SetPositionAndRotation(pp, pr);
+                if (LeadS > 0f && Sim.CurrentState == Paraglider.State.Flying)
+                {
+                    transform.SetPositionAndRotation(pp + Conv.ToUnity(Sim.Pilot.Velocity) * LeadS, GliderSimAdapter.Turned(Sim.Pilot.AngularVelocity, LeadS) * pr);
+                }
+                else transform.SetPositionAndRotation(pp, pr);
             }
             // Le pilote tourne autour de la voile pour se mettre face à elle (agenouillé).
             transform.rotation *= Quaternion.Euler(0f, 180f * Pose.Kneel, 0f);

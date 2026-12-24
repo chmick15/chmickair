@@ -186,6 +186,11 @@ namespace ChMickair.EditorTools
             float t = _n / Fps;
             s.Each?.Invoke(t);
             s.View?.Invoke(t);
+            if (s.View == null && Arg("-promoTrace") != null)
+            {
+                var hm = _cam.GetComponent<ChMickair.Game.Glider.FirstPersonView>()?.Head;
+                if (hm != null) Debug.Log(FormattableString.Invariant($"[Ch'Mickair] promo tete {s.Name} {_n} {hm.Offset.X:0.0000} {hm.Offset.Y:0.0000} {hm.Offset.Z:0.0000} {hm.PitchDeg:0.00} {hm.YawDeg:0.00} {hm.RollDeg:0.00} G{_boot.Parapente.GLoad:0.00}"));
+            }
             if (_n > 0 && _n % _step == 0) Save(s, _n / _step);
             if (++_n > s.DurS * Fps) { Next(); return; }
             Advance(s, s.PreS + t * s.Speed, s.Speed);

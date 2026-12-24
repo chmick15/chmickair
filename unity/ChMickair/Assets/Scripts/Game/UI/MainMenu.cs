@@ -88,7 +88,7 @@ namespace ChMickair.Game.UI
         readonly Selectable[] _firstOf = new Selectable[TabCount];
         // Textes statiques : relus à chaque changement de langue.
         readonly List<(TextMeshProUGUI Text, string Key)> _texts = new List<(TextMeshProUGUI Text, string Key)>();
-        TextMeshProUGUI _footer, _sitesHint, _bulletinText, _varioValue, _sensValue, _fovValue, _masterValue, _ambienceValue, _gameMusicValue;
+        TextMeshProUGUI _footer, _sitesHint, _bulletinText, _varioValue, _sensValue, _fovValue, _headMoveValue, _masterValue, _ambienceValue, _gameMusicValue;
         Button _resume, _bulletin, _quit, _newDay, _testCoins, _varioTest;
         UiKit.Check _accessible, _incidents, _fatigue, _ips;
         /// <summary>v22 : mini-carte à pied (on/off, nord en haut) et nom du pilote (Réglages).</summary>
@@ -102,7 +102,7 @@ namespace ChMickair.Game.UI
         RectTransform _specialBox;
         Button _specialNormal, _specialJimena;
         TextMeshProUGUI _specialStatus;
-        UiKit.Slider01 _vario, _sens, _fov, _master, _ambience, _gameMusicVol;
+        UiKit.Slider01 _vario, _sens, _fov, _headMove, _master, _ambience, _gameMusicVol;
         UiKit.Picker _musicTrack, _preset, _hour, _clock, _speed, _lang, _quality, _bag, _windUnit, _hud, _pilotKg, _thermViz;
         RectTransform _sitesContent, _bulletinContent;
         RectTransform _sitesViewport, _sitesFade;   // v25 : la liste remonte quand la ligne « Reprendre » est masquée
@@ -685,6 +685,8 @@ namespace ChMickair.Game.UI
             }
             _fov.Set((GameSettings.FirstPersonFov - 75f) / 45f);
             UiKit.SetText(_fovValue, Mathf.RoundToInt(GameSettings.FirstPersonFov).ToString() + " °");
+            _headMove.Set(GameSettings.HeadMotion);
+            UiKit.SetText(_headMoveValue, GameSettings.ReduceEffects ? Loc.Get("MENU_HEAD_MOTION_OFF") : Percent(GameSettings.HeadMotion));
             _sens.Set((GameSettings.LookSensitivity - 0.5f) / 1.5f);
             UiKit.SetText(_sensValue, Percent(GameSettings.LookSensitivity));
             _stickSens.Set((GameSettings.StickLookSensitivity - 0.5f) / 1.5f);

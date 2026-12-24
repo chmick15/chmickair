@@ -233,16 +233,20 @@ namespace ChMickair.Game.UI
             _quality = KitPicker(sec, a, "GFX_PRESET", new[] { "" }, 0, i => GameSettings.SetQuality(i));
             _displayBtn = KitButtonRow(sec, a, "GFX_OPEN", OpenDisplay);
             _ips = KitToggle(sec, a, GameSettings.ShowIps, on => GameSettings.SetShowIps(on));
-            _fov = KitSlider(sec, a, "MENU_FOV", out _fovValue, (GameSettings.FirstPersonFov - 75f) / 45f,
-                             v => GameSettings.SetFirstPersonFov(75f + v * 45f));
             KitClose(g, a, top);
             top = b.Y;
             g = KitOpen(sec, b, "UI3_SET_MAP", "Groupe carte");
             _miniMap = KitToggle(sec, b, GameSettings.MiniMapOn, on => GameSettings.SetMiniMapOn(on));
             _miniNorth = KitToggle(sec, b, GameSettings.MiniMapNorth, on => GameSettings.SetMiniMapNorth(on));
             KitClose(g, b, top);
-            EndSection(2, a, b, new Selectable[] { _lang.Button, _windUnit.Button, _quality.Button, _displayBtn, _ips.Button, _fov },
-                       new Selectable[] { _miniMap.Button, _miniNorth.Button });
+            top = b.Y;
+            g = KitOpen(sec, b, "UI3_SET_FPV", "Groupe vue pilote");
+            _fov = KitSlider(sec, b, "MENU_FOV", out _fovValue, (GameSettings.FirstPersonFov - 75f) / 45f,
+                             v => GameSettings.SetFirstPersonFov(75f + v * 45f));
+            _headMove = KitSlider(sec, b, "MENU_HEAD_MOTION", out _headMoveValue, GameSettings.HeadMotion, v => GameSettings.SetHeadMotion(v));
+            KitClose(g, b, top);
+            EndSection(2, a, b, new Selectable[] { _lang.Button, _windUnit.Button, _quality.Button, _displayBtn, _ips.Button },
+                       new Selectable[] { _miniMap.Button, _miniNorth.Button, _fov, _headMove });
 
             // ---- Pilote : apparence, nom et poids à gauche ; codes et personnages à droite.
             sec = SectionPage(page, 3, out a, out b);

@@ -162,7 +162,7 @@ namespace ChMickair.Game.Glider
         /// <summary>Vue 1re personne, en vol : épaules reculées derrière les yeux (repère du pilote, m) : on ne voit jamais les siennes en regardant devant soi.</summary>
         public static Vector3 FpShoulderBack = new Vector3(0f, -0.03f, -0.13f);
         /// <summary>Décalage des mains en vue 1re personne (repère sellette, m : x = extérieur, y = haut, z = avant).</summary>
-        public static Vector3 FpHandOffset = new Vector3(0.13f, 0.02f, -0.06f);
+        public static Vector3 FpHandOffset = new Vector3(0.165f, -0.045f, -0.13f);
         public Vector3 CockpitLeft { get; private set; }
         public Vector3 CockpitRight { get; private set; }
         public Quaternion HeadLocalRotation { get; private set; } = Quaternion.identity;
@@ -1109,6 +1109,8 @@ namespace ChMickair.Game.Glider
         }
 
         Transform _torsoFp;
+        readonly Transform[] _gloveFp = new Transform[2];
+        Material _gloveFpMat, _gloveFpPalm, _gloveFpKnit;
         Material _jacketFp;
 
         /// <summary>Vue 1re personne avec le corps FBX : le buste du modèle (peu de facettes, encolure ouverte) laisse la place à un buste lisse et fermé, aux
@@ -1121,8 +1123,22 @@ namespace ChMickair.Game.Glider
             {
                 if (_jacketFp == null) _jacketFp = GliderMaterials.Lit("JacketFp", Jacket, 0.18f, 0f, 1, 12f, 0.25f);
                 _torsoFp = BuildTorso(true, Styles.Jacket, true);
+                for (int i = 0; i < 2; i++) _gloveFp[i] = BuildGloveFp(i, Styles.Gloves);
             }
             _fbx.SetFirstPerson(on);
+            for (int i = 0; i < 2; i++)
+            {
+                if (_gloveFp[i] == null) continue;
+                if (_gloveFp[i].gameObject.activeSelf != on) _gloveFp[i].gameObject.SetActive(on);
+                var r = _hand[i] != null ? _hand[i].GetComponent<MeshRenderer>() : null;
+                if (r != null && r.enabled == on) r.enabled = !on;
+                if (on && _handle[i] != null && _handle[i].gameObject.activeSelf) _handle[i].gameObject.SetActive(false);   // la poignée du gant détaillé la remplace
+            }
+            if (on && _gloveFpMat != null)
+            {
+                var gc = Color.Lerp(_glove.GetColor("_BaseColor"), new Color(0.42f, 0.44f, 0.48f), 0.16f);   // un gant noir garde du relief vu de près
+                if (_gloveFpMat.GetColor("_BaseColor") != gc) { _gloveFpMat.SetColor("_BaseColor", gc); _gloveFpPalm.SetColor("_BaseColor", gc * 0.62f); _gloveFpKnit.SetColor("_BaseColor", gc * 0.8f); }
+            }
             if (_torso.gameObject.activeSelf == on) _torso.gameObject.SetActive(!on);
             if (_torsoFp == null) return;
             if (_torsoFp.gameObject.activeSelf != on) _torsoFp.gameObject.SetActive(on);
@@ -1132,6 +1148,82 @@ namespace ChMickair.Game.Glider
             bool vest = Styles.Softshell != ClothingStyle.SoftNone && _softMat != null;   // sur-vêtement : c'est lui qu'on voit sur le buste
             var col = (vest ? _softMat : _jacket).GetColor("_BaseColor");
             if (_jacketFp.GetColor("_BaseColor") != col) _jacketFp.SetColor("_BaseColor", col);
+        }
+
+        /// <summary>Gant détaillé de la vue 1re personne (repère main : +Z vers les phalanges, +Y dos, X le long de la poignée ; pouce et index du côté tx) : manchette
+        /// tricotée, dos rembourré, doigts à trois phalanges refermés sur la poignée, pouce par-dessus. Le bout de manche de la veste recouvre la manchette.</summary>
+        Transform BuildGloveFp(int i, ClothingStyle style)
+        {
+            if (_gloveFpMat == null)
+            {
+                _gloveFpMat = GliderMaterials.Lit("GloveFp", Glove, 0.24f, 0f, 5, 1.2f, 0.45f);
+                _gloveFpPalm = GliderMaterials.Lit("GloveFpPalm", Glove * 0.62f, 0.42f, 0f, 3, 2.5f, 0.5f);
+                _gloveFpKnit = GliderMaterials.Lit("GloveFpKnit", Glove * 0.8f, 0.10f, 0f, 2, 3f, 0.9f);
+            }
+            float tx = i == 0 ? 1f : -1f, th = style == ClothingStyle.GlovesThermal ? 1.14f : 1f;
+            var k = new MeshKit(6);
+            Vector3 R = Vector3.right, U = Vector3.up;
+            void Tube(int sub, Vector3[] c, Vector2[] rad, int seg, float sq = 2f)
+            {
+                k.Sub = sub;
+                var rs = new Vector3[c.Length]; var us = new Vector3[c.Length];
+                for (int n = 0; n < c.Length; n++)
+                {
+                    var t = (n == 0 ? c[1] - c[0] : n == c.Length - 1 ? c[n] - c[n - 1] : c[n + 1] - c[n - 1]).normalized;
+                    var r = Vector3.ProjectOnPlane(Mathf.Abs(t.x) > 0.9f ? Vector3.forward : R, t).normalized;
+                    rs[n] = r; us[n] = Vector3.Cross(t, r);
+                }
+                k.Loft(c, rs, us, rad, seg, sq);
+            }
+            // Bout de manche (veste), manchette tricotée.
+            Tube(4, new[] { new Vector3(0, 0, -0.17f), new Vector3(0, 0, -0.10f), new Vector3(0, 0, -0.052f), new Vector3(0, 0, -0.044f) },
+                 new[] { new Vector2(0.055f, 0.053f), new Vector2(0.054f, 0.051f), new Vector2(0.050f, 0.046f), new Vector2(0.044f, 0.040f) }, 22);
+            Tube(2, new[] { new Vector3(0, 0, -0.060f), new Vector3(0, 0, -0.04f), new Vector3(0, 0, -0.02f), new Vector3(0, 0, 0.004f) },
+                 new[] { new Vector2(0.043f, 0.039f) * th, new Vector2(0.041f, 0.036f) * th, new Vector2(0.037f, 0.030f) * th, new Vector2(0.035f, 0.024f) * th }, 22);
+            // Paume et dos de la main : du poignet aux phalanges.
+            Tube(0, new[] { new Vector3(0, -0.001f, -0.008f), new Vector3(0, -0.002f, 0.015f), new Vector3(0, -0.002f, 0.040f), new Vector3(0, -0.003f, 0.062f), new Vector3(0, -0.008f, 0.076f) },
+                 new[] { new Vector2(0.034f, 0.024f) * th, new Vector2(0.040f, 0.023f) * th, new Vector2(0.044f, 0.021f) * th, new Vector2(0.044f, 0.018f) * th, new Vector2(0.040f, 0.011f) * th }, 24, 2.7f);
+            // Doigts : arc autour de la poignée ; les articulations sont un peu plus épaisses.
+            float[] fx = { 0.0315f, 0.0105f, -0.0105f, -0.0305f }, fr = { 0.0112f, 0.0118f, 0.0114f, 0.0100f };
+            var hc = HandGrip;
+            for (int f = 0; f < 4; f++)
+            {
+                const int steps = 13;
+                var c = new Vector3[steps + 1]; var rad = new Vector2[steps + 1];
+                for (int s = 0; s <= steps; s++)
+                {
+                    float u = s / (float)steps, a = Mathf.Lerp(-0.55f, 3.75f, u);
+                    float loop = 0.0265f + 0.0045f * Mathf.Exp(-Mathf.Pow((a - 1.0f) / 0.38f, 2f)) + 0.0030f * Mathf.Exp(-Mathf.Pow((a - 2.35f) / 0.32f, 2f));   // phalanges : la boucle est anguleuse
+                    c[s] = hc + new Vector3(tx * fx[f] * Mathf.Lerp(1f, 0.93f, u), loop * Mathf.Cos(a), loop * Mathf.Sin(a));
+                    float w = fr[f] * th * (1f + 0.10f * Mathf.Exp(-Mathf.Pow((a - 1.0f) / 0.25f, 2f)) + 0.07f * Mathf.Exp(-Mathf.Pow((a - 2.35f) / 0.22f, 2f)));
+                    if (u > 0.86f) w *= Mathf.Sqrt(Mathf.Max(0.02f, 1f - Mathf.Pow((u - 0.86f) / 0.145f, 2f)));   // bout arrondi
+                    rad[s] = new Vector2(w, w * 0.95f);
+                }
+                Tube(0, c, rad, 14);
+                // Renfort de phalange (dos du doigt).
+                k.Sub = 1;
+                var kp = hc + new Vector3(tx * fx[f], 0.0315f * Mathf.Cos(0.35f), 0.0315f * Mathf.Sin(0.35f));
+                k.Ellipsoid(kp + new Vector3(0f, 0.0052f * th, 0.002f), new Vector3(0.0092f, 0.0062f, 0.0120f) * th, Quaternion.Euler(20f, 0f, 0f), 14, 8);
+            }
+            // Pouce : part du bord de la paume, se referme par-dessus l'index et le majeur.
+            var tc = new[] { new Vector3(tx * 0.030f, -0.008f, 0.010f), new Vector3(tx * 0.044f, -0.020f, 0.030f), new Vector3(tx * 0.050f, -0.040f, 0.052f), new Vector3(tx * 0.044f, -0.060f, 0.068f),
+                             new Vector3(tx * 0.031f, -0.072f, 0.078f), new Vector3(tx * 0.020f, -0.076f, 0.083f), new Vector3(tx * 0.013f, -0.077f, 0.085f) };
+            Tube(0, tc, new[] { new Vector2(0.017f, 0.016f) * th, new Vector2(0.0165f, 0.0155f) * th, new Vector2(0.0140f, 0.0135f) * th, new Vector2(0.0138f, 0.0130f) * th, new Vector2(0.0128f, 0.0118f) * th, new Vector2(0.0095f, 0.0090f) * th, new Vector2(0.002f, 0.002f) }, 16);
+            // Patte de serrage au poignet et liseré du dos.
+            k.Sub = 1;
+            k.Strap(new[] { new Vector3(-0.038f, 0.004f, -0.018f), new Vector3(-0.024f, 0.0235f, -0.018f), new Vector3(0f, 0.0295f, -0.018f), new Vector3(0.024f, 0.0235f, -0.018f), new Vector3(0.038f, 0.004f, -0.018f) },
+                    new[] { new Vector3(-1, 0.2f, 0), new Vector3(-0.6f, 0.9f, 0), Vector3.up, new Vector3(0.6f, 0.9f, 0), new Vector3(1, 0.2f, 0) }, 0.020f, 0.004f);
+            k.Sub = 3;
+            k.RoundBox(new Vector3(0f, 0.0205f * th, 0.030f), new Vector3(0.011f, 0.0016f, 0.0075f), Quaternion.identity, 5f, 14, 6);
+            // Poignée de frein : barreau gainé, embouts, anneau du côté de la ligne.
+            k.Sub = 5;
+            k.Cylinder(hc + new Vector3(-0.066f, 0f, 0f), hc + new Vector3(0.066f, 0f, 0f), 0.0125f, 0.0125f, 18);
+            k.Ellipsoid(hc + new Vector3(-0.066f, 0f, 0f), new Vector3(0.008f, 0.0135f, 0.0135f), Quaternion.identity, 14, 10);
+            k.Ellipsoid(hc + new Vector3(0.066f, 0f, 0f), new Vector3(0.008f, 0.0135f, 0.0135f), Quaternion.identity, 14, 10);
+            k.Sub = 3;
+            k.Cylinder(hc + new Vector3(tx * 0.070f, 0f, 0f), hc + new Vector3(tx * 0.092f, 0f, 0f), 0.0055f, 0.0035f, 10);
+            var t = PartOn(_hand[i], "GantFp" + Side(i), k, _gloveFpMat, _gloveFpPalm, _gloveFpKnit, _harnAcc, _jacketFp, _toggle);
+            return t;
         }
 
         /// <param name="fp">Buste de la vue 1re personne : toujours la coupe lisse, même avec le corps FBX.</param>
@@ -3385,7 +3477,7 @@ namespace ChMickair.Game.Glider
             // Marche / course au sol : pilote debout, ni agenouillé, ni couché, ni rangé.
             bool walking = pose.Standing && !Hiker && !pose.Lying && pose.LyingFraction <= 0f && !pose.WingPacked && !pose.Stowing && kn <= 0f;
             // Mains sur les élévateurs A seulement en mouvement (à l'arrêt, elles restent devant le bassin).
-            bool moving = walking && GaitSpeed > 0.3f;
+            bool moving = walking && GaitSpeed > 0.3f && !FirstPersonBody;   // vue 1re personne : mains aux commandes, visibles, même en courant
             float amp = walking ? Mathf.Clamp01(GaitSpeed) : 0f;                 // pleine amplitude dès 1 m/s
             float run = walking ? Mathf.Clamp01((GaitSpeed - 2f) / 2f) : 0f;    // 0 = pas, 1 = course (≥ 4 m/s)
             float ph = GaitPhase;
@@ -3539,6 +3631,7 @@ namespace ChMickair.Game.Glider
             var tF = qTorso * Vector3.forward;
             // 1. Mains : point de prise (poignée, ou élévateur A tenu au gonflage / à la course), poignet, épaule.
             var arms = _arms;
+            float ear = 0f;
             bool fpUpright = FirstPersonBody && !Hiker && pose.Standing && !pose.HoldRisers && !moving && kn <= 0f && rise <= 0f
                              && !pose.Lying && !pose.Stowing && !pose.WingPacked && !pose.WingLaidOut;
             for (int i = 0; i < 2; i++)
@@ -3589,7 +3682,7 @@ namespace ChMickair.Game.Glider
                 // hauts, au-dessus des épaules, sans croiser les bras ; la main se referme sur l'élévateur.
                 // Relevé : les mains poussent sur le sol, devant le corps.
                 if (rise > 0f) grip = Vector3.Lerp(grip, hipC + new Vector3(side * 0.32f, 0.25f, 0.12f), rise * 0.8f);
-                float ear = pose.Standing || pose.HoldRisers ? 0f : Mathf.Clamp01(pose.BigEars);
+                ear = pose.Standing || pose.HoldRisers ? 0f : Mathf.Clamp01(pose.BigEars);
                 if (ear > 0f)
                 {
                     var earGrip = carab + rdir * EarGripAlongM + right * side * EarGripOutM + fwd * EarGripForwardM;
@@ -3703,9 +3796,19 @@ namespace ChMickair.Game.Glider
                 Place(_upper[i], a.Shoulder, elbow, tF);
                 Place(_fore[i], elbow, wrist, tF);
                 _hand[i].localPosition = wrist;
+                if (FirstPersonBody && !a.Gonflage && ear <= 0f && _fbx != null)
+                {
+                    // Vue 1re personne : la main prolonge l'avant-bras (poignet droit) et la poignée s'aligne sur la ligne de frein, pouce et index en haut.
+                    var z = (wrist - elbow).normalized;
+                    var line = (a.Pulley - wrist).normalized;
+                    z = (z - line * (0.35f * Mathf.Max(0f, Vector3.Dot(z, line)))).normalized;
+                    var y = Vector3.Cross(z, line * -a.Side);
+                    if (y.sqrMagnitude > 0.02f) a.QHand = Quaternion.LookRotation(z, y.normalized);
+                }
                 _hand[i].localRotation = a.QHand;
                 if (_handle[i] != null && _handle[i].gameObject.activeSelf != ShowBrakeHandles) _handle[i].gameObject.SetActive(ShowBrakeHandles);
                 var g = wrist + a.QHand * HandGrip;
+                if (FirstPersonBody && !a.Gonflage && ear <= 0f && _fbx != null) g += a.QHand * new Vector3(-a.Side * 0.09f, 0f, 0f);   // la ligne part du haut de la poignée
                 if (a.Side < 0) GripLeft = g; else GripRight = g;
             }
 

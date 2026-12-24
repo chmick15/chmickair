@@ -141,6 +141,21 @@ namespace ChMickair.EditorTools
                     _boot.StartFlightAt(new SN.Vector3(c.X - 35f, y, c.Y), 0f); _fix = new Vector3(c.X, y, -c.Y);
                 }, Thermal, t => Orbit(Vector3.Lerp(Mid(0.5f), _fix, 0.15f), 200f + 5f * t, -8f, 17f, 66f));
 
+            // Contrôle des sensations de la vue pilote (lot 2) : thermique, puis approche et posé.
+            Add("t_thermfpv", 1f, 12f, () =>
+                {
+                    Wear(Gear("piej_cross")); _boot.TeleportTo(r.Poi("deco_cumulus")); _boot.SetWeatherOverride("cross_day", 13f, 5); Run(1f);
+                    var at = _boot.Walker.Position;
+                    var th = _boot.Weather.Thermals.Active.Where(m => m.EndAge <= 0f && m.Strength > 1.5f && m.Top - m.Bottom > 250f).OrderBy(m => SN.Vector2.Distance(new SN.Vector2(m.X, m.Z), new SN.Vector2(at.X, at.Z))).First();
+                    float y = th.Bottom + (th.Top - th.Bottom) * 0.7f; var c = ThermalField.CenterAt(th, y);
+                    _boot.StartFlightAt(new SN.Vector3(c.X - 35f, y, c.Y), 0f);
+                }, t => t < 6f ? default : Thermal(t), null);
+            Add("t_posefpv", 0.5f, 22f, () =>
+                {
+                    Wear(Gear("")); var p = r.Poi("atterro_saint_aile"); float x = p.X, z = p.Z + 95f;
+                    _boot.StartFlightAt(new SN.Vector3(x, r.GroundAt(x, z) + 14f, z), 0f);
+                }, t => _boot.Parapente.HeightAboveGround() < 1.3f ? Fly(new FlightInput { BrakesBothKey = true, BrakeFullKey = true }) : default, null);
+
             // ---- montée : speedfly au ras de la pente
             float couloir = r.Poi("deco_couloir_speedfly").HeadingDeg;
             void Speed(string name, float agl, Action<float> view, float dur) => Add(name, 0.8f, dur, () =>

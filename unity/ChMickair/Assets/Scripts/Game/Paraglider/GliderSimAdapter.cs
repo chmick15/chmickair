@@ -258,6 +258,14 @@ namespace ChMickair.Game.Glider
             rot = Conv.ToUnity(pg.Pilot.Orientation);
         }
 
+        /// <summary>Rotation faite en `s` secondes à la vitesse de rotation w (rad/s, repère monde de la simulation), en repère Unity.</summary>
+        public static Quaternion Turned(System.Numerics.Vector3 w, float s)
+        {
+            float a = w.Length() * s;
+            if (a < 1e-6f) return Quaternion.identity;
+            return Conv.ToUnity(System.Numerics.Quaternion.CreateFromAxisAngle(System.Numerics.Vector3.Normalize(w), a));
+        }
+
         /// <summary>Pose de la voile RELATIVE au pilote (repère pilote Unity).</summary>
         public static void CanopyRelative(Paraglider pg, out Vector3 pos, out Quaternion rot)
         {

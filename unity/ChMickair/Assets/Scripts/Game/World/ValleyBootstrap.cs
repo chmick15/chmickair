@@ -1478,6 +1478,10 @@ namespace ChMickair.Game
         public float FreeLaunchHeading => _freeHeading;
 
         /// <summary>Vue courante du mode en cours (à pied ou en vol).</summary>
+        /// <summary>Temps écoulé depuis le dernier pas de simulation (s) : l'aile et sa caméra s'affichent à cet instant, sans à-coup (en vol seulement).</summary>
+        float FlightLeadS => Parapente != null && Parapente.CurrentState == Paraglider.State.Flying ? Clock.Alpha * SimClock.DT * (float)Clock.StepScale : 0f;
+        Vector3 FlightLead => FlightLeadS > 0f ? Conv.ToUnity(Parapente.Pilot.Velocity) * FlightLeadS : Vector3.zero;
+
         public ViewMode View => (ViewMode)GameSettings.ViewMode(CurrentMode == PlayMode.Glider);
 
         /// <summary>V : 1re personne (centrée) → poursuite → 3e personne libre → … ; la vue est mémorisée pour le mode (à pied ou en vol).</summary>
@@ -1614,6 +1618,7 @@ namespace ChMickair.Game
             if (!Application.isPlaying)
             {
                 _wing.StepTime = dt;
+                _wing.LeadS = FlightLeadS;
                 _wing.SyncFromSim();
                 _wing.Refresh();
             }
@@ -1683,18 +1688,18 @@ namespace ChMickair.Game
                     return;
                 }
                 // Poursuite : entre le pilote et la voile, derrière et au-dessus, voile entière dans le cadre.
-                var pilot = Conv.ToUnity(Parapente.PilotWorldPosition());
+                var pilot = Conv.ToUnity(Parapente.PilotWorldPosition()) + FlightLead;
                 // Sous secours : on cadre le pilote ET la coupole (centre à mi-hauteur des suspentes, un peu plus loin) ; la voile
                 // principale, dégonflée puis masquée, ne compte plus. Posé : retour à la poursuite habituelle.
                 bool underRescue = Parapente.CurrentState == Paraglider.State.Rescue;
-                var canopy = Conv.ToUnity(underRescue ? Parapente.RescueDomeWorldPosition() : Parapente.CanopyWorldPosition());
+                var canopy = Conv.ToUnity(underRescue ? Parapente.RescueDomeWorldPosition() : Parapente.CanopyWorldPosition()) + FlightLead;
                 var mid = Vector3.Lerp(pilot, canopy, underRescue ? 0.55f : 0.35f) + Vector3.up * 0.5f;
                 ChaseCamera(mid, Parapente.HeadingDeg, underRescue ? ChaseRescueDist : ChaseGliderDist,
                             underRescue ? ChaseRescueHeight : ChaseGliderHeight, ChaseGliderStiffness, dt);
                 return;
             }
             Vector3 orbitTarget = anchored ? _anchorPos + Vector3.up * AnchorChestHeight
-                                 : _wing != null ? Conv.ToUnity(Parapente.PilotWorldPosition()) + Vector3.up * 0.6f
+                                 : _wing != null ? Conv.ToUnity(Parapente.PilotWorldPosition()) + FlightLead + Vector3.up * 0.6f
                                  : HikerHead();
             Orbit(orbitTarget, _gYaw, _gPitch, _gDist, dt);
         }

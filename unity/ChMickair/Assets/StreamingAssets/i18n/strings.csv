@@ -1203,6 +1203,9 @@ MENU_HUD_REDUCED,Réduite,Reduced,Reducida
 MENU_HUD_IMMERSION,Immersion,Immersion,Inmersión
 MENU_IPS,Afficher les IPS,Show FPS,Mostrar los IPS
 MENU_FOV,Champ de vision (1re personne en vol),"Field of view (1st person, in flight)","Campo de visión (1.ª persona, en vuelo)"
+MENU_HEAD_MOTION,Mouvements de tête (vue pilote),Head movement (pilot view),Movimiento de la cabeza (vista del piloto)
+MENU_HEAD_MOTION_OFF,Coupés,Off,Desactivado
+UI3_SET_FPV,Vue pilote,Pilot view,Vista del piloto
 APP_TITLE,Approche,Approach,Aproximación
 APP_PREP,Préparation,Preparation,Preparación
 APP_GOOD,OK,OK,OK

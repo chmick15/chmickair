@@ -56,9 +56,9 @@ namespace ChMickair.Sim
         /// <summary>Champ de vision horizontal par défaut de la vue pilote (°).</summary>
         public const float DefaultFovDeg = 100f;
         /// <summary>Approche, redressé : un peu plus en retrait, regard vers le terrain ; mains et élévateurs dans le cadre.</summary>
-        public static readonly EyeRig ApproachRig = new EyeRig { OffsetX = 0f, OffsetY = 0.02f, OffsetZ = -0.11f, TiltDownDeg = 18f };
-        /// <summary>Debout / relevé : même cadrage que l'assis (le regard est piloté ailleurs au sol).</summary>
-        public static readonly EyeRig StandingRig = SeatedRig;
+        public static readonly EyeRig ApproachRig = new EyeRig { OffsetX = 0f, OffsetY = 0.02f, OffsetZ = -0.02f, TiltDownDeg = 15f };
+        /// <summary>Debout / relevé : même cadrage que l'approche (le regard est piloté ailleurs au sol).</summary>
+        public static readonly EyeRig StandingRig = ApproachRig;
         /// <summary>Dorsal (figures) : la tête cherche la voile : cadre relevé, un peu moins de recul.</summary>
         public static readonly EyeRig SupineRig = new EyeRig { OffsetX = 0f, OffsetY = 0f, OffsetZ = -0.11f, TiltDownDeg = 8f };
 

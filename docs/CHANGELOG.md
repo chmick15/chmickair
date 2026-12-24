@@ -2,6 +2,13 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-24 — Vue pilote : mains refaites et sensations (lot 2)
+- **Mains en vue pilote** (`PilotRig.BuildGloveFp`) : gant détaillé (manchette tricotée, doigts à trois phalanges, pouce par-dessus, manche de la veste qui recouvre le poignet). La main prolonge l'avant-bras et la poignée s'aligne sur la ligne de frein ; avant, la main restait dressée et le poignet paraissait cassé. En courant (décollage, posé), les mains restent aux commandes et visibles. Vue extérieure inchangée.
+- **Sensations** (`Sim/Pilot/HeadMotion`, pur et testé) : la tête suit le corps avec un petit retard, se tasse sous les G, anticipe le virage (sauf si le joueur regarde ailleurs ou en figure), frémit quand le vent réel varie, encaisse le choc du posé. Quelques centimètres et degrés au plus.
+- **Réglage** : Réglages → Affichage → « Vue pilote » : champ de vision et « Mouvements de tête » (0 à 100 %, 70 % par défaut). « Réduire les effets » les coupe.
+- **Fluidité** : l'aile, le pilote et la caméra s'affichent à l'instant exact de l'image, et non au dernier pas de simulation (`ParagliderView.LeadS`) ; l'avance était irrégulière quand l'affichage n'était pas à 60 ou 120 images par seconde.
+- Bande-annonce : plans en vue pilote refilmés avec les nouvelles mains. Tests : `HeadMotionTests` (7) ; contrôles en vol `PromoCaptures -promoShots t_thermfpv,t_posefpv -promoTrace 1`.
+
 ## 2026-12-24 — Vue pilote réaliste (lot 1) et télésièges reliés à leur câble
 - **Vue pilote** : la caméra était 26 cm derrière et 14 cm au-dessus des yeux ; on regardait par-dessus un corps sans tête, dans une veste vide. Elle est maintenant aux yeux du modèle (14 cm de recul, `PilotPosture.SeatedRig`) et tourner la tête pivote sur place. Champ de vision par défaut : 100° au lieu de 110° (l'ancien défaut enregistré est converti une fois, un autre choix du joueur est gardé).
 - **Corps en vue pilote** (`PilotRig.SyncFirstPersonBody`) : buste lisse et fermé aux couleurs de la veste, avec sangles, zip et radio, à la place de celui du modèle FBX (peu de facettes, encolure ouverte). Bras, gants et jambes restent ceux du modèle. Position calée sur les captures du client : buste plus allongé (+40°), élévateurs en V et suspentes au-dessus de l'horizon, mains à l'extérieur, manches vers les coins, cuisses et vario au centre (`FpHandOffset`, `FpShoulderBack`). La tête garde l'horizon quand l'aile pique (`PilotPosture.HeadPitchDeg`), sauf dans les figures ; à l'approche et à l'arrondi, les mains sont enfin visibles. La vue extérieure ne change pas (`BodyCaptures` : mêmes dégagements).

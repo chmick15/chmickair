@@ -63,6 +63,7 @@ namespace ChMickair.Game.UI
         static int _thermViz;                                         // chantier 5 (P7) : visualisation des colonnes en vol (ThermalVizMode), local
         static bool _miniMap = true, _miniNorth;                     // v22 : mini-carte à pied (J) ; nord en haut (sinon : selon le regard)
         static bool _ips;                                             // ligne IPS / qualité en bas à gauche (masquée par défaut)
+        static float _headMotion = 0.7f;
         static float _fpFov = ChMickair.Sim.PilotPosture.DefaultFovDeg;                                   // champ de vision horizontal de la 1re personne (75 à 120°)
         static int _brakeCap = KeyDosage.DefaultBrakePct, _speedbarCap = KeyDosage.DefaultSpeedbarPct;   // v33 : plafonds clavier (%)
         static float _stickSens = 1f;                                 // v33 : sensibilité du regard au stick droit (0,5 à 2)
@@ -276,6 +277,7 @@ namespace ChMickair.Game.UI
                 if (Mathf.Abs(_fpFov - 110f) < 0.01f) { _fpFov = ChMickair.Sim.PilotPosture.DefaultFovDeg; PlayerPrefs.SetFloat("cm.fpfov", _fpFov); }
                 PlayerPrefs.SetInt("cm.fpfov.v", 2);
             }
+            _headMotion = Mathf.Clamp01(PlayerPrefs.GetFloat("cm.headmotion", 0.7f));
             _pilotKg = Mathf.Clamp(PlayerPrefs.GetFloat("cm.pilotkg", ChMickair.Sim.GearLoadout.DefaultPilotKg), PilotKgMin, PilotKgMin + PilotKgStep * (PilotKgCount - 1));
             Loc.LangIndex = Clamp(PlayerPrefs.GetInt("cm.lang", Loc.LangIndex), 0, 2);
         }
@@ -369,6 +371,20 @@ namespace ChMickair.Game.UI
         public static void SetShowIps(bool on) { Load(); StoreBool(ref _ips, on, "cm.ips"); }
         public static void SetMiniMapOn(bool on) { Load(); StoreBool(ref _miniMap, on, "cm.minimap"); }
         public static void SetMiniMapNorth(bool on) { Load(); StoreBool(ref _miniNorth, on, "cm.minimap_north"); }
+        /// <summary>Mouvements de la tête en vue pilote (lot 2), 0 à 1 ; 0,7 par défaut.</summary>
+        public static float HeadMotion { get { Load(); return _headMotion; } }
+        /// <summary>Intensité appliquée : nulle quand « Réduire les effets » est actif.</summary>
+        public static float HeadMotionActive => ReduceEffects ? 0f : HeadMotion;
+        public static void SetHeadMotion(float v)
+        {
+            Load();
+            v = Mathf.Clamp01(v);
+            if (Mathf.Approximately(_headMotion, v)) return;
+            _headMotion = v;
+            PlayerPrefs.SetFloat("cm.headmotion", v);
+            Changed?.Invoke();
+        }
+
         public static void SetFirstPersonFov(float v)
         {
             Load();
