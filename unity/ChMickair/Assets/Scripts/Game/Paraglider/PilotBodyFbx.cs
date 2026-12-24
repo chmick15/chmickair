@@ -531,6 +531,7 @@ namespace ChMickair.Game.Glider
                 if (!trunk) { limbs.Add(body[i]); limbs.Add(body[i + 1]); limbs.Add(body[i + 2]); }
             }
             s.BodyFp = Derive(src, limbs, src.name + "_membres", slim);
+            SmoothNormals(s.BodyFp);
             hands.AddRange(body);
             s.BodyHands = Derive(src, hands, src.name + "_corps_mains", slim);
         }
@@ -623,6 +624,25 @@ namespace ChMickair.Game.Glider
         /// <summary>Os du tronc (colonne, thorax, clavicules) : son maillage est remplacé en vue 1re personne.</summary>
         static bool IsTrunk(string n) { n = n.ToLowerInvariant(); return n.StartsWith("spine") || n.StartsWith("chest") || n.StartsWith("shoulder"); }
 
+        /// <summary>Normales lissées entre sommets confondus (coutures d'atlas, arêtes dures du modèle), et tangentes pour le relief : vu de près, plus de facettes.</summary>
+        static void SmoothNormals(Mesh mesh)
+        {
+            var v = mesh.vertices; var tri = mesh.triangles;
+            var sum = new Dictionary<Vector3Int, Vector3>();
+            float size = Mathf.Max(1e-6f, mesh.bounds.size.magnitude);
+            Vector3Int Key(Vector3 p) => Vector3Int.RoundToInt(p / size * 20000f);
+            for (int i = 0; i < tri.Length; i += 3)
+            {
+                var a = v[tri[i]]; var b = v[tri[i + 1]]; var c = v[tri[i + 2]];
+                var n = Vector3.Cross(b - a, c - a);   // pondérée par la surface
+                for (int e = 0; e < 3; e++) { var k = Key(v[tri[i + e]]); sum.TryGetValue(k, out var s); sum[k] = s + n; }
+            }
+            var o = mesh.normals;
+            foreach (int i in new HashSet<int>(tri)) if (sum.TryGetValue(Key(v[i]), out var s) && s.sqrMagnitude > 1e-20f) o[i] = s.normalized;
+            mesh.normals = o;
+            mesh.RecalculateTangents();
+        }
+
         bool _fpBody;
         /// <summary>Vue 1re personne : seuls les bras et les jambes du modèle sont dessinés (PilotRig montre son buste lisse).</summary>
         public void SetFirstPerson(bool on)
@@ -630,6 +650,25 @@ namespace ChMickair.Game.Glider
             if (on == _fpBody) return;
             _fpBody = on;
             BodyRenderer.sharedMesh = on ? _s.BodyFp : _s.Body;
+            if (on) ApplyFpMaterial();
+            else
+            {
+                BodyRenderer.sharedMaterial = _look != null ? _look : _s.Mat;
+                Kill(_fpMat); _fpMat = null;
+            }
+        }
+
+        Material _fpMat;
+        /// <summary>Vue pilote : la tenue du modèle, avec le relief d'un tissu porté (plis des manches et du pantalon).</summary>
+        void ApplyFpMaterial()
+        {
+            Kill(_fpMat);
+            _fpMat = new Material(_look != null ? _look : _s.Mat) { name = "PilotFbx_VuePilote" };
+            _fpMat.SetTexture("_BumpMap", GliderMaterials.BodyFoldsNormal());
+            _fpMat.SetFloat("_BumpScale", 0.6f);
+            _fpMat.SetFloat("_Smoothness", 0.2f);
+            _fpMat.EnableKeyword("_NORMALMAP");
+            BodyRenderer.sharedMaterial = _fpMat;
         }
 
         static bool HeadOrNeck(string n) => PilotBodyRig.IsHeadBone(n) || PilotBodyRig.IsNeckBone(n);
@@ -749,7 +788,7 @@ namespace ChMickair.Game.Glider
             var mat = LookMaterial(_s, Sex, look);
             if (mat == _look) return;
             _look = mat;
-            BodyRenderer.sharedMaterial = mat;
+            if (!_fpBody) BodyRenderer.sharedMaterial = mat; else ApplyFpMaterial();
             HeadRenderer.sharedMaterial = mat;
         }
 

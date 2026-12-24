@@ -258,6 +258,7 @@ namespace ChMickair.Game
             Trails = new TrailNetwork(Region);
             var npcs = new Npcs(Region);
             var hamlets = new Hamlets(Region, npcs);
+            ChMickair.Game.Glider.GliderMaterials.PrewarmFirstPerson();   // matières de la vue pilote, calculées à côté pendant le chargement
             var cable = new CableCar(Region);
             // v33 : deux télésièges (Venturi, Cumulus), pilotés avec le téléphérique par LiftNetwork.
             var chairs = new List<CableCar>();

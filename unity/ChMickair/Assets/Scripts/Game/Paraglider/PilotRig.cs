@@ -626,7 +626,7 @@ namespace ChMickair.Game.Glider
             _harn = GliderMaterials.Lit("Harness", HarnessColor, 0.22f, 0f, 4, 5f, 0.9f);
             _harnSmooth = GliderMaterials.Lit("HarnessSmooth", HarnessColor * 0.85f, 0.3f, 0f, 1, 30f, 0.5f);
             _harnAcc = GliderMaterials.Lit("HarnessAcc", HarnessAccent, 0.35f);
-            _web = GliderMaterials.Lit("Webbing", new Color(0.04f, 0.04f, 0.045f), 0.25f, 0f, 2, 8f, 0.8f);
+            _web = GliderMaterials.WebbingMaterial();
             _metal = GliderMaterials.Lit("Metal", new Color(0.78f, 0.79f, 0.81f), 0.82f, 1f);
             _plastic = GliderMaterials.Lit("Plastic", new Color(0.06f, 0.06f, 0.07f), 0.45f);
             _rubber = GliderMaterials.Lit("Rubber", new Color(0.05f, 0.045f, 0.04f), 0.15f, 0f, 3, 4f, 0.6f);
@@ -664,6 +664,7 @@ namespace ChMickair.Game.Glider
             _collar = _fbx != null ? Proxy("Collar") : BuildCollar();   // corps FBX : le cou et le col sont ceux du modèle
             _torso = BuildTorso(!Hiker, st.Jacket);
             _torsoFp = null;   // reconstruit à la demande (vue 1re personne)
+            if (_fbx != null && !Hiker) GliderMaterials.PrewarmFirstPerson();
             _builtChar = CharacterLook;
             if (CharacterLook) AddAccessory(_torso, "CeintureModelee", _fbx != null && _fbx.HasTorso ? FbxBeltKit() : BeltKit(), _belt, _gadget, _screen);   // v30 : ceinture marron à poches ; v32 : émetteur vert
             if (Accessories.Radio) AddAccessory(_torso, "Radio", RadioKit(), _plastic, _toggle);
@@ -1121,7 +1122,14 @@ namespace ChMickair.Game.Glider
             bool on = FirstPersonBody;
             if (on && _torsoFp == null)
             {
-                if (_jacketFp == null) _jacketFp = GliderMaterials.Lit("JacketFp", Jacket, 0.18f, 0f, 1, 12f, 0.25f);
+                if (_jacketFp == null)
+                {
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    GliderMaterials.TorsoCloth(out var ta, out var tn);
+                    GliderMaterials.BodyFoldsNormal();
+                    Debug.Log("[Ch'Mickair] Matières de la vue pilote : " + clock.ElapsedMilliseconds + " ms");
+                    _jacketFp = GliderMaterials.Cloth("JacketFp", Jacket, ta, tn, 0.9f, 0.20f);
+                }
                 _torsoFp = BuildTorso(true, Styles.Jacket, true);
                 for (int i = 0; i < 2; i++) _gloveFp[i] = BuildGloveFp(i, Styles.Gloves);
             }
@@ -1253,7 +1261,8 @@ namespace ChMickair.Game.Glider
             if (_fbx == null)   // corps FBX : le buste, la veste et ses coutures sont ceux du modèle ; seules les sangles de la sellette restent
             {
                 k.Sub = 0;
-                k.Loft(c, r, u, rad, 24, 2.6f);
+                k.Loft(c, r, u, rad, fp ? 40 : 24, 2.6f);
+                int bodyVerts = k.V.Count;
                 if (CharacterLook)
                 {
                     // v30 : haut court : le ventre reste visible, en peau (sous-maillage 1). v32, passe 2 : bande nette entre
@@ -1277,6 +1286,8 @@ namespace ChMickair.Game.Glider
                     k.RoundBox(new Vector3(-0.085f, 0.36f, 0.135f), new Vector3(0.045f, 0.03f, 0.008f), Quaternion.Euler(-8f, -12f, 0f), 5f);
                     k.RoundBox(new Vector3(-0.085f, 0.20f, 0.128f), new Vector3(0.040f, 0.014f, 0.006f), Quaternion.identity, 3f);
                 }
+                // Vue pilote : poitrine, poches et ourlet prennent le tissu à leur place sur le buste (sinon chaque pièce porte toutes les coutures).
+                if (fp) for (int i = bodyVerts; i < k.V.Count; i++) k.UV[i] = new Vector2(0.75f + k.V[i].x * 0.94f, Mathf.Clamp01((k.V[i].y + 0.03f) / 0.585f));
                 // fermeture éclair (bande sombre devant)
                 k.Sub = 3;
                 k.Strap(new[] { new Vector3(0f, CharacterLook ? 0.12f : 0.08f, 0.126f), new Vector3(0f, 0.20f, 0.122f), new Vector3(0f, 0.32f, 0.140f), new Vector3(0f, 0.42f, 0.123f), new Vector3(0f, 0.52f, 0.068f) },
@@ -2987,11 +2998,11 @@ namespace ChMickair.Game.Glider
             k.RoundBox(new Vector3(0f, 0.044f, 0f), new Vector3(0.16f, 0.012f, 0.08f), Quaternion.identity, 6f, 14, 6);
             // vario
             k.Sub = 2;
-            k.RoundBox(new Vector3(0.02f, 0.066f, -0.005f), new Vector3(0.058f, 0.013f, 0.042f), Quaternion.identity, 6f, 14, 6);
+            k.RoundBox(new Vector3(0f, 0.066f, -0.005f), new Vector3(0.096f, 0.013f, 0.066f), Quaternion.identity, 7f, 20, 8);
             // écran (quad avec UV explicites, lisible depuis le pilote)
             k.Sub = 3;
-            float w = 0.047f, d = 0.031f, y = 0.0795f;
-            var o = new Vector3(0.02f, y, -0.005f);
+            float w = 0.081f, d = 0.054f, y = 0.0797f;   // écran 3:2, agrandi (lot 3) : il se lit depuis les yeux
+            var o = new Vector3(0f, y, -0.005f);
             int i0 = k.Add(o + new Vector3(-w, 0, -d), new Vector2(0, 0));
             int i1 = k.Add(o + new Vector3(w, 0, -d), new Vector2(1, 0));
             int i2 = k.Add(o + new Vector3(w, 0, d), new Vector2(1, 1));
@@ -4031,7 +4042,7 @@ namespace ChMickair.Game.Glider
                 GliderMaterials.Lit("Harness", hc, 0.22f, 0f, 4, 5f, 0.9f),
                 GliderMaterials.Lit("HarnessSmooth", hc * 0.85f, 0.3f, 0f, 1, 30f, 0.5f),
                 GliderMaterials.Lit("HarnessAcc", new Color(1.0f, 0.45f, 0.08f), 0.35f),
-                GliderMaterials.Lit("Webbing", new Color(0.04f, 0.04f, 0.045f), 0.25f, 0f, 2, 8f, 0.8f),
+                GliderMaterials.WebbingMaterial(),
                 GliderMaterials.Lit("Metal", new Color(0.78f, 0.79f, 0.81f), 0.82f, 1f),
                 GliderMaterials.Lit("SacToile", new Color(0.085f, 0.09f, 0.10f), 0.18f, 0f, 1, 14f, 0.6f),
             };

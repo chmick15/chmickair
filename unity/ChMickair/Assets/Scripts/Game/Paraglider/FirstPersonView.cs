@@ -58,6 +58,7 @@ namespace ChMickair.Game.Glider
             SnapRig();
             _cam = GetComponent<Camera>();
             _cam.nearClipPlane = 0.03f;
+            ChMickair.Game.UI.GameSettings.SetNearShadows(true);
             SetHeadVisible(false);
         }
 
@@ -67,6 +68,7 @@ namespace ChMickair.Game.Glider
 
         void OnDisable()
         {
+            ChMickair.Game.UI.GameSettings.SetNearShadows(false);
             SetHeadVisible(true);
             if (_cam == null) _cam = GetComponent<Camera>();
             if (_cam != null) _cam.fieldOfView = WalkFovDeg;
@@ -95,6 +97,7 @@ namespace ChMickair.Game.Glider
         void Update()
         {
             if (!Application.isPlaying) return;
+            ChMickair.Game.UI.GameSettings.SetNearShadows(true);   // suit un changement de préréglage
             var mouse = Mouse.current;
             // Regard à la souris sans clic : curseur verrouillé en jeu (bouton droit gardé en repli).
             if (mouse != null && (mouse.rightButton.isPressed || Cursor.lockState == CursorLockMode.Locked))

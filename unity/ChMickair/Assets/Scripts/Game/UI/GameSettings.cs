@@ -572,6 +572,22 @@ namespace ChMickair.Game.UI
             if (urp.msaaSampleCount != g.Msaa) urp.msaaSampleCount = g.Msaa;
         }
 
+        static bool _nearShadows, _splitsKnown;
+        static float _split2; static Vector2 _split3; static Vector3 _split4;
+        /// <summary>Vue pilote (lot 3) : la première cascade d'ombres est réservée aux 12 premiers mètres, pour des ombres nettes sur les mains, la veste et la sellette
+        /// (sinon elle couvre une cinquantaine de mètres : l'ombre d'un élévateur n'y fait pas un pixel). Même nombre de cascades, même définition.</summary>
+        public static void SetNearShadows(bool on)
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
+            if (!_splitsKnown) { _split2 = urp.cascade2Split; _split3 = urp.cascade3Split; _split4 = urp.cascade4Split; _splitsKnown = true; }
+            float near = 12f / Mathf.Max(20f, urp.shadowDistance);
+            if (on == _nearShadows && (!on || Mathf.Approximately(urp.cascade2Split, near))) return;
+            _nearShadows = on;
+            urp.cascade2Split = on ? near : _split2;
+            urp.cascade3Split = on ? new Vector2(near, 0.22f) : _split3;
+            urp.cascade4Split = on ? new Vector3(near, 0.11f, 0.38f) : _split4;
+        }
+
         /// <summary>VSync et limite d'images (v20). Sans effet sur la fenêtre.</summary>
         public static void ApplyDisplay()
         {

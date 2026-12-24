@@ -131,3 +131,12 @@ pilote, G, vitesse de virage, variation du vent. Bornes : 5,5 cm, menton 4,5°, 
 **Pratique.** Réglages → Affichage → « Vue pilote ». Vole en thermique avec « Mouvements de tête » à 0 %, puis à 100 %.
 
 **Exercice.** À quoi sert de couper l'anticipation du virage quand le joueur tourne la tête à la souris ? (Réponse : sinon le jeu et le joueur bougeraient la vue en même temps.)
+
+## 10. Matières, lot 3 (2026-12-24)
+
+**Explication.** À 30 cm des yeux, une couleur unie paraît en plastique. Le relief vient de textures calculées par le jeu (aucun fichier, aucune licence) : plis, coutures, ripstop pour le buste (1024 px, une tuile = tout le buste),
+plis répétés pour les manches et le pantalon, chevrons pour les sangles. Le vario garde une valeur moyenne par seconde et dessine 30 barres : au-dessus de la ligne, ça monte.
+
+**Pratique.** Fais trois tours dans un thermique et lis l'historique du vario : le côté du cercle qui monte le mieux se voit dans les barres.
+
+**Exercice.** Pourquoi réserver une cascade d'ombres aux 12 premiers mètres ? (Réponse : une carte d'ombres a un nombre fixe de pixels ; étalée sur 50 m, l'ombre d'une sangle de 2 cm disparaît.)

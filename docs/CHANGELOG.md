@@ -2,6 +2,13 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-24 — Vue pilote : matières (lot 3)
+- **Veste et pantalon** : plis d'un tissu porté, coutures piquées, ombre sous les bretelles ; manches et pantalon du modèle lissés (plus de facettes) et plissés. En vue pilote seulement (`GliderMaterials.TorsoCloth`, `BodyFoldsNormal`, `PilotBodyFbx.SmoothNormals`).
+- **Sangles et élévateurs** : tissage en chevrons, gris sombre au lieu de noir uni (`WebbingMaterial`), dans toutes les vues.
+- **Vario de sellette** : écran agrandi, unités écrites (m/s, m, km/h), valeurs jusqu'à 19,9 m/s, et historique **réel** des 30 dernières secondes (c'était un dessin fixe).
+- **Ombres nettes de près** : en vue pilote, la première cascade d'ombres est réservée aux 12 premiers mètres (`GameSettings.SetNearShadows`), rendue au réglage normal en vue extérieure.
+- Textures calculées sur d'autres fils pendant le chargement (`PrewarmFirstPerson`) : 16 ms au premier passage en vue pilote, au lieu de 1,7 s.
+
 ## 2026-12-24 — Vue pilote : mains refaites et sensations (lot 2)
 - **Mains en vue pilote** (`PilotRig.BuildGloveFp`) : gant détaillé (manchette tricotée, doigts à trois phalanges, pouce par-dessus, manche de la veste qui recouvre le poignet). La main prolonge l'avant-bras et la poignée s'aligne sur la ligne de frein ; avant, la main restait dressée et le poignet paraissait cassé. En courant (décollage, posé), les mains restent aux commandes et visibles. Vue extérieure inchangée.
 - **Sensations** (`Sim/Pilot/HeadMotion`, pur et testé) : la tête suit le corps avec un petit retard, se tasse sous les G, anticipe le virage (sauf si le joueur regarde ailleurs ou en figure), frémit quand le vent réel varie, encaisse le choc du posé. Quelques centimètres et degrés au plus.
