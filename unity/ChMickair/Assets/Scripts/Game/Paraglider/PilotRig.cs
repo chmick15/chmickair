@@ -154,6 +154,39 @@ namespace ChMickair.Game.Glider
         /// <summary>Orientation de la vue sans le regard libre (repère du pilote) : le recul de la caméra 1re personne s'y applique,
         /// si bien que tourner la tête fait pivoter la vue sur place.</summary>
         public Quaternion ViewBaseLocal { get; private set; } = Quaternion.identity;
+        /// <summary>Hauteur du sol (x, z du monde) : les pieds du pilote debout se posent sur la pente. Null : sol plat à la racine.</summary>
+        public System.Func<float, float, float> GroundAt;
+        readonly float[] _footDy = new float[2], _footTilt = new float[2];
+
+        /// <summary>Sol sous une semelle : hauteur à laquelle elle se pose sans s'enfoncer (dévers sur la largeur du pied, semelle inclinée autour de la cheville) et pente (°) vers l'avant.</summary>
+        internal static float SoleHeight(System.Func<float, float, float> ground, Vector3 p, Vector3 fwd, out float tiltDeg)
+        {
+            float toe = ground(p.x + fwd.x * 0.17f, p.z + fwd.z * 0.17f), heel = ground(p.x - fwd.x * 0.08f, p.z - fwd.z * 0.08f), mid = ground(p.x, p.z);
+            float side = Mathf.Abs(ground(p.x + fwd.z * 0.05f, p.z - fwd.x * 0.05f) - ground(p.x - fwd.z * 0.05f, p.z + fwd.x * 0.05f)) * 0.5f;
+            float slope = Mathf.Clamp((toe - heel) / 0.25f, -0.7f, 0.7f);
+            tiltDeg = Mathf.Atan(slope) * Mathf.Rad2Deg;
+            float bump = Mathf.Max(0f, mid - Mathf.Lerp(heel, toe, 0.08f / 0.25f));   // bosse sous le milieu du pied
+            return Mathf.Lerp(heel, toe, 0.08f / 0.25f) + bump + Mathf.Min(side, 0.04f) + 0.09f * (Mathf.Sqrt(1f + slope * slope) - 1f);
+        }
+
+        /// <summary>Écart de hauteur (m) et pente (°) du sol sous chaque pied, par rapport au point d'appui du pilote. Nuls en l'air (redressé avant le posé) et loin du sol.</summary>
+        void ReadFeet(bool grounded, float strideL, float strideR)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                _footDy[i] = _footTilt[i] = 0f;
+                if (!grounded || GroundAt == null) continue;
+                var root = transform.TransformPoint(new Vector3(0f, FeetLocalY, 0f));
+                float g0 = GroundAt(root.x, root.z), lift = root.y - g0;
+                float near = 1f - Mathf.Clamp01((Mathf.Abs(lift) - 0.12f) / 0.18f);   // le pied quitte le sol en douceur quand le pilote s'envole
+                if (near <= 0f) continue;
+                var p = transform.TransformPoint(new Vector3(i == 0 ? -0.11f : 0.11f, FeetLocalY, 0.02f + (i == 0 ? strideL : strideR)));
+                var f = transform.forward; f.y = 0f; f.Normalize();
+                _footDy[i] = near * Mathf.Clamp(SoleHeight(GroundAt, p, f, out float tilt) - root.y, -0.32f, 0.32f);
+                _footTilt[i] = near * tilt;
+            }
+        }
+
         /// <summary>Vue 1re personne active sur ce pilote : les mains se tiennent un peu plus devant (FpHandOffset), dans le champ des yeux.
         /// En vue extérieure, la pose est inchangée.</summary>
         public bool FirstPersonBody;
@@ -3496,6 +3529,10 @@ namespace ChMickair.Game.Glider
             float rise = pose.Standing && !pose.Lying && pose.LyingFraction > 0f && pose.LyingFraction < 1f
                 ? Mathf.Sin(Mathf.PI * pose.LyingFraction) : 0f;
             if (walking) hipC += Vector3.up * (0.018f * amp * Mathf.Cos(2f * ph));   // rebond du bassin à chaque pas
+            float strideNow = amp * (0.07f + 0.15f * run);
+            ReadFeet(walking, strideNow * Mathf.Sin(ph), strideNow * Mathf.Sin(ph + Mathf.PI));
+            // Pente : le bassin descend jusqu'à ce que le pied le plus bas touche ; l'autre jambe plie.
+            hipC += Vector3.up * Mathf.Min(0f, Mathf.Min(_footDy[0], _footDy[1]));
             HipLocal = hipC;
             float runLean = amp * (4f + 11f * run);                              // buste penché vers l'avant (°)
             float recline = Mathf.Lerp(pose.Standing ? 4f : ReclineDeg + sb * 8f, -12f, kn);
@@ -3847,7 +3884,8 @@ namespace ChMickair.Game.Glider
                     float stride = amp * (0.07f + 0.15f * run);
                     float lift = amp * (0.015f + 0.08f * run) * swing;
                     toePitch = walking ? 22f * amp * swing : 0f;
-                    var stand = new Vector3(side * 0.11f, FeetLocalY + AnkleH + lift, 0.02f + stride * Mathf.Sin(a));
+                    var stand = new Vector3(side * 0.11f, FeetLocalY + AnkleH + lift + _footDy[i], 0.02f + stride * Mathf.Sin(a));
+                    toePitch -= _footTilt[i];   // la semelle suit la pente
                     ankleT = rise > 0f ? Vector3.Lerp(stand, new Vector3(side * 0.12f, -0.55f, 0.30f), rise * 0.85f) : stand;
                 }
                 else

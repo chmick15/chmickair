@@ -350,7 +350,16 @@ namespace ChMickair.Game.Play
         }
 
         /// <summary>Nombre de chevauchements entre éléments visibles du HUD (0 attendu). Journalise chaque paire.</summary>
-        public int HudOverlapCount(string tag) => HudOverlapCheck.Check(_hudBlocks, _root, tag, false);
+        public int HudOverlapCount(string tag)
+        {
+            // Guidage et panneau de mission : dans d'autres canevas, ils échappaient au contrôle (texte sur texte au décrochage, 24/12/2026).
+            var all = new List<(string Name, RectTransform Rt)>(_hudBlocks);
+            if (GuidePanel != null) all.Add(("guidage", GuidePanel));
+            if (_owner.Missions != null && _owner.Missions.TaskPanel != null) all.Add(("mission", _owner.Missions.TaskPanel));
+            return HudOverlapCheck.Check(all, _root, tag, false);
+        }
+
+        RectTransform GuidePanel => (_owner.Missions != null ? _owner.Missions.GuidePanel : null) ?? (_owner.Competitions != null ? _owner.Competitions.GuidePanel : null);
 
         // ------------------------------------------------------------------
         // Reconstruction (changement de langue) : l'état des menus est conservé
@@ -464,7 +473,12 @@ namespace ChMickair.Game.Play
         {
             left = _owner.Online != null && _owner.Online.RoundRunning ? 494f : MessageZones.StackLeft;
             right = CanvasW - (MessageZones.RefW - MessageZones.StackRight) - 36f;   // marge du fond de texte comprise
+            // 24/12/2026 : le panneau de mission ou de leçon descend jusque-là : l'aide se met à sa droite.
+            if (_owner.Missions != null) left = Mathf.Max(left, _owner.Missions.FlightPanelRightPx + 24f);
         }
+
+        /// <summary>Haut souhaité de l'alerte de chute (px depuis le haut) ; la pile du haut la pousse plus bas s'il le faut.</summary>
+        float _sinkTop;
 
         void LayoutZones(bool hike)
         {
@@ -509,12 +523,26 @@ namespace ChMickair.Game.Play
                 UiKit.Place(rr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - half, -y), new Vector2(helpRight - helpLeft, _radio.FitTo(helpRight - helpLeft)));
                 y = HudLayout.Below(y, rr.sizeDelta.y, MessageZones.StackGap);
             }
+            // 24/12/2026 : guidage (balise, cible) puis état de la voile, l'un sous l'autre : « DÉCROCHAGE » s'écrivait sur le guidage.
+            // Sous le panneau de mission, la bande reprend toute sa largeur (le guidage, 600 px, touchait le vario).
+            float bandX = (MessageZones.StackLeft + helpRight) * 0.5f - half;
+            var task = _owner.Missions != null ? _owner.Missions.TaskPanel : null;
+            if (task != null && task.gameObject.activeInHierarchy) y = Mathf.Max(y, HudLayout.Below(-task.anchoredPosition.y, task.sizeDelta.y, MessageZones.StackGap));
+            var guide = GuidePanel;
+            if (guide != null)
+            {
+                guide.anchoredPosition = new Vector2(bandX, -y);
+                y = HudLayout.Below(y, guide.sizeDelta.y, MessageZones.StackGap);
+            }
             if (_gauges.Status.gameObject.activeInHierarchy)
             {
-                _gauges.Status.rectTransform.anchoredPosition = new Vector2(0f, -y);
+                _gauges.Status.rectTransform.anchoredPosition = new Vector2(bandX, -y);
                 y = HudLayout.Below(y, MessageZones.StatusHeight, MessageZones.StackGap);
             }
             if (_recPanel.gameObject.activeInHierarchy) _recPanel.anchoredPosition = new Vector2(0f, -y);
+            // Alerte de chute : ancrée en haut comme le reste de la pile, donc jamais sur le guidage ni sur l'état de la voile.
+            if (_sinkBanner.gameObject.activeSelf)
+                UiKit.Place(_sinkBanner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(bandX, -Mathf.Max(y, _sinkTop)), _sinkBanner.rectTransform.sizeDelta);
         }
 
         /// <summary>Téléportation hors menus (captures, outils) : la découverte est notée.</summary>

@@ -35,6 +35,7 @@ namespace ChMickair.Game.Audio
         // Niveaux des sources (avant le mixeur, 0..1).
         const float BeepPeak = 0.6f, SinkPeak = 0.5f, WindLevel = 0.5f, WindAmbLevel = 0.3f, InflateLevel = 0.5f;
         const float FlapLevel = 0.6f, StepLevel = 0.7f, BreathLevel = 0.35f, BirdLevel = 0.45f, BellLevel = 0.3f, UiLevel = 0.8f;
+        const float LineHumLevel = 0.16f, CreakLevel = 0.30f;   // lot 4 : vue pilote seulement, discrets sous le vent
         const float RustleLevel = 0.5f;         // v23 : froissement du pliage et de l'étalage
 
         const float StrideM = 0.8f;            // longueur d'un pas (m)
@@ -48,7 +49,9 @@ namespace ChMickair.Game.Audio
         AudioMixer _mixer;
         Voices _fx, _canopyFx, _ambient, _ui;
         ProceduralTone _beep, _sink;
-        AudioSource _wind, _windAmb, _inflate, _rustle;
+        AudioSource _wind, _windAmb, _inflate, _rustle, _lineHum;
+        readonly HarnessCreak _creak = new HarnessCreak();
+        float _lineVol, _flowDeg;
         AudioLowPassFilter _windLowPass;
         readonly VarioSound _vario = new VarioSound();
 
@@ -114,6 +117,7 @@ namespace ChMickair.Game.Audio
             _windAmb = Loop(transform, "Vent d'altitude", SoundBank.Wind, ambiance, spatial: false);
             _inflate = Loop(transform, "Gonflage", SoundBank.Inflate, effets, spatial: true);
             _rustle = Loop(transform, "Froissement", SoundBank.Rustle, effets, spatial: true);
+            _lineHum = Loop(transform, "Suspentes", SoundBank.LineHum, effets, spatial: false);
             _fx = new Voices(transform, "Effets", effets, 6, spatial: false);
             _canopyFx = new Voices(transform, "Claquements de voile", effets, 4, spatial: true);
             _ambient = new Voices(transform, "Ambiance", ambiance, 4, spatial: false);
@@ -248,6 +252,33 @@ namespace ChMickair.Game.Audio
             _wind.volume = Mathf.Clamp01(_windVol * gain * WindLaw.Flutter(Time.unscaledTime, WindLaw.FlutterDepth(air)));
             _wind.pitch = WindLaw.Pitch(air);
             _windLowPass.cutoffFrequency = WindLaw.CutoffHz(air);
+
+            // Vue pilote (lot 4) : l'oreille exposée au vent, le sifflement des suspentes, les grincements de la sellette.
+            bool ears = firstPerson && glider && p.CurrentState == Paraglider.State.Flying;
+            var cam = ValleyBootstrap.Instance.Cam;
+            float flow = 0f;
+            if (ears && cam != null)
+            {
+                var v = Conv.ToUnity(p.Pilot.Velocity); v.y = 0f;
+                var f = cam.transform.forward; f.y = 0f;
+                if (v.sqrMagnitude > 4f && f.sqrMagnitude > 0.02f) flow = Vector3.SignedAngle(f, v, Vector3.up);
+            }
+            _flowDeg = Mathf.MoveTowardsAngle(_flowDeg, flow, dt * 360f);
+            _wind.panStereo = ears ? PilotEarLaw.Pan(_flowDeg) : 0f;
+            if (ears)
+            {
+                _wind.volume = Mathf.Clamp01(_wind.volume * PilotEarLaw.Gain(_flowDeg));
+                _windLowPass.cutoffFrequency = Mathf.Clamp(WindLaw.CutoffHz(air) * PilotEarLaw.Brightness(_flowDeg), 250f, 8000f);
+            }
+            _lineVol = Mathf.MoveTowards(_lineVol, ears && world ? PilotEarLaw.LineLoudness(air, p.GLoad) * LineHumLevel : 0f, dt * 0.5f);
+            _lineHum.volume = _lineVol;
+            _lineHum.pitch = PilotEarLaw.LinePitch(air, p.GLoad);
+            if (ears && world)
+            {
+                float creak = _creak.Step(dt, p.GLoad, p.WeightShiftActual);
+                if (creak > 0f) _fx.Play(SoundBank.Creaks[Random.Range(0, SoundBank.Creaks.Length)], CreakLevel * creak, Random.Range(0.88f, 1.12f));
+            }
+            else _creak.Reset();
 
             // Pliage et étalage (v23) : froissement doux de tissu pendant toute l'action (la voile se plie ou se déplie),
             // sans claquements : le pliage n'en produit pas. Le volume monte et descend en douceur.

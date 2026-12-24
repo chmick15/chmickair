@@ -38,6 +38,7 @@ namespace ChMickair.Game.Competition
         readonly MissionScene _scene;
         readonly CompetitorViews _views;
         readonly GateGuide _guide;
+        public RectTransform GuidePanel => _guide.ShownPanel;
         // v27 : objets de l'avance rapide, créés une fois (ils servaient à chaque image).
         readonly Stopwatch _fastClock = new Stopwatch();
         readonly Func<bool> _approachStop;

@@ -226,7 +226,7 @@ namespace ChMickair.Game.UI
             {
                 int idx = i;
                 _lang[i] = UiKit.Button(main, Loc.Names[i], UiTheme.Size(TextSize.Caption), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                                        new Vector2(-600f + i * 156f, -40f), new Vector2(148f, 40f), () => GameSettings.SetLanguage(idx));
+                                        new Vector2(-690f + i * 186f, -40f), new Vector2(178f, 40f), () => GameSettings.SetLanguage(idx));
                 // V33-LISIBILITE : la langue choisie porte une coche (la couleur dorée n'est plus seule à le dire).
                 var tick = Widgets.Icon(_lang[i].transform, IconKind.Check, UiTheme.Ink, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(14f, 14f));
                 tick.name = "Coche";

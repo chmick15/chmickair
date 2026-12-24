@@ -92,7 +92,7 @@ namespace ChMickair.Game.UI
         Button _resume, _bulletin, _quit, _newDay, _testCoins, _varioTest;
         UiKit.Check _accessible, _incidents, _fatigue, _ips;
         /// <summary>v22 : mini-carte à pied (on/off, nord en haut) et nom du pilote (Réglages).</summary>
-        UiKit.Check _miniMap, _miniNorth, _gameMusic;   // _gameMusic : musique d'accompagnement en vol (v25)
+        UiKit.Check _miniMap, _miniNorth, _gameMusic, _visorEdge;   // _gameMusic : musique d'accompagnement en vol (v25)
         TMP_InputField _pilotName;
         // Code secret (v23) : carte de Réglages sous le nom du pilote (« bicicleta » débloque le vélo).
         TMP_InputField _secretField;
@@ -682,6 +682,9 @@ namespace ChMickair.Game.UI
                 UiKit.SetText(_miniMap.Text, Loc.Get("MINIMAP_ON"));
                 UiKit.Refresh(_miniNorth);
                 UiKit.SetText(_miniNorth.Text, Loc.Get("MINIMAP_NORTH"));
+                _visorEdge.On = GameSettings.VisorEdge;
+                UiKit.Refresh(_visorEdge);
+                UiKit.SetText(_visorEdge.Text, Loc.Get("MENU_VISOR_EDGE"));
             }
             _fov.Set((GameSettings.FirstPersonFov - 75f) / 45f);
             UiKit.SetText(_fovValue, Mathf.RoundToInt(GameSettings.FirstPersonFov).ToString() + " °");

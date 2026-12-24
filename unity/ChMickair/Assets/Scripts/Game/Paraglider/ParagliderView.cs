@@ -257,6 +257,7 @@ namespace ChMickair.Game.Glider
         {
             long pm0 = System.GC.GetTotalMemory(false);
             if (Wing == null) return;
+            if (Pilot != null && Pilot.GroundAt != GroundHeight) Pilot.GroundAt = GroundHeight;
             // Secours ouvert (v19) : la voile principale ne se montre pas ; la coupole du secours prend sa place.
             bool rescue = Sim != null && Sim.CurrentState == Paraglider.State.Rescue;
             // Refonte du secours (§ 3d) : la voile principale se dégonfle (écrasée, elle retombe derrière le pilote) puis disparaît.

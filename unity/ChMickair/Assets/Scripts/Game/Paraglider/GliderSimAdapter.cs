@@ -36,7 +36,7 @@ namespace ChMickair.Game.Glider
         float[] _panelEta = { 0f };
         float[] _chordRatio = { 2.65f };
         float[] _inflation = { 1f };
-        float _figure, _figureT;   // voile tenue ouverte par une figure de voltige (0..1), temps de la dernière mise à jour
+        float _figure, _figureT; float _heli;   // voile tenue ouverte par une figure de voltige (0..1), temps de la dernière mise à jour
         Func<float, Pose> _restPose;
 
         public struct Pose
@@ -140,13 +140,15 @@ namespace ChMickair.Game.Glider
             // v26 : un caisson décroché (sim : PanelStall) se vide en partie : le bord d'attaque se creuse, la voile se déforme.
             // Rendu seulement : la simulation (portance, polaire) n'en dépend pas.
             // Looping, SAT, infinity, spirale : la force centrifuge garde la voile ouverte et chargée. La simulation y vide des caissons (freins à fond) :
-            // affichés tels quels, ils chiffonnaient toute la voile en boule. Rendu seulement ; l'hélicoptère, voile décrochée, garde sa déformation.
+            // affichés tels quels, ils chiffonnaient toute la voile en boule. Rendu seulement.
+            // Hélicoptère : la voile tourne à plat, au bord du décrochage mais ouverte d'un bout à l'autre ; elle garde un peu plus de creux que dans les autres figures.
             var mode = pg.Acro.Mode;
             bool loaded = mode == AcroMode.Loop || mode == AcroMode.Sat || mode == AcroMode.Infinity || mode == AcroMode.Spiral;
             float dt = Mathf.Clamp((float)pg.TimeS - _figureT, 0f, 0.1f);
             _figureT = (float)pg.TimeS;
             _figure = Mathf.MoveTowards(_figure, loaded ? 1f : 0f, dt * (loaded ? 6f : 0.8f));
-            float floor = pg.CurrentState == Paraglider.State.Flying ? 0.92f * Mathf.SmoothStep(0f, 1f, _figure) : 0f;
+            _heli = Mathf.MoveTowards(_heli, mode == AcroMode.Helicopter ? 1f : 0f, dt * (mode == AcroMode.Helicopter ? 2.5f : 0.8f));
+            float floor = pg.CurrentState == Paraglider.State.Flying ? Mathf.Max(0.92f * Mathf.SmoothStep(0f, 1f, _figure), 0.86f * Mathf.SmoothStep(0f, 1f, _heli)) : 0f;
             for (int i = 0; i < n; i++)
             {
                 float stall = i < pg.PanelStall.Length ? pg.PanelStall[i] : 0f;

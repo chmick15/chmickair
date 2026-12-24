@@ -140,3 +140,12 @@ plis répétés pour les manches et le pantalon, chevrons pour les sangles. Le v
 **Pratique.** Fais trois tours dans un thermique et lis l'historique du vario : le côté du cercle qui monte le mieux se voit dans les barres.
 
 **Exercice.** Pourquoi réserver une cascade d'ombres aux 12 premiers mètres ? (Réponse : une carte d'ombres a un nombre fixe de pixels ; étalée sur 50 m, l'ombre d'une sangle de 2 cm disparaît.)
+
+## 11. Ambiance, lot 4 (2026-12-24)
+
+**Explication.** Le vent relatif vient de la direction de vol. `PilotEarLaw` compare cette direction au regard : de face, le son est centré ; tête tournée à gauche, l'oreille droite prend le vent (plus fort, plus clair) ; nuque au vent,
+c'est plus sourd. Les grincements suivent une réserve d'énergie : chaque variation de G ou d'appui la remplit, le temps la vide ; au-dessus du seuil, un grincement part (0,7 s d'écart au moins).
+
+**Pratique.** Au casque audio, vole droit et tourne lentement la tête à gauche, puis à droite. Fais ensuite quelques wing-overs et écoute la sellette.
+
+**Exercice.** Pourquoi la sellette reste-t-elle muette en virage stable à 2 G ? (Réponse : la charge est forte mais ne change pas.)

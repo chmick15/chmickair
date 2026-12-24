@@ -429,6 +429,7 @@ namespace ChMickair.Game
             data.requiresDepthTexture = true;
             // L'anticrénelage (SMAA ou aucun, selon le préréglage) est réglé par ApplyGraphics.
             _fp = cam.gameObject.AddComponent<FirstPersonView>();
+            VisorEdge.Attach(_fp);   // bord du casque ou des lunettes (lot 4)
             // Éblouissement du soleil (lunettes de soleil) : règle le volume du ciel selon le regard.
             var glare = cam.gameObject.AddComponent<ChMickair.Game.Sky.SunGlareEffect>();
             glare.WeatherSource = () => Weather;
@@ -1610,6 +1611,7 @@ namespace ChMickair.Game
                 _wing.GroundHeight = GroundHeightAt;   // voile étalée posée sur le relief réel
                 _fp.Target = _wing;
             }
+            _wing.LeadS = FlightLeadS;   // l'aile s'affiche à l'instant de l'image, comme sa caméra
             _wing.GroundAnchored = st == Paraglider.WingStowage.Spreading || st == Paraglider.WingStowage.Folding;
             _wing.GroundPosition = _anchorPos;
             _wing.GroundYawDeg = _anchorYaw;
@@ -1619,7 +1621,6 @@ namespace ChMickair.Game
             if (!Application.isPlaying)
             {
                 _wing.StepTime = dt;
-                _wing.LeadS = FlightLeadS;
                 _wing.SyncFromSim();
                 _wing.Refresh();
             }

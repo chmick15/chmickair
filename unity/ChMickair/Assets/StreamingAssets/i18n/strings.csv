@@ -93,6 +93,8 @@ FH_SHIFT,Sellette,Weight shift,Arnés
 FH_BIG_EARS,Oreilles,Big ears,Orejas
 FH_COLLAPSED,Fermeture %d %%,Collapse %d %%,Plegada %d %%
 FH_STALLED,DÉCROCHAGE,STALL,PÉRDIDA
+FH_STALLED_HANDS,DÉCROCHAGE  ·  relâche les freins,STALL  ·  release the brakes,PÉRDIDA  ·  suelta los frenos
+FH_STALLED_BACK,DÉCROCHAGE  ·  la voile reprend,STALL  ·  wing recovering,PÉRDIDA  ·  la vela se recupera
 HELP_FLIGHT_INFLATE,{c:up|{k:w} (Haut)} : courir et gonfler   ·   {c:brakesBoth|{k:s} (Bas)} : freiner si la voile te dépasse   ·   {c:shift|{k:q} / {k:e}} : tourner   ·   {k:v} : vue   ·   {c:menu|Échap} : menu,{c:up|{k:w} (Up)}: run and inflate   ·   {c:brakesBoth|{k:s} (Down)}: brake if the wing overtakes you   ·   {c:shift|{k:q} / {k:e}}: turn   ·   {k:v}: view   ·   {c:menu|Esc}: menu,{c:up|{k:w} (Arriba)}: correr e inflar   ·   {c:brakesBoth|{k:s} (Abajo)}: frenar si la vela te pasa   ·   {c:shift|{k:q} / {k:e}}: girar   ·   {k:v}: vista   ·   {c:menu|Esc}: menú
 HELP_FLIGHT,{c:brakes|{k:a} / {k:d}} : freins   ·   {k:s} : les deux   ·   {c:brakesBoth|{k:s} + {c:fullBrakes|Maj}} : freins à fond   ·   {k:w} : accélérateur   ·   {c:shift|{k:q} / {k:e}} : sellette   ·   {k:b} : oreilles   ·   {k:v} : vue   ·   {k:n} : GPS   ·   {p:m} : carte   ·   {p:h} : interface   ·   {c:menu|Échap} : menu,{c:brakes|{k:a} / {k:d}}: brakes   ·   {k:s}: both   ·   {c:brakesBoth|{k:s} + {c:fullBrakes|Shift}}: full brakes   ·   {k:w}: speedbar   ·   {c:shift|{k:q} / {k:e}}: weight shift   ·   {k:b}: big ears   ·   {k:v}: view   ·   {k:n}: GPS   ·   {p:m}: map   ·   {p:h}: interface   ·   {c:menu|Esc}: menu,{c:brakes|{k:a} / {k:d}}: frenos   ·   {k:s}: ambos   ·   {c:brakesBoth|{k:s} + {c:fullBrakes|Mayús}}: frenos a fondo   ·   {k:w}: acelerador   ·   {c:shift|{k:q} / {k:e}}: arnés   ·   {k:b}: orejas   ·   {k:v}: vista   ·   {k:n}: GPS   ·   {p:m}: mapa   ·   {p:h}: interfaz   ·   {c:menu|Esc}: menú
 VIEW_THIRD,Vue 3e personne,3rd-person view,Vista 3ª persona
@@ -1205,6 +1207,7 @@ MENU_IPS,Afficher les IPS,Show FPS,Mostrar los IPS
 MENU_FOV,Champ de vision (1re personne en vol),"Field of view (1st person, in flight)","Campo de visión (1.ª persona, en vuelo)"
 MENU_HEAD_MOTION,Mouvements de tête (vue pilote),Head movement (pilot view),Movimiento de la cabeza (vista del piloto)
 MENU_HEAD_MOTION_OFF,Coupés,Off,Desactivado
+MENU_VISOR_EDGE,Bord du casque visible,Helmet edge visible,Borde del casco visible
 UI3_SET_FPV,Vue pilote,Pilot view,Vista del piloto
 APP_TITLE,Approche,Approach,Aproximación
 APP_PREP,Préparation,Preparation,Preparación

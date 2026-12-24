@@ -21,6 +21,9 @@ namespace ChMickair.Game.Missions
         readonly MissionHud _hud;
         readonly MissionScene _scene;
         readonly GateGuide _guide;
+        public UnityEngine.RectTransform GuidePanel => _guide.ShownPanel;
+        public UnityEngine.RectTransform TaskPanel => _hud.ShownPanel;
+        public float FlightPanelRightPx => _hud.FlightPanelRightPx;
         int _guidePassed;
         GatesTask _guideTask;
         bool _incidentsForced;

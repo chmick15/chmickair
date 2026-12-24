@@ -2,6 +2,21 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-24 — Décrochage : la voile revole mains hautes, et plus aucun texte superposé
+- **Retour client** : « impossible de récupérer quelle que soit la voile ». Reproduit sur 24 voiles et 9 façons de décrocher : freins relâchés, plusieurs voiles restaient pour toujours en parachutale stable (incidence 45 à 50°, chute de 7 à 8 m/s), d'autres gardaient un bout fermé.
+- **Correction** (`Paraglider.UpdateRelease`, `Recentre`) : les deux freins relâchés, la voile décrochée pique du nez (abattée), reprend sa vitesse, rouvre ses caissons, et le balancier entre la voile et le pilote s'amortit. Mesuré : 214 cas sur 214 revolent, 3 s en moyenne, 7,8 s au pire. L'aide n'agit qu'après 1,6 s mains hautes (2,5 s sur les voiles acro) : la voile repart d'abord seule, avec son abattée d'origine. Freins tenus, le décrochage dure comme avant ; les figures acro sont inchangées.
+- **Textes superposés** : le guidage vers la balise, l'état de la voile et « Chute rapide » s'empilent sous le panneau de mission ; l'aide se met à droite de ce panneau. Un jalon sur deux lignes agrandit le panneau au lieu de remonter sur le titre (texte à 150 %).
+- **Consigne utile** : « DÉCROCHAGE · relâche les freins », puis « la voile reprend ». Le conseil « contre-braque » (réservé aux fermetures) ne s'affiche plus pendant un décrochage.
+- Le contrôle automatique des chevauchements compte maintenant le guidage et le panneau de mission, qui lui échappaient. Tests : `StallRecoveryTests` (25), recette automatique `-recette decro` (fr, en, es ; 100, 125 et 150 %).
+
+## 2026-12-24 — Vue pilote : ambiance (lot 4), et trois défauts connus corrigés
+- **Bord du casque** à la limite du champ, flou et sombre ; monture des lunettes si elles sont portées (`VisorEdge`). Sous le HUD, réglable : Réglages → Affichage → Vue pilote → « Bord du casque visible ».
+- **Sons du pilote**, en vue pilote seulement : le vent passe sur l'oreille exposée quand on tourne la tête, les suspentes sifflent avec la vitesse et la charge, la sellette grince quand la charge change et jamais en vol stable (`Sim/Audio/PilotEarLaw`, sons calculés par `Synth.LineHum` et `Synth.Creak`).
+- **Pieds sur les pentes** : le randonneur et le pilote debout posent chaque semelle sur le sol et plient la jambe d'amont (`PilotRig.SoleHeight`).
+- **Écran titre à 150 %** : boutons de langue élargis.
+- **Hélicoptère** : la voile reste ouverte d'un bout à l'autre au lieu de paraître froissée (rendu seulement).
+- **Correction du lot 2** : l'affichage de l'aile à l'instant exact de l'image n'était branché que pour la caméra de poursuite.
+
 ## 2026-12-24 — Vue pilote : matières (lot 3)
 - **Veste et pantalon** : plis d'un tissu porté, coutures piquées, ombre sous les bretelles ; manches et pantalon du modèle lissés (plus de facettes) et plissés. En vue pilote seulement (`GliderMaterials.TorsoCloth`, `BodyFoldsNormal`, `PilotBodyFbx.SmoothNormals`).
 - **Sangles et élévateurs** : tissage en chevrons, gris sombre au lieu de noir uni (`WebbingMaterial`), dans toutes les vues.

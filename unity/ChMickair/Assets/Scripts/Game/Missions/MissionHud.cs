@@ -133,6 +133,19 @@ namespace ChMickair.Game.Missions
         /// n'est pas affiché. Le bandeau d'alerte de chute se place dessous (PlayHud).</summary>
         public float ResultBottomPx => _go.activeSelf && _result.gameObject.activeSelf ? _result.anchoredPosition.y - _result.sizeDelta.y * 0.5f : float.NaN;
 
+        /// <summary>Bord droit (px) du panneau de mission ou de leçon en vol, 0 s'il n'y en a pas : l'aide et le guidage se placent à sa droite.</summary>
+        public float FlightPanelRightPx
+        {
+            get
+            {
+                var p = _glider ? ShownPanel : null;
+                return p != null ? p.anchoredPosition.x + p.sizeDelta.x : 0f;
+            }
+        }
+
+        /// <summary>Panneau de mission ou de leçon affiché (null sinon) : contrôle des chevauchements.</summary>
+        public RectTransform ShownPanel => !_go.activeSelf ? null : _mission.gameObject.activeSelf ? _mission : _lesson.gameObject.activeSelf ? _lesson : null;
+
         /// <summary>Place les panneaux : à droite à pied, en haut à gauche en vol (les instruments du vol occupent la droite).
         /// Lot 1 : en vol, le panneau de mission ou de leçon est haut à gauche, sous les messages (même place que le classement).</summary>
         void Place(bool glider, bool besideMap)
@@ -257,8 +270,11 @@ namespace ChMickair.Game.Missions
             float panelH = single ? (showSteps ? 78f : 50f) : 124f;
             if (single && showSteps)
             {
-                _objective.rectTransform.sizeDelta = new Vector2(508f, 22f);
                 UiKit.SetText(_objective, StepLine(steps, pg));
+                // 24/12/2026 : un jalon sur deux lignes agrandit le panneau au lieu de remonter sur le titre (texte à 150 %).
+                float h = Mathf.Max(22f, Mathf.Ceil(_objective.GetPreferredValues(_objective.text, 508f, 0f).y));
+                _objective.rectTransform.sizeDelta = new Vector2(508f, h);
+                panelH = 40f + h + 16f;
             }
             else if (!single)
             {

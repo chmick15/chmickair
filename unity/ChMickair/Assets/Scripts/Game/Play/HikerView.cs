@@ -359,7 +359,16 @@ namespace ChMickair.Game.Play
                 _pack.localRotation = Quaternion.identity;
             }
             var rot = Conv.Heading(headingRad);
-            transform.SetPositionAndRotation(groundPos + Vector3.up * RootHeight, rot);
+            // Pente : le corps descend jusqu'à ce que le pied le plus bas touche le sol ; l'autre jambe plie (Leg).
+            _groundPos = groundPos;
+            _rootDrop = 0f;
+            if (GroundY != null)
+                for (int i = 0; i < 2; i++)
+                {
+                    var f = groundPos + rot * new Vector3(i == 0 ? -0.11f : 0.11f, 0f, 0.02f + 0.21f * _amp * Mathf.Sin(_phase + (i == 0 ? 0f : Mathf.PI)));
+                    _rootDrop = Mathf.Min(_rootDrop, Mathf.Clamp(PilotRig.SoleHeight(GroundY, f, rot * Vector3.forward, out _) - groundPos.y, -0.28f, 0f));
+                }
+            transform.SetPositionAndRotation(groundPos + Vector3.up * (RootHeight + _rootDrop), rot);
             _rig.ApplyPose(Standing, Vector3.up, Vector3.up);
             float target = Mathf.Clamp01(speed / 0.9f);
             _amp = Mathf.MoveTowards(_amp, target, dt * 4f);
@@ -543,6 +552,8 @@ namespace ChMickair.Game.Play
         /// <summary>Position et orientation des yeux (repère monde).</summary>
         public void Eye(out Vector3 pos, out Quaternion rot) => _rig.EyeWorld(out pos, out rot);
 
+        Vector3 _groundPos;
+        float _rootDrop;
         /// <summary>Cheville au sol (repère du rig) : semelle à FeetLocalY, plus la hauteur de cheville du corps affiché.</summary>
         float FootOnGround => PilotRig.FeetLocalY + _rig.FbxAnkleHeight;
 
@@ -554,11 +565,18 @@ namespace ChMickair.Game.Play
             float s = Mathf.Sin(a), c = Mathf.Cos(a);
             var hip = _rig.HipJoint(i, new Vector3(side * 0.095f, 0.27f, 0f));
             var target = new Vector3(side * 0.11f, FootOnGround + 0.07f * _amp * Mathf.Max(0f, c), 0.02f + 0.21f * _amp * s);
+            float tilt = 0f;
+            if (GroundY != null)
+            {
+                var w = transform.TransformPoint(new Vector3(target.x, 0f, target.z));
+                var f = transform.forward;
+                target.y += Mathf.Clamp(PilotRig.SoleHeight(GroundY, w, f, out tilt) - _groundPos.y, -0.32f, 0.32f) - _rootDrop;
+            }
             var knee = Solve(hip, target, _rig.ThighLen, _rig.ShinLen, Vector3.forward, out var ankle);
             Place(_thigh[i], hip, knee, Vector3.forward);
             Place(_shin[i], knee, ankle, Vector3.forward);
             _foot[i].localPosition = ankle;
-            _foot[i].localRotation = Quaternion.identity;
+            _foot[i].localRotation = Quaternion.Euler(-tilt, 0f, 0f);   // la semelle suit la pente
         }
 
         void Arm(int i)

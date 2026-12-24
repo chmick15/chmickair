@@ -244,9 +244,10 @@ namespace ChMickair.Game.UI
             _fov = KitSlider(sec, b, "MENU_FOV", out _fovValue, (GameSettings.FirstPersonFov - 75f) / 45f,
                              v => GameSettings.SetFirstPersonFov(75f + v * 45f));
             _headMove = KitSlider(sec, b, "MENU_HEAD_MOTION", out _headMoveValue, GameSettings.HeadMotion, v => GameSettings.SetHeadMotion(v));
+            _visorEdge = KitToggle(sec, b, GameSettings.VisorEdge, on => GameSettings.SetVisorEdge(on));
             KitClose(g, b, top);
             EndSection(2, a, b, new Selectable[] { _lang.Button, _windUnit.Button, _quality.Button, _displayBtn, _ips.Button },
-                       new Selectable[] { _miniMap.Button, _miniNorth.Button, _fov, _headMove });
+                       new Selectable[] { _miniMap.Button, _miniNorth.Button, _fov, _headMove, _visorEdge.Button });
 
             // ---- Pilote : apparence, nom et poids à gauche ; codes et personnages à droite.
             sec = SectionPage(page, 3, out a, out b);

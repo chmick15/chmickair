@@ -141,6 +141,16 @@ namespace ChMickair.EditorTools
                     _boot.StartFlightAt(new SN.Vector3(c.X - 35f, y, c.Y), 0f); _fix = new Vector3(c.X, y, -c.Y);
                 }, Thermal, t => Orbit(Vector3.Lerp(Mid(0.5f), _fix, 0.15f), 200f + 5f * t, -8f, 17f, 66f));
 
+            // Contrôles des défauts corrigés le 24/12 : hélicoptère, pieds du randonneur et du pilote sur une pente.
+            Add("t_heli", 0.5f, 8f, () => { Wear(Gear("chmick_pivot", PilotSex.Woman)); Air("calm", 9f, -4950f, 7400f, 2900f, 200f); }, t => Heli(t + 0.5f), t => Orbit(Calm(), 30f + 2f * t, 12f, 13f, 50f), 1f, false, null, true);
+            Add("t_pieds", 0.5f, 4f, () =>
+                {
+                    Wear(Gear("")); _boot.SetWeatherOverride("calm", 9f, 5); _boot.TeleportTo(r.Poi("pic_cumulus"));
+                    var route = _boot.Trails.RouteToPoi(r.PoiPosition("deco_cumulus"), "pic_cumulus"); int i = route.Count * 6 / 10; Stand(Conv.ToUnity(route[i]), Conv.ToUnity(route[Mathf.Min(route.Count - 1, i + 2)]));
+                }, t => t < 2f ? default : new PlayInput { Move = new Vector2(0f, 1f) },
+                t => { float h = _boot.Walker.Heading * Mathf.Rad2Deg; Orbit(Target() + Vector3.up * 0.25f, h + (t % 1f < 0.5f ? 95f : 20f), 14f, 1.9f, 45f, 0f, 0f, 0f, 0.2f); });
+            Add("t_piedspilote", 0f, 2f, () => { Wear(Gear("")); _boot.SetWeatherOverride("calm", 9f, 5); _boot.PlaceForLesson(r.Poi("deco_couloir_speedfly"), WingStart.Spread); HideRings(); }, launch,
+                t => { float h = r.Poi("deco_couloir_speedfly").HeadingDeg; Orbit(Target() + Vector3.up * -0.7f, h + (t % 1f < 0.5f ? 95f : 20f), 14f, 1.9f, 45f, 0f, 0f, 0f, 0.2f); });
             // Contrôle des sensations de la vue pilote (lot 2) : thermique, puis approche et posé.
             Add("t_thermfpv", 1f, 12f, () =>
                 {

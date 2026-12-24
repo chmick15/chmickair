@@ -101,6 +101,7 @@ namespace ChMickair.EditorTools
                     if (Want("missions")) Missions();
                     if (Want("compet")) Compet();
                     if (Want("montee")) Montee();
+                    if (Want("decro")) Decro();   // en dernier : il change de voile
                     return;
                 }
                 if (_idle > 0) { bool busy = (bool)typeof(ValleyBootstrap).GetField("_epreuveLoading", Priv).GetValue(_boot); _idle = busy ? 90 : _idle - 1; Step(default); return; }
@@ -610,6 +611,48 @@ namespace ChMickair.EditorTools
         {
             float ph = (t - t0) / 2.2f; int n = (int)ph; float frac = ph - n;
             if (frac < 0.5f) { if (n % 2 == 0) { k.BrakeRightKey = true; k.ShiftRight = 1f; } else { k.BrakeLeftKey = true; k.ShiftLeft = 1f; } }
+        }
+
+        /// <summary>Décrochage pendant une mission à balises : aucun texte l'un sur l'autre, et la voile revole mains hautes (retour client du 24/12/2026).</summary>
+        static void Decro()
+        {
+            foreach (var (wing, lang, scale) in new[] { ("piej_vieja", 0, 0), ("piej_boree", 0, 2), ("chmick_javelot", 2, 1), ("chmick_epure", 1, 0) })
+                _jobs.Enqueue(() =>
+                {
+                    int lang0 = Loc.LangIndex, scale0 = GameSettings.TextScaleIndex, hud0 = GameSettings.HudMode;
+                    var inv = NewInventory(50);
+                    string id = ShopCatalog.WingId(wing, "M", WingRange.Models.First(m => m.Key == wing).Colours[0].Key);
+                    inv.GrantArticle(id); inv.Equip(id);
+                    Use(inv);
+                    var gates = MissionCatalog.Find("gates_cumulus");
+                    _boot.PlaceForLesson(_boot.Region.Poi(gates.Launch), WingStart.Packed);
+                    _boot.ApplyEquipment(inv);
+                    _boot.SetWeatherOverride("calm", 11f, 5);
+                    GameSettings.SetLanguage(lang); GameSettings.SetTextScaleIndex(scale); GameSettings.SetHudMode(ChMickair.Sim.Hud.HudModes.Complete);
+                    _boot.Missions.StartMission(gates);
+                    _boot.StartFlightForBench(700f, 90f);
+                    Wait(3f);
+                    var pull = new PlayInput { Flight = new FlightInput { BrakesBothKey = true, BrakeFullKey = true } };
+                    string tag = wing + "_" + lang + "_" + scale;
+                    int over = 0;
+                    bool stall = Until(10f, () => pull, () => Pg.Stalled);
+                    for (int i = 0; i < (scale == 0 ? 90 : 360); i++) Step(pull);   // décrochage bref, ou tenu longtemps
+                    Shot("decro_" + tag + "_1"); over += _boot.Hud.HudOverlapCount("décrochage " + tag);
+                    string t1 = Texts("CROCHAGE") + Texts("STALL") + Texts("RDIDA") + Texts("Chute") + Texts("Fermeture");
+                    for (int i = 0; i < 25; i++) Step(default);
+                    Shot("decro_" + tag + "_2"); over += _boot.Hud.HudOverlapCount("reprise " + tag);
+                    float h = Pg.HeightAboveGround(), t0 = Time.time;
+                    bool back = Until(15f, () => default, () => !Pg.Stalled && Pg.CollapsedFraction < 0.05f && Pg.Airspeed > 7f);
+                    string trace = $"FlatArea {Pg.Spec.FlatArea:0.00} :";
+                    bool never = true;
+                    for (int i = 0; i < 20; i++) { Wait(1f); never &= !Pg.Stalled; if (i % 2 == 1) trace += $" {Pg.Vario:0.0}/{Pg.AngleOfAttackDeg:0}°/{Pg.PitchDeg:0}°/{(Pg.Stalled ? "D" : "v")}{Pg.CollapsedFraction:0.0}"; }
+                    Check("mission lancée " + tag, _boot.Missions.Mission != null, trace);
+                    bool flying = never && Pg.CollapsedFraction < 0.05f && Mathf.Abs(Pg.Vario) < 3f;
+                    Check("décrochage en mission " + tag, stall && back && flying && over == 0 && t1 != "",
+                        $"décroché {stall}, message « {t1} », chevauchements {over}, reprise {back}, vol stable 20 s après {flying} (vario {Pg.Vario:0.0}), {h - Pg.HeightAboveGround():0} m perdus");
+                    _boot.Missions.Stop(null);
+                    GameSettings.SetLanguage(lang0); GameSettings.SetTextScaleIndex(scale0); GameSettings.SetHudMode(hud0);
+                });
         }
 
         static void Acro()
