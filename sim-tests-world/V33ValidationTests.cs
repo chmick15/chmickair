@@ -18,7 +18,7 @@ namespace ChMickair.Sim.Tests
             { "dist_brise_4", "défi de distance : décoller à pied puis planer 4 km (8 min)" },
             { "dist_cumulus_6", "défi de distance : décoller à pied puis planer 6 km (8 min)" },
             { "spf_court", "leçon du lot V33-LECONS : l'action est le décollage en moins de 45 m de course (échoue sinon : V33LeconsTests.SpeedflyShortTakeoffFailsOnALongRunOverFlatGround) ; le posé compte n'importe où (à revoir par ce lot)" },
-            { "hike_soaring", "hike & fly : l'action est la montée à pied (55 min, HikeFlyTask.Walked) ; le vol de 315 m vers la balise de 60 m suit" },
+            { "hike_soaring", "hike & fly : l'action est la montée à pied (55 min, HikeFlyTask.Walked) ; le vol de 315 m et le posé à moins de 100 m suivent" },
         };
 
         public static IEnumerable<string> LessonIds() { foreach (var d in LessonCatalog.All()) yield return d.Id; }
@@ -237,12 +237,73 @@ namespace ChMickair.Sim.Tests
         public static readonly string[] ScriptedMissions = { "dist_alpages_3", "dist_brise_4", "dist_cumulus_6", "gates_cumulus", "gates_brise", "aller_retour_cumulus" };
 
         [Test]
-        public void HikeAndFlyFlightReachesItsSixtyMetreGateAfterTheWalk()   // vol de la crête du Soaring vers la balise de 60 m du posé
+        public void HikeAndFlyEndsWithALandingAfterTheWalk()   // vol de la crête du Soaring, puis posé à moins de 100 m de la manche à air
         {
             var (rig, task) = V33Tasks.Mission("hike_soaring");
-            var st = rig.Run(task, Passive, 300f);
-            TestContext.WriteLine($"hike_soaring : {st} à {rig.T:F0} s « {task.FailKey} »");
+            var fly = HikeToTheGoal();
+            bool over = false;   // le terrain a été survolé sans valider
+            var goal = TestData.Region.Poi("atterro_soaring");
+            var st = rig.Run(task, r =>
+            {
+                fly(r);
+                if (r.Agl > 15f && Vector2.Distance(r.XZ, new Vector2(goal.X, goal.Z)) < 60f) { over = true; Assert.AreEqual(TaskStatus.Running, task.Status, "survoler le but ne suffit pas"); }
+            }, 600f);
+            float d = Vector2.Distance(rig.XZ, new Vector2(goal.X, goal.Z));
+            TestContext.WriteLine($"hike_soaring : {st} à {rig.T:F0} s « {task.FailKey} », posé à {d:F0} m, {rig.Pg.CurrentState}");
+            Assert.IsTrue(over);
             Assert.AreEqual(TaskStatus.Succeeded, st);
+            Assert.IsTrue(TaskRules.TouchedDown(rig.Pg));
+            Assert.LessOrEqual(d, 100f);
+        }
+
+        [Test]
+        public void HikeAndFlyFailsWhenLandingFarFromTheGoal()
+        {
+            var (rig, task) = V33Tasks.Mission("hike_soaring");
+            var goal = TestData.Region.Poi("atterro_soaring");
+            var far = new Vector2(goal.X + 260f, goal.Z - 60f);
+            bool near = false;
+            var st = rig.Run(task, r =>
+            {
+                if (!r.Launched) { r.LaunchKeys(); return; }
+                near |= Vector2.Distance(r.XZ, far) < 60f;
+                r.AiTo(far, near, r.StartPos.Y);
+            }, 600f);
+            TestContext.WriteLine($"hike_soaring, posé loin : {st} à {rig.T:F0} s « {task.FailKey} », {rig.Pg.CurrentState}, à {Vector2.Distance(rig.XZ, new Vector2(goal.X, goal.Z)):F0} m");
+            Assert.AreEqual(TaskStatus.Failed, st);
+            Assert.AreEqual("MS_FAIL_PRECISION_FAR", task.FailKey);
+        }
+
+        /// <summary>Pilote du hike & fly : décolle, rejoint le terrain, y perd sa hauteur en allers-retours à flanc (est, ouest), puis arrondit.
+        /// La spirale d'approche du pilote virtuel, en physique complète avec la voile de départ, finissait dans les arbres.</summary>
+        public static Action<ValidationRig> HikeToTheGoal()
+        {
+            var g = TestData.Region.Poi("atterro_soaring");
+            var goal = new Vector2(g.X, g.Z);
+            bool near = false;
+            float side = 1f;
+            return r =>
+            {
+                if (!r.Launched) { r.LaunchKeys(); return; }
+                near |= Vector2.Distance(r.XZ, goal) < 50f;
+                var aim = near ? goal + new Vector2(side * 60f, 0f) : goal;
+                if (near && r.Agl > 25f && Vector2.Distance(r.XZ, aim) < 30f) side = -side;
+                r.AiTo(aim, false, 0f);   // plafond 0 : pas d'enroulement en thermique
+                if (!near) return;
+                if (r.Agl < 15f)
+                {
+                    // Finale : ailes à plat, puis arrondi progressif, sans virage.
+                    r.Pg.WeightShift = 0f;
+                    r.Pg.CmdBrakeLeft = r.Pg.CmdBrakeRight = r.Agl < 3f ? Math.Clamp((3f - r.Agl) / 2.6f, 0f, 1f) : 0f;
+                    return;
+                }
+                // Virage au frein et à la sellette, comme un joueur : la sellette seule de l'IA mettait 200 m à faire demi-tour.
+                float err = TaskRules.WrapDeg(AiPilot.Bearing(r.XZ.X, r.XZ.Y, aim.X, aim.Y) - r.Pg.HeadingDeg);
+                float turn = Math.Clamp(err / 60f, -1f, 1f);
+                r.Pg.CmdBrakeLeft = 0.25f * MathF.Max(0f, -turn);
+                r.Pg.CmdBrakeRight = 0.25f * MathF.Max(0f, turn);
+                r.Pg.WeightShift = 0.35f * turn;
+            };
         }
 
         [TestCaseSource(nameof(ScriptedMissions))]

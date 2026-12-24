@@ -30,6 +30,10 @@ namespace ChMickair.Sim
             pg.CurrentState == Paraglider.State.Landed || pg.CurrentState == Paraglider.State.Crashed
             || pg.CurrentState == Paraglider.State.Aborted || pg.CurrentState == Paraglider.State.InTree;
 
+        /// <summary>Vrai une fois les pieds au sol, voile tuée : elle retombe ou est posée (le chronomètre n'attend pas qu'elle soit à plat).</summary>
+        public static bool TouchedDown(Paraglider pg) =>
+            pg.CurrentState == Paraglider.State.Settling || pg.CurrentState == Paraglider.State.Landed;
+
         /// <summary>Vrai en vol (voile gonflée, pieds décollés).</summary>
         public static bool Flying(Paraglider pg) => pg.CurrentState == Paraglider.State.Flying;
 

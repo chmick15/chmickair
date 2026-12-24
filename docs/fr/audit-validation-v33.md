@@ -99,7 +99,7 @@ reportés dans le registre du test global.
 |---|---|---|---|
 | dist_alpages_3, dist_brise_4, dist_cumulus_6 | décoller à pied, 3 à 6 km | réel (pilote scripté) | OK ; **le pilote passif réussit aussi** (plané droit) : exemption écrite, le plané est une façon légitime de faire une distance |
 | gates_cumulus, gates_brise, aller_retour_cumulus | balises de 400 m dans l'ordre | réel | OK |
-| hike_soaring (Chusín) | monter à pied 55 min, puis la balise de 60 m | réel (vol) + `ThePlayerMustWalkToTheTakeOffBeforeFlying` | OK ; le vol seul est un plané droit (exemption : l'action est la marche, sans elle le vol échoue, `HikeAndFlyIsNotValidatedWithoutTheWalk`) |
+| hike_soaring (Chusín) | monter à pied 55 min, puis se poser à moins de 100 m du but (24/12 ; avant : balise de 60 m) | réel (vol) + `ThePlayerMustWalkToTheTakeOffBeforeFlying` | OK ; posé joué par un pilote virtuel (`HikeAndFlyEndsWithALandingAfterTheWalk`) ; sans la marche, le vol échoue (`HikeAndFlyIsNotValidatedWithoutTheWalk`) |
 | precision_saint_aile, precision_port, precision_ecole, precision_acro | posé à 35 m | calcul (`MissionFeasibilityTests`) | OK calc. (pilote scripté non concluant : posé trop loin ou arbre à l'approche) |
 | precision_cross | posé à 35 m | — | **défaut ouvert** (décollage) |
 | gates_alpages, dist_venturi_8 | balises / 8 km par vent post-frontal | calcul | OK calc. |

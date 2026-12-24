@@ -387,7 +387,7 @@ namespace ChMickair.Sim
         {
             var pg = e.IsPlayer ? player : e.Glider;
             if (pg == null) return e.Ended && e.Landed;
-            return e.Flown && (pg.CurrentState == Paraglider.State.Settling || pg.CurrentState == Paraglider.State.Landed);
+            return e.Flown && TaskRules.TouchedDown(pg);
         }
 
         void UpdateProgress(Entrant e, Paraglider player, float dt)

@@ -42,14 +42,17 @@ namespace ChMickair.Sim
         }
     }
 
-    /// <summary>Balises (mission) : franchir les cylindres dans l'ordre. Score = temps depuis le premier vol (s).</summary>
+    /// <summary>Balises (mission) : franchir les cylindres dans l'ordre. Score = temps depuis le premier vol (s). Avec `landToFinish`, la
+    /// dernière balise est un atterrissage : il faut s'y poser, la survoler ne compte pas ; posé ailleurs, c'est trop loin.</summary>
     public sealed class GatesTask : IFlightTask
     {
         readonly GateCourse _course;
         bool _airborne;
         float _time;
 
-        public GatesTask(IList<Gate> gates) { _course = new GateCourse(gates); }
+        readonly bool _landToFinish;
+
+        public GatesTask(IList<Gate> gates, bool landToFinish = false) { _course = new GateCourse(gates); _landToFinish = landToFinish; }
 
         public GateCourse Course => _course;
         public TaskStatus Status { get; private set; }
@@ -72,9 +75,10 @@ namespace ChMickair.Sim
             }
             if (!_airborne) return;
             var p = TaskRules.PilotXZ(pg);
-            _course.Update(p.X, p.Y);
+            bool goal = _landToFinish && _course.Passed == _course.Gates.Count - 1;
+            if (!goal || TaskRules.TouchedDown(pg)) _course.Update(p.X, p.Y);
             if (_course.Completed) { Status = TaskStatus.Succeeded; return; }
-            if (TaskRules.Ended(pg)) Fail("MS_FAIL_LANDED");
+            if (TaskRules.Ended(pg)) Fail(goal ? "MS_FAIL_PRECISION_FAR" : "MS_FAIL_LANDED");
         }
 
         void Fail(string key) { Status = TaskStatus.Failed; FailKey = key; }

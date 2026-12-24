@@ -364,6 +364,42 @@ namespace ChMickair.EditorTools
                         $"gain {gain} pièces ; " + Texts());
                     c.Stop(null);
                 });
+            // Mission de Chusín, même parcours : survoler le terrain ne valide plus, il faut s'y poser.
+            foreach (bool good in new[] { true, false })
+                _jobs.Enqueue(() =>
+                {
+                    Use(NewInventory(50));
+                    var ms = _boot.Missions;
+                    var m = MissionCatalog.Find("hike_soaring");
+                    var top = _boot.Region.Poi(m.Launch);
+                    var goal = _boot.Region.Poi(m.GatePois[0]);
+                    var g = new SN.Vector3(goal.X, _boot.Region.GroundAt(goal.X, goal.Z), goal.Z);
+                    if (_boot.CurrentMode == ValleyBootstrap.PlayMode.Glider) _boot.PlaceForLesson(_boot.Region.Poi("deco_ecole"), WingStart.Packed);
+                    Wait(0.3f);
+                    ms.StartMission(m);
+                    Wait(1f);
+                    _boot.Walker.Teleport(new SN.Vector2(top.X, top.Z - 25f), top.HeadingDeg * Mathf.Deg2Rad);
+                    Wait(1f);
+                    bool fly = TakeOff(out _);
+                    float h = _boot.Weather.WindAt(g + new SN.Vector3(0f, 20f, 0f), (float)Pg.TimeS).X < 0f ? 90f : 270f, r = h * Mathf.Deg2Rad;   // à flanc (est ou ouest), du côté d'où vient le vent
+                    var fwd = new SN.Vector3(Mathf.Sin(r), 0f, -Mathf.Cos(r));
+                    _boot.StartFlightAt(g + new SN.Vector3(0f, 60f, 0f), h);
+                    Wait(2f);
+                    bool still = ms.Task != null && ms.Task.Status == TaskStatus.Running;
+                    int c0 = PlayerInventory.Shared.Coins;
+                    var p = g - fwd * (good ? 100f : -90f);
+                    p.Y = _boot.Region.GroundAt(p.X, p.Z) + 15f;
+                    _boot.StartFlightAt(p, h);
+                    Until(90f, () => new PlayInput { Flight = new FlightInput { BrakesBothKey = Pg.HeightAboveGround() < 2.2f, BrakeFullKey = Pg.HeightAboveGround() < 1.2f } }, () => Pg.CurrentState != Paraglider.State.Flying);
+                    Until(12f, () => default, () => ms.Task == null || ms.Task.Status != TaskStatus.Running);
+                    Wait(0.7f);
+                    var at = Pg.PilotWorldPosition();
+                    float miss = new Vector2(at.X - g.X, at.Z - g.Z).magnitude;
+                    Shot(good ? "chusin_pose" : "chusin_pose_loin");
+                    Check(good ? "mission de Chusín, posé au but" : "mission de Chusín, posé trop loin",
+                        fly && still && ms.Task != null && (good ? ms.Task.Status == TaskStatus.Succeeded : ms.Task.Status == TaskStatus.Failed && ms.Task.FailKey == "MS_FAIL_PRECISION_FAR") && Raw() == "",
+                        $"envol {fly}, en cours après le survol {still}, posé à {miss:0} m ({Pg.CurrentState}), {ms.Task?.Status} {ms.Task?.FailKey}, gain {PlayerInventory.Shared.Coins - c0} pièces ; {Raw()} ; {Texts()}");
+                });
         }
 
         // ------------------------------------------------------------------ 6. boutique
