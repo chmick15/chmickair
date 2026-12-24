@@ -520,6 +520,7 @@ namespace ChMickair.Game.Glider
         static void Discard(GameObject g)
         {
             if (g == null) return;
+            g.SetActive(false);   // hors du rendu et du cadrage tout de suite : Destroy n'agit qu'en fin d'image
             if (Application.isPlaying) Destroy(g);
             else DestroyImmediate(g);
         }
@@ -3245,7 +3246,7 @@ namespace ChMickair.Game.Glider
 
         /// <summary>Applique les commandes. riserDir* : direction mousqueton → voile (repère parent).</summary>
         /// <summary>Hauteur du sol dans le repère pilote (pieds posés, voile étalée) : −0,95 m.</summary>
-        const float FeetLocalY = -0.95f;
+        public const float FeetLocalY = -0.95f;
 
         /// <summary>Niveau de détail par la distance (en jeu seulement) : un pilote lointain (concurrent, joueur en ligne, randonneur) recalcule sa pose
         /// une image sur 2 (&gt; 40 m), 4 (&gt; 120 m) ou 8 (&gt; 300 m) ; le pilote du joueur, près de la caméra, est toujours à pleine fréquence.</summary>
@@ -3987,6 +3988,22 @@ namespace ChMickair.Game.Glider
 
         /// <summary>Centre du bassin (repère du rig) de la dernière pose : HikerView y cale l'assise d'un siège.</summary>
         public Vector3 HipLocal { get; private set; }
+
+        // ------------------------------------------------------------------
+        // Membres repris par l'appelant après la pose (HikerView : marche, vélo). Recette du 23/12/2026 : seules les mains et les
+        // bottes suivaient, le corps FBX gardait les bras et les jambes de la pose debout (« mains pas connectées au corps »).
+        // ------------------------------------------------------------------
+
+        /// <summary>Épaule du corps affiché (repère du rig) ; `fallback` : celle du corps procédural.</summary>
+        public Vector3 ShoulderJoint(int i, Vector3 fallback) => _fbx != null ? _fbx.Joint(PilotBodyRig.Arm(i, 0)) : fallback;
+        /// <summary>Hanche du corps affiché (repère du rig) ; `fallback` : celle du corps procédural.</summary>
+        public Vector3 HipJoint(int i, Vector3 fallback) => _fbx != null ? _fbx.Joint(PilotBodyRig.Leg(i, 0)) : fallback;
+        public float UpperArmLen => UpperArm;
+        public float ForearmLen => Forearm;
+        public float ThighLen => Thigh;
+        public float ShinLen => Shin;
+        /// <summary>À appeler après avoir placé bras, mains, jambes et pieds : le corps suit ces articulations.</summary>
+        public void DriveLimbs() => _fbx?.PoseLimbs(_upper, _fore, _hand, _thigh, _shin, _foot);
 
         /// <summary>Pose « assis sur un siège » (v33, V33-SIEGE). Sit : 0 debout … 1 assis (transition : les chevilles et
         /// les mains glissent de la pose debout à la pose assise, les genoux plient vers l'avant). LapTop : hauteur (m, au-dessus

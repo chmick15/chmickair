@@ -7,11 +7,11 @@ using System.Numerics;
 // descend à l'arrêt (K). Pur : aucun objet Unity ; le jeu lui fournit le relief, la route et la collision du marcheur.
 //
 // Conduite (voiture simple, repère de la simulation : cap 0 = nord (−z), π/2 = est (+x), comme Walker) :
-//   - accélération (3 m/s² à plein gaz, qui faiblit en s'approchant de la vitesse permise : 50 km/h atteints en ~7 s),
-//     freinage (5 m/s²), roue libre (0,6 m/s²) ; marche arrière lente (3 m/s au plus) ;
-//   - vitesse de croisière 14 m/s (50 km/h) sur chemin ou route, 40 % de cela hors chemin (≈ 20 km/h) ; chaque pente
+//   - accélération (5 m/s² à plein gaz, qui faiblit en s'approchant de la vitesse permise : 80 km/h atteints en ~8 s),
+//     freinage (8 m/s²), roue libre (0,6 m/s²) ; marche arrière lente (3 m/s au plus) ;
+//   - vitesse de croisière 22 m/s (80 km/h) sur chemin ou route, 60 % de cela hors chemin (≈ 48 km/h) ; chaque pente
 //     réduit la vitesse comme pour la navette (ShuttleProfile.SlopeFactor) ;
-//   - turbo (Maj au clavier, A à la manette : `turbo`) : +40 % de vitesse permise (≈ 70 km/h sur route), monté en 1,5 s,
+//   - turbo (Maj au clavier, A à la manette : `turbo`) : +50 % de vitesse permise (≈ 120 km/h sur route), monté en 1,5 s,
 //     relâché en 0,6 s ; il ne s'applique qu'avec les gaz ;
 //   - pente : elle freine ou fait rouler (0,5 g dans le sens de la marche) ; à l'arrêt, sur une pente douce, le bus tient ;
 //   - virage : bicyclette (dh/dt = v·κ), courbure limitée par l'accélération latérale (6 m/s²) : à allure de route le
@@ -39,14 +39,14 @@ namespace ChMickair.Sim
     /// <summary>Le bus magique : sa position, son cap, sa vitesse, et si le joueur est au volant.</summary>
     public sealed class MagicBus
     {
-        /// <summary>Vitesse de croisière sur route ou chemin (m/s) : celle de la navette, 50 km/h.</summary>
-        public const float Cruise = ShuttleProfile.Cruise;
-        /// <summary>Part de la vitesse de croisière hors chemin (herbe, sous-bois) : 0,4 × 50 km/h ≈ 20 km/h.</summary>
-        public const float OffRoadFactor = 0.4f;
-        /// <summary>Turbo : surplus de vitesse permise (+40 %, soit ≈ 70 km/h sur route), montée et retombée (s).</summary>
-        public const float TurboFactor = 0.4f, TurboRiseS = 1.5f, TurboFallS = 0.6f;
+        /// <summary>Vitesse de croisière sur route ou chemin (m/s) : 80 km/h (50 km/h avant la recette du 23/12/2026 : trop lent).</summary>
+        public const float Cruise = 22.2f;
+        /// <summary>Part de la vitesse de croisière hors chemin (herbe, sous-bois) : 0,6 × 80 km/h ≈ 48 km/h.</summary>
+        public const float OffRoadFactor = 0.6f;
+        /// <summary>Turbo : surplus de vitesse permise (+50 %, soit ≈ 120 km/h sur route), montée et retombée (s).</summary>
+        public const float TurboFactor = 0.5f, TurboRiseS = 1.5f, TurboFallS = 0.6f;
         /// <summary>Accélération à plein gaz (m/s²), freinage à fond (m/s²), roue libre (m/s²).</summary>
-        public const float MaxAccel = 3f, MaxBrake = 5f, Coast = 0.6f;
+        public const float MaxAccel = 5f, MaxBrake = 8f, Coast = 0.6f;
         /// <summary>Marche arrière : vitesse maximale (m/s) et accélération relative à la marche avant.</summary>
         public const float ReverseMs = 3f, ReverseAccelFactor = 0.6f;
         /// <summary>Accélération de la pente (m/s² par pente de 1, soit 0,5 g) ; tenue à l'arrêt sous HoldGravity (m/s²).</summary>

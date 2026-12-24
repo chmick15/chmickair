@@ -52,3 +52,6 @@ unity/ChMickair/Assets/StreamingAssets/PhotonAppId.txt.meta
 # Symbole CHM_FUSION local (écrit par Editor/FusionSwitch quand Assets/Photon existe)
 unity/ChMickair/Assets/Scripts/Game/Net/Fusion/csc.rsp
 unity/ChMickair/Assets/Scripts/Game/Net/Fusion/csc.rsp.meta
+
+# Exports de la recette en jeu (Documents/ChMickair = ce dépôt sur un disque insensible à la casse)
+/recette-*/

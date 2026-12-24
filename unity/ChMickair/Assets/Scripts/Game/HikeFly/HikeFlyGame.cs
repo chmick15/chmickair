@@ -283,16 +283,19 @@ namespace ChMickair.Game.HikeFly
 
         void OnDestroy()
         {
+            // Abonnements statiques d'abord : au changement de scène, _boot est déjà détruit et la sortie anticipée laissait l'ancienne
+            // scène abonnée ; ses textes détruits interrompaient ensuite tout changement de langue (recette du 23/12/2026).
+            GameSettings.Changed -= OnSettingsChanged;
+            Loc.LanguageChanged -= RefreshTexts;
+            Loc.DeviceChanged -= RefreshDeviceTexts;
+            PlayerInventory.SaveFailed -= OnSaveFailed;
+            _dialog?.Dispose();
+            if (Inv != null) Inv.Changed -= OnInventoryChanged;
             if (_boot == null) return;
             _boot.Walker.Arrived -= OnWalkerArrived;
             if (_boot.Missions != null) _boot.Missions.SchoolResultReady -= ShowSchoolResult;
             if (_boot.Missions != null) _boot.Missions.FailureReady -= ShowAttemptFailure;
             if (_boot.Missions != null) _boot.Missions.AttemptReset -= CloseStaleResult;
-            Inv.Changed -= OnInventoryChanged;
-            GameSettings.Changed -= OnSettingsChanged;
-            Loc.LanguageChanged -= RefreshTexts;
-            Loc.DeviceChanged -= RefreshDeviceTexts;
-            PlayerInventory.SaveFailed -= OnSaveFailed;
             if (_boot.Clock != null) _boot.Clock.Ticked -= OnClockTick;
         }
 

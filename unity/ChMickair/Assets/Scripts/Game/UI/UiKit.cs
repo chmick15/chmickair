@@ -495,10 +495,10 @@ namespace ChMickair.Game.UI
             SyncBackings(true);
         }
 
-        /// <summary>Couleur d'un état (approche, check-list) : standard ou daltonien (bleu / orange), selon le réglage.</summary>
+        /// <summary>Couleur d'un état (approche, check-list) : palette standard (le mode daltonien a été retiré, recette du 23/12/2026).</summary>
         public static Color StatusColor(AccessRules.Status s)
         {
-            AccessRules.StatusColor(s, GameSettings.ColorBlind, out var r, out var g, out var b);
+            AccessRules.StatusColor(s, false, out var r, out var g, out var b);
             return new Color(r, g, b, 1f);
         }
 
@@ -994,7 +994,7 @@ namespace ChMickair.Game.UI
                 Caption.text = options[Selected];
                 // Charte (Sora, ~10 % plus large que LiberationSans) : la valeur se réduit jusqu'à 78 % (18 → 14) à tous les
                 // réglages, sur une ligne, au lieu de déborder sur la flèche (« Todos los niveles ▼ »).
-                Shrinkable(Caption, 0.78f, true);
+                Shrinkable(Caption, 0.62f, true);
                 var arrow = Label(Button.transform, "Fleche", "▼", 16f, Muted, TextAlignmentOptions.MidlineRight, Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(width, 40f), false);
                 Stretch((RectTransform)arrow.transform);
                 arrow.margin = new Vector4(0f, 0f, 12f, 0f);
@@ -1018,25 +1018,101 @@ namespace ChMickair.Game.UI
                 }
             }
 
+            /// <summary>Liste ouverte à l'écran (une seule à la fois : ouvrir une liste ferme l'autre), ou null.</summary>
+            static Picker _openOne;
+            public static bool AnyOpen => _openOne != null && _openOne.IsOpen;
+            public bool IsOpen => _list != null && _list.gameObject.activeInHierarchy;
+
+            /// <summary>Échap (ou B) avec une liste ouverte : ferme la liste, pas le menu. Vrai si l'appui est consommé.</summary>
+            public static bool ConsumeCancel()
+            {
+                if (!AnyOpen) return false;
+                var p = _openOne;
+                p.Close();
+                Events?.SetSelectedGameObject(p.Button.gameObject);
+                return true;
+            }
+
             void Toggle()
             {
-                if (_list != null && _list.gameObject.activeSelf) { Close(); return; }
+                if (IsOpen) { Close(); return; }
                 Open();
             }
 
             void Open()
             {
+                if (_openOne != null && _openOne != this) _openOne.Close();
                 if (_list == null) Build();
+                _openOne = this;
                 _list.gameObject.SetActive(true);
                 _list.SetAsLastSibling();
+                PlaceList();
                 MarkCurrent();
                 var es = Events;
                 if (es != null && _items.Length > Selected) es.SetSelectedGameObject(_items[Selected].gameObject);
             }
 
-            void Close()
+            internal void Close()
             {
                 if (_list != null) _list.gameObject.SetActive(false);
+                if (_openOne == this) _openOne = null;
+            }
+
+            /// <summary>Recette du 23/12/2026 : la liste était coupée par la zone défilante (musique : une seule piste visible) et débordait du
+            /// menu. Elle a maintenant son propre canevas, au-dessus de tout, s'ouvre du côté où il y a la place, et défile si elle est longue.</summary>
+            void PlaceList()
+            {
+                var root = Button.GetComponentInParent<Canvas>();
+                root = root != null ? root.rootCanvas : null;
+                var own = _list.GetComponent<Canvas>();
+                own.overrideSorting = true;
+                own.sortingOrder = (root != null ? root.sortingOrder : 0) + 40;
+                float full = RowH * Options.Length + 12f, below = full, above = 0f;
+                var btn = (RectTransform)Button.transform;
+                float btnTop = _pos.y, btnH = btn.rect.height;
+                if (root != null && root.transform is RectTransform rr && rr.rect.height > 1f)
+                {
+                    btn.GetWorldCorners(_corners);
+                    float k = Mathf.Max(1e-4f, Mathf.Abs(btn.lossyScale.y / Mathf.Max(1e-6f, Mathf.Abs(rr.lossyScale.y))));   // canevas → repère du menu
+                    float yb = rr.InverseTransformPoint(_corners[0]).y, yt = rr.InverseTransformPoint(_corners[1]).y;
+                    below = (yb - rr.rect.yMin - 10f) / k;
+                    above = (rr.rect.yMax - yt - 10f) / k;
+                }
+                bool down = below >= Mathf.Min(full, 5f * RowH + 12f) || below >= above;
+                float h = Mathf.Max(RowH + 12f, Mathf.Min(full, (down ? below : above) - 4f));
+                _list.sizeDelta = new Vector2(_width, h);
+                _list.anchoredPosition = new Vector2(_pos.x, down ? btnTop - btnH - 4f : btnTop + 4f + h);
+                float max = Mathf.Max(0f, full - h);
+                float wanted = RowH * (Selected + 0.5f) - h * 0.5f;
+                _content.anchoredPosition = new Vector2(0f, Mathf.Clamp(wanted, 0f, max));
+            }
+
+            const float RowH = 40f;
+            static readonly Vector3[] _corners = new Vector3[4];
+            RectTransform _content;
+
+            /// <summary>Referme la liste quand on clique ailleurs, quand le focus part, ou quand le menu se ferme.</summary>
+            sealed class ListGuard : MonoBehaviour
+            {
+                public Picker Owner;
+                int _frames;
+                void OnEnable() => _frames = 0;
+                void OnDisable() { if (_openOne == Owner) _openOne = null; }
+                void LateUpdate()
+                {
+                    if (Owner == null || _openOne != Owner) { gameObject.SetActive(false); return; }   // réapparue avec son menu : fermée
+                    if (_frames++ < 2) return;
+                    var m = UnityEngine.InputSystem.Mouse.current;
+                    if (m != null && (m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame))
+                    {
+                        var at = m.position.ReadValue();
+                        if (!RectTransformUtility.RectangleContainsScreenPoint((RectTransform)transform, at)
+                            && !RectTransformUtility.RectangleContainsScreenPoint((RectTransform)Owner.Button.transform, at)) { Owner.Close(); return; }
+                    }
+                    var es = Events;
+                    var sel = es != null ? es.currentSelectedGameObject : null;
+                    if (sel != null && KeyboardNav && sel != Owner.Button.gameObject && !sel.transform.IsChildOf(transform)) Owner.Close();
+                }
             }
 
             /// <summary>Option en cours en or, les autres en blanc.</summary>
@@ -1051,15 +1127,29 @@ namespace ChMickair.Game.UI
 
             void Build()
             {
-                float h = 40f * Options.Length + 12f;
+                float h = RowH * Options.Length + 12f;
                 _list = Obj(_parent, "Liste", TopLeft, TopLeft, _pos + new Vector2(0f, -44f), new Vector2(_width, h));
+                _list.gameObject.AddComponent<Canvas>();
+                _list.gameObject.AddComponent<GraphicRaycaster>();
+                _list.gameObject.AddComponent<ListGuard>().Owner = this;
                 var bg = Box(_list, "Fond", new Color(0.04f, 0.06f, 0.07f, 0.98f), new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(_width, h));
+                Stretch(bg.rectTransform);
                 bg.raycastTarget = true;
+                var view = Obj(_list, "Zone", TopLeft, TopLeft, Vector2.zero, Vector2.zero);
+                Stretch(view);
+                view.gameObject.AddComponent<RectMask2D>();
+                _content = Obj(view, "Options", TopLeft, TopLeft, Vector2.zero, new Vector2(_width, h));
+                var sr = _list.gameObject.AddComponent<ScrollRect>();
+                sr.viewport = view;
+                sr.content = _content;
+                sr.horizontal = false;
+                sr.movementType = ScrollRect.MovementType.Clamped;
+                sr.scrollSensitivity = 30f;
                 _items = new Selectable[Options.Length];
                 for (int i = 0; i < Options.Length; i++)
                 {
                     int idx = i;
-                    _items[i] = UiKit.Button(_list, Options[i], 18f, TopLeft, TopLeft, new Vector2(6f, -6f - 40f * i), new Vector2(_width - 12f, 36f), () =>
+                    _items[i] = UiKit.Button(_content, Options[i], 18f, TopLeft, TopLeft, new Vector2(6f, -6f - RowH * i), new Vector2(_width - 12f, 36f), () =>
                     {
                         Selected = idx;
                         Caption.text = Options[idx];
@@ -1069,6 +1159,9 @@ namespace ChMickair.Game.UI
                         if (es != null) es.SetSelectedGameObject(Button.gameObject);
                         _onPick?.Invoke(idx);
                     }, TextAlignmentOptions.MidlineLeft);
+                    var text = _items[i].GetComponentInChildren<TextMeshProUGUI>();
+                    if (text != null) Shrinkable(text, 0.7f, true);   // un nom long se réduit, il ne sort plus de sa ligne
+                    AddScrollFollow(_items[i], sr);
                 }
                 Column(_items, Button);
                 MarkCurrent();

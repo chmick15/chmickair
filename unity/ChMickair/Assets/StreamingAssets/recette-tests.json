@@ -1085,8 +1085,8 @@
     {
      "id": "hud-03",
      "titre": "Carte (touche M)",
-     "comment": "Appuyer sur M.",
-     "attendu": "La carte s'ouvre et se ferme, sans bloquer le vol."
+     "comment": "Appuyer sur M ; essayer Voler, Marcher, Tout, Rien ; passer la souris sur les puces.",
+     "attendu": "La carte se filtre, le nom de la puce s'affiche, chaque nom reste près de son point."
     },
     {
      "id": "hud-04",
@@ -1096,21 +1096,21 @@
     },
     {
      "id": "hud-05",
-     "titre": "Mode essentiel",
-     "comment": "Échap › Réglages › Affichage : « Essentiel ».",
-     "attendu": "Seuls les éléments vitaux restent visibles."
+     "titre": "Interface « essentiel »",
+     "comment": "Échap › Réglages › Jeu › « Interface en vol » : essentiel (ou touche H en vol).",
+     "attendu": "Seuls le vario, la boussole et les messages restent visibles."
     },
     {
      "id": "hud-06",
-     "titre": "Mode standard",
-     "comment": "Échap › Réglages › Affichage : « Standard ».",
-     "attendu": "Vario, GPS et messages sont visibles, sans surcharge."
+     "titre": "Interface « masqué »",
+     "comment": "Même réglage : masqué (ou touche H en vol).",
+     "attendu": "Aucun instrument à l'écran ; H les ramène."
     },
     {
      "id": "hud-07",
-     "titre": "Mode complet",
-     "comment": "Échap › Réglages › Affichage : « Complet ».",
-     "attendu": "Tous les éléments sont visibles sans chevauchement."
+     "titre": "Interface « complet »",
+     "comment": "Même réglage : complet (ou touche H en vol).",
+     "attendu": "Vario, GPS, freins, aide et jauges sont visibles sans chevauchement."
     },
     {
      "id": "hud-08",
@@ -1209,8 +1209,8 @@
     {
      "id": "meteo-06",
      "titre": "Radio",
-     "comment": "Ouvrir la radio pendant le vol.",
-     "attendu": "Les annonces se lisent et ne bloquent pas le jeu."
+     "comment": "Acheter la radio (boutique, accessoires), puis voler : il n'y a rien à ouvrir, elle parle seule.",
+     "attendu": "Le bandeau « Radio : … » s'affiche sous l'aide, entier, sans toucher le vario."
     },
     {
      "id": "meteo-07",
@@ -1310,8 +1310,8 @@
     {
      "id": "audio-07",
      "titre": "Choix de piste et rotation du menu",
-     "comment": "Échap › Réglages › Musique : choisir une piste, puis observer la rotation.",
-     "attendu": "Le choix est respecté ; le menu change de piste en rotation."
+     "comment": "Échap › Réglages › Son : ouvrir la liste des musiques, en choisir une ; puis laisser le menu tourner.",
+     "attendu": "Le choix est respecté ; sans choix, le menu commence par « Ciel Bémol » puis change de piste."
     },
     {
      "id": "audio-08",
@@ -1445,14 +1445,14 @@
     {
      "id": "pilote-01",
      "titre": "Pilote homme (FBX)",
-     "comment": "Échap › Pilotage : observer le pilote homme.",
-     "attendu": "Le modèle s'affiche sans artefact."
+     "comment": "Échap › Réglages › Pilote : « Homme » ; regarder Échap › Équipement › Pilote entier, puis en jeu (V).",
+     "attendu": "Le modèle homme s'affiche, mains et pieds attachés."
     },
     {
      "id": "pilote-02",
      "titre": "Pilote femme (FBX)",
-     "comment": "Échap › Pilotage : observer le pilote femme.",
-     "attendu": "Le modèle s'affiche sans artefact."
+     "comment": "Échap › Réglages › Pilote : « Femme » ; regarder Échap › Équipement › Pilote entier, puis en jeu (V).",
+     "attendu": "Le modèle femme s'affiche, mains et pieds attachés."
     },
     {
      "id": "pilote-03",
@@ -1532,8 +1532,8 @@
     {
      "id": "sauvegarde-02",
      "titre": "Export de la sauvegarde",
-     "comment": "Échap › Réglages › Sauvegarde : exporter.",
-     "attendu": "Un fichier est produit et lisible."
+     "comment": "Échap › Réglages › Jeu › « Dernière sauvegarde » : exporter.",
+     "attendu": "Le message indique le fichier produit, en entier à l'écran."
     },
     {
      "id": "sauvegarde-03",
@@ -1618,9 +1618,9 @@
     },
     {
      "id": "accessibilite-02",
-     "titre": "Mode daltonien",
-     "comment": "Activer le mode daltonien, vérifier statuts et voiles.",
-     "attendu": "Les informations restent distinguables."
+     "titre": "Statuts lisibles sans la couleur",
+     "comment": "Regarder les choix actifs (filtres de la carte, langue, missions).",
+     "attendu": "Une coche ou une icône accompagne toujours la couleur (le mode daltonien a été retiré)."
     },
     {
      "id": "accessibilite-03",

@@ -76,6 +76,15 @@ namespace ChMickair.Game.Sky
                 }
                 if (_weather == null) return;
             }
+            // Recette du 23/12/2026 : la météo du jeu est REMPLACÉE à chaque changement de préréglage, d'heure ou d'épreuve. Le ciel la
+            // relit donc à chaque image : sinon le soleil et les cumulus restaient ceux de l'ancienne météo (nuit à 13 h 40).
+            var live = ValleyBootstrap.Instance != null ? ValleyBootstrap.Instance.Weather : null;
+            if (live != null && live != _weather)
+            {
+                _weather = live;
+                _ownWeather = false;
+                _applyTimer = 0f;
+            }
             if (_ownWeather) _weather.Step(Time.deltaTime);
             if (_cam == null)
             {

@@ -13,9 +13,10 @@ namespace ChMickair.Game.World
 {
     public sealed class ThermalBirdsView
     {
-        /// <summary>Envergure rendue (m) : un rapace réel fait 1,5 m ; triplée pour se lire à plusieurs centaines de mètres.</summary>
-        const float Span = 4.5f;
+        /// <summary>Envergure rendue (m) : un rapace réel fait 1,5 m ; très agrandie, car à 4,5 m personne ne les voyait (recette du 23/12/2026).</summary>
+        const float Span = 9f;
         static readonly Color32 Body = new Color32(26, 22, 18, 255);
+        static readonly Color32 Tip = new Color32(244, 236, 214, 255);   // bout d'aile clair : visible sur la forêt comme sur le ciel
 
         readonly Mesh _mesh;
         readonly GameObject _go;
@@ -74,15 +75,16 @@ namespace ChMickair.Game.World
             Vector3 up = Quaternion.AngleAxis(-b.BankRad * Mathf.Rad2Deg, f) * Vector3.up;
             right = Vector3.Cross(up, f).normalized;
             float s = Span * 0.5f;
+            float flap = 0.14f + 0.16f * Mathf.Max(0f, Mathf.Sin((float)(Time.timeAsDouble * 1.3) + b.YawRad * 2f)) * Mathf.Sin((float)(Time.timeAsDouble * 9.0));   // plané, quelques battements
             Vector3 nose = pos + f * (s * 0.55f);
             Vector3 tail = pos - f * (s * 0.45f);
-            Vector3 wl = pos - right * s - f * (s * 0.12f) + up * (s * 0.10f);
-            Vector3 wr = pos + right * s - f * (s * 0.12f) + up * (s * 0.10f);
+            Vector3 wl = pos - right * s - f * (s * 0.12f) + up * (s * flap);
+            Vector3 wr = pos + right * s - f * (s * 0.12f) + up * (s * flap);
             Vector3 tl = pos - right * (s * 0.14f) - f * (s * 0.55f);
             Vector3 tr = pos + right * (s * 0.14f) - f * (s * 0.55f);
             int a = _v.Count;
             _v.Add(nose); _v.Add(wl); _v.Add(tl); _v.Add(wr); _v.Add(tr); _v.Add(tail);
-            for (int i = 0; i < 6; i++) _c.Add(Body);
+            for (int i = 0; i < 6; i++) _c.Add(i == 1 || i == 3 ? Tip : Body);
             // aile gauche, aile droite, corps (nez, queue gauche, queue droite)
             _t.Add(a); _t.Add(a + 1); _t.Add(a + 2);
             _t.Add(a); _t.Add(a + 4); _t.Add(a + 3);

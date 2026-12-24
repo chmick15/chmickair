@@ -43,12 +43,14 @@ namespace ChMickair.Game.UI
                           () => ApplyWeather(GameSettings.WeatherIndex, GameSettings.WeatherHour, GameSettings.WeatherSeed + 1));
             Widgets.Style(_newDay, Role.Normal);
             f.Y += 52f;
+            _bulletin = Btn(page, "MENU_WX_BULLETIN", V(f.X + 16f, f.Y), new Vector2(f.W - 32f, 40f), UiTheme.Size(TextSize.Body), false, () => BulletinRequested?.Invoke());
+            f.Y += 52f;
             KitClose(g, f, top);
 
             // Bulletin : panneau du kit (titre doré), zone défilante et barre de défilement à droite.
             var panel = Widgets.Panel(page, "Bulletin météo", TL, TL, V(WxBulletinX, 0f), new Vector2(WxBulletinW, ContentH), null, Loc.Get("UI3_WX_BULLETIN"));
             KitTitle(panel, "UI3_WX_BULLETIN");
-            const float viewW = WxBulletinW - 36f, viewH = 296f;
+            const float viewW = WxBulletinW - 36f, viewH = ContentH - 72f;
             var viewport = UiKit.Obj(page, "Bulletin", TL, TL, V(WxBulletinX + 12f, 56f), new Vector2(viewW, viewH));
             viewport.gameObject.AddComponent<RectMask2D>();
             var vimg = viewport.gameObject.AddComponent<Image>();
@@ -64,7 +66,7 @@ namespace ChMickair.Game.UI
                                             new Vector2(6f, -6f), viewW - 24f);
             _bulletinText.lineSpacing = -2f;
 
-            UiKit.Column(new Selectable[] { _preset.Button, _hour.Button, _clock.Button, _newDay }, _tabButtons[(int)Tab.Weather]);
+            UiKit.Column(new Selectable[] { _preset.Button, _hour.Button, _clock.Button, _newDay, _bulletin }, _tabButtons[(int)Tab.Weather]);
             UiKit.LinkSide(_newDay, _bulletinBar);
             _firstOf[(int)Tab.Weather] = _preset.Button;
         }
@@ -82,7 +84,7 @@ namespace ChMickair.Game.UI
             if (_bulletinText == null || _owner.Weather == null) return;
             _bulletinText.text = BulletinText.Build(_owner.Weather, _owner.Region);
             _bulletinText.ForceMeshUpdate();
-            UiKit.Resize(_bulletinContent, new Vector2(WxBulletinW - 36f, Mathf.Max(_bulletinText.preferredHeight + 18f, 296f) + 44f));
+            UiKit.Resize(_bulletinContent, new Vector2(WxBulletinW - 36f, Mathf.Max(_bulletinText.preferredHeight + 18f, ContentH - 72f) + 44f));
             _bulletinTimer = 0f;
         }
     }

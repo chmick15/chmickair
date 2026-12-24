@@ -389,11 +389,11 @@ const SECTIONS = [
   sec('hud', 'Affichage (HUD)', [
     ["Vario", "En vol, observer le vario en monté et en descente.", "Valeurs cohérentes avec le vol, lisibles."],
     ["GPS", "Suivre l'indication GPS sur un trajet.", "La position et le cap sont mis à jour."],
-    ["Carte (touche M)", "Appuyer sur M.", "La carte s'ouvre et se ferme, sans bloquer le vol."],
+    ["Carte (touche M)", "Appuyer sur M ; essayer Voler, Marcher, Tout, Rien ; passer la souris sur les puces.", "La carte se filtre, le nom de la puce s'affiche, chaque nom reste près de son point."],
     ["Mini-carte", "Voler sans ouvrir la carte.", "La mini-carte suit le vol, sans chevauchement."],
-    ["Mode essentiel", "Échap › Réglages › Affichage : « Essentiel ».", "Seuls les éléments vitaux restent visibles."],
-    ["Mode standard", "Échap › Réglages › Affichage : « Standard ».", "Vario, GPS et messages sont visibles, sans surcharge."],
-    ["Mode complet", "Échap › Réglages › Affichage : « Complet ».", "Tous les éléments sont visibles sans chevauchement."],
+    ["Interface « essentiel »", "Échap › Réglages › Jeu › « Interface en vol » : essentiel (ou touche H en vol).", "Seuls le vario, la boussole et les messages restent visibles."],
+    ["Interface « masqué »", "Même réglage : masqué (ou touche H en vol).", "Aucun instrument à l'écran ; H les ramène."],
+    ["Interface « complet »", "Même réglage : complet (ou touche H en vol).", "Vario, GPS, freins, aide et jauges sont visibles sans chevauchement."],
     ["Messages : jamais bruts, tronqués ni superposés", "Déclencher plusieurs messages (secours, posé raté).", "Un message lisible à la fois, texte complet."],
     ["Carte et instructions de leçon", "Leçon en vol avec la carte ouverte.", "La carte et les instructions ne se chevauchent pas."]
   ]),
@@ -412,7 +412,7 @@ const SECTIONS = [
     ["Vent", "Lire le vent au décollage puis en vol.", "Direction et force cohérentes avec le bulletin."],
     ["Brises", "Observer une brise de vallée en fin de matinée.", "La brise s'installe et se perçoit."],
     ["Fœhn", "Préréglage fœhn, observer les rafales.", "Rafales perceptibles, sans bruit de texte."],
-    ["Radio", "Ouvrir la radio pendant le vol.", "Les annonces se lisent et ne bloquent pas le jeu."],
+    ["Radio", "Acheter la radio (boutique, accessoires), puis voler : il n'y a rien à ouvrir, elle parle seule.", "Le bandeau « Radio : … » s'affiche sous l'aide, entier, sans toucher le vario."],
     ["Thermiques après 10 h", "Voler avant puis après 10 h.", "Les thermiques n'apparaissent qu'après environ 10 h."],
     ["Sonde U avant 10 h", "Utiliser la sonde U avant 10 h.", "Aucune indication d'ascendance fiable avant 10 h."],
     ["Sonde U après 10 h", "Utiliser la sonde U après 10 h, près d'une bulle.", "L'indication signale l'ascendance proche."],
@@ -430,7 +430,7 @@ const SECTIONS = [
     ["Musique « Volt » : speedfly et compétition", "Lancer un speedfly ou une compétition.", "La piste Volt se joue."],
     ["Musique « Veridis » : lobby", "Entrer dans le lobby en ligne.", "La piste Veridis se joue dans le lobby."],
     ["Musique « Dale » : manche", "Lancer une manche (leçon 21).", "La piste Dale se joue pendant la manche."],
-    ["Choix de piste et rotation du menu", "Échap › Réglages › Musique : choisir une piste, puis observer la rotation.", "Le choix est respecté ; le menu change de piste en rotation."],
+    ["Choix de piste et rotation du menu", "Échap › Réglages › Son : ouvrir la liste des musiques, en choisir une ; puis laisser le menu tourner.", "Le choix est respecté ; sans choix, le menu commence par « Ciel Bémol » puis change de piste."],
     ["Volumes musique / effets / ambiance (bug G2)", "Échap › Réglages › Audio : baisser puis monter chaque curseur.", "Chaque curseur agit réellement (bug G2 à vérifier)."],
     ["Son repris après la pause", "Ouvrir la pause puis reprendre.", "Le son reprend à la même piste."],
     ["Son coupé dans les réglages", "Couper le son dans les réglages puis rouvrir.", "Le son reste coupé jusqu'à réactivation."]
@@ -456,8 +456,8 @@ const SECTIONS = [
     ["Décrochage (voile Nanard)", "Décrocher une voile Nanard puis sortir.", "Le décrochage est signalé et la sortie possible."]
   ]),
   sec('pilote', 'Pilote', [
-    ["Pilote homme (FBX)", "Échap › Pilotage : observer le pilote homme.", "Le modèle s'affiche sans artefact."],
-    ["Pilote femme (FBX)", "Échap › Pilotage : observer le pilote femme.", "Le modèle s'affiche sans artefact."],
+    ["Pilote homme (FBX)", "Échap › Réglages › Pilote : « Homme » ; regarder Échap › Équipement › Pilote entier, puis en jeu (V).", "Le modèle homme s'affiche, mains et pieds attachés."],
+    ["Pilote femme (FBX)", "Échap › Réglages › Pilote : « Femme » ; regarder Échap › Équipement › Pilote entier, puis en jeu (V).", "Le modèle femme s'affiche, mains et pieds attachés."],
     ["Tenues", "Changer de tenue sur chaque pilote.", "La tenue s'applique sans décalage."],
     ["FPV : mains visibles", "Vue FPV, freiner à 30 % puis 60 %.", "Les poings restent visibles pendant le freinage."]
   ]),
@@ -474,7 +474,7 @@ const SECTIONS = [
   ]),
   sec('sauvegarde', 'Sauvegarde et chargement', [
     ["Reprise d'une partie", "Titre › Continuer après une partie sauvegardée.", "La partie reprend au même endroit."],
-    ["Export de la sauvegarde", "Échap › Réglages › Sauvegarde : exporter.", "Un fichier est produit et lisible."],
+    ["Export de la sauvegarde", "Échap › Réglages › Jeu › « Dernière sauvegarde » : exporter.", "Le message indique le fichier produit, en entier à l'écran."],
     ["Retour au titre", "Échap › Quitter vers le titre.", "Le titre s'affiche, la partie reste sauvegardée."]
   ]),
   sec('langues', 'Langues FR / EN / ES', [
@@ -492,7 +492,7 @@ const SECTIONS = [
   ]),
   sec('accessibilite', 'Accessibilité', [
     ["Texte à 150 %", "Échap › Réglages › Taille du texte : 150 %, parcourir les menus.", "Aucun chevauchement ni texte coupé."],
-    ["Mode daltonien", "Activer le mode daltonien, vérifier statuts et voiles.", "Les informations restent distinguables."],
+    ["Statuts lisibles sans la couleur", "Regarder les choix actifs (filtres de la carte, langue, missions).", "Une coche ou une icône accompagne toujours la couleur (le mode daltonien a été retiré)."],
     ["Jeu jouable à la manette seule", "Parcourir le titre, un menu et un vol à la manette.", "Tout est atteignable sans souris ni clavier."]
   ])
 ];

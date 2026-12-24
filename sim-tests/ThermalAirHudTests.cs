@@ -114,7 +114,7 @@ namespace ChMickair.Sim.Tests
                                         "PROBE_LEFT", "PROBE_RIGHT", "PROBE_VAL", "PROBE_BEST", "PROBE_NONE" })
                 Assert.That(csv, Does.Contain("\n" + key + ","), key);
             // « Aucune aide thermique » / « No thermal aid » / « Sin ayuda térmica » (spécification P7).
-            Assert.That(csv, Does.Contain("THERMIVIZ_OFF,Aucune aide thermique,No thermal aid,Sin ayuda térmica"));
+            Assert.That(csv, Does.Contain("THERMIVIZ_OFF,Non,No,No"));
         }
     }
 }

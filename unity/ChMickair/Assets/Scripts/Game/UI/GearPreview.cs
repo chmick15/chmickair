@@ -518,6 +518,7 @@ namespace ChMickair.Game.UI
         static void Kill(UnityEngine.Object o)
         {
             if (o == null) return;
+            if (o is GameObject g) g.SetActive(false);   // hors du rendu et du cadrage tout de suite : Destroy n'agit qu'en fin d'image
             if (Application.isPlaying) UnityEngine.Object.Destroy(o);
             else UnityEngine.Object.DestroyImmediate(o);
         }

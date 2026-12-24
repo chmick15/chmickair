@@ -95,7 +95,7 @@ namespace ChMickair.Game.UI
         {
             var t = UiKit.Label(page, "Libelle", "", UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
                                 TL, TL, V(x, y), new Vector2(w, 28f));
-            UiKit.Shrinkable(t, 0.8f);
+            UiKit.Shrinkable(t, 0.65f, true);
             _texts.Add((t, key));
             return t;
         }
@@ -108,6 +108,7 @@ namespace ChMickair.Game.UI
         /// <summary>Ligne à sélecteur : libellé à gauche, liste déroulante à droite. Avance le curseur d'une ligne.</summary>
         UiKit.Picker KitPicker(RectTransform page, KitFlow f, string key, string[] options, int selected, Action<int> onPick, float pickW = 224f)
         {
+            if (Stacked && f.W > 600f) pickW = 340f;   // texte agrandi : les options tiennent sur une ligne
             KitLabel(page, f.X + 16f, f.Y + (KitRowH - 28f) / 2f, f.W - pickW - 40f, key);
             var p = new UiKit.Picker(page, TL, TL, V(f.X + f.W - 16f - pickW, f.Y + (KitRowH - 40f) / 2f), pickW, options, selected, onPick);
             f.Y += KitRowH;
@@ -151,204 +152,229 @@ namespace ChMickair.Game.UI
         UiKit.Slider01 _stickSens, _brakeCap, _speedbarCap;
         TextMeshProUGUI _stickSensValue, _brakeCapValue, _speedbarCapValue;
 
+        // Recette du 23/12/2026 : une section à la fois (Jeu, Son, Affichage, Pilote). Chacune a sa page, en deux colonnes à 100 % (rien à
+        // défiler) et une colonne au-delà ; un seul bouton de section est en évidence. La section choisie est gardée (langue, taille du texte).
+        RectTransform[] _sectionPages = new RectTransform[0];
+        float[] _sectionHeights = new float[0];
+        Selectable[] _sectionFirst = new Selectable[0];
+        Button[] _sectionChips = new Button[0];
+        ScrollRect _sectionScroll;
+        static int _section;
+        UiKit.Picker _pilotSexPick;
+
         void BuildSettings(RectTransform page)
         {
             bool s = Stacked;
-            // Une colonne au-delà de 100 % : l'ordre de lecture (haut en bas) donne aussi l'ordre du focus.
-            var a = new KitFlow(0f, s ? FullW : ColW);
-            var b = s ? a : new KitFlow(Col2, ColW);
+            _sectionScroll = page.parent != null ? page.parent.GetComponent<ScrollRect>() : null;
+            string[] keys = { "V34_SET_SEC_GAME", "V34_SET_SEC_SOUND", "V34_SET_SEC_DISPLAY", "V34_SET_SEC_PILOT" };
+            _sectionPages = new RectTransform[keys.Length];
+            _sectionHeights = new float[keys.Length];
+            _sectionFirst = new Selectable[keys.Length];
+            BuildSectionBar(page, keys);
 
-            // Colonne gauche : jeu (vitesse, fatigue, charge, sensibilité, poids, interface, sauvegarde) et son.
+            // ---- Jeu : règles et affichage du vol à gauche, commandes à droite.
+            var sec = SectionPage(page, 0, out var a, out var b);
             float top = a.Y;
-            float yGame = a.Y;
-            var g = KitOpen(page, a, "UI3_SET_GAME", "Groupe jeu");
-            _speed = KitPicker(page, a, "MENU_WALK_SPEED", new[] { "" }, 0, i => GameSettings.SetWalkSpeed(i));
-            _fatigue = KitToggle(page, a, GameSettings.Fatigue, on => GameSettings.SetFatigue(on));
-            _bag = KitPicker(page, a, "MENU_BAG", new[] { "" }, 0, i => GameSettings.SetBag(i));
-            _sens = KitSlider(page, a, "MENU_SENSITIVITY", out _sensValue, (GameSettings.LookSensitivity - 0.5f) / 1.5f,
-                              v => GameSettings.SetLookSensitivity(0.5f + v * 1.5f));
-            // v33 : sensibilité du stick droit (à côté de la souris), et plafonds du clavier : frein S (molette), accélérateur (Alt + molette).
-            _stickSens = KitSlider(page, a, "V33K_MENU_STICK_SENS", out _stickSensValue, (GameSettings.StickLookSensitivity - 0.5f) / 1.5f,
-                                   v => GameSettings.SetStickLookSensitivity(0.5f + v * 1.5f));
-            _brakeCap = KitSlider(page, a, "V33K_MENU_BRAKE_CAP", out _brakeCapValue, (GameSettings.BrakeCapPct - KeyDosage.MinPct) / 80f,
-                                  v => GameSettings.SetBrakeCapPct(KeyDosage.MinPct + Mathf.RoundToInt(v * 8f) * KeyDosage.StepPct));
-            _speedbarCap = KitSlider(page, a, "V33K_MENU_SPEEDBAR_CAP", out _speedbarCapValue, (GameSettings.SpeedbarCapPct - KeyDosage.MinPct) / 80f,
-                                     v => GameSettings.SetSpeedbarCapPct(KeyDosage.MinPct + Mathf.RoundToInt(v * 8f) * KeyDosage.StepPct));
-            // Poids du pilote nu (v18) : entre dans la masse en vol et la plage de PTV (le matériel s'y ajoute).
-            _pilotKg = KitPicker(page, a, "MENU_PILOT_KG", new[] { "" }, 0, i => GameSettings.SetPilotKgIndex(i));
-            _hud = KitPicker(page, a, "MENU_HUD", new[] { "" }, 0, i => GameSettings.SetHudMode(i));
+            var g = KitOpen(sec, a, "UI3_SET_GAME", "Groupe jeu");
+            _hud = KitPicker(sec, a, "MENU_HUD", new[] { "" }, 0, i => GameSettings.SetHudMode(i));
             RefreshHudPicker();
-            // Aide sous le sélecteur (lot 1) : la touche H règle le mode en vol.
-            var hudHint = UiKit.Label(page, "Aide interface", "", UiTheme.Size(TextSize.Caption), UiTheme.TextMuted, TextAlignmentOptions.MidlineLeft,
-                                      TL, TL, V(a.X + 16f, a.Y - 6f), new Vector2(a.W - 32f, 22f));
-            _texts.Add((hudHint, "UI3_HUD_HINT"));
-            a.Y += 22f;
-            _thermViz = KitPicker(page, a, "THERMIVIZ_LABEL", new[] { "" }, 0, i => GameSettings.SetThermalViz(i), 272f);
+            KitHint(sec, a, "UI3_HUD_HINT");   // la touche H change ce mode en vol
+            _speed = KitPicker(sec, a, "MENU_WALK_SPEED", new[] { "" }, 0, i => GameSettings.SetWalkSpeed(i));
+            _fatigue = KitToggle(sec, a, GameSettings.Fatigue, on => GameSettings.SetFatigue(on));
+            _bag = KitPicker(sec, a, "MENU_BAG", new[] { "" }, 0, i => GameSettings.SetBag(i));
+            _thermViz = KitPicker(sec, a, "THERMIVIZ_LABEL", new[] { "" }, 0, i => GameSettings.SetThermalViz(i));
             RefreshThermVizPicker();
-            // V34 : aide sous le sélecteur : les thermiques n'existent qu'à partir d'environ 10 h (le matin, rien ne s'affiche).
-            var thermHint = UiKit.Label(page, "Aide thermiques", "", UiTheme.Size(TextSize.Caption), UiTheme.TextMuted, TextAlignmentOptions.MidlineLeft,
-                                        TL, TL, V(a.X + 16f, a.Y - 6f), new Vector2(a.W - 32f, 22f));
-            _texts.Add((thermHint, "THERMIVIZ_HINT"));
-            a.Y += 22f;
+            KitHint(sec, a, "THERMIVIZ_HINT");   // V34 : le matin, rien ne s'affiche
             // Sauvegarde (v19) : « Dernière sauvegarde » et sa date ; un clic ouvre « Sauvegarde et progression ».
-            _saveCard = KitButtonRow(page, a, "SAVE_CARD", OpenSave);
+            _saveCard = KitButtonRow(sec, a, "SAVE_CARD", OpenSave);
             _saveCard.GetComponentInChildren<TextMeshProUGUI>().margin = new Vector4(12f, 0f, 170f, 0f);
             _saveValue = UiKit.Label(_saveCard.transform, "Valeur", "", UiTheme.Size(TextSize.Body), UiTheme.TextPrimary,
                                      TextAlignmentOptions.MidlineRight, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f),
                                      new Vector2(160f, 26f), false);
             KitClose(g, a, top);
 
+            top = b.Y;
+            g = KitOpen(sec, b, "MENU_SEC_CONTROLS", "Groupe commandes");
+            _sens = KitSlider(sec, b, "MENU_SENSITIVITY", out _sensValue, (GameSettings.LookSensitivity - 0.5f) / 1.5f,
+                              v => GameSettings.SetLookSensitivity(0.5f + v * 1.5f));
+            // v33 : sensibilité du stick droit, et plafonds du clavier : frein S (molette), accélérateur (Alt + molette).
+            _stickSens = KitSlider(sec, b, "V33K_MENU_STICK_SENS", out _stickSensValue, (GameSettings.StickLookSensitivity - 0.5f) / 1.5f,
+                                   v => GameSettings.SetStickLookSensitivity(0.5f + v * 1.5f));
+            _brakeCap = KitSlider(sec, b, "V33K_MENU_BRAKE_CAP", out _brakeCapValue, (GameSettings.BrakeCapPct - KeyDosage.MinPct) / 80f,
+                                  v => GameSettings.SetBrakeCapPct(KeyDosage.MinPct + Mathf.RoundToInt(v * 8f) * KeyDosage.StepPct));
+            _speedbarCap = KitSlider(sec, b, "V33K_MENU_SPEEDBAR_CAP", out _speedbarCapValue, (GameSettings.SpeedbarCapPct - KeyDosage.MinPct) / 80f,
+                                     v => GameSettings.SetSpeedbarCapPct(KeyDosage.MinPct + Mathf.RoundToInt(v * 8f) * KeyDosage.StepPct));
+            KitClose(g, b, top);
+            EndSection(0, a, b, new Selectable[] { _hud.Button, _speed.Button, _fatigue.Button, _bag.Button, _thermViz.Button, _saveCard },
+                       new Selectable[] { _sens, _stickSens, _brakeCap, _speedbarCap });
+
+            // ---- Son : volumes à gauche, musique à droite.
+            sec = SectionPage(page, 1, out a, out b);
             top = a.Y;
-            float ySound = a.Y;
-            g = KitOpen(page, a, "MENU_SEC_SOUND", "Groupe son");
-            _master = KitSlider(page, a, "MENU_VOL_MASTER", out _masterValue, GameSettings.MasterVolume, v => GameSettings.SetMasterVolume(v));
-            _ambience = KitSlider(page, a, "MENU_VOL_AMBIENCE", out _ambienceValue, GameSettings.AmbienceVolume, v => GameSettings.SetAmbienceVolume(v));
-            // v25 : musique d'accompagnement en vol (désactivée par défaut) et son volume propre.
-            _gameMusic = KitToggle(page, a, GameSettings.GameMusic, on => GameSettings.SetGameMusic(on));
-            _gameMusicVol = KitSlider(page, a, "MENU_GAME_MUSIC_VOL", out _gameMusicValue, GameSettings.GameMusicVolume, v => GameSettings.SetGameMusicVolume(v));
-            // 2026-12-14 : « Musique : Automatique / piste » : Automatique suit le jeu (menu : rotation, vol : vallée, vitesse : Volt…) ;
-            // une piste choisie est jouée tout de suite (aperçu dans Réglages) et partout.
-            _musicTrack = KitPicker(page, a, "V34_MUSIC_TRACK", MusicTrackNames(), GameSettings.GameMusicTrackIndex, i => GameSettings.SetGameMusicTrackIndex(i), 224f);
+            g = KitOpen(sec, a, "MENU_SEC_SOUND", "Groupe son");
+            _master = KitSlider(sec, a, "MENU_VOL_MASTER", out _masterValue, GameSettings.MasterVolume, v => GameSettings.SetMasterVolume(v));
+            _ambience = KitSlider(sec, a, "MENU_VOL_AMBIENCE", out _ambienceValue, GameSettings.AmbienceVolume, v => GameSettings.SetAmbienceVolume(v));
             KitClose(g, a, top);
-            float ySoundEnd = a.Y;
-
-            // Colonne droite : affichage (qualité, fenêtre, unité, langue, images par seconde, champ de vision).
             top = b.Y;
-            float yDisplay = b.Y;
-            g = KitOpen(page, b, "UI3_SET_DISPLAY", "Groupe affichage");
-            _quality = KitPicker(page, b, "GFX_PRESET", new[] { "" }, 0, i => GameSettings.SetQuality(i));
-            _displayBtn = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(b.X + 8f, b.Y + 6f), new Vector2(b.W - 16f, 40f), OpenDisplay,
-                                       TextAlignmentOptions.Center);
-            Widgets.Style(_displayBtn, Role.Normal);
-            _texts.Add((_displayBtn.GetComponentInChildren<TextMeshProUGUI>(), "GFX_OPEN"));
-            b.Y += KitRowH;
-            _windUnit = KitPicker(page, b, "MENU_WIND_UNIT", new[] { "" }, 0, i => GameSettings.SetWindKmh(i == 0));
-            _lang = KitPicker(page, b, "MENU_LANGUAGE", Loc.Names, Loc.LangIndex, i => GameSettings.SetLanguage(i));
-            _ips = KitToggle(page, b, GameSettings.ShowIps, on => GameSettings.SetShowIps(on));
-            _fov = KitSlider(page, b, "MENU_FOV", out _fovValue, (GameSettings.FirstPersonFov - 75f) / 45f,
+            g = KitOpen(sec, b, "V34_MUSIC_TRACK", "Groupe musique");
+            // « Automatique » suit le jeu (menu : rotation, vol : vallée, vitesse : Volt…) ; une piste choisie est jouée tout de suite et partout.
+            _gameMusic = KitToggle(sec, b, GameSettings.GameMusic, on => GameSettings.SetGameMusic(on));
+            _musicTrack = KitPicker(sec, b, "V34_MUSIC_TRACK", MusicTrackNames(), GameSettings.GameMusicTrackIndex, i => GameSettings.SetGameMusicTrackIndex(i), 272f);
+            _gameMusicVol = KitSlider(sec, b, "MENU_GAME_MUSIC_VOL", out _gameMusicValue, GameSettings.GameMusicVolume, v => GameSettings.SetGameMusicVolume(v));
+            KitClose(g, b, top);
+            EndSection(1, a, b, new Selectable[] { _master, _ambience }, new Selectable[] { _gameMusic.Button, _musicTrack.Button, _gameMusicVol });
+
+            // ---- Affichage : image et langue à gauche, carte à droite.
+            sec = SectionPage(page, 2, out a, out b);
+            top = a.Y;
+            g = KitOpen(sec, a, "UI3_SET_DISPLAY", "Groupe affichage");
+            _lang = KitPicker(sec, a, "MENU_LANGUAGE", Loc.Names, Loc.LangIndex, i => GameSettings.SetLanguage(i));
+            _windUnit = KitPicker(sec, a, "MENU_WIND_UNIT", new[] { "" }, 0, i => GameSettings.SetWindKmh(i == 0));
+            _quality = KitPicker(sec, a, "GFX_PRESET", new[] { "" }, 0, i => GameSettings.SetQuality(i));
+            _displayBtn = KitButtonRow(sec, a, "GFX_OPEN", OpenDisplay);
+            _ips = KitToggle(sec, a, GameSettings.ShowIps, on => GameSettings.SetShowIps(on));
+            _fov = KitSlider(sec, a, "MENU_FOV", out _fovValue, (GameSettings.FirstPersonFov - 75f) / 45f,
                              v => GameSettings.SetFirstPersonFov(75f + v * 45f));
-            KitClose(g, b, top);
-
-            // Carte (mini-carte à pied, nord en haut) et nom du pilote (v22).
+            KitClose(g, a, top);
             top = b.Y;
-            g = KitOpen(page, b, "UI3_SET_MAP", "Groupe carte");
-            _miniMap = KitToggle(page, b, GameSettings.MiniMapOn, on => GameSettings.SetMiniMapOn(on));
-            _miniNorth = KitToggle(page, b, GameSettings.MiniMapNorth, on => GameSettings.SetMiniMapNorth(on));
+            g = KitOpen(sec, b, "UI3_SET_MAP", "Groupe carte");
+            _miniMap = KitToggle(sec, b, GameSettings.MiniMapOn, on => GameSettings.SetMiniMapOn(on));
+            _miniNorth = KitToggle(sec, b, GameSettings.MiniMapNorth, on => GameSettings.SetMiniMapNorth(on));
             KitClose(g, b, top);
+            EndSection(2, a, b, new Selectable[] { _lang.Button, _windUnit.Button, _quality.Button, _displayBtn, _ips.Button, _fov },
+                       new Selectable[] { _miniMap.Button, _miniNorth.Button });
 
-            top = b.Y;
-            float yPilot = b.Y;
-            g = KitOpen(page, b, "UI3_SET_PILOT", "Groupe pilote");
-            KitLabel(page, b.X + 16f, b.Y + 6f, b.W - 32f, "PILOT_NAME");
-            _pilotName = PilotCreation.MakeNameField(page, V(b.X + 16f, b.Y + 30f), new Vector2(b.W - 32f, 36f), Loc.Get("PILOT_NAME_PLACEHOLDER"));
+            // ---- Pilote : apparence, nom et poids à gauche ; codes et personnages à droite.
+            sec = SectionPage(page, 3, out a, out b);
+            top = a.Y;
+            g = KitOpen(sec, a, "UI3_SET_PILOT", "Groupe pilote");
+            _pilotSexPick = KitPicker(sec, a, "PILOT_LOOK", new[] { "" }, 0, SetPilotSex);
+            RefreshPilotSex();
+            // Poids du pilote nu (v18) : entre dans la masse en vol et la plage de PTV (le matériel s'y ajoute).
+            _pilotKg = KitPicker(sec, a, "MENU_PILOT_KG", new[] { "" }, 0, i => GameSettings.SetPilotKgIndex(i));
+            KitLabel(sec, a.X + 16f, a.Y + 6f, a.W - 32f, "PILOT_NAME");
+            _pilotName = PilotCreation.MakeNameField(sec, V(a.X + 16f, a.Y + 36f), new Vector2(a.W - 32f, 40f), Loc.Get("PILOT_NAME_PLACEHOLDER"));
             _pilotName.text = PlayerInventory.Shared.PilotName;
             _pilotName.onEndEdit.AddListener(CommitPilotName);
-            b.Y += 74f;
-            KitClose(g, b, top);
-
+            a.Y += 84f;
+            KitClose(g, a, top);
             // Code secret (v23) et personnages spéciaux (v30, visibles après le code « kim_possible »).
-            BuildSecretCard(page, b);
-            BuildSpecialCard(page, b);
-
-            // Chaque groupe est une zone de la page : la page défile (une colonne à 100 % et au-delà).
-            page.sizeDelta = new Vector2(page.sizeDelta.x, Math.Max(a.Y, b.Y) + 16f);
-            var pageScroll = page.parent != null ? page.parent.GetComponent<ScrollRect>() : null;
-            if (pageScroll != null)
-                foreach (var item in new Selectable[] { _speed.Button, _fatigue.Button, _bag.Button, _sens, _stickSens, _brakeCap, _speedbarCap, _pilotKg.Button, _hud.Button, _thermViz.Button, _saveCard,
-                                                        _master, _ambience, _gameMusic.Button, _gameMusicVol, _musicTrack.Button, _quality.Button, _displayBtn,
-                                                        _windUnit.Button, _lang.Button, _ips.Button, _fov, _miniMap.Button, _miniNorth.Button,
-                                                        _pilotName, _secretField, _secretOk, _specialNormal, _specialJimena })
-                    UiKit.AddScrollFollow(item, pageScroll);
-
-            float yEnd = Math.Max(a.Y, b.Y);
-            BuildSectionBar(page, pageScroll, new[] { ("V34_SET_SEC_GAME", yGame, ySound), ("V34_SET_SEC_SOUND", ySound, ySoundEnd),
-                                                      ("V34_SET_SEC_DISPLAY", yDisplay, yPilot), ("V34_SET_SEC_PILOT", yPilot, yEnd) });
-
-            var colA = new Selectable[] { _speed.Button, _fatigue.Button, _bag.Button, _sens, _stickSens, _brakeCap, _speedbarCap, _pilotKg.Button, _hud.Button, _thermViz.Button, _saveCard,
-                                          _master, _ambience, _gameMusic.Button, _gameMusicVol, _musicTrack.Button };
-            var colB = new Selectable[] { _quality.Button, _displayBtn, _windUnit.Button, _lang.Button, _ips.Button, _fov,
-                                          _miniMap.Button, _miniNorth.Button, _pilotName, _secretField, _secretOk, _specialNormal, _specialJimena };
-            if (s)
-            {
-                // Une colonne : la navigation suit l'ordre de lecture (haut en bas).
-                var all = new List<Selectable>(colA);
-                all.AddRange(colB);
-                UiKit.Column(all, _sectionChips[0]);
-                LinkSectionBar(_speed.Button);
-                return;
-            }
-            UiKit.Column(colA, _sectionChips[0]);
-            UiKit.Column(colB, _sectionChips[Mathf.Min(2, _sectionChips.Length - 1)]);
-            UiKit.LinkSide(_master, _ambience);
-            LinkSectionBar(_speed.Button);
+            BuildSecretCard(sec, b);
+            BuildSpecialCard(sec, b);
+            EndSection(3, a, b, new Selectable[] { _pilotSexPick.Button, _pilotKg.Button, _pilotName },
+                       new Selectable[] { _secretField, _secretOk, _specialNormal, _specialJimena });
+            ShowSection(_section, false);
         }
 
-        // ------------------------------------------------------------------
-        // Sections des Réglages (2026-12-14) : une barre de boutons au-dessus de la page défilante (Jeu, Son, Affichage, Pilote & code).
-        // Un clic fait défiler la page jusqu'à la section, en place (le focus reste sur la section) ; clavier : ← → puis Entrée.
-        // ------------------------------------------------------------------
-        Button[] _sectionChips = new Button[0];
-
-        (float Y0, float Y1)[] _sectionSpans = new (float, float)[0];
-        bool[] _chipOn = new bool[0];
-        ScrollRect _sectionScroll;
-
-        /// <summary>La section visible est en évidence (même style que l'onglet choisi) ; mise à jour au défilement et à la navigation.
-        /// Une section est « visible » si sa zone touche la moitié haute de la zone défilante (deux colonnes : Jeu et Affichage ensemble).</summary>
-        void UpdateSectionHighlight()
+        /// <summary>Aide d'une ligne, en petit, sous le réglage qui précède : elle se réduit au lieu de sortir du cadre.</summary>
+        void KitHint(RectTransform page, KitFlow f, string key)
         {
-            if (_tab != Tab.Settings || _sectionScroll == null || _sectionScroll.content == null || _sectionChips.Length == 0) return;
-            float off = _sectionScroll.content.anchoredPosition.y;
-            float viewH = _sectionScroll.viewport != null ? _sectionScroll.viewport.rect.height : 300f;
-            for (int i = 0; i < _sectionChips.Length && i < _sectionSpans.Length; i++)
+            var t = UiKit.Label(page, "Aide", "", UiTheme.Size(TextSize.Caption), UiTheme.TextMuted, TextAlignmentOptions.MidlineLeft,
+                                TL, TL, V(f.X + 16f, f.Y - 6f), new Vector2(f.W - 32f, 22f));
+            UiKit.Shrinkable(t, 0.7f, true);
+            _texts.Add((t, key));
+            f.Y += 22f;
+        }
+
+        /// <summary>Page d'une section et ses deux colonnes (une seule, plus large, au-delà de 100 %).</summary>
+        RectTransform SectionPage(RectTransform page, int index, out KitFlow a, out KitFlow b)
+        {
+            var sec = UiKit.Obj(page, "Section" + index, TL, TL, Vector2.zero, new Vector2(ContentW, 10f));
+            _sectionPages[index] = sec;
+            a = new KitFlow(0f, Stacked ? FullW : ColW);
+            b = Stacked ? a : new KitFlow(Col2, ColW);
+            return sec;
+        }
+
+        /// <summary>Hauteur et navigation d'une section : ↑ ↓ dans une colonne, → de la gauche vers la droite (sauf depuis un curseur).</summary>
+        void EndSection(int index, KitFlow a, KitFlow b, Selectable[] left, Selectable[] right)
+        {
+            _sectionHeights[index] = Math.Max(a.Y, b.Y) + 8f;
+            UiKit.Resize(_sectionPages[index], new Vector2(ContentW, _sectionHeights[index]));
+            _sectionFirst[index] = left[0];
+            var chip = _sectionChips[index];
+            if (Stacked)
             {
-                bool on = _sectionSpans[i].Y1 > off + 4f && _sectionSpans[i].Y0 < off + viewH * 0.5f;
-                if (on == _chipOn[i]) continue;
-                _chipOn[i] = on;
-                Widgets.ToggleStyle(_sectionChips[i], on);
+                var all = new List<Selectable>(left);
+                all.AddRange(right);
+                UiKit.Column(all, chip);
+            }
+            else
+            {
+                UiKit.Column(left, chip);
+                UiKit.Column(right, chip);
+                for (int i = 0; i < left.Length; i++)
+                {
+                    var to = right[Mathf.Min(i, right.Length - 1)];
+                    if (left[i] is Slider) continue;   // ← → règlent le curseur
+                    if (to is Slider) { var n = left[i].navigation; n.selectOnRight = to; left[i].navigation = n; }
+                    else UiKit.LinkSide(left[i], to);
+                }
+            }
+            if (_sectionScroll != null)
+            {
+                foreach (var item in left) UiKit.AddScrollFollow(item, _sectionScroll);
+                foreach (var item in right) UiKit.AddScrollFollow(item, _sectionScroll);
             }
         }
 
-        void BuildSectionBar(RectTransform content, ScrollRect scroll, (string Key, float Y0, float Y1)[] sections)
+        void BuildSectionBar(RectTransform content, string[] keys)
         {
-            _sectionScroll = scroll;
-            _sectionSpans = new (float, float)[sections.Length];
-            _chipOn = new bool[sections.Length];
-            for (int i = 0; i < sections.Length; i++) _sectionSpans[i] = (sections[i].Y0, sections[i].Y1);
             var outer = content.parent != null ? content.parent.parent as RectTransform : null;   // la page (le contenu défile dans sa zone)
-            _sectionChips = new Button[sections.Length];
-            if (outer == null || scroll == null) return;
-            float gap = 8f, w = (ContentW - gap * (sections.Length - 1)) / sections.Length;
-            for (int i = 0; i < sections.Length; i++)
+            _sectionChips = new Button[keys.Length];
+            if (outer == null) outer = content;
+            float gap = 8f, w = (ContentW - gap * (keys.Length - 1)) / keys.Length;
+            for (int i = 0; i < keys.Length; i++)
             {
-                float target = sections[i].Y0;
-                var b = UiKit.Button(outer, "", UiTheme.Size(TextSize.Caption), TL, TL, V(i * (w + gap), 2f), new Vector2(w, 38f), () => ScrollSettingsTo(scroll, target), TextAlignmentOptions.Center);
+                int idx = i;
+                var b = UiKit.Button(outer, "", UiTheme.Size(TextSize.Body), TL, TL, V(i * (w + gap), 2f), new Vector2(w, 38f), () => ShowSection(idx, true), TextAlignmentOptions.Center);
                 Widgets.Style(b, Role.Normal);
+                b.gameObject.AddComponent<UiKit.SelectNotifier>().Selected = () => ShowSection(idx, false);   // le focus montre la section
                 var label = b.GetComponentInChildren<TextMeshProUGUI>();
                 UiKit.Shrinkable(label, 0.75f);
-                _texts.Add((label, sections[i].Key));
+                _texts.Add((label, keys[i]));
                 _sectionChips[i] = b;
             }
         }
 
-        static void ScrollSettingsTo(ScrollRect scroll, float y)
+        /// <summary>Montre une section et elle seule (son bouton est le seul en évidence). `rewind` : revient en haut.</summary>
+        void ShowSection(int index, bool rewind)
         {
-            if (scroll == null || scroll.content == null) return;
-            float viewH = scroll.viewport != null ? scroll.viewport.rect.height : ((RectTransform)scroll.transform).rect.height;
-            scroll.StopMovement();
-            scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x,
-                ChMickair.Sim.Hud.MenuViewMemory.KeepOffset(y, scroll.content.rect.height, viewH));
-        }
-
-        /// <summary>Navigation de la barre de sections : ← → entre sections, ↑ l'onglet, ↓ le premier réglage ; elle est le point d'entrée de la page.</summary>
-        void LinkSectionBar(Selectable firstSetting)
-        {
+            index = Mathf.Clamp(index, 0, _sectionPages.Length - 1);
+            bool changed = index != _section;
+            _section = index;
+            for (int i = 0; i < _sectionPages.Length; i++)
+            {
+                if (_sectionPages[i] != null) _sectionPages[i].gameObject.SetActive(i == index);
+                Widgets.ToggleStyle(_sectionChips[i], i == index);
+            }
             var tab = _tabButtons[(int)Tab.Settings];
             for (int i = 0; i < _sectionChips.Length; i++)
-                UiKit.Link(_sectionChips[i], tab, firstSetting, i > 0 ? _sectionChips[i - 1] : null, i + 1 < _sectionChips.Length ? _sectionChips[i + 1] : null);
-            var n = firstSetting.navigation; n.selectOnUp = _sectionChips[0]; firstSetting.navigation = n;
-            _firstOf[(int)Tab.Settings] = _sectionChips.Length > 0 ? _sectionChips[0] : firstSetting;
+                UiKit.Link(_sectionChips[i], tab, _sectionFirst[index], i > 0 ? _sectionChips[i - 1] : tab, i + 1 < _sectionChips.Length ? _sectionChips[i + 1] : null);
+            _firstOf[(int)Tab.Settings] = _sectionChips[index];
+            if (_open && _tab == Tab.Settings) UpdateNav();   // → depuis l'onglet : la section affichée
+            if (_sectionScroll == null || _sectionScroll.content == null) return;
+            var content = _sectionScroll.content;
+            content.sizeDelta = new Vector2(content.sizeDelta.x, _sectionHeights[index]);
+            if (!changed && !rewind) return;
+            _sectionScroll.StopMovement();
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, 0f);
         }
+
+        /// <summary>Pilote homme ou femme (recette du 23/12/2026 : introuvable en jeu) : appliqué tout de suite, sauvegardé. Choisir une
+        /// apparence quitte le personnage spécial.</summary>
+        void SetPilotSex(int index)
+        {
+            var inv = PlayerInventory.Shared;
+            inv.PilotSex = index == 1 ? PilotSex.Woman : PilotSex.Man;
+            if (SpecialPilot.Active(inv)) ChooseSpecial(false);
+            GearLook.Apply(inv);
+            PlayerInventory.Save();
+            RefreshPilotSex();
+        }
+
+        void RefreshPilotSex() =>
+            _pilotSexPick?.SetOptions(new[] { Loc.Get("PILOT_MAN"), Loc.Get("PILOT_WOMAN") }, PlayerInventory.Shared.PilotSex == PilotSex.Woman ? 1 : 0);
 
         /// <summary>Groupe « Code secret » (v23) : champ et « Valider ». Le résultat s'écrit sous le champ ; l'invite ne donne
         /// aucun indice (« Il existe des codes secrets… »).</summary>
@@ -357,7 +383,7 @@ namespace ChMickair.Game.UI
             float top = f.Y;
             var g = KitOpen(page, f, "SECRET_CODE", "Groupe code secret");
             KitLabel(page, f.X + 16f, f.Y + 6f, f.W - 32f, "SECRET_CODE");
-            _secretField = PilotCreation.MakeNameField(page, V(f.X + 16f, f.Y + 30f), new Vector2(f.W - 32f - 112f, 36f), Loc.Get("SECRET_CODE_PLACEHOLDER"));
+            _secretField = PilotCreation.MakeNameField(page, V(f.X + 16f, f.Y + 36f), new Vector2(f.W - 32f - 112f, 40f), Loc.Get("SECRET_CODE_PLACEHOLDER"));
             // v25.3 : Entrée pendant la saisie valide le code, puis le champ reste en saisie (un code faux se corrige sans
             // nouvel appui). Entrée sur un champ seulement sélectionné : il passe en saisie, sans valider.
             _secretField.onSubmit.AddListener(_ =>
@@ -366,14 +392,15 @@ namespace ChMickair.Game.UI
                 CommitSecretCode();
                 _secretField.ActivateInputField();
             });
-            _secretOk = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(f.X + f.W - 16f - 100f, f.Y + 30f), new Vector2(100f, 36f), CommitSecretCode);
+            _secretOk = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(f.X + f.W - 16f - 100f, f.Y + 36f), new Vector2(100f, 40f), CommitSecretCode);
             Widgets.Style(_secretOk, Role.Primary);
             _texts.Add((_secretOk.GetComponentInChildren<TextMeshProUGUI>(), "SECRET_CODE_OK"));
             _secretStatus = UiKit.Label(page, "Message", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
-                                        TL, TL, V(f.X + 16f, f.Y + 72f), new Vector2(f.W - 32f, 22f));
+                                        TL, TL, V(f.X + 16f, f.Y + 80f), new Vector2(f.W - 32f, 22f));
+            UiKit.Shrinkable(_secretStatus, 0.7f, true);
             UiKit.SetText(_secretStatus, Loc.Get("SECRET_CODE_HINT"));
             _texts.Add((_secretStatus, "SECRET_CODE_HINT"));
-            f.Y += 104f;
+            f.Y += 108f;
             KitClose(g, f, top);
         }
 
@@ -418,6 +445,7 @@ namespace ChMickair.Game.UI
             var g = KitOpen(box, f, "SPECIAL_CHARS", "Groupe personnages spéciaux");
             _specialStatus = UiKit.Label(box, "Etat", "", UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
                                          TL, TL, V(f.X + 16f, f.Y + 4f), new Vector2(f.W - 32f, 26f));
+            UiKit.Shrinkable(_specialStatus, 0.65f, true);
             f.Y += 34f;
             float bw = (f.W - 40f) / 2f;
             _specialNormal = UiKit.Button(box, "", UiTheme.Size(TextSize.Body), TL, TL, V(f.X + 16f, f.Y + 4f), new Vector2(bw, 40f), () => ChooseSpecial(false));

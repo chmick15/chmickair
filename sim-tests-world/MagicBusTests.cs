@@ -76,7 +76,7 @@ namespace ChMickair.Sim.Tests
         {
             var bus = Driving(Vector2.Zero);
             Run(bus, 60.0, 1f, 0f, true);
-            Assert.That(bus.SignedSpeed, Is.LessThanOrEqualTo(MagicBus.Cruise + 1e-3f), "pas plus vite que 50 km/h sur route");
+            Assert.That(bus.SignedSpeed, Is.LessThanOrEqualTo(MagicBus.Cruise + 1e-3f), "pas plus vite que la croisière sur route");
             Assert.That(bus.SignedSpeed, Is.GreaterThan(MagicBus.Cruise * 0.95f), "atteint la croisière sur le plat");
         }
 
@@ -86,7 +86,7 @@ namespace ChMickair.Sim.Tests
             var bus = Driving(Vector2.Zero);
             Run(bus, 60.0, 1f, 0f, false);
             float cap = MagicBus.Cruise * MagicBus.OffRoadFactor;
-            Assert.That(bus.SignedSpeed, Is.LessThanOrEqualTo(cap + 1e-3f), "hors chemin : au plus ≈ 20 km/h");
+            Assert.That(bus.SignedSpeed, Is.LessThanOrEqualTo(cap + 1e-3f), "hors chemin : au plus ≈ 48 km/h");
             Assert.That(bus.SignedSpeed, Is.GreaterThan(cap * 0.9f));
         }
 
@@ -254,15 +254,15 @@ namespace ChMickair.Sim.Tests
             Run(bus, 3.0, 1f, 0f, true);
             Assert.That(bus.Speed, Is.InRange(MagicBus.Cruise * 0.4f, MagicBus.Cruise * 0.7f), "à 3 s : encore en accélération");
             Run(bus, 5.0, 1f, 0f, true);
-            Assert.That(bus.Speed, Is.GreaterThanOrEqualTo(MagicBus.Cruise * 0.9f), "à 8 s : près de 50 km/h (plausible, pas une lenteur)");
+            Assert.That(bus.Speed, Is.GreaterThanOrEqualTo(MagicBus.Cruise * 0.9f), "à 8 s : près de la croisière (plausible, pas une lenteur)");
         }
 
         [Test]
-        public void V33OffRoadCruiseIsAboutTwentyKmh()
+        public void OffRoadCruiseIsAboutFiftyKmh()
         {
             var bus = Driving(Vector2.Zero);
             Run(bus, 60.0, 1f, 0f, false);
-            Assert.That(bus.Speed * 3.6f, Is.InRange(18f, 21f), "hors chemin : ≈ 20 km/h");
+            Assert.That(bus.Speed * 3.6f, Is.InRange(44f, 49f), "hors chemin : ≈ 48 km/h");
         }
 
         [Test]
@@ -283,18 +283,18 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void V33TurboReachesAboutSeventyKmhOnRoadAndFallsBack()
+        public void TurboReachesAboutOneHundredTwentyKmhOnRoadAndFallsBack()
         {
             var bus = Driving(Vector2.Zero);
             RunTurbo(bus, 40.0, 1f, true);
-            Assert.That(bus.Speed * 3.6f, Is.InRange(65f, 71f), "turbo sur route : ≈ 70 km/h");
+            Assert.That(bus.Speed * 3.6f, Is.InRange(112f, 121f), "turbo sur route : ≈ 120 km/h");
             Assert.That(bus.Speed, Is.LessThanOrEqualTo(MagicBus.Cruise * (1f + MagicBus.TurboFactor) + 1e-3f));
             Run(bus, 0.3, 1f, 0f, true);
             Assert.That(bus.Boost, Is.EqualTo(0.5f).Within(0.02f), "le turbo retombe en 0,6 s");
             Run(bus, 0.4, 1f, 0f, true);
             Assert.That(bus.Boost, Is.EqualTo(0f), "relâché : plus de turbo");
             Run(bus, 15.0, 1f, 0f, true);
-            Assert.That(bus.Speed, Is.InRange(MagicBus.Cruise * 0.97f, MagicBus.Cruise * 1.02f), "revient à 50 km/h, sans frein");
+            Assert.That(bus.Speed, Is.InRange(MagicBus.Cruise * 0.97f, MagicBus.Cruise * 1.02f), "revient à la croisière, sans frein");
         }
 
         [Test]

@@ -36,17 +36,19 @@ namespace ChMickair.Game.UI
         const int TabCount = 6;
 
         const float PanelW = ChMickair.Sim.Hud.MenuMetrics.MainW, PanelH = ChMickair.Sim.Hud.MenuMetrics.MainH;   // logique ; agrandi de MenuScale (1,25) à l'écran
-        const float Pad = 36f;                       // marge intérieure du panneau
-        const float ContentY = 184f, ContentW = PanelW - 2f * 36f, ContentH = 352f;   // pages : bas à 536, 16 px au-dessus du pied (séparateur 552)
+        // Recette du 23/12/2026 : onglets et actions dans une colonne à gauche (NavX, NavW) ; la page prend toute la hauteur à droite.
+        const float NavX = 20f, NavW = 212f;
+        const float Pad = 256f;                      // bord gauche des pages
+        const float ContentY = 24f, ContentW = PanelW - Pad - 36f, ContentH = 596f;   // pages : 908 × 596 (352 avant la colonne de gauche)
         const float SectionBarH = 50f;               // 2026-12-14 : barre de sections des Réglages (Jeu / Son / Affichage / Pilote), au-dessus de la page défilante
-        const float SitesViewH = 248f;               // hauteur de la liste « Partir » (sous le but du jeu et l'indice, v19)
+        const float SitesTop = 108f, SitesViewH = ContentH - SitesTop;   // liste « Aller à… » : sous le but du jeu et l'indice
         const float ColW = 440f, Col2 = 468f;        // deux colonnes (même grille dans tous les onglets)
         const float FullW = ContentW - 16f;          // v20 : une colonne (au-delà de 100 %), barre de défilement à droite
         /// <summary>Au-delà de 100 % (v20) : Réglages et Pilotage passent en une colonne dans une zone défilante.</summary>
         static bool Stacked => GameSettings.TextScale > 1.001f;
         float _cw = ColW;                            // largeur des cartes de commandes (Pilotage)
         static readonly Vector3 StageOrigin = new Vector3(600f, -4000f, 0f);   // aperçu 3D du menu, hors de la vallée
-        const int StageW = 512, StageH = 384;        // RenderTexture de l'aperçu (proportion du cadre 400 × 300, v19)
+        const int StageW = 640, StageH = 736;        // RenderTexture de l'aperçu (proportion du cadre 440 × 506)
         static readonly Color Good = UiTheme.StateSuccess;   // états seulement (palette 60 / 30 / 10)
         static readonly Color Warn = UiTheme.StateWarning;
         const float FadeTime = 0.15f;
@@ -86,7 +88,7 @@ namespace ChMickair.Game.UI
         readonly Selectable[] _firstOf = new Selectable[TabCount];
         // Textes statiques : relus à chaque changement de langue.
         readonly List<(TextMeshProUGUI Text, string Key)> _texts = new List<(TextMeshProUGUI Text, string Key)>();
-        TextMeshProUGUI _subtitle, _footer, _sitesHint, _bulletinText, _varioValue, _sensValue, _fovValue, _masterValue, _ambienceValue, _gameMusicValue;
+        TextMeshProUGUI _footer, _sitesHint, _bulletinText, _varioValue, _sensValue, _fovValue, _masterValue, _ambienceValue, _gameMusicValue;
         Button _resume, _bulletin, _quit, _newDay, _testCoins, _varioTest;
         UiKit.Check _accessible, _incidents, _fatigue, _ips;
         /// <summary>v22 : mini-carte à pied (on/off, nord en haut) et nom du pilote (Réglages).</summary>
@@ -119,9 +121,6 @@ namespace ChMickair.Game.UI
         struct ControlBlock { public Image Bg; public TextMeshProUGUI Title, Body; }
         float _bulletinTimer;
         readonly List<UnityEngine.Object> _sitesWidgets = new List<UnityEngine.Object>();
-        // En-tête : tailles des boutons (placement dans LayoutHeader).
-        // v20 : Bulletin élargi (« Bulletin météo (Select + →) » ne déborde plus du bouton).
-        const float QuitW = 160f, ResumeW = 160f, BulletinW = 250f, HeaderY = 26f, HeaderH = 40f;   // v19 : en-tête sans chevauchement du titre
         // Confirmation « Quitter le jeu ? » : dialogue sur le panneau ; le corps du menu est figé pendant qu'il est ouvert.
         const float ConfirmW = 460f, ConfirmH = 230f;
         RectTransform _confirm;
@@ -129,7 +128,6 @@ namespace ChMickair.Game.UI
         Button _confirmNo, _confirmYes;
         TextMeshProUGUI _confirmQuestion, _confirmWarn;
         bool _confirmForTitle;   // v20 : la confirmation en cours concerne « Retour au titre » (et non « Quitter »)
-        Image _quitDivider;
         // Premier lancement (v18, lot A) : carte d'accueil sur « Aller à… » ; disparaît au premier clic (session).
         RectTransform _welcome;
         Button _welcomeGo;
@@ -137,7 +135,6 @@ namespace ChMickair.Game.UI
         // Glossaire (v18, lot A) : liste des mots du vol, par-dessus le menu (bouton « Glossaire » du pied).
         const float GlossW = 700f, GlossH = 500f;
         Button _glossBtn, _titleBtn;   // _onlineBtn : « En ligne » (MainMenu.Online.cs)
-        const float TitleBtnW = 208f;
         RectTransform _glossary, _glossContent;
         TextMeshProUGUI _glossText;
         ScrollRect _glossScroll;
@@ -149,13 +146,12 @@ namespace ChMickair.Game.UI
         Button _saveCard, _saveExport, _saveImport, _saveOpenDir, _saveRestart, _saveClose, _askNo, _askYes, _resumeRow;
         // Sauvegarde manuelle (v22) : bouton du pied (menu Échap) et bouton du dialogue « Sauvegarde et progression ».
         Button _saveFooter, _saveNow;
-        const float SaveFootW = 176f;
         // Affichage (v20) : dialogue ouvert depuis Réglages (à côté du préréglage) : fenêtre, plein écran, VSync, limite d'IPS.
         const float DisplayW = 760f;
         Button _displayBtn, _displayClose;
         RectTransform _display;
         UiKit.Picker _winSize, _fpsLimit, _textSize;
-        UiKit.Check _fullscreenCheck, _vsyncCheck, _reduceFx, _colorBlind;   // accessibilité (v20) : même dialogue
+        UiKit.Check _fullscreenCheck, _vsyncCheck, _reduceFx;   // accessibilité (v20) : même dialogue
         TextMeshProUGUI _displayCurrent;
         TextMeshProUGUI _saveValue, _saveLastLine, _saveFileLine, _saveStatus, _askText, _askYesText, _resumeText;
         RectTransform _save, _ask;
@@ -194,45 +190,38 @@ namespace ChMickair.Game.UI
             // En-tête : titre et sous-titre à gauche ; à droite Bulletin, Reprendre, puis Quitter (séparé, rouge au survol).
             // Bloc 4 : petit logo horizontal (72 px de haut, zone de protection comprise ≥ 64 px) à la place du texte « Ch'Mickair ».
             var logoTex = BrandArt.Logo;
-            float subY = 62f;
             if (logoTex != null)
             {
-                var lr = UiKit.Obj(p, "Logo", TL, TL, V(Pad - 14f, 0f), new Vector2(72f * BrandArt.LogoAspect, 72f));
+                var lr = UiKit.Obj(p, "Logo", TL, TL, V(NavX, 12f), new Vector2(64f * BrandArt.LogoAspect, 64f));
                 var li = lr.gameObject.AddComponent<RawImage>();
                 li.texture = logoTex;
                 li.raycastTarget = false;
-                subY = 72f;
             }
-            else UiKit.Label(p, "Titre", "Ch'Mickair", 34f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, V(Pad, 20f), new Vector2(280f, 44f));
-            _subtitle = UiKit.Label(p, "Sous-titre", "", UiTheme.Size(TextSize.Caption), UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(Pad + 2f, subY), new Vector2(300f, 26f));
-            _quit = Btn(p, "MENU_QUIT", V(0f, HeaderY), new Vector2(QuitW, HeaderH), UiTheme.Size(TextSize.Body), false, () => ShowQuitConfirm());
-            UiKit.Tint(_quit, UiKit.DangerIdle, UiKit.DangerHigh, UiKit.DangerPress);
-            _quitDivider = UiKit.Box(p, "Separateur quitter", UiKit.LineColor, TL, TL, V(0f, 24f), new Vector2(1f, 36f), UiKit.Pixel);
-            _resume = Btn(p, "MENU_RESUME", V(0f, HeaderY), new Vector2(ResumeW, HeaderH), UiTheme.Size(TextSize.Body), true, () => { Close(); Resumed?.Invoke(); });
-            _bulletin = Btn(p, "MENU_WX_BULLETIN", V(0f, HeaderY), new Vector2(BulletinW, HeaderH), UiTheme.Size(TextSize.Body), false, () => BulletinRequested?.Invoke());
-            LayoutHeader();
-            UiKit.Box(p, "Trait", UiKit.LineColor, TL, TL, V(Pad, 112f), new Vector2(ContentW, 1f), UiKit.Pixel);
+            else UiKit.Label(p, "Titre", "Ch'Mickair", 34f, UiKit.Soft, TextAlignmentOptions.MidlineLeft, TL, TL, V(NavX, 20f), new Vector2(NavW, 44f));
+            _resume = Btn(p, "MENU_RESUME", V(NavX, NavActionsY), new Vector2(NavW, 44f), UiTheme.Size(TextSize.Body), true, () => { Close(); Resumed?.Invoke(); });
+            UiKit.Box(p, "Trait", UiKit.LineColor, TL, TL, V(NavX + NavW + 10f, 20f), new Vector2(1f, PanelH - 40f), UiKit.Pixel);
 
             // Onglets : le focus suit l'onglet (la page change dès qu'il est sélectionné).
             string[] tabKeys = { "MENU_TAB_SITES", "MENU_TAB_MISSIONS", "MENU_TAB_GEAR", "MENU_TAB_WEATHER", "MENU_TAB_FLIGHT", "MENU_TAB_SETTINGS" };
-            float tabW = (ContentW - 4f * 10f) / TabCount;
+            const float tabW = NavW;
             for (int i = 0; i < TabCount; i++)
             {
                 int idx = i;
-                var b = Btn(p, tabKeys[i], V(Pad + i * (tabW + 10f), 126f), new Vector2(tabW, 42f), UiTheme.Size(TextSize.Body), false, () => SetTab((Tab)idx));
+                var b = Btn(p, tabKeys[i], V(NavX, NavTabsY + i * NavTabStep), new Vector2(tabW, 44f), UiTheme.Size(TextSize.Body), false, () => SetTab((Tab)idx));
                 b.gameObject.AddComponent<UiKit.SelectNotifier>().Selected = () => SetTab((Tab)idx);
                 _tabButtons[i] = b;
                 _tabLabels[i] = b.GetComponentInChildren<TextMeshProUGUI>();
-                _tabBars[i] = UiKit.Box(b.transform, "Soulignement", UiTheme.Accent, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(tabW, 3f), UiKit.Pixel);
+                _tabBars[i] = UiKit.Box(b.transform, "Soulignement", UiTheme.Accent, new Vector2(0f, 0f), new Vector2(0f, 0f), Vector2.zero, new Vector2(4f, 44f), UiKit.Pixel);
                 // Bloc 5 : vignette illustrée à gauche du libellé (montagne, trophée, voile, nuage, cadran, curseurs), sur une pastille
                 // nuit : elle reste lisible onglet choisi (or sourd) ou non (ardoise). Procédurale, dans la palette (Sim/Hud/TabVignettes).
                 var plate = UiKit.Box(b.transform, "Pastille vignette", UiTheme.Panel, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
-                                      new Vector2(UiTheme.Space.Tight - 2f, 0f), new Vector2(TabVignetteBox, TabVignetteBox));
+                                      new Vector2(UiTheme.Space.Tight + 4f, 0f), new Vector2(TabVignetteBox, TabVignetteBox));
                 plate.raycastTarget = false;
                 var vig = UiKit.Box(plate.transform, "Vignette onglet", Color.white, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                                     Vector2.zero, new Vector2(TabVignetteBox - 6f, TabVignetteBox - 6f), TabVignetteArt.Get(i));
                 vig.raycastTarget = false;
-                _tabLabels[i].margin = new Vector4(TabVignetteBox + 14f, 0f, 4f, 0f);
+                _tabLabels[i].margin = new Vector4(TabVignetteBox + 24f, 0f, 6f, 0f);
+                _tabLabels[i].alignment = TextAlignmentOptions.MidlineLeft;
                 UiKit.Shrinkable(_tabLabels[i], 0.6f);   // lot V33 : libellé réduit (ES, « Ir a… » tronqué) ; bloc 5 : jusqu'à 60 % (la vignette prend la place de l'icône)
                 _tabLabels[i].textWrappingMode = TextWrappingModes.NoWrap;   // « Équipement » tient à côté de son icône (réduit au besoin)
             }
@@ -245,10 +234,8 @@ namespace ChMickair.Game.UI
             _firstOf[(int)Tab.Missions] = _missions.FirstSelectable;
             BuildGear(_pages[(int)Tab.Gear]);
             BuildWeather(_pages[(int)Tab.Weather]);
-            BuildFlight(PageArea(_pages[(int)Tab.Flight], Stacked ? 730f : 420f, scrollAtFullSize: true, viewH: ContentH - 10f));   // lignes plus hautes : la page défile aussi à 100 %
-            // v25.3 : la liste va jusqu'à la carte du code secret (1598 px une colonne, 838 px deux colonnes) + une marge.
-            // La zone s'arrête 10 px au-dessus de la ligne de l'ancien pied : la barre reste dans la liste.
-            BuildSettings(PageArea(_pages[(int)Tab.Settings], Stacked ? 1612f : 852f, scrollAtFullSize: true, viewH: ContentH - 10f - SectionBarH, topInset: SectionBarH));
+            BuildFlight(PageArea(_pages[(int)Tab.Flight], Stacked ? 730f : 420f, scrollAtFullSize: true, viewH: ContentH));
+            BuildSettings(PageArea(_pages[(int)Tab.Settings], ContentH - SectionBarH, scrollAtFullSize: true, viewH: ContentH - SectionBarH, topInset: SectionBarH));
             BuildConfirm();
             BuildWelcome(_pages[(int)Tab.Sites]);
             BuildGlossary();
@@ -257,53 +244,30 @@ namespace ChMickair.Game.UI
             BuildDisplay();
             BuildAsk();
 
-            // Pied (v25.3) : une ligne d'aide pleine largeur (touches de jeu puis navigation), et les boutons alignés à droite
-            // sur la ligne du dessous, avec un même écart de 12 px ; rien ne se chevauche, même à 150 %.
+            // Pied : une ligne d'aide sous la page. Actions du menu : sous les onglets, dans la colonne de gauche.
             UiKit.Box(p, "Separateur", UiKit.LineColor, TL, TL, V(Pad, FootSepY), new Vector2(ContentW, 1f), UiKit.Pixel);
             _footer = UiKit.Label(p, "Pied", "", UiTheme.Size(TextSize.Caption), FootText, TextAlignmentOptions.MidlineLeft, TL, TL, V(Pad, FootHelpY), new Vector2(ContentW, FootHelpH));
             UiKit.Shrinkable(_footer, 0.8f);   // la ligne d'aide se réduit pour rester sur une ligne (150 % : environ 15 pt)
-            _glossBtn = Btn(p, "MENU_GLOSSARY_SHORT", V(Pad, FootBtnY), new Vector2(GlossBtnW, FootBtnH), UiTheme.Size(TextSize.Body), false, () => ShowGlossary(true));
-            _titleBtn = Btn(p, "MENU_TITLE_BTN", V(Pad, FootBtnY), new Vector2(TitleBtnW, FootBtnH), UiTheme.Size(TextSize.Body), false, () => AskTitle());
-            _saveFooter = Btn(p, "MENU_SAVE", V(Pad, FootBtnY), new Vector2(SaveFootW, FootBtnH), UiTheme.Size(TextSize.Body), false, SaveNow);
-            _onlineBtn = Btn(p, "NET_ONLINE_BTN", V(Pad, FootBtnY), new Vector2(OnlineBtnW, FootBtnH), UiTheme.Size(TextSize.Body), false, () => ShowOnline(true));
+            _onlineBtn = NavAction(p, "NET_ONLINE_BTN", 0, () => ShowOnline(true));
+            _saveFooter = NavAction(p, "MENU_SAVE", 1, SaveNow);
+            _glossBtn = NavAction(p, "MENU_GLOSSARY_SHORT", 2, () => ShowGlossary(true));
+            _titleBtn = NavAction(p, "MENU_TITLE_BTN", 3, () => AskTitle());
+            _quit = NavAction(p, "MENU_QUIT", 4, () => ShowQuitConfirm());
+            UiKit.Tint(_quit, UiKit.DangerIdle, UiKit.DangerHigh, UiKit.DangerPress);
             // v24 : à 150 % les libellés du pied (« Sauvegarder », « Retour au titre ») débordaient leur bouton : ils se réduisent.
-            foreach (var fb in new[] { _glossBtn, _titleBtn, _saveFooter, _onlineBtn })
+            foreach (var fb in new[] { _resume, _glossBtn, _titleBtn, _saveFooter, _onlineBtn, _quit })
                 UiKit.Shrinkable(fb.GetComponentInChildren<TMP_Text>(), 0.7f);
             _padNav = Gamepad.current != null;
-            LayoutFooter();
             RefreshFooterHelp();
             UpdateNav();
         }
 
-        /// <summary>En-tête, de droite à gauche : Quitter (séparé par un filet), Reprendre (seulement en cours de partie), Bulletin.</summary>
-        void LayoutHeader()
-        {
-            float quitX = Pad + ContentW - QuitW;
-            MoveTo(_quit, V(quitX, HeaderY));
-            MoveTo(_quitDivider, V(quitX - 16f, 24f));
-            float x = quitX - 32f;
-            if (_canResume)
-            {
-                MoveTo(_resume, V(x - ResumeW, HeaderY));
-                x -= ResumeW + 12f;
-            }
-            MoveTo(_bulletin, V(x - BulletinW, HeaderY));
-            x -= BulletinW + 12f;
-            LayoutFooter();   // pied : à droite, ne chevauche plus le titre (v19)
-        }
+        const float NavTabsY = 88f, NavTabStep = 48f, NavActionsY = 392f, NavActionStep = 42f;
+        const float FootSepY = 628f, FootHelpY = 634f, FootHelpH = 26f;
 
-        // Pied (v25.3) : séparateur, aide, puis boutons ; marge de 8 px sous les boutons.
-        const float FootSepY = 552f, FootHelpY = 560f, FootHelpH = 26f, FootBtnY = 590f, FootBtnH = 40f, FootGap = 16f;
-
-        /// <summary>Boutons du pied, de droite à gauche : Glossaire, Retour au titre, Sauvegarder (écart identique).</summary>
-        void LayoutFooter()
-        {
-            float right = Pad + ContentW;
-            if (_glossBtn != null) { MoveTo(_glossBtn, V(right - GlossBtnW, FootBtnY)); right -= GlossBtnW + FootGap; }
-            if (_titleBtn != null) { MoveTo(_titleBtn, V(right - TitleBtnW, FootBtnY)); right -= TitleBtnW + FootGap; }
-            if (_saveFooter != null) { MoveTo(_saveFooter, V(right - SaveFootW, FootBtnY)); right -= SaveFootW + FootGap; }
-            if (_onlineBtn != null) MoveTo(_onlineBtn, V(right - OnlineBtnW, FootBtnY));
-        }
+        /// <summary>Bouton d'action de la colonne de gauche, sous « Retour au jeu » (rang 0 à 4).</summary>
+        Button NavAction(RectTransform p, string key, int row, Action onClick) =>
+            Btn(p, key, V(NavX, NavActionsY + 54f + row * NavActionStep), new Vector2(NavW, 34f), UiTheme.Size(TextSize.Body), false, onClick);
 
         /// <summary>Aide du pied, CONTEXTUELLE (bloc 5) : les touches utiles à l'onglet actif (MenuHelp), sur UNE seule ligne.
         /// Version complète à 100 % si elle tient, version courte à 125 / 150 % ou quand la complète dépasse MenuHelp.MaxChars.</summary>
@@ -317,7 +281,6 @@ namespace ChMickair.Game.UI
             _footer.overflowMode = TextOverflowModes.Overflow;
         }
 
-        const float GlossBtnW = 144f, OnlineBtnW = 144f;
 
         /// <summary>Interrupteur à libellé long (v20) : le texte passe à la ligne au lieu de chevaucher l'interrupteur.</summary>
         static UiKit.Check Wrap(UiKit.Check c)
@@ -477,16 +440,15 @@ namespace ChMickair.Game.UI
         {
             var current = _tabButtons[(int)_tab];
             var first = _firstOf[(int)_tab];
-            var resumeOrBulletin = _canResume ? (Selectable)_resume : _bulletin;
-            for (int i = 0; i < TabCount; i++)
-                UiKit.Link(_tabButtons[i], resumeOrBulletin, first, i > 0 ? _tabButtons[i - 1] : null, i < TabCount - 1 ? _tabButtons[i + 1] : null);
-            UiKit.Link(_bulletin, null, current, null, _canResume ? (Selectable)_resume : _quit);
-            if (_canResume) UiKit.Link(_resume, null, current, _bulletin, _quit);
-            UiKit.Link(_quit, null, current, _canResume ? (Selectable)_resume : _bulletin, null);
-            UiKit.Link(_titleBtn, null, current, _saveFooter, _glossBtn);
-            UiKit.Link(_glossBtn, null, current, _titleBtn, null);
-            UiKit.Link(_saveFooter, null, current, _onlineBtn, _titleBtn);
-            UiKit.Link(_onlineBtn, null, current, null, _saveFooter);
+            // Colonne de gauche : ↑ ↓ parcourent les onglets puis les actions ; → entre dans la page, ← y revient.
+            var chain = new List<Selectable>(_tabButtons);
+            if (_canResume) chain.Add(_resume);
+            chain.AddRange(new Selectable[] { _onlineBtn, _saveFooter, _glossBtn, _titleBtn, _quit });
+            for (int i = 0; i < chain.Count; i++)
+                UiKit.Link(chain[i], i > 0 ? chain[i - 1] : null, i + 1 < chain.Count ? chain[i + 1] : null, null, i < TabCount ? first : current);
+            if (first == null || first is Slider) return;
+            var n = first.navigation;
+            if (n.mode == Navigation.Mode.Explicit && n.selectOnLeft == null) { n.selectOnLeft = current; first.navigation = n; }
         }
 
         // ------------------------------------------------------------------
@@ -625,14 +587,12 @@ namespace ChMickair.Game.UI
         {
             foreach (var (text, key) in _texts) UiKit.SetText(text, Loc.Get(key));
             RefreshSpecialCard();   // v30 : état du personnage dans la langue choisie
-            UiKit.SetText(_subtitle, Loc.F("MENU_SUBTITLE", Loc.PlaceName(_owner.Region.Id, _owner.Region.Name)));
             RefreshFooterHelp();
             LayoutControls();
             RefreshWelcome();
             RefreshSaveCard();
             RefreshDisplay();
             _resume.gameObject.SetActive(_canResume);
-            LayoutHeader();
 
             RefreshWeatherPage();
             RefreshFlightPage();
@@ -712,6 +672,7 @@ namespace ChMickair.Game.UI
             _pilotKg.SetOptions(pilotKgs, GameSettings.PilotKgIndex);
             _windUnit.SetOptions(new[] { Loc.Get("WIND_KMH"), Loc.Get("WIND_MS") }, GameSettings.WindKmh ? 0 : 1);
             RefreshThermVizPicker();   // chantier 5 (P7) : libellés des modes de visualisation des colonnes
+            RefreshPilotSex();
             RefreshHudPicker();   // libellés essentiel / complet / masqué (UI lot 1)
             UiKit.Refresh(_ips);
             UiKit.SetText(_ips.Text, Loc.Get("MENU_IPS"));
@@ -763,7 +724,6 @@ namespace ChMickair.Game.UI
             TickFocusSound();
             TickOnline(dt);
             CycleTabsFromKeys();
-            UpdateSectionHighlight();
             OptionsMusic(_tab == Tab.Settings);   // musique allumée/éteinte pendant qu'on est dans Réglages : l'aperçu suit (MusicPolicy)
             // v23 : le focus clavier ne se perd jamais : si rien d'actif n'a le focus, l'onglet courant le reprend.
             var es = UiKit.Events;
@@ -838,7 +798,7 @@ namespace ChMickair.Game.UI
             var edge = _root.Find("Panneau filet");   // filet de Widgets.Panel : frère du panneau
             if (edge != null) edge.localScale = new Vector3(s, s, 1f);
             // Fenêtres posées sur le panneau (confirmation, sauvegarde, affichage, question, glossaire) : même agrandissement.
-            foreach (var overlay in new[] { _confirm, _save, _display, _ask, _glossary })
+            foreach (var overlay in new[] { _confirm, _save, _display, _ask, _glossary, _online })
                 if (overlay != null) overlay.localScale = new Vector3(s, s, 1f);
         }
 

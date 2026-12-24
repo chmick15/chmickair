@@ -1077,6 +1077,8 @@ namespace ChMickair.Sim
             Pilot.AngularVelocity = Vector3.Zero;
             Canopy.AngularVelocity = Vector3.Zero;
             for (int i = 0; i < Panels; i++) { PanelInflation[i] = 1f; _heldCollapse[i] = false; PanelAlphaLp[i] = 0.1f; PanelStall[i] = 0f; }
+            // Commandes réelles relâchées : un frein ou une sellette tenus au vol précédent (spirale) déséquilibraient le nouveau départ.
+            BrakeLeft = BrakeRight = Speedbar = RearRiserLeft = RearRiserRight = WeightShiftActual = EarsPull = BPull = 0f;
             _touchedDown = false;
             _hintRaised = false;
             ApproachDetected = false;
@@ -1223,7 +1225,7 @@ namespace ChMickair.Sim
         /// donc le vent doit venir de son dos (direction du regard = fwd(heading)).</summary>
         public CobraVerdict CobraVerdictAt(Vector3 worldPos, float heading, out float headMs)
         {
-            var w = Atmosphere.WindAt(worldPos, (float)TimeS);
+            var w = Atmosphere.WindAt(worldPos + new Vector3(0f, CobraLaunch.WindHeightM, 0f), (float)TimeS);
             var back = new Vector3(MathF.Sin(heading), 0f, -MathF.Cos(heading));
             return CobraLaunch.Evaluate(w, back, out headMs, out _);
         }
@@ -3032,7 +3034,7 @@ namespace ChMickair.Sim
         void StepCobra(float dt)
         {
             var fwd = new Vector3(MathF.Sin(InflationHeading), 0f, -MathF.Cos(InflationHeading));
-            var wind = Atmosphere.WindAt(ToWorld(Pilot.Position), (float)TimeS);
+            var wind = Atmosphere.WindAt(ToWorld(Pilot.Position) + new Vector3(0f, CobraLaunch.WindHeightM, 0f), (float)TimeS);
             float head = Vector3.Dot(wind, fwd);   // vent de dos (m/s) : il arrive sur la voile, devant le pilote
             var before = _cobra.Phase;
             _cobra.Step(dt, BrakeLeft, BrakeRight, head, RunInput > 0.5f);
@@ -3357,6 +3359,14 @@ namespace ChMickair.Sim
         }
 
         public double Altitude() => OriginY + Pilot.Position.Y;
+
+        /// <summary>Hauteur au-dessus de la surface (sol, ou eau du lac) : ce qu'affichent les instruments et le conseil d'approche.
+        /// HeightAboveGround compte depuis le fond du lac (28 m affichés, posé sur l'eau).</summary>
+        public float HeightAboveSurface()
+        {
+            float h = HeightAboveGround();
+            return Math.Min(h, PilotWorldPosition().Y - LakeLevel);
+        }
 
         public float HeightAboveGround()
         {

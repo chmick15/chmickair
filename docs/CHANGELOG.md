@@ -2,6 +2,23 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-24 — Recette, première partie : corrections ; fond du menu ; tournage de la vidéo
+- **Menu** : colonne d'onglets à gauche (1200 × 672), une seule section de Réglages à la fois, choix homme / femme en images, zoom sur l'équipement, mode daltonien retiré. Sites secrets fermés : cadenas et texte séparés à 150 %. Messages longs (équipement, sauvegarde, radio) sur plusieurs lignes au lieu d'être coupés.
+- **Écran titre** : nouveau fond (`montage-16x9.jpg`, `montage-21x9.jpg`) : voile entière en virage serré et pilote visible dessous, à droite du menu (l'ancien montrait le pilote d'en haut). Import des deux images sans mise à une puissance de deux (`nPOTScale: 0`) : 1600 × 900 devenait 2048 × 1024, donc un recadrage trop fort qui coupait la voile. Produit par `PromoCaptures` (scène « titre ») puis `tools/title_background.py`. « Continuer » plus lisible, dialogue « Recommencer » aéré, drapeaux de langue décalés de la coche. Musique de l'écran titre (`Game/Audio/TitleTheme.cs`).
+- **Sauvegarde** : un abonné en erreur au changement de langue n'empêche plus les autres (`Loc.RaiseChanged`).
+- **Carte (M)** : filtres Tout / Rien / Voler / Marcher, nom de la catégorie au survol, carte entière sur écran 16:10, noms à 26 px au plus de leur point.
+- **HUD** : bandeau d'aide, radio et relevé de sonde ne passent plus sous le vario.
+- **Thermiques** : colonne continue avec anneaux qui montent (`ThermalViz`), oiseaux plus grands (9 m) et visibles (`ThermalBirdsView`), messages quand il n'y en a pas.
+- **Vol** : cobra possible d'après le vent mesuré à 7 m. **Nouveau départ en l'air** : freins, sellette, accélérateur et oreilles du vol précédent sont oubliés (`Paraglider.StartInFlight`, `RestartInFlightTests`) ; un départ après une spirale partait de travers, voile fermée.
+- **À pied et à vélo** : bras et jambes animés, vélo poussé à la main, bus magique plus rapide.
+- **Multijoueur** : à 6 pilotes, les voiles des autres sont suivies et non recalculées : 775 → 198 ms de calcul par seconde simulée (`OnlineTrialRoomSpeedTests`, salon d'essai local ; vrai salon Photon à 6 non mesuré).
+- **Outils** : `PromoCaptures` (séquences filmées image par image).
+- **Essais joués par un pilote scripté** (`RecettePlayTest`, sections 5, 6, 7 et 13 ; bilan : `docs/fr/recette-essais-2026-12-24.md`). Corrigé à cette occasion :
+  - « Durée au soaring » : départ face au vent du préréglage et à 60 m (au lieu de vent de travers à 30 m) ; les adversaires touchaient la crête en 7 à 30 s (`CompetitionCatalog.Build`, `SoaringWindTests.EnduranceRivalsStayAloftAtTheStart`).
+  - Boutique : à 150 %, l'accueil et l'aide des touches tiennent sur une ligne (ils recouvraient le titre et les onglets) ; aperçu et vignettes des vêtements bien cadrés (l'ancien pilote, détruit en fin d'image, comptait encore dans le cadre).
+  - Lac : hauteur « SOL » comptée depuis l'eau et non le fond (28 m affichés, posé sur l'eau) (`Paraglider.HeightAboveSurface`).
+  - Bandeau d'échec : la cause commence par une majuscule. Écran de chargement : montage recadré à droite, comme le titre.
+
 ## 2026-12-15 — Recette en jeu
 - Ctrl+Maj+R : panneau de notes (OK / Problème / Remarque, contexte automatique), Ctrl+Maj+P : capture, export Markdown + JPEG dans `~/Documents/ChMickair/recette-<date>/` (`Game/Play/RecetteOverlay.cs`, `Sim/Hud/RecetteNotes.cs`). R et P seuls restent inchangés.
 

@@ -194,6 +194,8 @@ namespace ChMickair.Game.Play
                 p.Flight.MoveForward = Mathf.Max(p.Flight.MoveForward, Mathf.Max(0f, s.y));
             }
             if (p.LookRate.sqrMagnitude > 0.01f) p.Look = true;   // v33 : le clavier regarde aussi (pavé, Alt + flèches)
+            // Liste déroulante ouverte : Échap (ou B) ferme la liste, pas le menu.
+            if ((p.MenuPressed || p.MenuCancelPressed) && UiKit.Picker.ConsumeCancel()) p.MenuPressed = p.MenuCancelPressed = false;
             if (VirtualKeyboard.Busy) Silence(kb, ref p);   // v33-3 : et l'image où il se ferme (Start = Valider, pas le menu)
             return p;
         }

@@ -84,6 +84,9 @@ namespace ChMickair.Game.HikeFly
             UiKit.SnapTree(_panel);
         }
 
+        /// <summary>Scène déchargée : plus d'abonnement statique vers des textes détruits.</summary>
+        public void Dispose() => Loc.LanguageChanged -= UpdateHint;
+
         /// <summary>Recalcule le nom, les options et les libellés (langue, achat effectué).</summary>
         public void Refresh()
         {

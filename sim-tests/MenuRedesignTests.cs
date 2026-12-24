@@ -41,10 +41,10 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
-        public void Menus_occupent_80_a_90_pour_cent_de_la_hauteur()
+        public void Menus_occupent_80_a_95_pour_cent_de_la_hauteur()
         {
-            Assert.That(MenuMetrics.HeightShare(MenuMetrics.MainH), Is.InRange(0.80f, 0.90f));
-            Assert.That(MenuMetrics.HeightShare(MenuMetrics.ShopH), Is.InRange(0.80f, 0.90f));
+            Assert.That(MenuMetrics.HeightShare(MenuMetrics.MainH), Is.InRange(0.80f, 0.95f));
+            Assert.That(MenuMetrics.HeightShare(MenuMetrics.ShopH), Is.InRange(0.80f, 0.95f));
             Assert.LessOrEqual(MenuMetrics.WidthShare(MenuMetrics.ShopW), 0.96f);
         }
 

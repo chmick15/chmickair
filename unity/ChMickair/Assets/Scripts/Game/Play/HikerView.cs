@@ -371,6 +371,7 @@ namespace ChMickair.Game.Play
             UpdateGear(groundPos, rot * Vector3.forward, speed);
             for (int i = 0; i < 2; i++) Leg(i);
             for (int i = 0; i < 2; i++) Arm(i);
+            _rig.DriveLimbs();
         }
 
         /// <summary>Position cycliste : le bassin posé sur la selle, le buste penché vers le guidon ; pieds sur les pédales,
@@ -392,6 +393,7 @@ namespace ChMickair.Game.Play
             if (_crampSac != null && _crampSac.gameObject.activeSelf) _crampSac.gameObject.SetActive(false);
             for (int i = 0; i < 2; i++) RideLeg(i);
             for (int i = 0; i < 2; i++) RideArm(i);
+            _rig.DriveLimbs();
         }
 
         /// <summary>v33 (V33-SIEGE) : assis sur un siège de télésiège (PilotRig.ApplySeatedPose). Le bassin se pose sur
@@ -477,10 +479,10 @@ namespace ChMickair.Game.Play
         void RideLeg(int i)
         {
             if (_thigh[i] == null || _shin[i] == null || _foot[i] == null) return;
-            var hip = new Vector3(i == 0 ? -0.095f : 0.095f, HipHeight, 0f);
+            var hip = _rig.HipJoint(i, new Vector3(i == 0 ? -0.095f : 0.095f, HipHeight, 0f));
             // Le pied est posé sur la pédale (la cheville est un peu au-dessus de la semelle).
-            var ankleLocal = transform.InverseTransformPoint(Bike.PedalWorld(i) + Vector3.up * 0.075f);
-            var knee = Solve(hip, ankleLocal, 0.44f, 0.44f, Vector3.forward, out var ankle);
+            var ankleLocal = transform.InverseTransformPoint(Bike.PedalWorld(i) + Vector3.up * _rig.FbxAnkleHeight);
+            var knee = Solve(hip, ankleLocal, _rig.ThighLen, _rig.ShinLen, Vector3.forward, out var ankle);
             Place(_thigh[i], hip, knee, Vector3.forward);
             Place(_shin[i], knee, ankle, Vector3.forward);
             _foot[i].localPosition = ankle;
@@ -492,9 +494,9 @@ namespace ChMickair.Game.Play
             if (_upper[i] == null || _fore[i] == null || _hand[i] == null) return;
             float side = i == 0 ? -1f : 1f;
             // Épaule : le même point que le rig (UpperArmL/R à pied : ±0,22 ; 0,87 ; −0,12 dans le repère du randonneur).
-            var shoulder = new Vector3(side * 0.22f, 0.87f, -0.12f);
+            var shoulder = _rig.ShoulderJoint(i, new Vector3(side * 0.22f, 0.87f, -0.12f));
             var wrist = transform.InverseTransformPoint(Bike.GripWorld(i));
-            var elbow = Solve(shoulder, wrist, 0.30f, 0.27f, new Vector3(side * 0.4f, 0f, -1f), out var end);
+            var elbow = Solve(shoulder, wrist, _rig.UpperArmLen, _rig.ForearmLen, new Vector3(side * 0.4f, 0f, -1f), out var end);
             Place(_upper[i], shoulder, elbow, Vector3.forward);
             Place(_fore[i], elbow, end, Vector3.forward);
             _hand[i].localPosition = end;
@@ -541,15 +543,18 @@ namespace ChMickair.Game.Play
         /// <summary>Position et orientation des yeux (repère monde).</summary>
         public void Eye(out Vector3 pos, out Quaternion rot) => _rig.EyeWorld(out pos, out rot);
 
+        /// <summary>Cheville au sol (repère du rig) : semelle à FeetLocalY, plus la hauteur de cheville du corps affiché.</summary>
+        float FootOnGround => PilotRig.FeetLocalY + _rig.FbxAnkleHeight;
+
         void Leg(int i)
         {
             if (_thigh[i] == null || _shin[i] == null || _foot[i] == null) return;
             float side = i == 0 ? -1f : 1f;
             float a = _phase + (i == 0 ? 0f : Mathf.PI);
             float s = Mathf.Sin(a), c = Mathf.Cos(a);
-            var hip = new Vector3(side * 0.095f, 0.27f, 0f);
-            var target = new Vector3(side * 0.11f, -0.865f + 0.05f * _amp * Mathf.Max(0f, c), 0.03f + 0.13f * _amp * s);
-            var knee = Solve(hip, target, 0.44f, 0.44f, Vector3.forward, out var ankle);
+            var hip = _rig.HipJoint(i, new Vector3(side * 0.095f, 0.27f, 0f));
+            var target = new Vector3(side * 0.11f, FootOnGround + 0.07f * _amp * Mathf.Max(0f, c), 0.02f + 0.21f * _amp * s);
+            var knee = Solve(hip, target, _rig.ThighLen, _rig.ShinLen, Vector3.forward, out var ankle);
             Place(_thigh[i], hip, knee, Vector3.forward);
             Place(_shin[i], knee, ankle, Vector3.forward);
             _foot[i].localPosition = ankle;
@@ -562,8 +567,8 @@ namespace ChMickair.Game.Play
             float side = i == 0 ? -1f : 1f;
             // Les bras balancent à contre-temps des jambes du même côté ; le bâton suit le bras (planté derrière quand la main est devant).
             float a = _phase + (i == 0 ? Mathf.PI : 0f);
-            var shoulder = new Vector3(side * 0.172f, 0.732f, -0.012f);
-            var wrist = shoulder + new Vector3(side * 0.02f, -0.50f, 0.12f * _amp * Mathf.Sin(a));
+            var shoulder = _rig.ShoulderJoint(i, new Vector3(side * 0.172f, 0.732f, -0.012f));
+            var wrist = shoulder + new Vector3(side * 0.05f, -0.955f * (_rig.UpperArmLen + _rig.ForearmLen), 0.03f + 0.19f * _amp * Mathf.Sin(a));
             var rot = Quaternion.LookRotation(Vector3.down, Vector3.forward);
             // Carte : chaque main tient un bord de la carte (poignet à hauteur de poitrine, doigts vers le centre).
             if (_mapK > 0f)
@@ -573,7 +578,13 @@ namespace ChMickair.Game.Play
                 wrist = Vector3.Lerp(wrist, mapWrist, _mapK);
                 rot = Quaternion.Slerp(rot, mapRot, _mapK);
             }
-            var elbow = Solve(shoulder, wrist, 0.30f, 0.27f, new Vector3(side, 0f, -0.6f), out var end);
+            // Vélo poussé (il est à droite) : la main droite tient sa poignée gauche.
+            if (i == 1 && Bike != null)
+            {
+                var grip = transform.InverseTransformPoint(Bike.GripWorld(0));
+                if ((grip - shoulder).magnitude < 1.15f * (_rig.UpperArmLen + _rig.ForearmLen)) { wrist = grip; rot = Quaternion.LookRotation(Vector3.forward, Vector3.up); }
+            }
+            var elbow = Solve(shoulder, wrist, _rig.UpperArmLen, _rig.ForearmLen, new Vector3(side, 0f, -0.6f), out var end);
             Place(_upper[i], shoulder, elbow, Vector3.forward);
             Place(_fore[i], elbow, end, Vector3.forward);
             _hand[i].localPosition = end;

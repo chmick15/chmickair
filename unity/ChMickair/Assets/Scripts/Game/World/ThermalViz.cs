@@ -13,7 +13,7 @@ using SN = System.Numerics;
 // (Aucune / Marqueurs / Colonnes / Complet), appliqué en direct, jamais transmis en multijoueur ; le vol accessible active
 // « Complet » (ThermalVizPolicy.Effective).
 //   Marqueurs : anneau et étiquette à l'écran (force, distance) sur les colonnes proches (jeton du thème : avertissement).
-//   Colonnes  : colonne de fumée douce (disques translucides superposés) le long de CenterAt (la colonne penche avec la dérive), particules lentes montantes,
+//   Colonnes  : ruban vertical continu et anneaux horizontaux qui montent le long de CenterAt (la colonne penche avec la dérive), particules lentes montantes,
 //               lueur au sommet d'une colonne qui a atteint le plafond ; en dessous de 2 km seulement (au-delà : marqueur).
 //   Complet   : + anneau au sol au pied, bord de colonne en surbrillance, bulles coupées du sol.
 // Coût borné : au plus 8 colonnes (ThermalVizPolicy.MaxColumns), un seul maillage dynamique (une seule commande de dessin),
@@ -104,7 +104,7 @@ namespace ChMickair.Game.World
                 Color tint = m.Cut ? RegionMapView.ThermalCut : RegionMapView.ThermalRising;
                 float strengthK = Mathf.Clamp01(m.Strength / 4f);
                 float baseA = (full ? 0.18f : 0.24f) + 0.10f * strengthK;
-                Tube(m, tint, baseA, full, camRight, camUp);
+                Tube(m, tint, baseA, full, now);
                 if (full) GroundRing(m, tint);
                 Particles_(m, tint, now, camRight, camUp);
                 if (m.AtCeiling) Glow(m, camRight, camUp);
@@ -130,22 +130,56 @@ namespace ChMickair.Game.World
             return new Vector3(c.X, y, -c.Y);
         }
 
-        /// <summary>Colonne de fumée douce : Rings disques translucides superposés le long de CenterAt, tournés vers la caméra (centre
-        /// opaque, bord transparent), fondus aux deux extrémités. Contrairement à un tube, la lecture reste douce quand le pilote est
-        /// DANS la colonne. En « Complet », un anneau de bord (zone de turbulence) souligne le rayon réel à chaque niveau.</summary>
-        void Tube(ThermalMark m, Color tint, float baseA, bool edge, Vector3 camRight, Vector3 camUp)
+        /// <summary>Colonne continue (recette du 23/12/2026 : les disques superposés se lisaient comme des bulles) : un ruban vertical doux
+        /// tourné vers la caméra, du pied au sommet le long de CenterAt (transparent aux bords), et des anneaux horizontaux au vrai
+        /// rayon qui MONTENT lentement : on voit l'axe, la largeur et le sens de l'air. Pilote dans la colonne : le ruban s'efface
+        /// (il boucherait la vue), les anneaux restent autour de lui.</summary>
+        void Tube(ThermalMark m, Color tint, float baseA, bool edge, double now)
         {
-            for (int i = 0; i <= Rings; i++)
+            const int Levels = 14;
+            float span = m.Top - m.Bottom;
+            var here = CenterU(m, Mathf.Clamp(_camPos.y, m.Bottom, m.Top));
+            float away = new Vector2(_camPos.x - here.x, _camPos.z - here.z).magnitude;
+            float outside = Mathf.InverseLerp(1.0f, 2.2f, away / Mathf.Max(1f, RadiusAt(m, here.y)));   // 0 dedans, 1 dehors
+            int start = _v.Count;
+            if (outside > 0.01f)
             {
-                float f = i / (float)Rings;
-                float y = Mathf.Lerp(m.Bottom, m.Top, f);
-                float fade = Mathf.Sin(f * Mathf.PI);   // 0 aux extrémités, 1 au milieu
-                Vector3 c = CenterU(m, y);
+                for (int i = 0; i <= Levels; i++)
+                {
+                    float f = i / (float)Levels;
+                    float y = m.Bottom + span * f;
+                    float fade = Mathf.Clamp01(f / 0.08f) * Mathf.Clamp01((1f - f) / 0.18f) * outside;
+                    Vector3 c = CenterU(m, y);
+                    Vector3 to = c - _camPos; to.y = 0f;
+                    Vector3 side = Vector3.Cross(Vector3.up, to.sqrMagnitude > 1e-3f ? to.normalized : Vector3.forward) * RadiusAt(m, y);
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float x = (k - 2) * 0.5f;                                   // -1 … 1
+                        _v.Add(c + side * x);
+                        _c.Add(A(tint, baseA * 1.5f * fade * (k == 2 ? 1f : k == 1 || k == 3 ? 0.72f : 0f)));
+                    }
+                }
+                for (int i = 0; i < Levels; i++)
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int p = start + i * 5 + k;
+                        _t.Add(p); _t.Add(p + 5); _t.Add(p + 1);
+                        _t.Add(p + 1); _t.Add(p + 5); _t.Add(p + 6);
+                    }
+            }
+            float rise = Mathf.Repeat((float)(now * RingRiseMs / span * Rings), 1f);
+            for (int i = 0; i < Rings; i++)
+            {
+                float f = (i + rise) / Rings;
+                float y = m.Bottom + span * f;
                 float r = RadiusAt(m, y);
-                Disc(c, camRight * r, camUp * r, A(tint, baseA * fade), 12);
-                if (edge) RimRing(c, camRight * r, camUp * r, A(tint, 0.32f * fade));
+                float fade = Mathf.Clamp01(f / 0.1f) * Mathf.Clamp01((1f - f) / 0.15f);
+                RimRing(CenterU(m, y), Vector3.right * r, Vector3.forward * r, A(Color.Lerp(tint, Color.white, 0.25f), (edge ? 0.55f : 0.38f) * fade));
             }
         }
+
+        /// <summary>Vitesse de montée des anneaux à l'écran (m/s) : lente et régulière.</summary>
+        const float RingRiseMs = 6f;
 
         /// <summary>Anneau de bord : trois boucles (intérieure et extérieure transparentes, centrale à `col`).</summary>
         void RimRing(Vector3 c, Vector3 hx, Vector3 hy, Color32 col)

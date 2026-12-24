@@ -46,8 +46,8 @@ namespace ChMickair.Sim.Hud
     {
         /// <summary>Facteur d'agrandissement des panneaux de menu (menu Échap, boutique).</summary>
         public const float Scale = 1.25f;
-        /// <summary>Menu principal (logique) : 980 × 640, soit 1225 × 800 à l'écran.</summary>
-        public const float MainW = 980f, MainH = 640f;
+        /// <summary>Menu principal (logique) : 1200 × 672, soit 1500 × 840 à l'écran (recette du 23/12/2026 : « trop à défiler »).</summary>
+        public const float MainW = 1200f, MainH = 672f;
         /// <summary>Boutique (logique) : 1200 × 640, soit 1500 × 800 à l'écran.</summary>
         public const float ShopW = 1200f, ShopH = 640f;
         /// <summary>Hauteur du repère de référence (UiGrid.RefHeight).</summary>

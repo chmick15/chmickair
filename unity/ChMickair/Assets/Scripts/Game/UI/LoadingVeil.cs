@@ -170,7 +170,7 @@ namespace ChMickair.Game.UI
             float screen = (float)Mathf.Max(1, Screen.width) / Mathf.Max(1, Screen.height);
             float img = (float)_montage.texture.width / _montage.texture.height;
             var size = screen > img ? new Vector2(1f, img / screen) : new Vector2(screen / img, 1f);
-            _montage.uvRect = new Rect((1f - size.x) / 2f, (1f - size.y) / 2f, size.x, size.y);
+            _montage.uvRect = new Rect(1f - size.x, (1f - size.y) / 2f, size.x, size.y);
         }
 
         void Update()

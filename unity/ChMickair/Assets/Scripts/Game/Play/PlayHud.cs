@@ -260,7 +260,7 @@ namespace ChMickair.Game.Play
             BuildPickups(r);
             BuildAdvice(r);
             // Technique (IPS, qualité, échelle 3D) : coin bas gauche, hors des instruments et de l'aide.
-            _tech = UiKit.Backed(r, "Technique", "", 16f, new Color(0.8f, 1f, 0.8f, 0.85f), TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 14f), new Vector2(560f, 22f), true);
+            _tech = UiKit.Backed(r, "Technique", "", 16f, new Color(0.8f, 1f, 0.8f, 0.85f), TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(240f, 14f), new Vector2(340f, 22f), true);   // à droite de « F1 : touches » et du cadran du vent
 
             _gps = new GpsDevice(r, _owner, IsKnown);
             _miniMap = new MiniMap(r, _owner, IsKnown);   // v22 : mini-carte à pied, coin haut droit
@@ -456,19 +456,30 @@ namespace ChMickair.Game.Play
         /// À pied : message dans la bande entre le bloc de gauche et la mini-carte, puis l'aide du bas (hors de la technique
         /// et du GPS) et le guide du vent au-dessus. En vol : pile en haut au centre (message, aide, bandeau radio, état,
         /// remise), toujours sous le message et entre le vario et la boussole, sans recouvrir la colonne de droite.</summary>
+        /// <summary>Largeur du canevas en unités de référence.</summary>
+        float CanvasW => ((RectTransform)_help.canvas.rootCanvas.transform).rect.width;
+
+        /// <summary>Bande libre de l'aide du haut en vol : à droite du bloc de gauche (ou du panneau de la manche en ligne), à gauche du vario.</summary>
+        void HelpBand(out float left, out float right)
+        {
+            left = _owner.Online != null && _owner.Online.RoundRunning ? 494f : MessageZones.StackLeft;
+            right = CanvasW - (MessageZones.RefW - MessageZones.StackRight) - 36f;   // marge du fond de texte comprise
+        }
+
         void LayoutZones(bool hike)
         {
             bool mini = _miniMap.Shown;
             bool miniLeft = !hike && mini;
             float msgTop = hike ? 116f : MessageZones.FlightEventTop;
+            float cw = CanvasW, half = cw * 0.5f;   // largeur réelle du canevas : 1600 en 16:9, moins sur un écran de Mac (16:10)
             float msgL = hike ? 372f + 18f : (miniLeft ? 228f + 18f : 24f);
-            float msgR = hike ? (mini ? 1372f : 1600f) - 18f : 1280f - 24f;   // à pied : jusqu'à la mini-carte ; en vol : jusqu'au vario
+            float msgR = hike ? (mini ? cw - 228f : cw) - 18f : cw - 320f - 24f;   // à pied : jusqu'à la mini-carte ; en vol : jusqu'au vario
             // v27 : avec une pastille (alerte, objectif), 40 px de plus à gauche : la pastille reste hors des blocs de gauche.
             if (_msgIcon.gameObject.activeSelf) msgL += 40f;
             float msgW = HudLayout.MessageWidth(msgL, msgR, 0f, 300f);
             float msgH = HudLayout.TextHeight(_message.preferredHeight + 8f, 40f, 220f);
             UiKit.Place((RectTransform)_message.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                        new Vector2((msgL + msgR) * 0.5f - 800f, -msgTop), new Vector2(msgW, msgH));
+                        new Vector2((msgL + msgR) * 0.5f - half, -msgTop), new Vector2(msgW, msgH));
             if (_msgIcon.gameObject.activeSelf)
             {
                 // La pastille se place à gauche du texte centré (sa largeur réelle), à la hauteur de la première ligne.
@@ -487,15 +498,15 @@ namespace ChMickair.Game.Play
             }
             // v25.4 : la barre d'aide reste dans la zone libre, entre le bloc de gauche (350) et le vario (dès 1280 : marge de 18).
             // Le texte se renvoie à la ligne dans cette largeur.
-            const float helpLeft = MessageZones.StackLeft, helpRight = MessageZones.StackRight;
+            HelpBand(out float helpLeft, out float helpRight);
             helpH = HudLayout.TextHeight(_help.preferredHeight + 4f, 48f, 160f);
-            UiKit.Place(helpRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - 800f, -y), new Vector2(helpRight - helpLeft, helpH));
+            UiKit.Place(helpRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - half, -y), new Vector2(helpRight - helpLeft, helpH));
             y = HudLayout.Below(y, helpH, MessageZones.StackGap);
             _windDial.SetBottom(70f);
             if (_radio.Panel.gameObject.activeSelf)
             {
                 var rr = _radio.Panel;
-                UiKit.Place(rr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(960f, rr.sizeDelta.y));
+                UiKit.Place(rr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - half, -y), new Vector2(helpRight - helpLeft, _radio.FitTo(helpRight - helpLeft)));
                 y = HudLayout.Below(y, rr.sizeDelta.y, MessageZones.StackGap);
             }
             if (_gauges.Status.gameObject.activeInHierarchy)

@@ -62,7 +62,7 @@ namespace ChMickair.Game.UI
             // Commandes (manette et clavier) : tableau complet par contexte (à pied, au sol, en vol, menus, compétition),
             // dans une zone à défilement ; la hauteur de chaque carte suit son texte (LayoutControls).
             top = b.Y;
-            float cgH = s ? 420f : ContentH - 10f;
+            float cgH = s ? 420f : ContentH;
             _ctrlH = cgH - KitTitleH - 12f;
             var cg = KitOpen(page, b, "MENU_SEC_CONTROLS", "Groupe commandes");
             _cw = b.W - 24f;

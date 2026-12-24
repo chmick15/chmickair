@@ -56,7 +56,7 @@ namespace ChMickair.EditorTools
                 _tag = langArg + "_" + (scale == 0 ? "100" : scale == 1 ? "125" : "150") + "_" + _w + "x" + _h;
                 Debug.Log("[Ch'Mickair] Balayage " + _tag + " → " + _dir);
                 TitleShots();
-                GameShots();
+                if (ArgInt("-titleOnly", 0) == 0) GameShots();
             }
 
             // Écrit directement les préférences : les écrans de la dernière scène s'abonnent à la langue (un changement
@@ -328,6 +328,7 @@ namespace ChMickair.EditorTools
         {
             string name = screen + "__" + _tag;
             Audit(screen);
+            UnityEngine.Object.FindAnyObjectByType<TitleScreen>()?.FitBackgroundTo((float)_w / _h);   // en lot, Screen n'a pas la taille de l'image
             var tex = HudCapture.Frame(cam, _w, _h);
             File.WriteAllBytes(Path.Combine(_dir, name + ".png"), tex.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(tex);

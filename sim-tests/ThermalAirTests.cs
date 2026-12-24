@@ -47,6 +47,31 @@ namespace ChMickair.Sim.Tests
             }
         }
 
+        /// Recette du 23/12/2026 : « quand les thermiques apparaissent, si je vais dedans rien ne se passe ». Toute colonne affichée
+        /// porte, au point même où l'écran la dessine, quel que soit le vent du préréglage.
+        [Test]
+        public void EveryDisplayedColumnLiftsWhereItIsDrawn([Values("blue_morning", "cross_day", "post_frontal", "valley_breeze", "foehn")] string id)
+        {
+            if (WeatherPreset.ById(id) == null) Assert.Ignore("préréglage absent : " + id);
+            int seen = 0;
+            foreach (double t in new[] { 600.0, 2400.0, 5000.0 })
+            {
+                var w = MakeWeather(id, 14f, 5, t);
+                foreach (var m in ThermalMarks.Active(w.Thermals))
+                {
+                    if (m.Top - m.Bottom < 200f) continue;
+                    float y = 0.5f * (m.Bottom + m.Top);
+                    if ((y - m.Base) / (m.Ceiling - m.Base) > 0.9f) continue;
+                    var c = m.CenterAt(y);
+                    float lift = w.Thermals.VerticalAt(new Vector3(c.X, y, c.Y), false).X;
+                    Assert.Greater(lift, 0.3f * m.Strength, $"{id} t={t} colonne {m.Id} : {lift:F2} m/s au cœur, force {m.Strength:F2}");
+                    Assert.LessOrEqual(Vector2.Distance(c, new Vector2(m.X, m.Z)), ThermalField.MaxLean * (y - m.Base) + 1f, "colonne penchée, pas couchée");
+                    seen++;
+                }
+            }
+            TestContext.WriteLine($"{id} : {seen} colonnes vérifiées");
+        }
+
         [Test]
         public void P1_MapMarks_FollowTheClock_AndAreDeterministic()
         {

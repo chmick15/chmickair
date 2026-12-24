@@ -431,7 +431,7 @@ namespace ChMickair.Game.Missions
             }
             UiKit.SetText(_resultTitle, title);
             _resultTitle.color = ok ? Good : Bad;
-            UiKit.SetText(_resultLine, cause);
+            UiKit.SetText(_resultLine, string.IsNullOrEmpty(cause) ? cause : char.ToUpper(cause[0]) + cause.Substring(1));   // « Posé trop loin… » : une phrase
             UiKit.SetText(_resultNext, next);
             _resultNext.gameObject.SetActive(next != "");
             LayoutResult();

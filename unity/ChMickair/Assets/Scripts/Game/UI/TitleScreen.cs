@@ -39,7 +39,7 @@ namespace ChMickair.Game.UI
         const float FallbackVeil = 0.36f;
         const float LogoW = 560f;                      // largeur du logo horizontal (référence 1920 × 1080)
         const float ColX = 144f, BtnW = 520f, BtnH = 56f, BtnGap = 16f, BtnY = 372f;   // v24 : colonne élargie (sous-ligne de « Continuer »)
-        const float ContH = 76f;                       // v24 : « Continuer » sur deux lignes (titre, puis nom · lieu · pièces)
+        const float ContH = 92f;                       // v24 : « Continuer » sur deux lignes (titre, puis nom · lieu · pièces)
         const float RowH = 62f;                        // ligne de réglage / de crédit
         static readonly Vector2 TL = UiKit.TopLeft;
         static readonly Vector2 Mid = new Vector2(0.5f, 0.5f);
@@ -63,7 +63,8 @@ namespace ChMickair.Game.UI
         int _fitW = -1, _fitH = -1;
         bool _built, _leaving, _padMode;
         float _leaveT;
-        TitleMusic _music;
+        TitleMusic _music;       // nappe de synthèse : Web seulement (pas de fil de calcul)
+        TitleTheme _theme;       // « Ciel Bémol »
         TitleDialog _open;
         Button _returnTo;
         /// <summary>Écran « Ton pilote » (v22) : nouvelle partie, ou « Recommencer » après confirmation (archivage à « Commencer »).</summary>
@@ -103,8 +104,12 @@ namespace ChMickair.Game.UI
         void Awake()
         {
             Build();
-            _music = gameObject.AddComponent<TitleMusic>();
-            _music.Play();
+            if (Application.platform == RuntimePlatform.WebGLPlayer)
+            {
+                _music = gameObject.AddComponent<TitleMusic>();
+                _music.Play();
+            }
+            else _theme = gameObject.AddComponent<TitleTheme>();
             // Lancement de test (« --direct ») : entre directement dans la vallée (reprise si une progression existe).
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "--direct") >= 0)
                 Leave(HasProgress ? StartIntent.Kind.Continue : StartIntent.Kind.NewGame);
@@ -193,8 +198,11 @@ namespace ChMickair.Game.UI
             mainRt.anchorMin = new Vector2(0f, 1f);
             mainRt.anchorMax = new Vector2(1f, 1f);
             mainRt.pivot = new Vector2(0f, 1f);
-            UiKit.Resize(mainRt, new Vector2(0f, 34f));
-            UiKit.Move(mainRt, new Vector2(0f, -6f));
+            UiKit.Resize(mainRt, new Vector2(0f, 38f));
+            UiKit.Move(mainRt, new Vector2(0f, -10f));
+            // Recette du 23/12/2026 : le bouton principal se distingue (titre de la charte, plus grand et gras).
+            UiKit.Fixed(_continueText, UiTheme.Size(TextSize.Heading));
+            _continueText.fontStyle = FontStyles.Bold;
             _continueSub = UiKit.Label(_continue.transform, "Sous-ligne", "", UiTheme.Size(TextSize.Caption), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft,
                                        TL, TL, new Vector2(12f, 0f), new Vector2(BtnW - 24f, 28f));
             _continueSub.rectTransform.anchorMin = new Vector2(0f, 0f);
@@ -218,9 +226,9 @@ namespace ChMickair.Game.UI
             {
                 int idx = i;
                 _lang[i] = UiKit.Button(main, Loc.Names[i], UiTheme.Size(TextSize.Caption), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                                        new Vector2(-520f + i * 130f, -40f), new Vector2(120f, 40f), () => GameSettings.SetLanguage(idx));
+                                        new Vector2(-600f + i * 156f, -40f), new Vector2(148f, 40f), () => GameSettings.SetLanguage(idx));
                 // V33-LISIBILITE : la langue choisie porte une coche (la couleur dorée n'est plus seule à le dire).
-                var tick = Widgets.Icon(_lang[i].transform, IconKind.Check, UiTheme.Ink, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(16f, 16f));
+                var tick = Widgets.Icon(_lang[i].transform, IconKind.Check, UiTheme.Ink, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(12f, 0f), new Vector2(14f, 14f));
                 tick.name = "Coche";
                 tick.raycastTarget = false;
             }
@@ -297,6 +305,7 @@ namespace ChMickair.Game.UI
                 var tick = _lang[i].transform.Find("Coche");
                 if (tick != null) tick.gameObject.SetActive(on);
                 var label = _lang[i].GetComponentInChildren<TextMeshProUGUI>();
+                if (label != null) label.margin = on ? new Vector4(26f, 0f, 0f, 0f) : Vector4.zero;   // la coche ne touche plus le nom
                 if (label != null) label.color = on ? UiTheme.Ink : UiTheme.TextPrimary;   // encre sur l'or (contraste), blanc sur l'ardoise
             }
             UiKit.SetText(_version, Loc.F("TITLE_VERSION", Application.version, BuildDate));
@@ -369,6 +378,7 @@ namespace ChMickair.Game.UI
             _mainGroup.interactable = false;
             _mainGroup.blocksRaycasts = false;
             _music?.FadeOut(LoadAfterS);
+            _theme?.FadeOut(LoadAfterS);
         }
 
         // ------------------------------------------------------------------
@@ -403,6 +413,7 @@ namespace ChMickair.Game.UI
             }
             var kb = Keyboard.current;
             var gp = Gamepad.current;
+            if (UiKit.Picker.AnyOpen && kb != null && kb.escapeKey.wasPressedThisFrame && UiKit.Picker.ConsumeCancel()) return;   // Échap ferme d'abord la liste
             bool back = (kb != null && kb.escapeKey.wasPressedThisFrame) || (gp != null && gp.buttonEast.wasPressedThisFrame && !VirtualKeyboard.Busy);   // v33-2 : B efface au clavier à l'écran
             if (back)
             {
@@ -548,11 +559,11 @@ namespace ChMickair.Game.UI
         /// <summary>Recommencer : ce qui sera archivé (pièces, articles, brevets) ; Non par défaut.</summary>
         void BuildRestart()
         {
-            var root = MakeDialog("Dialogue recommencer", "TITLE_RESTART", 680f, 270f, out var p);
+            var root = MakeDialog("Dialogue recommencer", "TITLE_RESTART", 680f, 316f, out var p);
             _dialogs[(int)TitleDialog.Restart] = root;
-            _restartText = Widgets.Paragraph(p, "Question", TextSize.Body, TL, TL, V(40f, 60f), 600f);
-            _restartNo = DialogButton(p, "MENU_NO", 40f, 180f, 180f, false, () => CloseDialog());
-            _restartYes = DialogButton(p, "SAVE_YES_RESTART", 680f - 40f - 340f, 180f, 340f, true, ConfirmRestart);
+            _restartText = Widgets.Paragraph(p, "Question", TextSize.Body, TL, TL, V(40f, 84f), 600f);
+            _restartNo = DialogButton(p, "MENU_NO", 40f, 238f, 180f, false, () => CloseDialog());
+            _restartYes = DialogButton(p, "SAVE_YES_RESTART", 680f - 40f - 340f, 238f, 340f, true, ConfirmRestart);
             UiKit.LinkSide(_restartNo, _restartYes);
         }
 
@@ -740,13 +751,24 @@ namespace ChMickair.Game.UI
         void FitBackground()
         {
             if (_bg == null || _bg.texture == null) return;
-            if (Screen.width == _fitW && Screen.height == _fitH) return;
-            _fitW = Screen.width;
-            _fitH = Screen.height;
-            float screen = (float)Mathf.Max(1, Screen.width) / Mathf.Max(1, Screen.height);
+            // Cadre réel de l'image (fenêtre, ou taille de la capture), pas Screen : il fait foi pour le recadrage.
+            var frame = _bg.rectTransform.rect;
+            int w = Mathf.RoundToInt(frame.width), h = Mathf.RoundToInt(frame.height);
+            if (w < 2 || h < 2) { w = Mathf.Max(1, Screen.width); h = Mathf.Max(1, Screen.height); }
+            if (w == _fitW && h == _fitH) return;
+            _fitW = w;
+            _fitH = h;
+            FitBackgroundTo((float)w / h);
+        }
+
+        /// <summary>Recadre le fond pour un écran de rapport largeur / hauteur `screen` (essais et captures : taille imposée).</summary>
+        public void FitBackgroundTo(float screen)
+        {
+            if (_bg == null || _bg.texture == null) return;
             float img = (float)_bg.texture.width / _bg.texture.height;
             var size = screen > img ? new Vector2(1f, img / screen) : new Vector2(screen / img, 1f);
-            _bg.uvRect = new Rect((1f - size.x) / 2f, (1f - size.y) / 2f, size.x, size.y);
+            // Écran moins large que l'image (16:10) : on rogne le côté menu, jamais la voile à droite.
+            _bg.uvRect = new Rect(1f - size.x, (1f - size.y) / 2f, size.x, size.y);
         }
 
         void Select(Selectable s)

@@ -34,6 +34,7 @@ namespace ChMickair.Game.UI
             // Taille fixe, centrée dans le panneau (pas d'étirement : la largeur reste connue dès la création).
             _text = UiKit.Label(_panel.rectTransform, "Texte", "", UiTheme.Size(TextSize.Body), Ink, TextAlignmentOptions.Center,
                                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 30f), false);
+            _text.textWrappingMode = TextWrappingModes.Normal;
             _text.overflowMode = TextOverflowModes.Ellipsis;
             // Masqué par les composants (pas par SetActive) : TextMesh Pro ne recalcule pas le texte d'un objet
             // créé désactivé (largeur nulle, rien ne s'affiche).
@@ -58,6 +59,15 @@ namespace ChMickair.Game.UI
             float fade = Mathf.Clamp01(_left / FadeOutS) * Mathf.Clamp01((ShowS - _left) / FadeInS);
             _panel.color = new Color(Back.r, Back.g, Back.b, UiTheme.Panel.a * fade);
             _text.color = new Color(Ink.r, Ink.g, Ink.b, fade);
+        }
+
+        /// <summary>Largeur disponible (à côté du vario) : le texte passe à la ligne ; renvoie la hauteur du bandeau.</summary>
+        public float FitTo(float width)
+        {
+            float inner = width - 24f;
+            float h = string.IsNullOrEmpty(_text.text) ? 30f : Mathf.Clamp(_text.GetPreferredValues(_text.text, inner, 0f).y, 30f, 90f);
+            _text.rectTransform.sizeDelta = new Vector2(inner, h);
+            return h + 10f;
         }
 
         void Show(string text)

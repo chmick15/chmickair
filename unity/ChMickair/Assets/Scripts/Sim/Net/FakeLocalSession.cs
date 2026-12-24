@@ -30,7 +30,7 @@ namespace ChMickair.Sim
             {
                 ulong gs = s * 31UL + (ulong)i + 1UL;
                 Ghosts.Add(new NetRoomClient(Hub.NewPeer(), region,
-                    (round, pilot) => new AiPilotSource(round, pilot, AiLevel.Confirmed, gs)));
+                    (round, pilot) => new AiPilotSource(round, pilot, AiLevel.Confirmed, gs)) { FollowRemotes = true });
             }
         }
 

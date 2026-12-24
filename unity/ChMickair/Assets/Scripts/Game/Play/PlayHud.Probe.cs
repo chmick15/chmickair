@@ -76,6 +76,14 @@ namespace ChMickair.Game.Play
                        + ProbeLine(ProbeDir.Front, r) + "\n" + ProbeLine(ProbeDir.Back, r) + "\n" + ProbeLine(ProbeDir.Left, r) + "\n" + ProbeLine(ProbeDir.Right, r)
                        + "\n<color=#" + HexOf(UiTheme.TextSecondary) + ">" + verdict + "</color>";
             UiKit.SetText(_probeTxt, txt);
+            // La boîte suit son texte : l'explication « aucun thermique… » dépassait en bas.
+            float inner = _probeTxt.rectTransform.sizeDelta.x;
+            float h = Mathf.Max(MessageZones.ProbeHeight, _probeTxt.GetPreferredValues(txt, inner, 0f).y + 2f * UiTheme.Space.Tight + 4f);
+            if (Mathf.Abs(_probeBox.sizeDelta.y - h) > 1f)
+            {
+                _probeBox.sizeDelta = new Vector2(_probeBox.sizeDelta.x, h);
+                _probeTxt.rectTransform.sizeDelta = new Vector2(inner, h - 2f * UiTheme.Space.Tight);
+            }
         }
     }
 }

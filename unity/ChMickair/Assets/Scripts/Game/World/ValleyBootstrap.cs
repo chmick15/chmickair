@@ -175,7 +175,7 @@ namespace ChMickair.Game
         public bool GroundMenuOpen => _ground != null && _ground.IsOpen;
         /// <summary>Une modale du sol est à l'écran (bilan de vol ou menu « Au sol ») : la liste d'étapes « Voile à remettre » se masque.</summary>
         public bool GroundModalUp => GroundMenuOpen || (Rewards != null && Rewards.BilanShown);
-        readonly FlightControls _flight = new FlightControls();
+        FlightControls _flight = new FlightControls();
         SN.Vector3 _prevPos;
         float _yaw, _pitch = LookPitchDefault, _dist = HikeCamDist;
         float _gYaw, _gPitch = LookPitchDefault, _gDist = GliderCamDist;
@@ -222,6 +222,8 @@ namespace ChMickair.Game
 
         void OnDestroy()
         {
+            // Retour au titre depuis une salle en ligne : on la quitte, sinon l'inventaire partagé restait gelé (plus aucune sauvegarde).
+            Online?.Leave();
             // Abonnements statiques : une scène déchargée ne doit plus recevoir de réglages ni de langue.
             GameSettings.Changed -= ApplySettings;
             _hud?.Dispose();
@@ -1304,6 +1306,7 @@ namespace ChMickair.Game
             var pos = Walker.Position + new SN.Vector3(0f, aglM, 0f);
             SyncPilotMass(PlayerInventory.Shared);
             Parapente.StartInFlight(pos, headingDeg * Mathf.Deg2Rad);
+            _flight = new FlightControls();   // touches tenues au vol précédent oubliées
             Started = true;
             _gYaw = headingDeg;
             _gPitch = LookPitchDefault;
@@ -1322,6 +1325,7 @@ namespace ChMickair.Game
             EnsureInit();
             SyncPilotMass(PlayerInventory.Shared);
             Parapente.StartInFlight(pos, headingDeg * Mathf.Deg2Rad);
+            _flight = new FlightControls();   // touches tenues au vol précédent oubliées
             Started = true;
             _gYaw = headingDeg;
             _gPitch = LookPitchDefault;

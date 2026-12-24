@@ -159,7 +159,9 @@ namespace ChMickair.Game.Play
             _vario.Connected = true;
             _vario.Averaged = wrist;
             // Vario e-ink : vario, altitude, hauteur sol et vitesse air (la vitesse sol et la finesse sont au GPS).
-            _vario.Set(dt, wrist ? _varioAvg.Value : pg.Vario, (float)pg.Altitude(), pg.HeightAboveGround(), pg.Airspeed * 3.6f,
+            // Au sol (étalage, gonflage, posé, pliage), la vitesse du corps n'est pas un taux de chute : le vario affiche 0 (recette du 23/12).
+            if (!inAir) _varioAvg.Reset();
+            _vario.Set(dt, !inAir ? 0f : wrist ? _varioAvg.Value : pg.Vario, (float)pg.Altitude(), pg.HeightAboveSurface(), pg.Airspeed * 3.6f,
                        ((int)_owner.Weather.Hour()).ToString("00") + ":" + ((int)((_owner.Weather.Hour() % 1f) * 60f)).ToString("00"));
             string status = "";
             // Fermeture : seulement en vol. Une voile posée (Settling, Landed, Crashed) ou en étalage/pliage/remise n'est pas fermée.
@@ -184,7 +186,7 @@ namespace ChMickair.Game.Play
             RefreshRecovery(pg);
             // Panneau d'approche (v21) : seulement en vol ; à pied ou au sol il est masqué.
             if (pg.CurrentState == Paraglider.State.Flying)
-                _approach.Set(ApproachAdvisor.Evaluate(true, pg.HeightAboveGround(), pg.CollapsedFraction,
+                _approach.Set(ApproachAdvisor.Evaluate(true, pg.HeightAboveSurface(), pg.CollapsedFraction,
                                                        pg.PilotDescentMs, pg.PilotLateralMs, pg.PilotAlignedMs), immersion);
             else _approach.Hide();
             RefreshFpCollapse(pg);
@@ -318,8 +320,8 @@ namespace ChMickair.Game.Play
             else
             {
                 // v25.4 : même zone libre que LayoutZones (350 à 1262) ; la hauteur et la position verticale viennent de LayoutZones.
-                const float helpLeft = MessageZones.StackLeft, helpRight = MessageZones.StackRight;
-                UiKit.Place(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - 800f, rt.anchoredPosition.y),
+                HelpBand(out float helpLeft, out float helpRight);
+                UiKit.Place(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - CanvasW * 0.5f, rt.anchoredPosition.y),
                             new Vector2(helpRight - helpLeft, rt.sizeDelta.y));
             }
             _help.alignment = hike ? TextAlignmentOptions.Bottom : TextAlignmentOptions.Top;

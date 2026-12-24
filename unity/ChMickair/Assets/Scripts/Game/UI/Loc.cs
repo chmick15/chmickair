@@ -32,6 +32,17 @@ namespace ChMickair.Game.UI
         /// <summary>Déclenché quand la langue change, ou quand la disposition du clavier change : les textes sont alors reconstruits.</summary>
         public static event Action LanguageChanged;
 
+        /// <summary>Prévient chaque abonné ; l'erreur de l'un (écran détruit) n'empêche plus les autres de changer de langue.</summary>
+        static void RaiseChanged()
+        {
+            if (LanguageChanged == null) return;
+            foreach (Action a in LanguageChanged.GetInvocationList())
+            {
+                try { a(); }
+                catch (Exception e) { Debug.LogException(e); }
+            }
+        }
+
         public static int LangIndex
         {
             get { Load(); return _lang; }
@@ -41,7 +52,7 @@ namespace ChMickair.Game.UI
                 int v = Mathf.Clamp(value, 0, Codes.Length - 1);
                 if (v == _lang) return;
                 _lang = v;
-                LanguageChanged?.Invoke();
+                RaiseChanged();
             }
         }
 
@@ -128,7 +139,7 @@ namespace ChMickair.Game.UI
             if (s == _keyLayoutSig) return;
             bool first = _keyLayoutSig.Length == 0;
             _keyLayoutSig = s;
-            if (!first) LanguageChanged?.Invoke();
+            if (!first) RaiseChanged();
         }
 
         static string ReadKeyLabel(char c)

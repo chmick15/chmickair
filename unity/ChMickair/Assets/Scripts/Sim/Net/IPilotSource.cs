@@ -110,6 +110,8 @@ namespace ChMickair.Sim
         public bool HasSnapshot;
         public NetCorrection LastCorrection;
         public int HardCorrections, SoftCorrections;
+        /// <summary>Pilote distant suivi par ses seuls instantanés, sans simuler sa voile (clients fantômes de la salle d'essai).</summary>
+        public bool FollowOnly;
         readonly System.Collections.Generic.List<NetSnapshot> _pending = new System.Collections.Generic.List<NetSnapshot>();
 
         public NetPilot(int index, NetPilotEntry entry, bool isLocal)
@@ -143,6 +145,7 @@ namespace ChMickair.Sim
         /// Renvoie la correction faite (StateMismatch : le pilote doit être clos).</summary>
         public NetCorrection Step(long tick, float dt)
         {
+            if (FollowOnly && !IsLocal) return Follow(tick, dt);
             if (!ExternalGlider)
             {
                 Controls.Apply(Glider, dt, false, Buffer.Sample(tick).ToFlightInput());
@@ -164,6 +167,25 @@ namespace ChMickair.Sim
             else if (c == NetCorrection.Soft) SoftCorrections++;
             LastCorrection = c;
             return c;
+        }
+
+        /// <summary>Suivi léger : la voile est posée sur chaque instantané échu, puis glisse à sa dernière vitesse.</summary>
+        NetCorrection Follow(long tick, float dt)
+        {
+            int due = -1;
+            for (int i = 0; i < _pending.Count; i++)
+                if (_pending[i].Tick <= tick && (due < 0 || _pending[i].Tick >= _pending[due].Tick)) due = i;
+            if (due >= 0)
+            {
+                var s = _pending[due];
+                _pending.RemoveAll(x => x.Tick <= tick);
+                Reconciler.Observe(s);
+                if (s.Terminal) return NetCorrection.StateMismatch;   // vol fini : la manche clôt ce pilote
+                s.ApplyHard(Glider);
+                return NetCorrection.Hard;
+            }
+            if (Reconciler.HasTarget) Reconciler.Target.Nudge(Glider, Reconciler.Target.Velocity * dt, System.Numerics.Vector3.Zero);
+            return NetCorrection.None;
         }
     }
 }

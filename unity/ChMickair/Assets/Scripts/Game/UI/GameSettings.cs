@@ -53,7 +53,7 @@ namespace ChMickair.Game.UI
         static int _clock = 1;                                        // vitesse du temps : index de ClockMults (v29)
         static float _vario = 0.8f, _wxHour = -1f, _sens = 1f;
         static int _textScale;                                        // taille du texte : 0 100 %, 1 125 %, 2 150 % (v20)
-        static bool _reduceFx, _colorBlind;                           // réduire les effets, palette daltonienne (v20)
+        static bool _reduceFx;                           // réduire les effets, palette daltonienne (v20)
         static float _master = 1f, _ambience = 1f, _sinkAlarm = ChMickair.Sim.Audio.VarioLaw.SinkAlarmDefault;
         static bool _gameMusic = true;                                // musique d'accompagnement : ALLUMÉE par défaut (décision client du 2026-12-14)
         static int _gameMusicTrack;                                   // 0 = Automatique, sinon index dans MusicChoice.Tracks
@@ -88,8 +88,6 @@ namespace ChMickair.Game.UI
         public static float TextScale => AccessRules.TextScale(TextScaleIndex);
         /// <summary>Réduire les effets (v20) : bloom et éblouissement du soleil atténués.</summary>
         public static bool ReduceEffects { get { Load(); return _reduceFx; } }
-        /// <summary>Palette daltonienne (v20) : bleu et orange pour les états (approche), avec formes et libellés dans tous les cas.</summary>
-        public static bool ColorBlind { get { Load(); return _colorBlind; } }
         /// <summary>Vue mémorisée pour la marche (glider = false) ou le vol (glider = true).</summary>
         public static int ViewMode(bool glider) { Load(); return glider ? _viewGlider : _viewHike; }
 
@@ -263,7 +261,6 @@ namespace ChMickair.Game.UI
             _speedbarCap = KeyDosage.Snap(PlayerPrefs.GetInt("cm.speedcap", KeyDosage.DefaultSpeedbarPct));
             _textScale = Clamp(PlayerPrefs.GetInt("cm.textscale", 0), 0, AccessRules.TextScales.Length - 1);
             _reduceFx = PlayerPrefs.GetInt("cm.reducefx", 0) == 1;
-            _colorBlind = PlayerPrefs.GetInt("cm.colorblind", 0) == 1;
             _windKmh = PlayerPrefs.GetInt("cm.windkmh", 1) == 1;
             _viewHike = Clamp(PlayerPrefs.GetInt("cm.view.hike", 2), 0, 2);
             _viewGlider = Clamp(PlayerPrefs.GetInt("cm.view.glider", 0), 0, 2);
@@ -318,7 +315,6 @@ namespace ChMickair.Game.UI
         }
 
         public static void SetReduceEffects(bool on) { Load(); StoreBool(ref _reduceFx, on, "cm.reducefx"); }
-        public static void SetColorBlind(bool on) { Load(); StoreBool(ref _colorBlind, on, "cm.colorblind"); }
 
         public static void SetLookSensitivity(float v)
         {

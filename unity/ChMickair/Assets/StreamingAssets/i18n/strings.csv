@@ -34,6 +34,8 @@ MAP_ORIENTATION,Orientation,Facing,Orientación
 MAP_SLOPE,pente,slope,pendiente
 MAP_FILTER_ALL,Tout,All,Todo
 MAP_FILTER_NONE,Rien,None,Nada
+MAP_FILTER_FLY,Voler,Fly,Volar
+MAP_FILTER_WALK,Marcher,Walk,Caminar
 MAP_FILTER_HINT,Coche ce que tu veux voir sur la carte.,Tick what you want to see on the map.,Marca lo que quieres ver en el mapa.
 MAP_LIST_TITLE,"Éléments, par distance (%d)","Items, by distance (%d)","Elementos, por distancia (%d)"
 MAP_LIST_EMPTY,Aucun élément avec ces filtres : coche une catégorie.,No item with these filters: tick a category.,Ningún elemento con estos filtros: marca una categoría.
@@ -1380,6 +1382,7 @@ SAVE_WRITE_FAILED,Sauvegarde impossible : %s,Save failed: %s,Guardado imposible:
 SAVE_NOTICE_BACKUP,Ta sauvegarde était illisible : la copie de secours du %s a été chargée. Le fichier illisible est gardé (%s).,Your save was unreadable: the backup from %s was loaded. The unreadable file is kept (%s).,Tu guardado era ilegible: se ha cargado la copia de seguridad del %s. El archivo ilegible se conserva (%s).
 SAVE_NOTICE_FRESH,Ta sauvegarde était illisible : elle est gardée dans %s. Une nouvelle partie commence.,Your save was unreadable: it is kept in %s. A new game starts.,Tu guardado era ilegible: se conserva en %s. Empieza una nueva partida.
 SAVE_NOTICE_BLOCKED,Ta sauvegarde est illisible et ne peut pas être mise de côté : rien ne sera écrit tant que ce n'est pas réglé.,Your save is unreadable and cannot be set aside: nothing will be written until this is fixed.,Tu guardado es ilegible y no se puede apartar: no se escribirá nada hasta resolverlo.
+SAVE_ONLINE_FROZEN,"Salle en ligne : rien n'est enregistré tant que tu y es. Quitte la salle, puis sauvegarde.","Online room: nothing is saved while you are in it. Leave the room, then save.","Sala en línea: no se guarda nada mientras estés en ella. Sal de la sala y guarda."
 SAVED_FLASH,Sauvegardé,Saved,Guardado
 RESUME_BUTTON,Reprendre où tu étais (%s),Resume where you were (%s),Retomar donde estabas (%s)
 RESUME_NONE,Reprendre où tu étais (pas encore de position),Resume where you were (no position yet),Retomar donde estabas (aún sin posición)
@@ -1458,7 +1461,9 @@ LOAD_TIP_9,Astuce : ta progression se sauvegarde toute seule. Une copie de secou
 LOAD_TIP_10,Astuce : maintiens {k:r} 1 s pour lancer le secours.,Tip: hold {k:r} for 1 s to launch the reserve.,Consejo: mantén {k:r} 1 s para lanzar el paracaídas de reserva.
 LOAD_TIP_11,"Astuce : le glossaire, dans le menu {c:menu|Échap}, explique les mots du vol.","Tip: the glossary, in the {c:menu|Esc} menu, explains the words of flight.","Consejo: el glosario, en el menú {c:menu|Esc}, explica las palabras del vuelo."
 GFX_PRESET,Préréglage graphique,Graphics preset,Preajuste gráfico
-GFX_OPEN,Affichage…,Display…,Pantalla…
+GFX_OPEN,"Fenêtre, fluidité, taille du texte…","Window, frame rate, text size…","Ventana, fluidez, tamaño del texto…"
+GEAR_TO_MAN,Passer en homme,Switch to man,Cambiar a hombre
+GEAR_TO_WOMAN,Passer en femme,Switch to woman,Cambiar a mujer
 GFX_TITLE,Affichage et performances,Display and performance,Pantalla y rendimiento
 GFX_NOTE,"Le préréglage règle le rendu (ombres, anticrénelage, forêt, nuages, bloom, échelle de rendu). Auto le choisit selon la carte graphique.","The preset sets rendering (shadows, anti-aliasing, forest, clouds, bloom, render scale). Auto picks one from the graphics card.","El preajuste regula el renderizado (sombras, antialiasing, bosque, nubes, bloom, escala). Auto lo elige según la tarjeta gráfica."
 GFX_CURRENT,Préréglage utilisé : %s,Preset in use: %s,Preajuste en uso: %s
@@ -1472,7 +1477,6 @@ GFX_CLOSE,Fermer,Close,Cerrar
 ALERT_SINK,Chute rapide,Sink rate,Caída rápida
 MENU_TEXT_SIZE,Taille du texte,Text size,Tamaño del texto
 MENU_REDUCE_FX,Réduire les effets,Reduce effects,Reducir los efectos
-MENU_COLORBLIND,Mode daltonien (bleu et orange),Colour-blind mode (blue and orange),Modo daltonismo (azul y naranja)
 MENU_SEC_ACCESS,Accessibilité,Accessibility,Accesibilidad
 GEAR_VIEW_UNDER,Dessous,Underside,Abajo
 GEAR_VIEW_TOP,Dessus,Top,Arriba
@@ -1517,6 +1521,7 @@ GLOSS_REMBALLER,Remballer,Pack up,Recoger
 GLOSS_REMBALLER_DEF,Plier la voile au sol et la ranger dans son sac (ou le secours dans la sellette). Le menu « Au sol » le fait pas à pas.,Fold the wing on the ground and stow it in its bag (or the reserve in the harness). The ground menu does it step by step.,Plegar la vela en tierra y guardarla en su bolsa (o el paracaídas de reserva en el arnés). El menú «En tierra» lo hace paso a paso.
 TITLE_PILOT,Ton pilote,Your pilot,Tu piloto
 PILOT_SEX,Sexe,Sex,Sexo
+PILOT_LOOK,Homme ou femme,Man or woman,Hombre o mujer
 PILOT_MAN,Homme,Man,Hombre
 PILOT_WOMAN,Femme,Woman,Mujer
 PILOT_NAME,Ton nom,Your name,Tu nombre
@@ -2145,7 +2150,7 @@ UI2_SHUTTLE_ETA,≈ %d min,≈ %d min,≈ %d min
 UI2_SITE_BEST,Conseillé,Recommended,Recomendado
 UI2_SITE_OK,Praticable,Possible,Practicable
 UI2_SITE_NO,Déconseillé,Not advised,No aconsejado
-UI3_HUD_HINT,H change le mode en vol,H changes the flight mode,H cambia el modo en vuelo
+UI3_HUD_HINT,La touche H change ce mode en vol.,The H key changes this mode in flight.,La tecla H cambia este modo en vuelo.
 V32U_WIND_GUSTS,"Vent %s, rafales %s","Wind %s, gusts %s","Viento %s, rachas %s"
 V32D_GROUP,Sommets et photos,Summits and photos,Cumbres y fotos
 V32D_SUMMIT_NAME_BRISE,Sommet : Dent de la Brise,Summit: Dent de la Brise,Cumbre: Dent de la Brise
@@ -2654,8 +2659,8 @@ V33N3_FAIL_GATE,balise manquée : la leçon est à reprendre.,gate missed: retry
 V33N3_CAUSE_COLLAPSE,"contre-braque doucement du côté ouvert, garde le cap vers le terrain et ne freine jamais du côté fermé.","counter-brake gently on the open side, hold your heading towards the field and never brake on the collapsed side.","contrarresta con suavidad del lado abierto, mantén el rumbo hacia el campo y no frenes nunca del lado cerrado."
 V33N3_CAUSE_GATE,"vise le centre du cylindre dès le décollage, accélérateur enfoncé, et anticipe ta perte de hauteur : une balise basse se prend en finesse, sans freiner.","aim for the centre of the cylinder from take-off, speedbar down, and plan your height loss: a low gate is reached on glide, without braking.","apunta al centro del cilindro desde el despegue, con el acelerador pisado, y anticipa tu pérdida de altura: una baliza baja se alcanza planeando, sin frenar."
 V33N3_HUD_MORE_TODO,À suivre : +%d,Next: +%d,Siguientes: +%d
-THERMIVIZ_LABEL,Colonnes de thermique en vol,Thermal columns in flight,Columnas térmicas en vuelo
-THERMIVIZ_OFF,Aucune aide thermique,No thermal aid,Sin ayuda térmica
+THERMIVIZ_LABEL,Voir les thermiques,Show thermals,Ver las térmicas
+THERMIVIZ_OFF,Non,No,No
 THERMIVIZ_MARKERS,Marqueurs,Markers,Marcadores
 THERMIVIZ_COLUMNS,Colonnes,Columns,Columnas
 THERMIVIZ_FULL,Complet,Full,Completo
@@ -2794,7 +2799,7 @@ THERMAV_NOSUN,"Pas de thermique à cette heure : le soleil n'a pas encore chauff
 THERMAV_WEAK,"Thermiques trop faibles pour l'instant : la convection démarre à peine.","Thermals too weak for now: convection is only just starting.","Térmicas demasiado débiles por ahora: la convección apenas empieza."
 THERMAV_NONE,"Aucun thermique actif à moins de 3 km : cherche plus loin, ou près d'un versant au soleil.","No active thermal within 3 km: look further, or near a sunlit slope.","Ninguna térmica activa a menos de 3 km: busca más lejos, o cerca de una ladera soleada."
 PROBE_NOT_FLYING,Sonde utilisable en vol.,The probe works in flight only.,La sonda solo funciona en vuelo.
-THERMIVIZ_HINT,Thermiques dès 10 h environ : le matin rien ne s'affiche.,Thermals from about 10:00: nothing shows in the morning.,Térmicas desde las 10:00 aprox.: por la mañana no se ve nada.
+THERMIVIZ_HINT,"À partir de 10 h : le matin, rien ne s'affiche.","From 10:00: in the morning, nothing shows.","Desde las 10:00: por la mañana no se ve nada."
 V34_MUSIC_TRACK,Musique,Music,Música
 V34_MUSIC_AUTO,Automatique,Automatic,Automática
 V34_MUSIC_CIEL,Ciel Bémol,Ciel Bémol,Ciel Bémol

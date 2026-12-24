@@ -45,6 +45,10 @@ namespace ChMickair.Sim
         public const float TriggerGrid = 100f;   // Maille d'analyse du terrain (m)
         public const int MaxTriggers = 170;
         public const float Cell = 1000f;          // Grille de recherche des thermiques actifs
+        /// <summary>Penché maximal d'une colonne (déport horizontal / hauteur, 0,8 ≈ 39°). Au-delà, une colonne faible par vent
+        /// soutenu se couchait : son centre sortait des 2 km fouillés par VerticalAt (colonne affichée, mais aucune portance) et
+        /// elle n'était plus qu'une file de bulles impossible à enrouler (recette du 23/12/2026).</summary>
+        public const float MaxLean = 0.8f;
 
         public readonly RegionData Region;
         public readonly int Seed;
@@ -198,7 +202,7 @@ namespace ChMickair.Sim
                     };
                     // Dérive de la colonne : l'écoulement réel (vent + brises) à mi-hauteur.
                     float mid = (bas + top) * 0.5f;
-                    th.Drift = weather.HorizontalFlow(new Vector3(trig.X, mid, trig.Z));
+                    th.Drift = LimitLean(weather.HorizontalFlow(new Vector3(trig.X, mid, trig.Z)), rise);
                     Active.Add(th);
                     var key = ((int)MathF.Floor(th.X / Cell), (int)MathF.Floor(th.Z / Cell));
                     if (!_grid.TryGetValue(key, out var list))
@@ -209,6 +213,13 @@ namespace ChMickair.Sim
                     list.Add(th);
                 }
             }
+        }
+
+        /// <summary>Dérive bornée : la colonne ne penche jamais plus que MaxLean.</summary>
+        public static Vector2 LimitLean(Vector2 drift, float rise)
+        {
+            float v = drift.Length(), max = MaxLean * rise;
+            return v > max && v > 1e-4f ? drift * (max / v) : drift;
         }
 
         /// <summary>Centre du thermique à l'altitude h : la colonne penche avec le vent.</summary>

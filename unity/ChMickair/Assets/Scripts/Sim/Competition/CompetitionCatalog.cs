@@ -147,7 +147,7 @@ namespace ChMickair.Sim
                 new CompetitionDef
                 {
                     Id = "soaring_duree", Kind = CompetitionKind.Endurance, Launch = "deco_soaring",
-                    StartAltM = 30f, TimeLimitS = 900f, Preset = "soaring", Hour = 13f, Licence = "decollage",
+                    StartAltM = 60f, TimeLimitS = 900f, Preset = "soaring", Hour = 13f, Licence = "decollage",
                     WingsOverride = new[] { "nanard_mini", "nanard_soar", "nanard_soar", "nanard_mini", "nanard_soar" },
                     NameKey = "CP_ENDURANCE_NAME", BriefKey = "CP_ENDURANCE_BRIEF",
                 },
@@ -269,10 +269,12 @@ namespace ChMickair.Sim
                     fx = far.X; fz = far.Z;
                     break;
                 default:
-                    // Durée : on tourne autour du décollage (la crête), cap vers le vent de face (lu au départ par l'appelant).
+                    // Durée : on tourne autour du décollage (la crête), départ face au vent du préréglage. Cap à l'est (avant) : vent de
+                    // travers, les IA touchaient la crête en 7 à 30 s.
                     c.TargetX = launch.X;
                     c.TargetZ = launch.Z;
-                    fx = launch.X + 1f; fz = launch.Z;
+                    float from = (WeatherPreset.ById(d.Preset)?.WindDirDeg ?? 90f) * SimMath.Deg2Rad;
+                    fx = launch.X + MathF.Sin(from) * 100f; fz = launch.Z - MathF.Cos(from) * 100f;
                     break;
             }
             // Départ en l'air : au moins 20 m au-dessus du sol (un départ « à la hauteur du décollage » serait posé).
