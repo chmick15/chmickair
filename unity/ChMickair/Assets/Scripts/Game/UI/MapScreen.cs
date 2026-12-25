@@ -37,14 +37,14 @@ namespace ChMickair.Game.UI
         const float MapCenterX = -260f;                  // bord gauche de la carte à 20 px du bord de l'écran
         const float ColX = 1080f, ColW = 504f, Inner = 472f, Gap = 16f, FicheTop = 24f;
         const float BottomY = 836f, BottomH = 44f;       // rangée du bas : aide (KeyHint) et Fermer
-        const float FilterH = 120f;                      // filtres : deux rangées de six puces ; Tout / Rien et le nom de la puce à droite (V33-LISIBILITE)
+        const float FilterH = 168f;                      // filtres : deux rangées de six puces, le nom de la puce à droite ; dessous Tout, Rien, Voler, Marcher
         const float ChipW = 40f, ChipGap = 8f, ChipIcon = 24f;
         const float ActH = 40f, DetailTop = 104f;        // boutons d'action et haut du détail de la fiche
         const float RowH = 36f, RowPitch = 40f, ListHead = 52f;
         const float HelpW = 560f, HelpH = 390f;
         const int ZoneLegend = 0, ZoneList = 1, ZoneFiche = 2, ZoneMap = 3, ZoneCount = 4;
         const int ChipCount = 12;                        // une puce par catégorie de la légende
-        const int LegendButtons = 14;                    // les 12 puces, puis Tout et Rien
+        const int LegendButtons = 16;                    // les 12 puces, puis Tout, Rien, Voler, Marcher
         const int ListPool = 14;
         const string MaskKey = "cm.mapfilter", WpKey = "WP";
 
@@ -96,7 +96,7 @@ namespace ChMickair.Game.UI
         readonly Func<Poi, bool> _visible;
         readonly Func<Poi, bool> _poiShown;
         readonly Func<MapMarker, bool> _markerShown;
-        RectTransform _root, _listArea;
+        RectTransform _root, _frame, _listArea;
         RegionMapView _map;
         Image _fichePanel, _filterPanel, _listPanel, _helpPanel, _ficheIcon;
         TextMeshProUGUI _helpText;
@@ -144,9 +144,12 @@ namespace ChMickair.Game.UI
             var bg = UiKit.Box(_root, "Fond", InstrumentTheme.MapBack, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero, null);
             UiKit.Stretch(bg.rectTransform);
             bg.raycastTarget = true;
+            // Contenu dessiné pour 1600 × 900, réduit d'un bloc si l'écran est moins large (Mac 16:10 : la colonne de droite était coupée).
+            _frame = UiKit.Obj(_root, "Cadre", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, UiTheme.RefSize);
+            _root.gameObject.AddComponent<FitWidth>().Target = _frame;
 
             // Carte à gauche, nord en haut (même cadrage que la version Godot). Non carrée : 1040 × 860 px.
-            _map = new RegionMapView(_root, owner.Region, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(MapCenterX, 0f), MapSize, true);
+            _map = new RegionMapView(_frame, owner.Region, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(MapCenterX, 0f), MapSize, true);
             // v26 : clic, glisser et molette sont lus dans Tick (un glisser ne valide pas l'élément sous le pointeur).
             // Curseur de manette : anneau au centre de la carte, caché tant que la manette n'a pas servi.
             _cursor = UiKit.Box(_map.Viewport, "Curseur", InstrumentTheme.MapWaypoint, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
@@ -165,11 +168,11 @@ namespace ChMickair.Game.UI
                                        new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(-16f, 12f), new Vector2(460f, 22f));
             _thermLegend.raycastTarget = false;
 
-            BuildFiche(_root);
-            BuildFilter(_root);
-            BuildList(_root);
-            BuildBottom(_root);
-            BuildHelp(_root);
+            BuildFiche(_frame);
+            BuildFilter(_frame);
+            BuildList(_frame);
+            BuildBottom(_frame);
+            BuildHelp(_frame);
             RefreshFilterRows();
             _root.gameObject.SetActive(false);
         }
@@ -202,6 +205,9 @@ namespace ChMickair.Game.UI
             NoNav(_target);
         }
 
+        static readonly string[] PresetKeys = { "MAP_FILTER_ALL", "MAP_FILTER_NONE", "MAP_FILTER_FLY", "MAP_FILTER_WALK" };
+        static readonly int[] Presets = { MapFilter.AllMask, 0, MapFilter.FlyMask, MapFilter.WalkMask };
+
         /// <summary>Filtres par catégorie : une puce à icône par catégorie (dorée = affichée), Tout et Rien, et le nom de la puce choisie.</summary>
         void BuildFilter(RectTransform root)
         {
@@ -225,13 +231,15 @@ namespace ChMickair.Game.UI
                 tick.raycastTarget = false;
                 _legendBtns[i] = b;
             }
-            _legendBtns[12] = Widgets.Button(fr, Loc.Get("MAP_FILTER_ALL"), Role.Ghost, UiKit.TopLeft, UiKit.TopLeft,
-                                             P(ColInnerRight(72f * 2f + 8f), 16f), new Vector2(72f, 40f), () => SetMask(MapFilter.AllMask), TextSize.Caption);
-            _legendBtns[13] = Widgets.Button(fr, Loc.Get("MAP_FILTER_NONE"), Role.Ghost, UiKit.TopLeft, UiKit.TopLeft,
-                                             P(ColInnerRight(72f), 16f), new Vector2(72f, 40f), () => SetMask(0), TextSize.Caption);
-            NoNav(_legendBtns[12]);
-            NoNav(_legendBtns[13]);
-            _filterCaption = Widgets.Text(fr, "Aide des filtres", "", TextSize.Caption, UiKit.TopLeft, UiKit.TopLeft, P(16f + 6f * (ChipW + ChipGap), 64f),
+            for (int i = 0; i < PresetKeys.Length; i++)
+            {
+                int mask = Presets[i];
+                float w = (Inner - 3f * ChipGap) / 4f;
+                _legendBtns[ChipCount + i] = Widgets.Button(fr, Loc.Get(PresetKeys[i]), Role.Normal, UiKit.TopLeft, UiKit.TopLeft,
+                                                            P(16f + i * (w + ChipGap), 112f), new Vector2(w, 40f), () => SetMask(mask), TextSize.Caption);
+                NoNav(_legendBtns[ChipCount + i]);
+            }
+            _filterCaption = Widgets.Text(fr, "Aide des filtres", "", TextSize.Caption, UiKit.TopLeft, UiKit.TopLeft, P(16f + 6f * (ChipW + ChipGap), 40f),
                                           new Vector2(Inner - 6f * (ChipW + ChipGap), 40f));
         }
 
@@ -514,6 +522,24 @@ namespace ChMickair.Game.UI
             }
         }
 
+        /// <summary>Garde le cadre de 1600 px entier dans un écran plus étroit, à chaque changement de taille.</summary>
+        [ExecuteAlways]
+        sealed class FitWidth : UnityEngine.EventSystems.UIBehaviour
+        {
+            public RectTransform Target;
+
+            protected override void OnEnable() { base.OnEnable(); Fit(); }
+            protected override void OnRectTransformDimensionsChange() { base.OnRectTransformDimensionsChange(); Fit(); }
+
+            void Fit()
+            {
+                if (Target == null) return;
+                float w = ((RectTransform)transform).rect.width;
+                float k = w > 1f ? Mathf.Min(1f, w / UiTheme.RefSize.x) : 1f;
+                Target.localScale = new Vector3(k, k, 1f);
+            }
+        }
+
         /// <summary>Redessine la carte (à chaque image tant qu'elle est ouverte) et lit clavier, souris et manette.</summary>
         public void Tick()
         {
@@ -623,7 +649,7 @@ namespace ChMickair.Game.UI
                         if (!_dragging && (mp - _pressAt).sqrMagnitude > DragPx * DragPx) _dragging = true;
                         if (_dragging)
                         {
-                            Vector2 d = (mp - _lastMouse) / Mathf.Max(0.0001f, _root.lossyScale.x);
+                            Vector2 d = (mp - _lastMouse) / Mathf.Max(0.0001f, _frame.lossyScale.x);
                             _cx -= d.x * mpp;
                             _cz += d.y * mpp;
                         }
@@ -979,12 +1005,13 @@ namespace ChMickair.Game.UI
         void UpdateFilterCaption()
         {
             string txt = Loc.Get("V33L_MAP_FILTER_HINT");
-            if (_zone == ZoneLegend && _fi >= 0)
-            {
-                if (_fi < ChipCount) txt = Loc.Get(Rows[_fi].Key);
-                else if (_fi == ChipCount) txt = Loc.Get("MAP_FILTER_ALL");
-                else txt = Loc.Get("MAP_FILTER_NONE");
-            }
+            int at = _zone == ZoneLegend ? _fi : -1;
+            // Souris sur une puce : son nom (les icônes seules ne disaient pas ce qu'elles filtrent).
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse != null)
+                for (int i = 0; i < ChipCount; i++)
+                    if (RectTransformUtility.RectangleContainsScreenPoint((RectTransform)_legendBtns[i].transform, mouse.position.ReadValue())) { at = i; break; }
+            if (at >= 0) txt = Loc.Get(at < ChipCount ? Rows[at].Key : PresetKeys[at - ChipCount]);
             SetFitText(_filterCaption, txt, Inner - 6f * (ChipW + ChipGap), UiTheme.Size(TextSize.Caption));
         }
 

@@ -117,9 +117,10 @@ namespace ChMickair.Sim.Tests
             var (rig, task, steps) = Setup(MissionCatalog.Find("hike_soaring"));
             Assert.IsTrue(steps.IsDone(0), "monter à pied au décollage : validé à l'arrivée au décollage");
             var st = TaskStatus.Running;
-            while (rig.T < 300f && st == TaskStatus.Running)
+            var fly = V33ValidationTests.HikeToTheGoal();   // depuis le 24/12/2026, le but est un posé
+            while (rig.T < 600f && st == TaskStatus.Running)
             {
-                rig.Step(r => { if (r.TakeoffS < 0f) r.LaunchKeys(); else ValidationRig.Neutral(r.Pg); });
+                rig.Step(fly);
                 task.Update(rig.Pg, ValidationRig.Dt);
                 steps.Update(rig.Pg, ValidationRig.Dt);
                 st = task.Status;

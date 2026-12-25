@@ -88,6 +88,8 @@ namespace ChMickair.Sim
         }
 
         public INetTransport Transport => _tx;
+        /// <summary>Client sans écran (fantôme de la salle d'essai) : voir OnlineRound.FollowRemotes.</summary>
+        public bool FollowRemotes;
         public bool IsHost => _tx.InRoom && _tx.IsHost;
         public int LocalPeer => _tx.LocalPeer;
         public LobbyPlayer LocalPlayer { get { foreach (var p in Players) if (p.Peer == _tx.LocalPeer) return p; return null; } }
@@ -248,6 +250,7 @@ namespace ChMickair.Sim
             }
             catch (Exception) { Fail("NET_CODE_INVALID"); return; }
             round.IsHost = IsHost;
+            round.FollowRemotes = FollowRemotes;
             round.Notice += (k, a) => Notice?.Invoke(k, a);
             round.ReplaceNeeded += HostReplace;
             _roundStartTick = cfg.StartTick;

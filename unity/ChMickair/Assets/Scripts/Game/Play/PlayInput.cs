@@ -125,7 +125,8 @@ namespace ChMickair.Game.Play
                 p.CollapseLeft = kb.xKey.wasPressedThisFrame;
                 p.CollapseRight = kb.cKey.wasPressedThisFrame;
                 p.InventoryPressed = kb.iKey.wasPressedThisFrame;
-                p.TravelPressed = kb.rKey.wasPressedThisFrame;
+                bool recette = (p.CtrlHeld || kb.leftCommandKey.isPressed || kb.rightCommandKey.isPressed) && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);   // Ctrl/Cmd+Maj+R / P = recette
+                p.TravelPressed = kb.rKey.wasPressedThisFrame && !recette;
                 p.TravelHeld = kb.rKey.isPressed;
                 p.SkipPressed = kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
                 p.GroundMenuPressed = kb.tabKey.wasPressedThisFrame;
@@ -144,7 +145,7 @@ namespace ChMickair.Game.Play
                 p.Flight.MoveForward = fwd ? 1f : 0f;
                 p.BikePressed = kb.kKey.wasPressedThisFrame;
                 p.RestartLessonPressed = kb.lKey.wasPressedThisFrame;
-                p.CobraPressed = kb.pKey.wasPressedThisFrame;
+                p.CobraPressed = kb.pKey.wasPressedThisFrame && !recette;
                 p.PhotoPressed = kb.oKey.wasPressedThisFrame;   // v32 : appareil photo (défis photo)
                 // v33 : avance rapide jusqu'à la fin = Y (manette : Select + Y) ; jusqu'à l'approche = G (Select + X). F ne fait que recentrer.
                 p.FastEndPressed = kb.yKey.wasPressedThisFrame;
@@ -193,6 +194,8 @@ namespace ChMickair.Game.Play
                 p.Flight.MoveForward = Mathf.Max(p.Flight.MoveForward, Mathf.Max(0f, s.y));
             }
             if (p.LookRate.sqrMagnitude > 0.01f) p.Look = true;   // v33 : le clavier regarde aussi (pavé, Alt + flèches)
+            // Liste déroulante ouverte : Échap (ou B) ferme la liste, pas le menu.
+            if ((p.MenuPressed || p.MenuCancelPressed) && UiKit.Picker.ConsumeCancel()) p.MenuPressed = p.MenuCancelPressed = false;
             if (VirtualKeyboard.Busy) Silence(kb, ref p);   // v33-3 : et l'image où il se ferme (Start = Valider, pas le menu)
             return p;
         }

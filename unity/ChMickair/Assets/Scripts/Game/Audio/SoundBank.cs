@@ -14,6 +14,8 @@ namespace ChMickair.Game.Audio
         public static AudioClip Inflate { get; private set; }
         /// <summary>Froissement de tissu du pliage et de l'étalage (v23) : boucle douce, suit l'action.</summary>
         public static AudioClip Rustle { get; private set; }
+        public static AudioClip LineHum { get; private set; }
+        public static AudioClip[] Creaks { get; private set; }
         public static AudioClip[] Flaps { get; private set; }
         public static AudioClip[] Breaths { get; private set; }
         public static AudioClip[][] Steps { get; private set; }   // [GroundCover][variante]
@@ -31,6 +33,8 @@ namespace ChMickair.Game.Audio
             Inflate = Make("GonflageVoile", Synth.Loop(Synth.Flapping(2f, 2), 0.1f));
             Rustle = Make("Froissement", Synth.Rustle(2f, 31));
 
+            LineHum = Make("SifflementSuspentes", Synth.Loop(Synth.LineHum(5f, 41), 0.5f));
+            Creaks = new[] { Make("Grincement1", Synth.Creak(640f, 0.24f, 51)), Make("Grincement2", Synth.Creak(520f, 0.30f, 52)), Make("Grincement3", Synth.Creak(760f, 0.20f, 53)) };
             Flaps = new[] { Make("Claquement1", Synth.Flap(11)), Make("Claquement2", Synth.Flap(12)), Make("Claquement3", Synth.Flap(13)) };
             Breaths = new[] { Make("Souffle1", Synth.Breath(1.4f, 21)), Make("Souffle2", Synth.Breath(1.4f, 22)) };
 

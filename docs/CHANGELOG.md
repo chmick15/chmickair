@@ -2,6 +2,96 @@
 
 Format : une entrée par jalon ou correction. Les documents concernés sont mis à jour directement ; ce journal garde la trace.
 
+## 2026-12-25 — Bande-annonce refilmée, veste de la pilote en vue pilote
+- **Bande-annonce** (français et espagnol) : tous les plans refilmés avec les matières et les ambiances des lots 3 et 4 ; le bord du casque entre dans les plans en vue pilote (`VisorEdge.FilmWith`). Montage, musique et textes inchangés.
+- **Vue pilote, pilote femme** : deux formes perçaient la veste quand on regardait vers le bas ; le buste rapproché garde sa coupe lisse. Vue extérieure inchangée.
+
+## 2026-12-24 — Décrochage : la voile revole mains hautes, et plus aucun texte superposé
+- **Retour client** : « impossible de récupérer quelle que soit la voile ». Reproduit sur 24 voiles et 9 façons de décrocher : freins relâchés, plusieurs voiles restaient pour toujours en parachutale stable (incidence 45 à 50°, chute de 7 à 8 m/s), d'autres gardaient un bout fermé.
+- **Correction** (`Paraglider.UpdateRelease`, `Recentre`) : les deux freins relâchés, la voile décrochée pique du nez (abattée), reprend sa vitesse, rouvre ses caissons, et le balancier entre la voile et le pilote s'amortit. Mesuré : 214 cas sur 214 revolent, 3 s en moyenne, 7,8 s au pire. L'aide n'agit qu'après 1,6 s mains hautes (2,5 s sur les voiles acro) : la voile repart d'abord seule, avec son abattée d'origine. Freins tenus, le décrochage dure comme avant ; les figures acro sont inchangées.
+- **Textes superposés** : le guidage vers la balise, l'état de la voile et « Chute rapide » s'empilent sous le panneau de mission ; l'aide se met à droite de ce panneau. Un jalon sur deux lignes agrandit le panneau au lieu de remonter sur le titre (texte à 150 %).
+- **Consigne utile** : « DÉCROCHAGE · relâche les freins », puis « la voile reprend ». Le conseil « contre-braque » (réservé aux fermetures) ne s'affiche plus pendant un décrochage.
+- Le contrôle automatique des chevauchements compte maintenant le guidage et le panneau de mission, qui lui échappaient. Tests : `StallRecoveryTests` (25), recette automatique `-recette decro` (fr, en, es ; 100, 125 et 150 %).
+
+## 2026-12-24 — Vue pilote : ambiance (lot 4), et trois défauts connus corrigés
+- **Bord du casque** à la limite du champ, flou et sombre ; monture des lunettes si elles sont portées (`VisorEdge`). Sous le HUD, réglable : Réglages → Affichage → Vue pilote → « Bord du casque visible ».
+- **Sons du pilote**, en vue pilote seulement : le vent passe sur l'oreille exposée quand on tourne la tête, les suspentes sifflent avec la vitesse et la charge, la sellette grince quand la charge change et jamais en vol stable (`Sim/Audio/PilotEarLaw`, sons calculés par `Synth.LineHum` et `Synth.Creak`).
+- **Pieds sur les pentes** : le randonneur et le pilote debout posent chaque semelle sur le sol et plient la jambe d'amont (`PilotRig.SoleHeight`).
+- **Écran titre à 150 %** : boutons de langue élargis.
+- **Hélicoptère** : la voile reste ouverte d'un bout à l'autre au lieu de paraître froissée (rendu seulement).
+- **Correction du lot 2** : l'affichage de l'aile à l'instant exact de l'image n'était branché que pour la caméra de poursuite.
+
+## 2026-12-24 — Vue pilote : matières (lot 3)
+- **Veste et pantalon** : plis d'un tissu porté, coutures piquées, ombre sous les bretelles ; manches et pantalon du modèle lissés (plus de facettes) et plissés. En vue pilote seulement (`GliderMaterials.TorsoCloth`, `BodyFoldsNormal`, `PilotBodyFbx.SmoothNormals`).
+- **Sangles et élévateurs** : tissage en chevrons, gris sombre au lieu de noir uni (`WebbingMaterial`), dans toutes les vues.
+- **Vario de sellette** : écran agrandi, unités écrites (m/s, m, km/h), valeurs jusqu'à 19,9 m/s, et historique **réel** des 30 dernières secondes (c'était un dessin fixe).
+- **Ombres nettes de près** : en vue pilote, la première cascade d'ombres est réservée aux 12 premiers mètres (`GameSettings.SetNearShadows`), rendue au réglage normal en vue extérieure.
+- Textures calculées sur d'autres fils pendant le chargement (`PrewarmFirstPerson`) : 16 ms au premier passage en vue pilote, au lieu de 1,7 s.
+
+## 2026-12-24 — Vue pilote : mains refaites et sensations (lot 2)
+- **Mains en vue pilote** (`PilotRig.BuildGloveFp`) : gant détaillé (manchette tricotée, doigts à trois phalanges, pouce par-dessus, manche de la veste qui recouvre le poignet). La main prolonge l'avant-bras et la poignée s'aligne sur la ligne de frein ; avant, la main restait dressée et le poignet paraissait cassé. En courant (décollage, posé), les mains restent aux commandes et visibles. Vue extérieure inchangée.
+- **Sensations** (`Sim/Pilot/HeadMotion`, pur et testé) : la tête suit le corps avec un petit retard, se tasse sous les G, anticipe le virage (sauf si le joueur regarde ailleurs ou en figure), frémit quand le vent réel varie, encaisse le choc du posé. Quelques centimètres et degrés au plus.
+- **Réglage** : Réglages → Affichage → « Vue pilote » : champ de vision et « Mouvements de tête » (0 à 100 %, 70 % par défaut). « Réduire les effets » les coupe.
+- **Fluidité** : l'aile, le pilote et la caméra s'affichent à l'instant exact de l'image, et non au dernier pas de simulation (`ParagliderView.LeadS`) ; l'avance était irrégulière quand l'affichage n'était pas à 60 ou 120 images par seconde.
+- Bande-annonce : plans en vue pilote refilmés avec les nouvelles mains. Tests : `HeadMotionTests` (7) ; contrôles en vol `PromoCaptures -promoShots t_thermfpv,t_posefpv -promoTrace 1`.
+
+## 2026-12-24 — Vue pilote réaliste (lot 1) et télésièges reliés à leur câble
+- **Vue pilote** : la caméra était 26 cm derrière et 14 cm au-dessus des yeux ; on regardait par-dessus un corps sans tête, dans une veste vide. Elle est maintenant aux yeux du modèle (14 cm de recul, `PilotPosture.SeatedRig`) et tourner la tête pivote sur place. Champ de vision par défaut : 100° au lieu de 110° (l'ancien défaut enregistré est converti une fois, un autre choix du joueur est gardé).
+- **Corps en vue pilote** (`PilotRig.SyncFirstPersonBody`) : buste lisse et fermé aux couleurs de la veste, avec sangles, zip et radio, à la place de celui du modèle FBX (peu de facettes, encolure ouverte). Bras, gants et jambes restent ceux du modèle. Position calée sur les captures du client : buste plus allongé (+40°), élévateurs en V et suspentes au-dessus de l'horizon, mains à l'extérieur, manches vers les coins, cuisses et vario au centre (`FpHandOffset`, `FpShoulderBack`). La tête garde l'horizon quand l'aile pique (`PilotPosture.HeadPitchDeg`), sauf dans les figures ; à l'approche et à l'arrondi, les mains sont enfin visibles. La vue extérieure ne change pas (`BodyCaptures` : mêmes dégagements).
+- **Télésièges** : les câbles des trois remontées étaient reliés bout à bout ; la première portée de chaque télésiège manquait et les sièges ne tenaient à rien. Un câble par remontée (`VillageBuilder`), et les poulies des pylônes portent le câble (elles étaient 90 cm dessous). **Après un pull, relancer `VillageBuilder.Build`** (maillages hors git).
+- **Bande-annonce refaite** (retour client) : pilote debout sur la prairie du décollage, figures à 60-80 % de la vitesse réelle et montrées en entier, caméra sans tremblé qui suit une trajectoire lissée (`Shot.Smooth`), fondus enchaînés (y compris aux deux anciens passages au noir, 26 s et 56 s), plus aucun plan de moins d'une seconde après l'introduction.
+- **Saccades des ralentis** : la simulation avance par pas de 1/120 s ; au ralenti, certaines images recevaient un pas de plus. `SimClock.StepScale` (1 en jeu) règle le pas sur la vitesse du plan filmé.
+- **Bras en vue pilote** : le coude changeait de côté d'une image à l'autre ; il y va maintenant en 0,15 s environ (`PilotRig.CalmArm`).
+- Preuve : `docs/fr/preuves/2026-12-24-vue-pilote-avant-apres.jpg`.
+- Tests : `EyeRigsKeepTheEyeBehindAndAboveCocoon` borne le recul à moins de 18 cm ; `FpvCaptures` ajoute l'arrondi.
+
+## 2026-12-24 — Bande-annonce, en français et en espagnol
+- Deux vidéos de 63,5 s en 1080p, 60 images par seconde (`build/promo/chmickair-bande-annonce-fr.mp4` et `-es.mp4`), coupées sur les temps d'une musique composée pour elles (128,57 BPM, lancée par les bips du vario). Fonctions du jeu, voltige (wing-over, spirale, SAT, looping, infinity), multijoueur à six, logo. Mode d'emploi : `tools/bande_annonce/LISEZMOI.md`.
+- `PromoTrailer.cs` : 40 plans au-dessus des crêtes ; `PromoCaptures -promoFps 60`. Multijoueur filmé en salon d'essai local avec cinq pilotes simulés, toutes les voiles à chaque image (`CompetitorViews.FullRate`, faux en jeu).
+- L'hélicoptère n'y figure pas : sa voile décrochée paraît froissée à l'image.
+
+## 2026-12-24 — Mission de Chusín : un vrai posé aussi
+- « Monter à la crête du Soaring à pied » se validait en survolant l'atterrissage à moins de 60 m du centre. Il faut maintenant s'y poser, à moins de 100 m de la manche à air, comme dans la compétition (`MissionDef.LandToFinish`, `GatesTask`). Posé plus loin : « Posé trop loin de la cible ». Consigne et jalon « Pose-toi au but » mis à jour (fr, en, es).
+- Tests : `HikeAndFlyEndsWithALandingAfterTheWalk`, `HikeAndFlyFailsWhenLandingFarFromTheGoal` ; en jeu, `RecettePlayTest -recette montee` (survol, posé à 46 m : 12 pièces, posé à 208 m : échec).
+
+## 2026-12-24 — « Montée de la crête du Soaring » : l'arrivée est un vrai posé
+- La course se terminait dès l'envol : la balise d'arrivée faisait 400 m de rayon et le terrain est à 315 m du décollage. Il faut maintenant s'y poser à moins de 100 m de la manche à air ; le chronomètre s'arrête quand les pieds touchent (`CompetitionDef.FinishLandingM`, `CourseSpec.LandToFinish`). Posé plus loin : « Posé à 115 m du but (maximum 100 m) : hors course ». Consigne mise à jour (fr, en, es).
+- Adversaires : ils rejoignent le terrain, puis y perdent leur hauteur ; en approche dès l'envol, ils spiralaient contre la pente. 117 sur 120 arrivent (`TheSoaringClimbEndsWithALanding`, 3 niveaux × 8 graines). Leur vol, caché, reste toujours en modèle simplifié : près du joueur, la physique complète en bloquait un et la manche durait 2 h de course.
+- Toutes les courses : arriver puis se poser avant la fin des adversaires affichait « hors course » ; l'écran dit maintenant « Arrivée franchie en… ». « Balise validée ! » ne s'écrit plus sur le guidage et s'efface aussi une fois au sol. Hors classement, la ligne « rang déjà égalé » n'apparaît plus.
+- `RecettePlayTest -recette montee` : envol, posé réussi, posé trop loin, avance rapide, pièces.
+
+## 2026-12-24 — Recette : les trois derniers défauts de la première partie
+- **Montée de la crête du Soaring** : le classement montrait dès le départ l'heure d'arrivée des adversaires (leur vol est simulé tout de suite, leur marche ajoutée au temps). Il suit maintenant leur horaire : « à pied », « en vol », puis le temps d'arrivée (`CompetitionRun.AheadOfSchedule`, `StandingStatus.Walking`). Leur voile et leur repère sur la carte n'apparaissent plus en avance. Résultat final inchangé. Test : `LiveRankingNeverShowsAnArrivalBeforeItsTime`.
+- **Boutique** : essayer un tour de cou retire le casque, qui le cachait ; il se porte par-dessus le col (il remplace le col roulé du pull), dans l'aperçu comme en jeu. Tête cadrée sur sa hauteur et non sur la largeur des bras : casques, bonnets et casquettes plus grands dans l'aperçu et les vignettes, surtout pour la pilote.
+- **Posé pendant une épreuve** (mission, leçon, stage, compétition) : message neutre « Posé : … » au lieu de « Atterrissage réussi ! », qui s'affichait avec « Mission échouée ». En vol libre, rien ne change.
+- `RecettePlayTest` vérifie désormais le classement de la marche et le message du posé raté.
+
+## 2026-12-24 — Grand Décollage du Cross, personnages, vidéo « Une journée dans la vallée »
+- **Grand Décollage du Cross déplacé** de 100 m vers l'est (−4300 ; −8350), 2 053 m, cap 200°, pente 18° : on y décolle à toute heure par les cinq météos favorables (les deux de vent du nord, « Ciel de traîne » et « Soaring : vent de pente », soufflent dans le dos). Un premier essai à 40 m (cap 180°) ne donnait que 25 m en 30 s et touchait parfois un arbre ; ici 25 m en 12 s. Sentier « Montée du Cross » prolongé, relief recuit localement (`tools/bake_terrain.sh --local deco_cross --no-dune`), vallée reconstruite. `heights_hi.f32` n'est pas dans git : **après un pull, relancer cette commande puis `ValleyBuilder`, `VegetationBuilder` et `VillageBuilder`**. Le défi « Posé de précision du Cross » est jouable ; test `EveryGroundStartTakesOff…(deco_cross)` réactivé.
+- **Personnages** (`NpcFigures`, `NpcLooks`) : les 22 habitants ont le corps 3D du joueur, avec chacun une autre tête (visage remodelé, coiffure, barbe, chapeau, lunettes) et d'autres vêtements (gilet, tablier, polaire, chemise à carreaux, foulard…). Ils parlent avec les mains quand on est tout près. Texture de chacun peinte sur un autre fil : 0,35 s au chargement pour les 22 dans l'éditeur (6,4 s au premier jet). Galerie de contrôle : `NpcCaptures`, image `docs/fr/preuves/2026-12-24-personnages.jpg`. Le gardien du refuge avait un haut noir (couleur jamais définie) : corrigé.
+- **Voltige, rendu** : dans le looping, le SAT, l'infinity et la spirale, la voile reste ouverte ; elle s'affichait chiffonnée en boule (`GliderSimAdapter.RefreshState`). La simulation ne change pas ; l'hélicoptère, voile décrochée, garde sa déformation.
+- **Vidéo** « Une journée dans la vallée » (1 min 48) : `PromoCaptures.Story`, `tools/promo_histoire.sh` → `build/promo/chmickair-histoire.mp4`.
+
+## 2026-12-24 — Recette, première partie : corrections ; fond du menu ; tournage de la vidéo
+- **Menu** : colonne d'onglets à gauche (1200 × 672), une seule section de Réglages à la fois, choix homme / femme en images, zoom sur l'équipement, mode daltonien retiré. Sites secrets fermés : cadenas et texte séparés à 150 %. Messages longs (équipement, sauvegarde, radio) sur plusieurs lignes au lieu d'être coupés.
+- **Écran titre** : nouveau fond (`montage-16x9.jpg`, `montage-21x9.jpg`) : voile entière en virage serré et pilote visible dessous, à droite du menu (l'ancien montrait le pilote d'en haut). Import des deux images sans mise à une puissance de deux (`nPOTScale: 0`) : 1600 × 900 devenait 2048 × 1024, donc un recadrage trop fort qui coupait la voile. Produit par `PromoCaptures` (scène « titre ») puis `tools/title_background.py`. « Continuer » plus lisible, dialogue « Recommencer » aéré, drapeaux de langue décalés de la coche. Musique de l'écran titre (`Game/Audio/TitleTheme.cs`).
+- **Sauvegarde** : un abonné en erreur au changement de langue n'empêche plus les autres (`Loc.RaiseChanged`).
+- **Carte (M)** : filtres Tout / Rien / Voler / Marcher, nom de la catégorie au survol, carte entière sur écran 16:10, noms à 26 px au plus de leur point.
+- **HUD** : bandeau d'aide, radio et relevé de sonde ne passent plus sous le vario.
+- **Thermiques** : colonne continue avec anneaux qui montent (`ThermalViz`), oiseaux plus grands (9 m) et visibles (`ThermalBirdsView`), messages quand il n'y en a pas.
+- **Vol** : cobra possible d'après le vent mesuré à 7 m. **Nouveau départ en l'air** : freins, sellette, accélérateur et oreilles du vol précédent sont oubliés (`Paraglider.StartInFlight`, `RestartInFlightTests`) ; un départ après une spirale partait de travers, voile fermée.
+- **À pied et à vélo** : bras et jambes animés, vélo poussé à la main, bus magique plus rapide.
+- **Multijoueur** : à 6 pilotes, les voiles des autres sont suivies et non recalculées : 775 → 198 ms de calcul par seconde simulée (`OnlineTrialRoomSpeedTests`, salon d'essai local ; vrai salon Photon à 6 non mesuré).
+- **Outils** : `PromoCaptures` (séquences filmées image par image).
+- **Essais joués par un pilote scripté** (`RecettePlayTest`, sections 5, 6, 7 et 13 ; bilan : `docs/fr/recette-essais-2026-12-24.md`). Corrigé à cette occasion :
+  - « Durée au soaring » : départ face au vent du préréglage et à 60 m (au lieu de vent de travers à 30 m) ; les adversaires touchaient la crête en 7 à 30 s (`CompetitionCatalog.Build`, `SoaringWindTests.EnduranceRivalsStayAloftAtTheStart`).
+  - Boutique : à 150 %, l'accueil et l'aide des touches tiennent sur une ligne (ils recouvraient le titre et les onglets) ; aperçu et vignettes des vêtements bien cadrés (l'ancien pilote, détruit en fin d'image, comptait encore dans le cadre).
+  - Lac : hauteur « SOL » comptée depuis l'eau et non le fond (28 m affichés, posé sur l'eau) (`Paraglider.HeightAboveSurface`).
+  - Bandeau d'échec : la cause commence par une majuscule. Écran de chargement : montage recadré à droite, comme le titre.
+
+## 2026-12-15 — Recette en jeu
+- Ctrl+Maj+R : panneau de notes (OK / Problème / Remarque, contexte automatique), Ctrl+Maj+P : capture, export Markdown + JPEG dans `~/Documents/ChMickair/recette-<date>/` (`Game/Play/RecetteOverlay.cs`, `Sim/Hud/RecetteNotes.cs`). R et P seuls restent inchangés.
+
 ## 2026-12-15 — Identité visuelle, bloc 4 : écrans de base et logo branché
 - **Montage** pilote FBX + voile + vallée (`Assets/Branding/Resources/Branding/montage-16x9.jpg` 1600 × 900 et `montage-21x9.jpg` 2520 × 1080), voile Nuit de la palette composé dans l'image (0,82 → 0,62 à gauche, puis effacé vers le pilote). Régénération : `tools/unity_batch.sh -executeMethod ChMickair.EditorTools.BrandMontageCaptures.Run` (GPU requis).
 - **Écran titre** : logo horizontal (PNG transparent `branding/logo-sombre-transparent-1200.png`, copie 800 px `Resources/Branding/logo-horizontal.png`, produits par `generate_branding.py`) à la place du texte, filet or retiré, sous-titre conservé ; montage en fond (repli : ancienne image + voile 36 %). **Chargement** : montage + voile Nuit 50 % + logo ; barre honnête inchangée ; astuces sans doublon d'une partie à l'autre (`Sim/Hud/TipRotation.cs`, mémoire de 8 astuces en préférences ; 2 tests). **Menu pause** : petit logo en en-tête. Bouton principal (« Retour au jeu », « Continuer », « Jouer ») : teal par le token `Role.Primary` (l'or n'est plus que le focus) ; commentaires périmés corrigés.
@@ -1860,3 +1950,7 @@ Lot V32-UI : les quatre points restés à l'ancien style après la v31. Guide : 
 - **Textes** fr/en/es en fin de `strings.csv` (préfixe `V33N4_`). **Tests** : `V33AcroFigureLessonsTests` (19) ; compteurs mis à jour (55 leçons) ; audit `V33ValidationCoverageTests`.
 - **Écart** : le régime SAT ne s'engage pas au clavier (culbute du modèle seul) ; voir `docs/fr/figures-acro-lecons.md` § 8.
 
+
+## 2026-12-15 — Outil de recette hors ligne (docs/fr/recette.html)
+- **Recette** : page autonome sans réseau, 238 cas en 20 sections tirés du dépôt (56 leçons, 18 missions, 6 défis du jour, 11 compétitions, 24 voiles), statuts, commentaires, captures réduites en JS, export Markdown `recette-AAAA-MM-JJ.md` et captures `preuves/`, impression PDF. Aucun fichier du jeu modifié. Vérifiée : script sans erreur, export Markdown généré et relu, rendu navigateur (compteurs, pas de débordement).
+- **Recette (retours client)** : commentaires multiples validables, modifiables et supprimables (cas et pages libres), brouillons marqués « (brouillon) » à l'export ; ✕ sur les captures et aperçu plein écran ; deux exports (complet avec images intégrées, léger avec liens `preuves/`) ; « Comment tester » et « Attendu » par cas, sous-cas détaillés (255 cas) ; migration de l'ancien format localStorage. `docs/fr/recette.html` seul.

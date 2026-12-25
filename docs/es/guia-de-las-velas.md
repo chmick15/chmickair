@@ -219,6 +219,8 @@ Con una Nanard Mini a más de 150 m sobre el suelo, métela en pérdida (Mayús 
 
 El recorrido del freno de una vela se mide en centímetros de mano (80 cm de recorrido total). El **freno de pérdida** es el recorrido a partir del cual la vela entra en pérdida. Con el teclado, un freno nunca llega a ese punto: se detiene al **90 % del freno de pérdida**, para la vela y la talla que llevas (el tope del teclado). Así el giro mantenido es estable. Para entrar en pérdida hay que mantener <kbd>Mayús</kbd>, que da el recorrido completo.
 
+**Salir de una pérdida**: suelta los dos frenos del todo. La vela pica, recupera velocidad y se reabre sola, casi siempre en 3 s y como mucho en 8 s: conserva altura. La pantalla muestra «PÉRDIDA · suelta los frenos» y luego «la vela se recupera».
+
 Tope del teclado sin <kbd>Mayús</kbd>, por familia, en la talla M (las demás tallas están en la tienda):
 
 | Familia | Velas | Freno de pérdida (M) | Tope del teclado (M) | Con Mayús |

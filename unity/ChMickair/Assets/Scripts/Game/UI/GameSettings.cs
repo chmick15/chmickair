@@ -53,7 +53,7 @@ namespace ChMickair.Game.UI
         static int _clock = 1;                                        // vitesse du temps : index de ClockMults (v29)
         static float _vario = 0.8f, _wxHour = -1f, _sens = 1f;
         static int _textScale;                                        // taille du texte : 0 100 %, 1 125 %, 2 150 % (v20)
-        static bool _reduceFx, _colorBlind;                           // réduire les effets, palette daltonienne (v20)
+        static bool _reduceFx;                           // réduire les effets, palette daltonienne (v20)
         static float _master = 1f, _ambience = 1f, _sinkAlarm = ChMickair.Sim.Audio.VarioLaw.SinkAlarmDefault;
         static bool _gameMusic = true;                                // musique d'accompagnement : ALLUMÉE par défaut (décision client du 2026-12-14)
         static int _gameMusicTrack;                                   // 0 = Automatique, sinon index dans MusicChoice.Tracks
@@ -63,7 +63,9 @@ namespace ChMickair.Game.UI
         static int _thermViz;                                         // chantier 5 (P7) : visualisation des colonnes en vol (ThermalVizMode), local
         static bool _miniMap = true, _miniNorth;                     // v22 : mini-carte à pied (J) ; nord en haut (sinon : selon le regard)
         static bool _ips;                                             // ligne IPS / qualité en bas à gauche (masquée par défaut)
-        static float _fpFov = 110f;                                   // champ de vision horizontal de la 1re personne (75 à 120°)
+        static float _headMotion = 0.7f;
+        static bool _visorEdge = true;
+        static float _fpFov = ChMickair.Sim.PilotPosture.DefaultFovDeg;                                   // champ de vision horizontal de la 1re personne (75 à 120°)
         static int _brakeCap = KeyDosage.DefaultBrakePct, _speedbarCap = KeyDosage.DefaultSpeedbarPct;   // v33 : plafonds clavier (%)
         static float _stickSens = 1f;                                 // v33 : sensibilité du regard au stick droit (0,5 à 2)
         static int _gfx, _autoPreset = -1;                            // préréglage graphique (0 auto … 4 ultra) ; auto résolu au premier besoin (v20)
@@ -88,8 +90,6 @@ namespace ChMickair.Game.UI
         public static float TextScale => AccessRules.TextScale(TextScaleIndex);
         /// <summary>Réduire les effets (v20) : bloom et éblouissement du soleil atténués.</summary>
         public static bool ReduceEffects { get { Load(); return _reduceFx; } }
-        /// <summary>Palette daltonienne (v20) : bleu et orange pour les états (approche), avec formes et libellés dans tous les cas.</summary>
-        public static bool ColorBlind { get { Load(); return _colorBlind; } }
         /// <summary>Vue mémorisée pour la marche (glider = false) ou le vol (glider = true).</summary>
         public static int ViewMode(bool glider) { Load(); return glider ? _viewGlider : _viewHike; }
 
@@ -178,7 +178,7 @@ namespace ChMickair.Game.UI
         public static bool MiniMapOn { get { Load(); return _miniMap; } }
         /// <summary>Mini-carte : nord en haut (faux : la carte tourne selon le regard du joueur).</summary>
         public static bool MiniMapNorth { get { Load(); return _miniNorth; } }
-        /// <summary>Champ de vision horizontal de la 1re personne, en degrés (75 à 120, 110 par défaut).</summary>
+        /// <summary>Champ de vision horizontal de la 1re personne, en degrés (75 à 120, 100 par défaut).</summary>
         public static float FirstPersonFov { get { Load(); return _fpFov; } }
 
         public static float WalkSpeedMult => WalkSpeeds[WalkSpeedIndex];
@@ -263,7 +263,6 @@ namespace ChMickair.Game.UI
             _speedbarCap = KeyDosage.Snap(PlayerPrefs.GetInt("cm.speedcap", KeyDosage.DefaultSpeedbarPct));
             _textScale = Clamp(PlayerPrefs.GetInt("cm.textscale", 0), 0, AccessRules.TextScales.Length - 1);
             _reduceFx = PlayerPrefs.GetInt("cm.reducefx", 0) == 1;
-            _colorBlind = PlayerPrefs.GetInt("cm.colorblind", 0) == 1;
             _windKmh = PlayerPrefs.GetInt("cm.windkmh", 1) == 1;
             _viewHike = Clamp(PlayerPrefs.GetInt("cm.view.hike", 2), 0, 2);
             _viewGlider = Clamp(PlayerPrefs.GetInt("cm.view.glider", 0), 0, 2);
@@ -272,7 +271,15 @@ namespace ChMickair.Game.UI
             _thermViz = (int)ChMickair.Sim.ThermalVizPolicy.Clamp(PlayerPrefs.GetInt(ChMickair.Sim.ThermalVizPolicy.PrefKey, 0));
             _miniMap = PlayerPrefs.GetInt("cm.minimap", 1) == 1;
             _miniNorth = PlayerPrefs.GetInt("cm.minimap_north", 0) == 1;
-            _fpFov = Mathf.Clamp(PlayerPrefs.GetFloat("cm.fpfov", 110f), 75f, 120f);
+            _fpFov = Mathf.Clamp(PlayerPrefs.GetFloat("cm.fpfov", ChMickair.Sim.PilotPosture.DefaultFovDeg), 75f, 120f);
+            // Vue pilote aux vrais yeux (24/12/2026) : l'ancien défaut enregistré (110°) passe une fois au nouveau ; un choix différent du joueur est gardé.
+            if (PlayerPrefs.GetInt("cm.fpfov.v", 1) < 2)
+            {
+                if (Mathf.Abs(_fpFov - 110f) < 0.01f) { _fpFov = ChMickair.Sim.PilotPosture.DefaultFovDeg; PlayerPrefs.SetFloat("cm.fpfov", _fpFov); }
+                PlayerPrefs.SetInt("cm.fpfov.v", 2);
+            }
+            _visorEdge = PlayerPrefs.GetInt("cm.visoredge", 1) == 1;
+            _headMotion = Mathf.Clamp01(PlayerPrefs.GetFloat("cm.headmotion", 0.7f));
             _pilotKg = Mathf.Clamp(PlayerPrefs.GetFloat("cm.pilotkg", ChMickair.Sim.GearLoadout.DefaultPilotKg), PilotKgMin, PilotKgMin + PilotKgStep * (PilotKgCount - 1));
             Loc.LangIndex = Clamp(PlayerPrefs.GetInt("cm.lang", Loc.LangIndex), 0, 2);
         }
@@ -318,7 +325,6 @@ namespace ChMickair.Game.UI
         }
 
         public static void SetReduceEffects(bool on) { Load(); StoreBool(ref _reduceFx, on, "cm.reducefx"); }
-        public static void SetColorBlind(bool on) { Load(); StoreBool(ref _colorBlind, on, "cm.colorblind"); }
 
         public static void SetLookSensitivity(float v)
         {
@@ -367,6 +373,23 @@ namespace ChMickair.Game.UI
         public static void SetShowIps(bool on) { Load(); StoreBool(ref _ips, on, "cm.ips"); }
         public static void SetMiniMapOn(bool on) { Load(); StoreBool(ref _miniMap, on, "cm.minimap"); }
         public static void SetMiniMapNorth(bool on) { Load(); StoreBool(ref _miniNorth, on, "cm.minimap_north"); }
+        /// <summary>Bord du casque ou des lunettes à la limite du champ, en vue pilote (lot 4) ; visible par défaut.</summary>
+        public static bool VisorEdge { get { Load(); return _visorEdge; } }
+        public static void SetVisorEdge(bool on) { Load(); StoreBool(ref _visorEdge, on, "cm.visoredge"); }
+        /// <summary>Mouvements de la tête en vue pilote (lot 2), 0 à 1 ; 0,7 par défaut.</summary>
+        public static float HeadMotion { get { Load(); return _headMotion; } }
+        /// <summary>Intensité appliquée : nulle quand « Réduire les effets » est actif.</summary>
+        public static float HeadMotionActive => ReduceEffects ? 0f : HeadMotion;
+        public static void SetHeadMotion(float v)
+        {
+            Load();
+            v = Mathf.Clamp01(v);
+            if (Mathf.Approximately(_headMotion, v)) return;
+            _headMotion = v;
+            PlayerPrefs.SetFloat("cm.headmotion", v);
+            Changed?.Invoke();
+        }
+
         public static void SetFirstPersonFov(float v)
         {
             Load();
@@ -552,6 +575,22 @@ namespace ChMickair.Game.UI
             if (urp.shadowCascadeCount != g.Cascades) urp.shadowCascadeCount = g.Cascades;
             if (urp.mainLightShadowmapResolution != g.ShadowRes) urp.mainLightShadowmapResolution = g.ShadowRes;
             if (urp.msaaSampleCount != g.Msaa) urp.msaaSampleCount = g.Msaa;
+        }
+
+        static bool _nearShadows, _splitsKnown;
+        static float _split2; static Vector2 _split3; static Vector3 _split4;
+        /// <summary>Vue pilote (lot 3) : la première cascade d'ombres est réservée aux 12 premiers mètres, pour des ombres nettes sur les mains, la veste et la sellette
+        /// (sinon elle couvre une cinquantaine de mètres : l'ombre d'un élévateur n'y fait pas un pixel). Même nombre de cascades, même définition.</summary>
+        public static void SetNearShadows(bool on)
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
+            if (!_splitsKnown) { _split2 = urp.cascade2Split; _split3 = urp.cascade3Split; _split4 = urp.cascade4Split; _splitsKnown = true; }
+            float near = 12f / Mathf.Max(20f, urp.shadowDistance);
+            if (on == _nearShadows && (!on || Mathf.Approximately(urp.cascade2Split, near))) return;
+            _nearShadows = on;
+            urp.cascade2Split = on ? near : _split2;
+            urp.cascade3Split = on ? new Vector2(near, 0.22f) : _split3;
+            urp.cascade4Split = on ? new Vector3(near, 0.11f, 0.38f) : _split4;
         }
 
         /// <summary>VSync et limite d'images (v20). Sans effet sur la fenêtre.</summary>

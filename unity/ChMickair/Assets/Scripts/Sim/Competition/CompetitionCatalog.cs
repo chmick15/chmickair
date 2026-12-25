@@ -44,6 +44,9 @@ namespace ChMickair.Sim
         /// <summary>v30 (hike & fly) : lieu bas où le joueur part à pied ; il marche jusqu'au décollage `Launch`, puis vole
         /// par `GatePois`. Vide = course classique (départ en l'air).</summary>
         public string WalkFrom = "";
+        /// <summary>Course : rayon (m) du posé d'arrivée. Au-dessus de 0, la dernière balise est un atterrissage : il faut s'y poser dans ce
+        /// rayon, la survoler ne suffit pas (0 = balise ordinaire, franchie en vol).</summary>
+        public float FinishLandingM;
         /// <summary>v34 (slalom en ligne) : circuit fermé de `LoopGates` portes (6 à 10) en anneau de rayon `LoopRadiusM` autour du
         /// décollage, chacune de rayon `LoopGateRadiusM` ; 0 = balises des POI (`GatePois`).</summary>
         public int LoopGates;
@@ -69,6 +72,8 @@ namespace ChMickair.Sim
         public bool HasWalk;
         public float WalkX, WalkZ, WalkRadiusM;
         public double WalkEstimateS;
+        /// <summary>Course : la dernière balise est franchie en s'y posant (CompetitionDef.FinishLandingM), pas en la survolant.</summary>
+        public bool LandToFinish;
         /// <summary>v34 : tours du circuit (Race, au moins 1).</summary>
         public int Laps = 1;
     }
@@ -147,7 +152,7 @@ namespace ChMickair.Sim
                 new CompetitionDef
                 {
                     Id = "soaring_duree", Kind = CompetitionKind.Endurance, Launch = "deco_soaring",
-                    StartAltM = 30f, TimeLimitS = 900f, Preset = "soaring", Hour = 13f, Licence = "decollage",
+                    StartAltM = 60f, TimeLimitS = 900f, Preset = "soaring", Hour = 13f, Licence = "decollage",
                     WingsOverride = new[] { "nanard_mini", "nanard_soar", "nanard_soar", "nanard_mini", "nanard_soar" },
                     NameKey = "CP_ENDURANCE_NAME", BriefKey = "CP_ENDURANCE_BRIEF",
                 },
@@ -181,7 +186,7 @@ namespace ChMickair.Sim
                 new CompetitionDef
                 {
                     Id = "montee_soaring", Kind = CompetitionKind.Race, Launch = "deco_soaring", WalkFrom = "saint_aile",
-                    GatePois = new[] { "atterro_soaring" }, StartAltM = 20f, TimeLimitS = 7200f,
+                    GatePois = new[] { "atterro_soaring" }, FinishLandingM = 100f, StartAltM = 20f, TimeLimitS = 7200f,
                     Preset = "cross_day", Hour = 13f, Licence = "decollage",
                     NamesOverride = new[] { "Lima", "Julia", "Adan", "Elias", "Flavie" },
                     NameKey = "CP_RACE_MONTEE_NAME", BriefKey = "CP_RACE_MONTEE_BRIEF",
@@ -254,6 +259,12 @@ namespace ChMickair.Sim
                         var p = region.Poi(id) ?? throw new ArgumentException("Balise inconnue : " + id);
                         c.Gates.Add(new Gate(p.X, p.Z, MissionCatalog.GateRadiusM));
                     }
+                    if (d.FinishLandingM > 0f)
+                    {
+                        var last = c.Gates[c.Gates.Count - 1];
+                        c.Gates[c.Gates.Count - 1] = new Gate(last.X, last.Z, d.FinishLandingM);
+                        c.LandToFinish = true;
+                    }
                     fx = c.Gates[0].X; fz = c.Gates[0].Z;
                     break;
                 case CompetitionKind.Precision:
@@ -269,10 +280,12 @@ namespace ChMickair.Sim
                     fx = far.X; fz = far.Z;
                     break;
                 default:
-                    // Durée : on tourne autour du décollage (la crête), cap vers le vent de face (lu au départ par l'appelant).
+                    // Durée : on tourne autour du décollage (la crête), départ face au vent du préréglage. Cap à l'est (avant) : vent de
+                    // travers, les IA touchaient la crête en 7 à 30 s.
                     c.TargetX = launch.X;
                     c.TargetZ = launch.Z;
-                    fx = launch.X + 1f; fz = launch.Z;
+                    float from = (WeatherPreset.ById(d.Preset)?.WindDirDeg ?? 90f) * SimMath.Deg2Rad;
+                    fx = launch.X + MathF.Sin(from) * 100f; fz = launch.Z - MathF.Cos(from) * 100f;
                     break;
             }
             // Départ en l'air : au moins 20 m au-dessus du sol (un départ « à la hauteur du décollage » serait posé).

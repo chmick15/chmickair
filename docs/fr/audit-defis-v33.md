@@ -71,7 +71,7 @@ vallées sans vent (`valley_breeze`) restent sans ascendance au sommet : les deu
 | Matylde → Ramon (colis) | `deco_crete_lac` | Matylde à 300 m, Ramon à 45 m | faisable, court | calcul | Aucune |
 | Gaspard, gant perdu | `deco_speedfly` + 35 m (couloir Speedfly, listé) | marche depuis `deco_ecole`, environ 1 km | faisable (couloir non modifié) | — | Aucune |
 | Odile, bague perdue | `atterro_ecole` + 700 m au nord | marche depuis `deco_ecole` (120 m) | faisable | — | Aucune |
-| Compétition `montee_soaring` (hike & fly) | Saint-Aile → crête du Soaring | 0,9 h de marche (55 min), limite 120 min | faisable | `V30HikeFlyTests` | Aucune |
+| Compétition `montee_soaring` (hike & fly) | Saint-Aile → crête du Soaring | 0,9 h de marche (55 min), limite 120 min | faisable | `V30HikeFlyTests` | 24/12 : arrivée au posé, à moins de 100 m |
 
 ### Compétitions (`CompetitionCatalog`, temps mini = air calme au trim, finesse requise sans ascendance)
 
@@ -109,7 +109,7 @@ thermiques). Non recalculées ici.
 1. **Survols d'Elena et de Sylvain** : hauteur minimale 60 m → 30 m. Constante unique `FlyoverChallenge` (`Sim/Missions/Challenges.cs`),
    reprise par `HikeFlyGame` (Game). Textes `V33D_ELENA_QUEST` et `V33D_SYLVAIN_QUEST` (fr, en, es) à la fin de `strings.csv`,
    au lieu de `NPC_ELENA_QUEST` et `NPC_SYLVAIN_QUEST`, dont le texte disait 60 m. `Npcs.cs` renvoie les nouvelles clés.
-2. **Chusín (`hike_soaring`)** : balise d'arrivée de 60 m (champ `MissionDef.GateRadiusM`, 0 = rayon par défaut de 400 m).
+2. **Chusín (`hike_soaring`)** : balise d'arrivée de 60 m (champ `MissionDef.GateRadiusM`, 0 = rayon par défaut de 400 m).  Depuis le 24/12/2026 : posé obligatoire à moins de 100 m (`MissionDef.LandToFinish`).
    `MissionCatalog.Build`, `GatesOf` et `RadiusOf` l'utilisent. Les autres missions ne changent pas.
 
 ## Lot V33-SOMMETS : fait (révisé)

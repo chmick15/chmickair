@@ -1077,6 +1077,8 @@ namespace ChMickair.Sim
             Pilot.AngularVelocity = Vector3.Zero;
             Canopy.AngularVelocity = Vector3.Zero;
             for (int i = 0; i < Panels; i++) { PanelInflation[i] = 1f; _heldCollapse[i] = false; PanelAlphaLp[i] = 0.1f; PanelStall[i] = 0f; }
+            // Commandes réelles relâchées : un frein ou une sellette tenus au vol précédent (spirale) déséquilibraient le nouveau départ.
+            BrakeLeft = BrakeRight = Speedbar = RearRiserLeft = RearRiserRight = WeightShiftActual = EarsPull = BPull = 0f;
             _touchedDown = false;
             _hintRaised = false;
             ApproachDetected = false;
@@ -1223,7 +1225,7 @@ namespace ChMickair.Sim
         /// donc le vent doit venir de son dos (direction du regard = fwd(heading)).</summary>
         public CobraVerdict CobraVerdictAt(Vector3 worldPos, float heading, out float headMs)
         {
-            var w = Atmosphere.WindAt(worldPos, (float)TimeS);
+            var w = Atmosphere.WindAt(worldPos + new Vector3(0f, CobraLaunch.WindHeightM, 0f), (float)TimeS);
             var back = new Vector3(MathF.Sin(heading), 0f, -MathF.Cos(heading));
             return CobraLaunch.Evaluate(w, back, out headMs, out _);
         }
@@ -1679,6 +1681,16 @@ namespace ChMickair.Sim
             }
             Stalled = stalledCount >= Panels / 2;
             Acro.Substep(this, h);
+            if ((Recovering && _handsUpS > ReleaseDelayS || _releaseCalm > 0f) && !Acro.Settling)
+            {
+                // Reprise mains hautes : lacet et roulis résiduels s'éteignent (le tangage, lui, fait l'abattée et reste libre).
+                var ir = Canopy.InertiaTotal;
+                var wr = Vector3.Transform(Canopy.AngularVelocity, Quaternion.Conjugate(Canopy.Orientation));
+                var tr = new Vector3(-ReleasePitchDamping * ir.X * wr.X, -ReleaseSpinDamping * ir.Y * wr.Y, -ReleaseSpinDamping * ir.Z * wr.Z);
+                Canopy.Torque += Vector3.Transform(tr, Canopy.Orientation);
+                // Reprise qui traîne : le poids du pilote, sous la voile, la ramène au-dessus de lui (pendule), légèrement piquée.
+                if (_releaseCalm > 0f) Recentre(_releaseCalm);
+            }
             // Amortissement structurel de la voile (WingSpec.AngularDamping) : couple −k·I·ω sur le roulis (axe
             // de corde, z) et le tangage (axe d'envergure, x) seulement ; le lacet (axe y) reste libre pour le virage.
             // Amortissement de roulis transmis par la sellette (v30, Harness.RollDamping) : couple −k·Iz·ω sur l'axe de corde.
@@ -1876,13 +1888,13 @@ namespace ChMickair.Sim
             float cn = Spec.FlatPlateCn * sa;
             float clFp = cn * ca;
             float cdFp = MathF.Abs(cn * sa) + Spec.Cd0 + 0.5f * Spec.FlapDrag * sf * sf;
-            if (Spec.StallForceTilt != 0f)
+            if (Spec.StallForceTilt != 0f || _releaseTilt > 0f)
             {
                 // Force décrochée inclinée vers le bord d'attaque (WingSpec.StallForceTilt, parakites) : composante de corde
                 // ct = |cn|·sin δ dirigée vers l'avant ; la traînée de pression reste positive ou nulle (pas de poussée nette).
                 // δ = StallForceTilt·σ : l'inclinaison naît du décollement établi ; au début du décrochage (σ ≈ 0,5) elle ne
                 // déplace presque pas le frein de décrochage (course courte du parakite conservée).
-                float tilt = Spec.StallForceTilt * sigma;
+                float tilt = MathF.Max(Spec.StallForceTilt, _releaseTilt) * sigma;
                 float ct = MathF.Abs(cn) * MathF.Sin(tilt);
                 float cnT = cn * MathF.Cos(tilt);
                 clFp = cnT * ca + ct * sa;
@@ -2161,8 +2173,76 @@ namespace ChMickair.Sim
         // Fermetures, réouvertures, incidents
         // =====================================================================
 
+        // Mains hautes après un décrochage (24/12/2026) : la voile libérée se remet à voler d'elle-même, comme toute voile réelle. Le modèle seul trouvait un équilibre
+        // parachutal stable (incidence 45-50°, chute 8 m/s) dont le pilote ne sortait jamais ; mesuré sur 13 des 24 voiles.
+        /// <summary>Frein (0..1) sous lequel les mains sont considérées hautes.</summary>
+        public const float HandsUpBrake = 0.15f;
+        /// <summary>Inclinaison vers l'avant (rad) de la force décrochée, mains hautes : le bord de fuite libéré, le profil repique du nez (abattée).</summary>
+        public const float ReleaseTiltRad = 0.11f;
+        /// <summary>Amortissement (1/s) de la rotation de la voile pendant la reprise : la vrille s'arrête.</summary>
+        public const float ReleaseSpinDamping = 1.6f;
+        public const float ReleasePitchDamping = 1.0f;
+        /// <summary>Amortissement (1/s) du balancier entre la voile et le pilote pendant la reprise.</summary>
+        public const float ReleaseSwingDamping = 6f;
+        float _handsUpS, _releaseTilt;
+        /// <summary>Gonflage minimal des caissons pendant la reprise.</summary>
+        public const float ReleaseFloor = 0.75f;
+        /// <summary>Durée mains hautes (s) avant que la reprise n'agisse : la voile repart d'abord seule (abattée d'origine) ; plus longue sur les voiles acro,
+        /// dont les figures passent par un décrochage relâché un instant.</summary>
+        float ReleaseDelayS => Spec.AcroSet != AcroFigures.None ? 2.5f : 1.6f;
+        /// <summary>Reprise en cours : mains hautes, voile encore décrochée ou en partie fermée (affichage, leçons).</summary>
+        public bool Recovering { get; private set; }
+
+        /// <summary>0 au début de la reprise, 1 quand elle traîne  ; s'efface en 3 s une fois le vol repris (sinon la voile repart en balancier).</summary>
+        float _releaseCalm;
+
+        void Recentre(float k)
+        {
+            var d = Canopy.Position - Pilot.Position;
+            if (d.LengthSquared() < 1e-4f) return;
+            var y = Vector3.Normalize(d);
+            var y0 = y;
+            var fwd = Pilot.DirToWorld(new Vector3(0f, 0f, -1f));
+            fwd -= y * Vector3.Dot(fwd, y);
+            if (fwd.LengthSquared() < 1e-4f) return;
+            fwd = Vector3.Normalize(fwd);
+            const float nose = 5f * SimMath.Deg2Rad;
+            y = Vector3.Normalize(y * MathF.Cos(nose) + fwd * MathF.Sin(nose));
+            fwd = Vector3.Normalize(fwd - y * Vector3.Dot(fwd, y));
+            var z = -fwd;
+            var x = Vector3.Cross(y, z);
+            var err = 0.5f * (Vector3.Cross(Canopy.AxisX, x) + Vector3.Cross(Canopy.AxisY, y) + Vector3.Cross(Canopy.AxisZ, z));
+            var inv = Quaternion.Conjugate(Canopy.Orientation);
+            var tau = (Vector3.Transform(err, inv) * 14f - Vector3.Transform(Canopy.AngularVelocity, inv) * 5f) * Canopy.InertiaTotal * k;
+            Canopy.Torque += Vector3.Transform(tau, Canopy.Orientation);
+            // Balancier voile-pilote amorti (forces opposées : rien n'est ajouté au système) : une seule abattée, pas de nouveau décrochage au retour.
+            var vr = Canopy.Velocity - Pilot.Velocity;
+            vr -= y0 * Vector3.Dot(vr, y0);
+            float mu = Canopy.Mass * Pilot.Mass / (Canopy.Mass + Pilot.Mass);
+            var f = vr * (-ReleaseSwingDamping * mu * k);
+            Canopy.Force += f;
+            Pilot.Force -= f;
+        }
+
+        void UpdateRelease(float dt)
+        {
+            bool free = CurrentState == State.Flying && IncidentsEnabled && !Acro.Active && MathF.Max(BrakeLeft, BrakeRight) < HandsUpBrake
+                        && MathF.Max(RearRiserLeft, RearRiserRight) < 0.05f && BPull <= 0f && EarsPull <= 0f;
+            for (int i = 0; i < Panels && free; i++) free = !_heldCollapse[i];
+            _handsUpS = free ? _handsUpS + dt : 0f;
+            float sep = 0f;
+            for (int i = 0; i < Panels; i++) sep += PanelStall[i];
+            sep /= Panels;
+            Recovering = free && (sep > 0.35f || CollapsedFraction > 0.10f) && !InTakeoff;
+            bool late = Recovering && _handsUpS > ReleaseDelayS + 0.75f;
+            _releaseCalm = SimMath.MoveToward(_releaseCalm, late ? 1f : 0f, dt / (late ? 1.5f : free ? 3f : 0.4f));
+            float k = Recovering && sep > 0.25f ? SimMath.Clamp((_handsUpS - ReleaseDelayS) / 0.9f, 0f, 1f) : 0f;
+            _releaseTilt = SimMath.MoveToward(_releaseTilt, ReleaseTiltRad * k, dt * 0.5f);
+        }
+
         void UpdateInflationStates(float dt)
         {
+            UpdateRelease(dt);
             float closed = 0f;
             float kLp = SimMath.Clamp(dt / 0.15f, 0f, 1f);
             float hinge = 1f - Spec.BigEarsSpan;   // η (demi-envergure) où commence le repli
@@ -2197,8 +2277,12 @@ namespace ChMickair.Sim
                     float v = Airspeed;
                     if (_heldCollapse[i])
                         infl = 0.1f;                 // le pilote tient les A
+                    else if (Recovering && _handsUpS > ReleaseDelayS + 1.25f && aLp > aClose - 0.05f && aLp < 1.9f)
+                        infl += dt * MathF.Max(0.6f, Spec.ReinflateRate);   // mains hautes : la pression revient de proche en proche, les bouts se rouvrent
                     else if (aLp < aClose && v > 4f && !takeoff)
-                        infl -= dt * 7f;             // l'intrados n'est plus sous pression (hors décollage)
+                        infl = (Recovering && _handsUpS > ReleaseDelayS + 0.75f) || _releaseCalm > 0f
+                            ? MathF.Max(MathF.Min(infl + dt * 0.5f * _releaseCalm, SimMath.Lerp(ReleaseFloor, 1f, _releaseCalm)), infl - dt * 2.5f)   // abattée de reprise, mains hautes : la voile se plisse sans se refermer en boucle
+                            : infl - dt * 7f;        // l'intrados n'est plus sous pression (hors décollage)
                     else if (aLp > Spec.DeepStallAlpha && (DeepBrake(PanelEta[i]) > 0f || aLp > 1.9f))
                         // Décrochage complet freins enfoncés : les freins tirent le bord de fuite
                         // sous la voile, qui se creuse en « fer à cheval » et perd une partie de sa
@@ -2244,7 +2328,9 @@ namespace ChMickair.Sim
             float was = CollapsedFraction;
             CollapsedFraction = closed / Panels;
             // Message de fermeture en vol seulement : pas pendant le décollage, ni au sol (posé, crash, voile qui s'affaisse).
-            if (CurrentState == State.Flying && !takeoff && EarsPull <= 0f && CollapsedFraction > 0.15f && was <= 0.15f)
+            // Ni pendant un décrochage (freins tenus ou reprise) : « contre-braque » y serait un mauvais conseil, il faut relâcher.
+            bool stalling = Stalled || _releaseTilt > 0f || MathF.Min(BrakeLeft, BrakeRight) > 0.6f;
+            if (CurrentState == State.Flying && !takeoff && EarsPull <= 0f && !stalling && CollapsedFraction > 0.15f && was <= 0.15f)
                 Raise("EVENT_COLLAPSE", 4);
         }
 
@@ -3032,7 +3118,7 @@ namespace ChMickair.Sim
         void StepCobra(float dt)
         {
             var fwd = new Vector3(MathF.Sin(InflationHeading), 0f, -MathF.Cos(InflationHeading));
-            var wind = Atmosphere.WindAt(ToWorld(Pilot.Position), (float)TimeS);
+            var wind = Atmosphere.WindAt(ToWorld(Pilot.Position) + new Vector3(0f, CobraLaunch.WindHeightM, 0f), (float)TimeS);
             float head = Vector3.Dot(wind, fwd);   // vent de dos (m/s) : il arrive sur la voile, devant le pilote
             var before = _cobra.Phase;
             _cobra.Step(dt, BrakeLeft, BrakeRight, head, RunInput > 0.5f);
@@ -3357,6 +3443,14 @@ namespace ChMickair.Sim
         }
 
         public double Altitude() => OriginY + Pilot.Position.Y;
+
+        /// <summary>Hauteur au-dessus de la surface (sol, ou eau du lac) : ce qu'affichent les instruments et le conseil d'approche.
+        /// HeightAboveGround compte depuis le fond du lac (28 m affichés, posé sur l'eau).</summary>
+        public float HeightAboveSurface()
+        {
+            float h = HeightAboveGround();
+            return Math.Min(h, PilotWorldPosition().Y - LakeLevel);
+        }
 
         public float HeightAboveGround()
         {

@@ -35,6 +35,8 @@ namespace ChMickair.Sim
         /// <summary>Rayon (m) des balises de cette mission ; 0 = rayon par défaut (MissionCatalog.GateRadiusM). v33 : le défi de
         /// Chusín (crête du Soaring → atterrissage du Soaring, à 315 m) n'est plus réussi au décollage avec 400 m.</summary>
         public float GateRadiusM;
+        /// <summary>La dernière balise est un atterrissage : il faut s'y poser, la survoler ne suffit pas.</summary>
+        public bool LandToFinish;
         /// <summary>Défi du jour (DailyChallenges) : défi quotidien tiré par date, hors du catalogue des missions. Il paie sa récompense
         /// du jour une seule fois par jour (DailyProgress), jamais celle d'une mission ; `BaseId` : la mission dont il reprend le parcours
         /// (voile conseillée, texte).</summary>
@@ -73,7 +75,7 @@ namespace ChMickair.Sim
                 new MissionDef { Id = "precision_acro", Kind = MissionKind.Precision, Launch = "deco_acro", Target = "atterro_acro", Preset = "blue_morning", Licence = "decollage", RewardCoins = 8, NameKey = "MS_PRECISION_ACRO_NAME", BriefKey = "MS_PRECISION_ACRO_BRIEF" },
                 new MissionDef { Id = "precision_cross", Kind = MissionKind.Precision, Launch = "deco_cross", Target = "atterro_cross", Preset = "blue_morning", Licence = "cross", RewardCoins = 10, NameKey = "MS_PRECISION_CROSS_NAME", BriefKey = "MS_PRECISION_CROSS_BRIEF" },
                 // v30 : hike & fly (Chusín) : à pied de Saint-Aile à la crête du Soaring, puis vol jusqu'à l'atterrissage du Soaring.
-                new MissionDef { Id = "hike_soaring", Kind = MissionKind.HikeFly, WalkFrom = "saint_aile", Launch = "deco_soaring", GatePois = new[] { "atterro_soaring" }, GateRadiusM = 60f, Preset = "blue_morning", Licence = "decollage", RewardCoins = 12, NameKey = "MS_HIKE_SOARING_NAME", BriefKey = "MS_HIKE_SOARING_BRIEF" },
+                new MissionDef { Id = "hike_soaring", Kind = MissionKind.HikeFly, WalkFrom = "saint_aile", Launch = "deco_soaring", GatePois = new[] { "atterro_soaring" }, GateRadiusM = 100f, LandToFinish = true, Preset = "blue_morning", Licence = "decollage", RewardCoins = 12, NameKey = "MS_HIKE_SOARING_NAME", BriefKey = "MS_HIKE_SOARING_BRIEF" },
                 new MissionDef { Id = "lift_venturi_180", Kind = MissionKind.Altitude, Launch = "deco_mont_venturi", TargetM = 180f, Preset = "cross_day", Licence = "cross", RewardCoins = 10, NameKey = "MS_LIFT_VENTURI_180_NAME", BriefKey = "MS_LIFT_VENTURI_180_BRIEF" },
             };
         }
@@ -122,7 +124,7 @@ namespace ChMickair.Sim
                         var p = region.Poi(id) ?? throw new ArgumentException("Balise inconnue : " + id);
                         goal.Add(new Gate(p.X, p.Z, RadiusOf(m)));
                     }
-                    return new HikeFlyTask(launch.X, launch.Z, new GatesTask(goal));
+                    return new HikeFlyTask(launch.X, launch.Z, new GatesTask(goal, m.LandToFinish));
                 }
                 case MissionKind.Precision:
                     var t = region.Poi(m.Target) ?? throw new ArgumentException("Posé inconnu : " + m.Target);

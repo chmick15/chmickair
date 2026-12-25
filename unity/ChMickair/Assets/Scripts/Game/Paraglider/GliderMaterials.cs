@@ -28,10 +28,11 @@ namespace ChMickair.Game.Glider
         {
             foreach (var m in Cache.Values) Kill(m);
             foreach (var t in Textures.Values) Kill(t);
-            foreach (var t in new[] { _weave, _webbing, _leather, _noiseN, _quilt, _wrinkle }) Kill(t);
+            foreach (var t in new[] { _weave, _webbing, _leather, _noiseN, _quilt, _wrinkle, _bodyN, _torsoN, _torsoA, _webA, _webN }) Kill(t);
             Cache.Clear();
             Textures.Clear();
             _weave = _webbing = _leather = _noiseN = _quilt = _wrinkle = null;
+            _bodyN = _torsoN = _torsoA = _webA = _webN = null;
         }
 
         static void Kill(UnityEngine.Object o)
@@ -69,7 +70,8 @@ namespace ChMickair.Game.Glider
             int v10 = Mathf.RoundToInt(vario * 10f);
             int alt = Mathf.Clamp(Mathf.RoundToInt(altM), 0, 9999);
             int gs = Mathf.Clamp(Mathf.RoundToInt(groundKmh), 0, 99);
-            if (v10 == _screenVario && alt == _screenAlt && gs == _screenGs) return;
+            bool bar = PushHistory(vario);
+            if (!bar && v10 == _screenVario && alt == _screenAlt && gs == _screenGs) return;
             _screenVario = v10; _screenAlt = alt; _screenGs = gs;
             var old = m.GetTexture("_BaseMap");
             var tex = VarioScreen(v10 / 10f, alt, gs);
@@ -200,6 +202,13 @@ namespace ChMickair.Game.Glider
         /// <summary>Hauteur → normale (encodage compatible RGB et « AG » : R = x, G = y, B = z, A = 1).</summary>
         static void HeightToNormal(Texture2D t, float[] h, int n, float strength)
         {
+            t.SetPixels32(NormalPixels(h, n, strength));
+            t.Apply(true, false);
+        }
+
+        /// <summary>Normales d'un relief périodique (calcul pur : utilisable sur un autre fil).</summary>
+        static Color32[] NormalPixels(float[] h, int n, float strength)
+        {
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
@@ -210,8 +219,7 @@ namespace ChMickair.Game.Glider
                 px[y * n + x] = new Color32((byte)((nn.x * 0.5f + 0.5f) * 255), (byte)((nn.y * 0.5f + 0.5f) * 255),
                                             (byte)((nn.z * 0.5f + 0.5f) * 255), 255);
             }
-            t.SetPixels32(px);
-            t.Apply(true, false);
+            return px;
         }
 
         /// <summary>Tissage toile (veste, pantalon, sellette).</summary>
@@ -373,13 +381,41 @@ namespace ChMickair.Game.Glider
         static Texture2D _varioTex;
         static Color[] _varioPx;
 
+        // Historique vrai du vario : une valeur par seconde de vol, sur la dernière demi-minute.
+        const int HistoryN = 30;
+        static readonly float[] _history = new float[HistoryN];
+        static float _historyNext, _historySum;
+        static int _historyCount;
+
+        /// <summary>Note le vario du vol (appelé à chaque image) ; vrai quand une nouvelle barre s'ajoute à l'historique.</summary>
+        static bool PushHistory(float vario)
+        {
+            float now = Time.time;
+            if (now + 5f < _historyNext || now > _historyNext + 5f) { System.Array.Clear(_history, 0, HistoryN); _historyNext = now + 1f; _historySum = 0f; _historyCount = 0; }
+            _historySum += vario; _historyCount++;
+            if (now < _historyNext) return false;
+            System.Array.Copy(_history, 1, _history, 0, HistoryN - 1);
+            _history[HistoryN - 1] = _historySum / _historyCount;
+            _historySum = 0f; _historyCount = 0; _historyNext = now + 1f;
+            return true;
+        }
+
+        // Petites lettres 3 × 5 (unités et intitulés de l'écran), une ligne = 3 bits, de haut en bas.
+        static int Glyph(char c) => c switch
+        {
+            'A' => 0b010_101_111_101_101, 'L' => 0b100_100_100_100_111, 'T' => 0b111_010_010_010_010, 'M' => 0b101_111_111_101_101, 'S' => 0b111_100_111_001_111,
+            'K' => 0b101_110_100_110_101, 'H' => 0b101_101_111_101_101, '/' => 0b001_001_010_100_100, 'V' => 0b101_101_101_101_010, 'I' => 0b111_010_010_010_111,
+            'R' => 0b110_101_110_101_101, 'O' => 0b111_101_101_101_111, _ => 0,
+        };
+
+        /// <summary>Écran « encre électronique » : gros vario signé, historique réel des 30 dernières secondes, altitude et vitesse sol, avec leurs unités.</summary>
         public static Texture2D VarioScreen(float vario, int alt, int gs)
         {
-            const int w = 256, h = 160;
-            if (_varioTex == null) _varioTex = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "VarioScreen", wrapMode = TextureWrapMode.Clamp };
+            const int w = 384, h = 256;
+            if (_varioTex == null) _varioTex = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = "VarioScreen", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
             var t = _varioTex;
-            var paper = new Color(0.80f, 0.82f, 0.77f);
-            var ink = new Color(0.08f, 0.09f, 0.09f);
+            var paper = new Color(0.84f, 0.86f, 0.80f);
+            var ink = new Color(0.05f, 0.06f, 0.06f);
             _varioPx ??= new Color[w * h];
             var px = _varioPx;
             for (int i = 0; i < px.Length; i++) px[i] = paper;
@@ -388,52 +424,217 @@ namespace ChMickair.Game.Glider
                 for (int y = Mathf.Max(0, y0); y < Mathf.Min(h, y1); y++)
                 for (int x = Mathf.Max(0, x0); x < Mathf.Min(w, x1); x++) px[y * w + x] = ink;
             }
-            // 7 segments : a b c d e f g
             int[] segs = { 0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F };
-            void Digit(int x, int y, int d, int s)   // s = taille de segment, y = bas
+            void Digit(int x, int y, int d, int s, int th)   // s = taille de segment, y = bas
             {
-                int m = segs[d], th = Mathf.Max(2, s / 4);
-                if ((m & 1) != 0) Rect(x, y + 2 * s, x + s, y + 2 * s + th);         // a (haut)
-                if ((m & 2) != 0) Rect(x + s - th, y + s, x + s, y + 2 * s);         // b
-                if ((m & 4) != 0) Rect(x + s - th, y, x + s, y + s);                 // c
-                if ((m & 8) != 0) Rect(x, y, x + s, y + th);                         // d (bas)
-                if ((m & 16) != 0) Rect(x, y, x + th, y + s);                        // e
-                if ((m & 32) != 0) Rect(x, y + s, x + th, y + 2 * s);                // f
-                if ((m & 64) != 0) Rect(x, y + s - th / 2, x + s, y + s + th - th / 2); // g
+                int m = segs[d];
+                if ((m & 1) != 0) Rect(x, y + 2 * s - th, x + s, y + 2 * s);
+                if ((m & 2) != 0) Rect(x + s - th, y + s, x + s, y + 2 * s);
+                if ((m & 4) != 0) Rect(x + s - th, y, x + s, y + s);
+                if ((m & 8) != 0) Rect(x, y, x + s, y + th);
+                if ((m & 16) != 0) Rect(x, y, x + th, y + s);
+                if ((m & 32) != 0) Rect(x, y + s, x + th, y + 2 * s);
+                if ((m & 64) != 0) Rect(x, y + s - th / 2, x + s, y + s + th - th / 2);
             }
-            void Number(int x, int y, int value, int s, int digits)
+            void Number(int right, int y, int value, int s, int th)   // aligné à droite
             {
-                for (int i = digits - 1; i >= 0; i--)
+                int x = right - s;
+                do { Digit(x, y, value % 10, s, th); value /= 10; x -= s + s * 2 / 5; } while (value > 0);
+            }
+            void Text(int x, int y, string txt, int k)
+            {
+                foreach (char c in txt)
                 {
-                    Digit(x + i * (s + s / 2), y, value % 10, s);
-                    value /= 10;
-                    if (value == 0 && i > 0 && digits > 1) { digits = 0; break; }
+                    int g = Glyph(c);
+                    for (int row = 0; row < 5; row++) for (int col = 0; col < 3; col++)
+                        if ((g >> (14 - row * 3 - col) & 1) != 0) Rect(x + col * k, y + (4 - row) * k, x + (col + 1) * k, y + (5 - row) * k);
+                    x += 4 * k;
                 }
             }
-            // gros vario : signe, unités, virgule, dixième
-            int v10 = Mathf.RoundToInt(Mathf.Abs(vario) * 10f);
-            Rect(14, 100, 44, 106);
-            if (vario >= 0f) Rect(26, 88, 32, 118);
-            Digit(60, 76, (v10 / 10) % 10, 26);
-            Rect(94, 76, 100, 82);
-            Digit(108, 76, v10 % 10, 26);
-            // barres d'historique
-            for (int i = 0; i < 30; i++)
+            // Gros vario : signe, unités, virgule, dixième.
+            int v10 = Mathf.Min(199, Mathf.RoundToInt(Mathf.Abs(vario) * 10f));
+            const int vy = 118;
+            Rect(14, vy + 44, 46, vy + 54);
+            if (vario >= 0f) Rect(25, vy + 33, 35, vy + 65);
+            if (v10 >= 100) Rect(56, vy, 66, vy + 98);
+            Digit(76, vy, (v10 / 10) % 10, 49, 11);
+            Rect(134, vy, 145, vy + 11);
+            Digit(154, vy, v10 % 10, 49, 11);
+            Text(214, vy, "M/S", 5);
+            // Historique : montée au-dessus de la ligne, descente au-dessous.
+            const int hx = 214, hy = 184;
+            Rect(hx, hy, hx + 5 * HistoryN, hy + 1);
+            for (int i = 0; i < HistoryN; i++)
             {
-                float k = Mathf.Sin(i * 0.7f) * 0.5f + Mathf.Sin(i * 0.23f + 1f) * 0.6f;
-                int hh = Mathf.RoundToInt(Mathf.Abs(k) * 12f) + 1;
-                int x = 150 + i * 3;
-                if (k > 0) Rect(x, 100, x + 2, 100 + hh); else Rect(x, 100 - hh, x + 2, 100);
+                int hh = Mathf.Clamp(Mathf.RoundToInt(Mathf.Abs(_history[i]) * 9f), 0, 34);
+                if (hh == 0) continue;
+                if (_history[i] > 0) Rect(hx + i * 5, hy, hx + i * 5 + 4, hy + hh); else Rect(hx + i * 5, hy - hh, hx + i * 5 + 4, hy);
             }
-            Rect(8, 60, w - 8, 62);
-            Rect(8, 140, w - 8, 141);
-            // ALT, GS
-            Number(14, 18, alt, 14, 4);
-            Number(150, 18, gs, 14, 2);
-            Rect(220, 146, 244, 154);   // batterie
+            Rect(10, 100, w - 10, 103);
+            Text(14, 76, "ALT", 4); Number(168, 14, alt, 27, 7); Text(174, 14, "M", 4);
+            Text(214, 76, "KM/H", 4); Number(330, 14, gs, 27, 7);
+            Rect(344, 80, 370, 92); Rect(370, 83, 373, 89);   // batterie
+            for (int i = 0; i < w; i++) { px[i] = px[(h - 1) * w + i] = ink; }
+            for (int j = 0; j < h; j++) { px[j * w] = px[j * w + w - 1] = ink; }
             t.SetPixels(px);
             t.Apply(true, false);   // lisible : la texture est réutilisée au rendu suivant
             return t;
+        }
+
+        // ------------------------------------------------------------------
+        // Matières de la vue pilote (lot 3) : vues à quelques dizaines de centimètres
+        // ------------------------------------------------------------------
+
+        static Texture2D _bodyN, _torsoN, _torsoA, _webA, _webN;
+
+        static float Folds(float u, float v)
+        {
+            // Plis d'un tissu porté : ondes tordues par un bruit, en crêtes douces, à deux échelles.
+            float w1 = Tile(u, v, 3f) - 0.5f, w2 = Tile(u + 0.37f, v + 0.21f, 5f) - 0.5f;
+            float a = Mathf.Sin((v * 4f + w1 * 2.6f) * Mathf.PI), b = Mathf.Sin((u * 3f + v * 2f + w2 * 2.4f) * Mathf.PI);
+            return 0.55f * (1f - a * a) * Tile(u + 0.11f, v, 4f) + 0.35f * (1f - b * b) * Tile(u, v + 0.53f, 6f) + 0.25f * Tile(u, v, 9f);
+        }
+
+        sealed class FpPixels { public Color32[] Body, TorsoN, TorsoA; }
+        const int BodyN = 1024, BodyRep = 4, TorsoN = 1024;
+        static System.Threading.Tasks.Task<FpPixels> _fpTask;
+        static FpPixels _fpPixels;
+
+        /// <summary>Prépare les matières de la vue pilote sur d'autres fils, dès le chargement (≈ 1,7 s de calcul) : le premier passage en vue pilote ne marque pas d'arrêt.</summary>
+        public static void PrewarmFirstPerson()
+        {
+            if (_fpTask != null || _fpPixels != null || _torsoN != null) return;
+#if !UNITY_WEBGL || UNITY_EDITOR
+            _fpTask = System.Threading.Tasks.Task.Run(ComputeFp);
+#endif
+        }
+
+        static FpPixels Fp()
+        {
+            if (_fpPixels == null) { _fpPixels = _fpTask != null ? _fpTask.Result : ComputeFp(); _fpTask = null; }
+            return _fpPixels;
+        }
+
+        static void Rows(int n, System.Action<int> row)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            for (int y = 0; y < n; y++) row(y);
+#else
+            System.Threading.Tasks.Parallel.For(0, n, new System.Threading.Tasks.ParallelOptions { MaxDegreeOfParallelism = 3 }, row);
+#endif
+        }
+
+        static FpPixels ComputeFp()
+        {
+            var o = new FpPixels();
+            // Plis du corps : une tuile, recopiée.
+            int tile = BodyN / BodyRep;
+            var one = new float[tile * tile];
+            Rows(tile, y => { for (int x = 0; x < tile; x++) one[y * tile + x] = Folds(x / (float)tile, y / (float)tile); });
+            var px = NormalPixels(one, tile, 9f);
+            o.Body = new Color32[BodyN * BodyN];
+            for (int y = 0; y < BodyN; y++) for (int x = 0; x < BodyN; x++) o.Body[y * BodyN + x] = px[(y % tile) * tile + x % tile];
+            ComputeTorso(o);
+            return o;
+        }
+
+        /// <summary>Relief du corps du modèle en vue pilote (manches, pantalon) : plis répétés sur l'atlas.</summary>
+        public static Texture2D BodyFoldsNormal()
+        {
+            if (_bodyN != null) return _bodyN;
+            _bodyN = NewNormal(BodyN, "BodyFolds_N");
+            _bodyN.SetPixels32(Fp().Body);
+            _bodyN.Apply(true, false);
+            return _bodyN;
+        }
+
+        /// <summary>Buste de la vue pilote (1 tuile = tout le buste ; u : tour du corps, devant en 0,75 ; v : de la taille au cou) : plis, coutures piquées, tissu ripstop.
+        /// La couleur assombrit les creux, les coutures et le tissu sous les bretelles ; elle se multiplie par la couleur de la veste.</summary>
+        public static void TorsoCloth(out Texture2D albedo, out Texture2D normal)
+        {
+            if (_torsoN == null || _torsoA == null)
+            {
+                var p = Fp();
+                _torsoN = NewNormal(TorsoN, "TorsoCloth_N");
+                _torsoN.SetPixels32(p.TorsoN); _torsoN.Apply(true, false);
+                _torsoA = new Texture2D(TorsoN, TorsoN, TextureFormat.RGBA32, true) { name = "TorsoCloth", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+                _torsoA.SetPixels32(p.TorsoA); _torsoA.Apply(true, false);
+                BodyFoldsNormal();
+                _fpPixels = null;   // 12 Mo rendus
+            }
+            albedo = _torsoA; normal = _torsoN;
+        }
+
+        static void ComputeTorso(FpPixels o)
+        {
+            const int n = TorsoN;
+            var h = new float[n * n]; var c = new Color32[n * n];
+            Rows(n, y => { for (int x = 0; x < n; x++)
+            {
+                float u = x / (float)n, v = y / (float)n;
+                float folds = Folds(u, v);
+                float front = Mathf.Abs(u - 0.75f);                                   // 0 devant, au milieu
+                // Coutures : côtés, empiècement de poitrine, ligne des poches.
+                float seam = Mathf.Min(Mathf.Abs(Mathf.Abs(u - 0.5f) - 0.5f), Mathf.Abs(u - 0.5f));
+                float yoke = Mathf.Abs(v - (0.70f + 0.10f * front));
+                float s = Mathf.Min(seam, yoke);
+                float groove = Mathf.Exp(-Mathf.Pow(s / 0.0022f, 2f));
+                bool stitchLine = Mathf.Abs(s - 0.0075f) < 0.0011f;
+                bool stitch = stitchLine && (((x + y) / 7) & 1) == 0;
+                float rip = ((x % 14) == 0 || (y % 14) == 0) ? 0.018f : 0f;            // ripstop
+                // Le tissu se resserre près de la fermeture et des bretelles.
+                float gather = Mathf.Exp(-front / 0.03f) * 0.10f * Mathf.Sin(v * 150f + Tile(u, v, 6f) * 6f);
+                h[y * n + x] = folds + gather - 0.10f * groove + rip + (stitch ? 0.03f : 0f);
+                float shade = 0.80f + 0.26f * Mathf.Clamp01(folds * 1.5f) - 0.35f * groove + (stitch ? 0.22f : 0f) - rip * 1.5f;
+                float strap = Mathf.Exp(-Mathf.Pow((front - 0.135f) / 0.035f, 2f));    // ombre portée des bretelles
+                shade *= 1f - 0.28f * strap;
+                shade *= Mathf.Lerp(0.80f, 1f, Mathf.Clamp01(v / 0.25f));              // creux de la taille
+                byte g = (byte)(Mathf.Clamp01(shade) * 255f);
+                c[y * n + x] = new Color32(g, g, g, 255);
+            } });
+            o.TorsoN = NormalPixels(h, n, 7f);
+            o.TorsoA = c;
+        }
+
+        /// <summary>Matériau à la tuile unique (couleur × texture, relief) des pièces de la vue pilote.</summary>
+        public static Material Cloth(string key, Color color, Texture2D albedo, Texture2D normal, float bump, float smoothness)
+        {
+            if (Cache.TryGetValue(key, out var m) && m != null) return m;
+            m = new Material(LitShader()) { name = "Glider_" + key };
+            m.SetColor("_BaseColor", color);
+            m.SetTexture("_BaseMap", albedo);
+            m.SetTexture("_BumpMap", normal);
+            m.SetFloat("_BumpScale", bump);
+            m.SetFloat("_Smoothness", smoothness);
+            m.SetFloat("_Metallic", 0f);
+            m.EnableKeyword("_NORMALMAP");
+            Cache[key] = m;
+            return m;
+        }
+
+        /// <summary>Sangle tissée (élévateurs, bretelles) : armure en chevrons, gris sombre et non noir uni, pour garder du relief à l'ombre.</summary>
+        public static Material WebbingMaterial()
+        {
+            if (Cache.TryGetValue("Webbing", out var m) && m != null) return m;
+            const int n = 128;
+            var c = new Color32[n * n]; var h = new float[n * n];
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                int px = x % 16, py = y % 16;
+                float chevron = Mathf.Abs(((px < 8 ? px : 16 - px) + py) % 8 - 4) / 4f;
+                float k = 0.62f + 0.38f * chevron;
+                h[y * n + x] = chevron * 0.6f + 0.2f * Mathf.Sin(x * Mathf.PI / 4f);
+                byte g = (byte)(k * 255f);
+                c[y * n + x] = new Color32(g, g, g, 255);
+            }
+            _webA = new Texture2D(n, n, TextureFormat.RGBA32, true) { name = "WebbingCloth", wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Trilinear, anisoLevel = 8 };
+            _webA.SetPixels32(c); _webA.Apply(true, false);
+            _webN = NewNormal(n, "WebbingCloth_N");
+            HeightToNormal(_webN, h, n, 2.2f);
+            m = Cloth("Webbing", new Color(0.085f, 0.088f, 0.098f), _webA, _webN, 0.8f, 0.22f);
+            m.SetTextureScale("_BaseMap", new Vector2(3f, 5f));
+            m.SetTextureScale("_BumpMap", new Vector2(3f, 5f));
+            return m;
         }
     }
 }

@@ -79,6 +79,9 @@ namespace ChMickair.Game.Competition
 
         public void Hide() => _panel.gameObject.SetActive(false);
 
+        /// <summary>Panneau affiché (null sinon) : l'interface de vol l'empile sous l'aide, au-dessus de l'état de la voile (24/12/2026).</summary>
+        public RectTransform ShownPanel => _panel != null && _panel.gameObject.activeInHierarchy ? _panel : null;
+
         /// <summary>Met à jour (chaque image). (`px`, `pz`) = pilote (repère de la simulation), `headingDeg` = cap (0 = nord,
         /// sens horaire), `glide` = finesse actuelle (NaN si montée), `altM` = altitude du pilote (m), `flying` = en vol.</summary>
         public void Update(Aim aim, float px, float pz, float headingDeg, float glide, float altM, bool flying, float dt, bool show)
@@ -91,6 +94,8 @@ namespace ChMickair.Game.Competition
                 _flash.gameObject.SetActive(true);
                 if (_flashLeftS <= 0f) _flash.gameObject.SetActive(false);
             }
+            _line1.gameObject.SetActive(_flashLeftS <= 0f);   // le bandeau « Balise validée ! » prend la place des deux lignes (il s'écrivait dessus)
+            _line2.gameObject.SetActive(_flashLeftS <= 0f);
             if (!on) { _arrow.Begin(); _arrow.End(); _textLeftS = 0f; return; }
             _panel.gameObject.SetActive(true);
 

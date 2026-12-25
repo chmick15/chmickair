@@ -21,18 +21,16 @@ namespace ChMickair.Game
         public bool MusicMultiRound;
 
         // Rotation du menu pause (décision client du 2026-12-14) : une piste différente à chaque ouverture (MusicRotation.Next) ; le rang
-        // est mémorisé d'une session à l'autre pour que le premier menu change aussi.
+        // repart de « Ciel Bémol » à chaque lancement (recette du 23/12/2026 : le premier menu joue la musique attendue).
         bool _pauseWasOpen;
         int _menuOpens = -1;
         string _menuTrack;
 
         string MenuRotationTrack(bool pauseOpen)
         {
-            if (_menuOpens < 0) _menuOpens = PlayerPrefs.GetInt("cm.menuopens", 0);
             if (pauseOpen && !_pauseWasOpen)
             {
                 _menuOpens++;
-                PlayerPrefs.SetInt("cm.menuopens", _menuOpens);
                 _menuTrack = MusicRotation.Next(_menuOpens);
             }
             _pauseWasOpen = pauseOpen;

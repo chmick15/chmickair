@@ -52,6 +52,18 @@ namespace ChMickair.Sim
         /// <summary>Filtre « tout affiché » : un bit par catégorie de la légende.</summary>
         public static readonly int AllMask = ComputeAll();
 
+        /// <summary>Vues toutes prêtes (recette du 23/12/2026) : « Voler » (décoller, viser, poser) et « Marcher » (lieux, transports, gens).</summary>
+        public static readonly int FlyMask = MaskOf(MapCategory.Player, MapCategory.Takeoff, MapCategory.Landing, MapCategory.Summit, MapCategory.Waypoint);
+        public static readonly int WalkMask = MaskOf(MapCategory.Player, MapCategory.Takeoff, MapCategory.Village, MapCategory.Cable, MapCategory.Stop,
+                                                     MapCategory.Person, MapCategory.School, MapCategory.Waypoint, MapCategory.SpecialCoin);
+
+        static int MaskOf(params MapCategory[] cats)
+        {
+            int m = 0;
+            foreach (var c in cats) m |= Bit(c);
+            return m;
+        }
+
         static int ComputeAll()
         {
             int m = 0;

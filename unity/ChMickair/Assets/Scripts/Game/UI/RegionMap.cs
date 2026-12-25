@@ -681,7 +681,7 @@ namespace ChMickair.Game.UI
         }
 
         // Étiquettes : à droite puis à gauche du repère, à plusieurs hauteurs ; une étiquette sans place libre n'est pas dessinée.
-        static readonly float[] LabelSlots = { 4f, -14f, 22f, -32f, 40f, -50f, 58f, -68f };
+        static readonly float[] LabelSlots = { 0f, -14f, 14f, -26f, 26f };   // au plus 26 px : plus loin, on ne savait plus à quel point le nom se rapporte
         readonly List<Rect> _placed = new List<Rect>();
         readonly HashSet<string> _shown = new HashSet<string>();
 

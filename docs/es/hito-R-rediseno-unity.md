@@ -527,7 +527,7 @@ Hay varias cámaras, y las **elige el código**, no se colocan a mano en la esce
 - **Tercera persona**: a pie, la cámara vuelve suavemente detrás del senderista tras un segundo sin movimiento del ratón (τ 0,6 s);
 - **Primera persona**: `Game/Paraglider/FirstPersonView.cs` coloca la cámara en los ojos del piloto, ligada al arnés.
 
-La vista en primera persona tiene sus propios ajustes. El campo de visión **horizontal** es de **105°** por defecto (ajustable de 75° a 120°). La cámara retrocede **26 cm** respecto a los ojos, para que los elevadores se vean en V a cada lado y las manos sujetas bajo las poleas aparezcan en la parte inferior del encuadre. El código convierte el campo horizontal en vertical:
+La vista en primera persona tiene sus propios ajustes. El campo de visión **horizontal** es de **100°** por defecto (ajustable de 75° a 120°). La cámara está en los ojos del piloto, 14 cm hacia atrás (lote 1 del 24/12/2026). El código convierte el campo horizontal en vertical:
 
 ```csharp
 _cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(HorizontalFov, Mathf.Max(0.1f, _cam.aspect));

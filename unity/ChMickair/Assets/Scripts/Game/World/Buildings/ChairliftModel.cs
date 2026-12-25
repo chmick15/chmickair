@@ -1,8 +1,8 @@
 using ChMickair.Game.Glider;
 using UnityEngine;
 
-// Télésiège (v33, lot V33-REFUGE) : pylône à tube (et non treillis du téléphérique), avec une traverse et deux balanciers
-// de poulies sur lesquels roule le câble. Repère comme CableCarModel.Pylon : pied au sol (origine), sommet à h, ligne du
+// Télésiège (v33, lot V33-REFUGE) : pylône à tube (et non treillis du téléphérique), avec une traverse et deux poulies
+// sur lesquelles roule le câble. Repère comme CableCarModel.Pylon : pied au sol (origine), sommet à h, ligne du
 // câble selon z, traverse selon x. Les câbles et les sièges sont posés par WorldLayout et HikeFlyCableCabins.
 namespace ChMickair.Game.Buildings
 {
@@ -20,16 +20,18 @@ namespace ChMickair.Game.Buildings
             b.Frustum(new Vector3(0f, -0.2f, 0f), new Vector3(0f, h, 0f), 0.42f, 0.26f, lod <= 1 ? 8 : 12, BMat.MetalGrey, caps: true);
             // Échelle de service (une arête, côté -x) pour la lisibilité.
             if (lod == 0) b.Beam(new Vector3(-0.5f, 0.2f, 0.2f), new Vector3(-0.3f, h - 0.6f, 0.2f), 0.06f, 0.06f, BMat.Steel);
-            // Traverse et balanciers : un bras horizontal, deux poulies sous le bras.
-            b.Beam(new Vector3(-gap * 0.5f - 1.6f, h, 0f), new Vector3(gap * 0.5f + 1.6f, h, 0f), 0.28f, 0.28f, BMat.Steel);
+            // Traverse, et deux poulies sur lesquelles repose le câble (il passe à CableY au-dessus de la tête du pylône : WorldLayout pose le sommet 0,6 m sous la ligne).
+            const float CableY = 0.6f, wheelR = 0.30f;
+            float yw = h + CableY - 0.05f - wheelR;   // axe des poulies : le câble (rayon 5 cm) est posé dessus
+            b.Beam(new Vector3(-gap * 0.5f + 0.14f, h - 0.14f, 0f), new Vector3(gap * 0.5f - 0.14f, h - 0.14f, 0f), 0.28f, 0.28f, BMat.Steel);
             foreach (float s in new[] { -1f, 1f })
             {
                 float x = s * gap * 0.5f;
                 // Poulie : disque dans le plan (y, z), axe selon x.
-                b.Cylinder(new Vector3(x - 0.09f, h - 0.32f, 0f), new Vector3(x + 0.09f, h - 0.32f, 0f), 0.36f, 12, BMat.Dark);
-                b.Cylinder(new Vector3(x - 0.12f, h - 0.32f, 0f), new Vector3(x + 0.12f, h - 0.32f, 0f), 0.10f, 8, BMat.Steel);
-                // Balancier : bras court qui porte la poulie.
-                b.Beam(new Vector3(x, h, 0f), new Vector3(x, h - 0.32f, 0f), 0.10f, 0.10f, BMat.Steel);
+                b.Cylinder(new Vector3(x - 0.07f, yw, 0f), new Vector3(x + 0.07f, yw, 0f), wheelR, 12, BMat.Dark);
+                b.Cylinder(new Vector3(x - s * 0.30f, yw, 0f), new Vector3(x + s * 0.10f, yw, 0f), 0.06f, 8, BMat.Steel);
+                // Bras court, côté pylône, qui porte l'axe de la poulie (les suspentes passent à l'extérieur).
+                b.Beam(new Vector3(x - s * 0.24f, h - 0.14f, 0f), new Vector3(x - s * 0.24f, yw + 0.08f, 0f), 0.10f, 0.10f, BMat.Steel);
             }
             return b;
         }

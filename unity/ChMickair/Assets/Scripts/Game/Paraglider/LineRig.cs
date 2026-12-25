@@ -103,7 +103,7 @@ namespace ChMickair.Game.Glider
             ris.AddComponent<MeshFilter>().sharedMesh = _riserMesh;
             ris.AddComponent<MeshRenderer>().sharedMaterials = new[]
             {
-                GliderMaterials.Lit("Webbing", new Color(0.04f, 0.04f, 0.045f), 0.25f, 0f, 2, 8f, 0.8f),
+                GliderMaterials.WebbingMaterial(),
                 GliderMaterials.Lit("RiserTag", new Color(0.72f, 0.10f, 0.08f), 0.35f, 0f, 2, 8f, 0.5f),
                 GliderMaterials.Lit("Metal", new Color(0.75f, 0.76f, 0.78f), 0.75f, 0.9f),
                 GliderMaterials.Lit("Plastic", new Color(0.06f, 0.06f, 0.07f), 0.55f),

@@ -134,6 +134,62 @@ namespace ChMickair.EditorTools
             finally { GameSettings.SetThermalViz(oldViz); }
         }
 
+        /// <summary>Recette du 23/12/2026 : carte, HUD complet, IPS, radio et sonde sur l'écran 16:10 du client (1728 × 1117).</summary>
+        public static void RunRecette()
+        {
+            _dir = Arg("-captureDir") ?? "Captures/c5";
+            Directory.CreateDirectory(_dir);
+            var inv = new Inventory { Coins = 40 };
+            inv.Add("thermal_map");
+            PlayerInventory.UseForTests(inv);
+            EditorSceneManager.OpenScene("Assets/Scenes/Vallee.unity");
+            var boot = UnityEngine.Object.FindAnyObjectByType<ValleyBootstrap>();
+            boot.EnsureInit();
+            var music = boot.GetComponent<ChMickair.Game.Audio.InGameMusic>();
+            if (music != null) UnityEngine.Object.DestroyImmediate(music);
+            HikeFlyGame.Install(boot, Path.Combine(Application.temporaryCachePath, "progress_c5.json"));
+            boot.ApplyEquipment(inv);
+            boot.TeleportTo(boot.Region.Poi("deco_alpages"));
+            boot.SetWeatherOverride("cross_day", 12f, 5);
+            bool ips = GameSettings.ShowIps;
+            int hud = GameSettings.HudMode;
+            const BindingFlags priv = BindingFlags.NonPublic | BindingFlags.Instance;
+            void Wide(string name)
+            {
+                var tex = HudCapture.Frame(boot.Cam, 1728, 1117);
+                File.WriteAllBytes(Path.Combine(_dir, "r_" + name + ".png"), tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
+            try
+            {
+                GameSettings.SetShowIps(true);
+                Frames(boot, 1f);
+                Wide("sol");
+                var map = (MapScreen)typeof(PlayHud).GetField("_map", priv).GetValue(boot.Hud);
+                boot.Hud.ShowMap(); Frames(boot, 0.5f); Wide("carte_tout");
+                map.SetFilter(MapFilter.FlyMask); Frames(boot, 0.2f); Wide("carte_voler");
+                map.SetFilter(MapFilter.WalkMask); Frames(boot, 0.2f); Wide("carte_marcher");
+                map.SetFilter(MapFilter.AllMask);
+                CloseMap(boot);
+                GameSettings.SetHudMode(GameSettings.HudFull);
+                boot.StartFlightAt(new SN.Vector3(boot.Region.Poi("deco_alpages").X, 1700f, boot.Region.Poi("deco_alpages").Z), 90f);
+                Frames(boot, 0.6f);
+                typeof(PlayHud).GetMethod("ProbeAir", priv).Invoke(boot.Hud, null);
+                typeof(PlayHud).GetField("_probeAvail", priv).SetValue(boot.Hud, ThermalAvail.NoneNearby);
+                var radio = typeof(PlayHud).GetField("_radio", priv).GetValue(boot.Hud);
+                typeof(RadioBanner).GetMethod("Show", priv).Invoke(radio, new object[] { Loc.F("RADIO_LINE", Loc.F("RADIO_BULLETIN_OVERDEV", "12 km/h", Loc.Get("RADIO_TREND_UP"))) });
+                Frames(boot, 0.3f);
+                foreach (var g in ((RectTransform)typeof(RadioBanner).GetProperty("Panel").GetValue(radio)).GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
+                {
+                    g.enabled = true;
+                    g.color = new Color(g.color.r, g.color.g, g.color.b, 1f);
+                }
+                Wide("vol_complet");
+                Debug.Log("[Ch'Mickair] recette HUD : chevauchements=" + boot.Hud.HudOverlapCount("recette"));
+            }
+            finally { GameSettings.SetShowIps(ips); GameSettings.SetHudMode(hud); }
+        }
+
         static void CloseMap(ValleyBootstrap boot)
         {
             var f = typeof(PlayHud).GetField("_map", BindingFlags.NonPublic | BindingFlags.Instance);

@@ -30,6 +30,9 @@ namespace ChMickair.Sim
         /// <summary>Vent minimum (m/s, 18 km/h) venant du dos du pilote. Retour client : « environ 15-30 km/h ». Dans le modèle,
         /// à 15 km/h (4,2 m/s) la voile ne décolle pas après le demi-tour, même freins tenus (dossier § 15.18) : seuil relevé.</summary>
         public const float MinWindMs = 5f;
+        /// <summary>Hauteur (m) où le vent est lu : celle de la voile qui se lève, pas celle des chaussures. Au ras du sol le
+        /// gradient ne laisse que 15 % du vent : le cobra était refusé partout (recette du 23/12/2026).</summary>
+        public const float WindHeightM = 7f;
         /// <summary>Vent maximum (m/s, 30 km/h) : au-delà, la voile monte trop vite pour se recentrer en sécurité.</summary>
         public const float MaxWindMs = 8.3f;
         /// <summary>Écart maximum (°) entre le vent et le dos du pilote.</summary>

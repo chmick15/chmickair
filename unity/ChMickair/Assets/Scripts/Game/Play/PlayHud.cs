@@ -260,7 +260,7 @@ namespace ChMickair.Game.Play
             BuildPickups(r);
             BuildAdvice(r);
             // Technique (IPS, qualité, échelle 3D) : coin bas gauche, hors des instruments et de l'aide.
-            _tech = UiKit.Backed(r, "Technique", "", 16f, new Color(0.8f, 1f, 0.8f, 0.85f), TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(18f, 14f), new Vector2(560f, 22f), true);
+            _tech = UiKit.Backed(r, "Technique", "", 16f, new Color(0.8f, 1f, 0.8f, 0.85f), TextAlignmentOptions.MidlineLeft, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(240f, 14f), new Vector2(340f, 22f), true);   // à droite de « F1 : touches » et du cadran du vent
 
             _gps = new GpsDevice(r, _owner, IsKnown);
             _miniMap = new MiniMap(r, _owner, IsKnown);   // v22 : mini-carte à pied, coin haut droit
@@ -350,7 +350,16 @@ namespace ChMickair.Game.Play
         }
 
         /// <summary>Nombre de chevauchements entre éléments visibles du HUD (0 attendu). Journalise chaque paire.</summary>
-        public int HudOverlapCount(string tag) => HudOverlapCheck.Check(_hudBlocks, _root, tag, false);
+        public int HudOverlapCount(string tag)
+        {
+            // Guidage et panneau de mission : dans d'autres canevas, ils échappaient au contrôle (texte sur texte au décrochage, 24/12/2026).
+            var all = new List<(string Name, RectTransform Rt)>(_hudBlocks);
+            if (GuidePanel != null) all.Add(("guidage", GuidePanel));
+            if (_owner.Missions != null && _owner.Missions.TaskPanel != null) all.Add(("mission", _owner.Missions.TaskPanel));
+            return HudOverlapCheck.Check(all, _root, tag, false);
+        }
+
+        RectTransform GuidePanel => (_owner.Missions != null ? _owner.Missions.GuidePanel : null) ?? (_owner.Competitions != null ? _owner.Competitions.GuidePanel : null);
 
         // ------------------------------------------------------------------
         // Reconstruction (changement de langue) : l'état des menus est conservé
@@ -456,19 +465,35 @@ namespace ChMickair.Game.Play
         /// À pied : message dans la bande entre le bloc de gauche et la mini-carte, puis l'aide du bas (hors de la technique
         /// et du GPS) et le guide du vent au-dessus. En vol : pile en haut au centre (message, aide, bandeau radio, état,
         /// remise), toujours sous le message et entre le vario et la boussole, sans recouvrir la colonne de droite.</summary>
+        /// <summary>Largeur du canevas en unités de référence.</summary>
+        float CanvasW => ((RectTransform)_help.canvas.rootCanvas.transform).rect.width;
+
+        /// <summary>Bande libre de l'aide du haut en vol : à droite du bloc de gauche (ou du panneau de la manche en ligne), à gauche du vario.</summary>
+        void HelpBand(out float left, out float right)
+        {
+            left = _owner.Online != null && _owner.Online.RoundRunning ? 494f : MessageZones.StackLeft;
+            right = CanvasW - (MessageZones.RefW - MessageZones.StackRight) - 36f;   // marge du fond de texte comprise
+            // 24/12/2026 : le panneau de mission ou de leçon descend jusque-là : l'aide se met à sa droite.
+            if (_owner.Missions != null) left = Mathf.Max(left, _owner.Missions.FlightPanelRightPx + 24f);
+        }
+
+        /// <summary>Haut souhaité de l'alerte de chute (px depuis le haut) ; la pile du haut la pousse plus bas s'il le faut.</summary>
+        float _sinkTop;
+
         void LayoutZones(bool hike)
         {
             bool mini = _miniMap.Shown;
             bool miniLeft = !hike && mini;
             float msgTop = hike ? 116f : MessageZones.FlightEventTop;
+            float cw = CanvasW, half = cw * 0.5f;   // largeur réelle du canevas : 1600 en 16:9, moins sur un écran de Mac (16:10)
             float msgL = hike ? 372f + 18f : (miniLeft ? 228f + 18f : 24f);
-            float msgR = hike ? (mini ? 1372f : 1600f) - 18f : 1280f - 24f;   // à pied : jusqu'à la mini-carte ; en vol : jusqu'au vario
+            float msgR = hike ? (mini ? cw - 228f : cw) - 18f : cw - 320f - 24f;   // à pied : jusqu'à la mini-carte ; en vol : jusqu'au vario
             // v27 : avec une pastille (alerte, objectif), 40 px de plus à gauche : la pastille reste hors des blocs de gauche.
             if (_msgIcon.gameObject.activeSelf) msgL += 40f;
             float msgW = HudLayout.MessageWidth(msgL, msgR, 0f, 300f);
             float msgH = HudLayout.TextHeight(_message.preferredHeight + 8f, 40f, 220f);
             UiKit.Place((RectTransform)_message.transform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                        new Vector2((msgL + msgR) * 0.5f - 800f, -msgTop), new Vector2(msgW, msgH));
+                        new Vector2((msgL + msgR) * 0.5f - half, -msgTop), new Vector2(msgW, msgH));
             if (_msgIcon.gameObject.activeSelf)
             {
                 // La pastille se place à gauche du texte centré (sa largeur réelle), à la hauteur de la première ligne.
@@ -487,23 +512,37 @@ namespace ChMickair.Game.Play
             }
             // v25.4 : la barre d'aide reste dans la zone libre, entre le bloc de gauche (350) et le vario (dès 1280 : marge de 18).
             // Le texte se renvoie à la ligne dans cette largeur.
-            const float helpLeft = MessageZones.StackLeft, helpRight = MessageZones.StackRight;
+            HelpBand(out float helpLeft, out float helpRight);
             helpH = HudLayout.TextHeight(_help.preferredHeight + 4f, 48f, 160f);
-            UiKit.Place(helpRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - 800f, -y), new Vector2(helpRight - helpLeft, helpH));
+            UiKit.Place(helpRt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - half, -y), new Vector2(helpRight - helpLeft, helpH));
             y = HudLayout.Below(y, helpH, MessageZones.StackGap);
             _windDial.SetBottom(70f);
             if (_radio.Panel.gameObject.activeSelf)
             {
                 var rr = _radio.Panel;
-                UiKit.Place(rr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -y), new Vector2(960f, rr.sizeDelta.y));
+                UiKit.Place(rr, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2((helpLeft + helpRight) * 0.5f - half, -y), new Vector2(helpRight - helpLeft, _radio.FitTo(helpRight - helpLeft)));
                 y = HudLayout.Below(y, rr.sizeDelta.y, MessageZones.StackGap);
+            }
+            // 24/12/2026 : guidage (balise, cible) puis état de la voile, l'un sous l'autre : « DÉCROCHAGE » s'écrivait sur le guidage.
+            // Sous le panneau de mission, la bande reprend toute sa largeur (le guidage, 600 px, touchait le vario).
+            float bandX = (MessageZones.StackLeft + helpRight) * 0.5f - half;
+            var task = _owner.Missions != null ? _owner.Missions.TaskPanel : null;
+            if (task != null && task.gameObject.activeInHierarchy) y = Mathf.Max(y, HudLayout.Below(-task.anchoredPosition.y, task.sizeDelta.y, MessageZones.StackGap));
+            var guide = GuidePanel;
+            if (guide != null)
+            {
+                guide.anchoredPosition = new Vector2(bandX, -y);
+                y = HudLayout.Below(y, guide.sizeDelta.y, MessageZones.StackGap);
             }
             if (_gauges.Status.gameObject.activeInHierarchy)
             {
-                _gauges.Status.rectTransform.anchoredPosition = new Vector2(0f, -y);
+                _gauges.Status.rectTransform.anchoredPosition = new Vector2(bandX, -y);
                 y = HudLayout.Below(y, MessageZones.StatusHeight, MessageZones.StackGap);
             }
             if (_recPanel.gameObject.activeInHierarchy) _recPanel.anchoredPosition = new Vector2(0f, -y);
+            // Alerte de chute : ancrée en haut comme le reste de la pile, donc jamais sur le guidage ni sur l'état de la voile.
+            if (_sinkBanner.gameObject.activeSelf)
+                UiKit.Place(_sinkBanner.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(bandX, -Mathf.Max(y, _sinkTop)), _sinkBanner.rectTransform.sizeDelta);
         }
 
         /// <summary>Téléportation hors menus (captures, outils) : la découverte est notée.</summary>

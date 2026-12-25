@@ -198,7 +198,8 @@ namespace ChMickair.Sim
             foreach (var th in f.Active)
             {
                 if (!Attracts(th)) continue;
-                float dx = th.X - viewer.X, dz = th.Z - viewer.Z;
+                Vector2 c = ThermalField.CenterAt(th, SimMath.Clamp(viewer.Y, th.Bottom, th.Top));   // là où sont les oiseaux, pas le pied
+                float dx = c.X - viewer.X, dz = c.Y - viewer.Z;
                 float d = MathF.Sqrt(dx * dx + dz * dz);
                 if (d > RangeM) continue;
                 cand.Add((d, th));

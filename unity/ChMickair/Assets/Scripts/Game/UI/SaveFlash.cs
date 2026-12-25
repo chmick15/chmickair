@@ -92,7 +92,19 @@ namespace ChMickair.Game.UI
             _text.ForceMeshUpdate();
             float w = Mathf.Ceil(_text.preferredWidth) + 4f;
             _text.rectTransform.sizeDelta = new Vector2(w, 24f);
-            _row.sizeDelta = new Vector2(w + 44f, 28f);   // point (12 px à gauche) et marge du texte (12 px à droite)
+            // Message court : à sa place, avant le GPS. Message long : centré en bas et, au besoin, sur plusieurs lignes (il sortait de l'écran).
+            float canvasW = ((RectTransform)_row.parent).rect.width;
+            float x = 1030f, h = 24f;
+            if (x + w + 44f > canvasW - 18f)
+            {
+                w = Mathf.Min(w, canvasW - 160f);
+                h = Mathf.Max(24f, Mathf.Ceil(_text.GetPreferredValues(text, w, 0f).y));
+                x = (canvasW - w - 44f) * 0.5f;
+            }
+            _text.textWrappingMode = h > 24f ? TextWrappingModes.Normal : TextWrappingModes.NoWrap;
+            _text.rectTransform.sizeDelta = new Vector2(w, h);
+            _row.anchoredPosition = new Vector2(x, 6f);
+            _row.sizeDelta = new Vector2(w + 44f, h + 4f);   // point (12 px à gauche) et marge du texte (12 px à droite)
             _show = Mathf.Max(seconds, Show);
             _t = 0f;
             _group.alpha = 1f;   // visible tout de suite ; le fondu suit dans Update

@@ -167,6 +167,63 @@ namespace ChMickair.EditorTools
             Debug.Log("[Ch'Mickair] Captures des échelles terminées → " + dir);
         }
 
+        // Recette du 23/12/2026 : les six onglets, chaque section des Réglages, listes ouvertes ; français, 100 et 150 % (≈ 40 s).
+        //   ... -executeMethod ChMickair.EditorTools.V34MenusCaptures.RunRecette -captureDir <dossier>
+        public static void RunRecette()
+        {
+            int w = Arg("-captureW", 1600), h = Arg("-captureH", 900);
+            string dir = ArgS("-captureDir") ?? "Captures/recette_menus";
+            Directory.CreateDirectory(dir);
+            PlayerInventory.UseForTests(new Inventory { Coins = 362 });
+            EditorSceneManager.OpenScene("Assets/Scenes/Vallee.unity");
+            var boot = Object.FindAnyObjectByType<ValleyBootstrap>();
+            boot.EnsureInit();
+            HikeFlyGame.Install(boot, Path.Combine(Application.temporaryCachePath, "progress_capture.json"));
+            var hud = boot.Hud;
+            int lang = Loc.LangIndex, scaleSaved = GameSettings.TextScaleIndex;
+            Frames(boot, 0.5f);
+            GameSettings.SetLanguage(0);
+            foreach (int scale in new[] { 0, 2 })
+            {
+                GameSettings.SetTextScaleIndex(scale);
+                hud.CloseOverlays();
+                var current = typeof(PlayHud).GetField("_canvasGo", Priv)?.GetValue(hud) as GameObject;
+                foreach (var c in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                    if (c.name == "PlayCanvas" && c.gameObject != current) Object.DestroyImmediate(c.gameObject);
+                Frames(boot, 0.3f);
+                string tag = "_" + (100 + 25 * scale);
+                foreach (MainMenu.Tab tab in System.Enum.GetValues(typeof(MainMenu.Tab)))
+                {
+                    hud.OpenMenu(tab);
+                    Frames(boot, 0.4f);
+                    Shot(boot.Cam, dir, tab + tag, w, h);
+                }
+                var menu = typeof(PlayHud).GetField("_menu", Priv).GetValue(hud) as MainMenu;
+                for (int sec = 1; sec < 4; sec++)
+                {
+                    typeof(MainMenu).GetMethod("ShowSection", Priv).Invoke(menu, new object[] { sec, true });
+                    Frames(boot, 0.2f);
+                    Shot(boot.Cam, dir, "Section" + sec + tag, w, h);
+                }
+                foreach (var (sec, field) in new[] { (1, "_musicTrack"), (2, "_quality") })
+                {
+                    typeof(MainMenu).GetMethod("ShowSection", Priv).Invoke(menu, new object[] { sec, true });
+                    var pick = typeof(MainMenu).GetField(field, Priv).GetValue(menu) as UiKit.Picker;
+                    pick.Button.onClick.Invoke();
+                    Frames(boot, 0.2f);
+                    Shot(boot.Cam, dir, "Liste" + field + tag, w, h);
+                    UiKit.Picker.ConsumeCancel();
+                }
+                typeof(MainMenu).GetMethod("ShowSection", Priv).Invoke(menu, new object[] { 0, true });
+                typeof(MainMenu).GetMethod("OpenDisplay", Priv).Invoke(menu, null);
+                Frames(boot, 0.2f);
+                Shot(boot.Cam, dir, "Affichage" + tag, w, h);
+                hud.CloseOverlays();
+            }
+            GameSettings.SetLanguage(lang);
+            GameSettings.SetTextScaleIndex(scaleSaved);
+        }
+
         // Preuve (retour client 2026-12-14) : un changement de réglage (curseur de musique, volume, bascule, liste) ne déplace NI le
         // défilement NI le focus, à 100 %, 125 % et 150 %. Journal « [Ch'Mickair] SCROLLPROOF … » avant / après ; deux captures par taille.
         static void ScrollProof(ValleyBootstrap boot, PlayHud hud, Camera cam, string dir, int w, int h)

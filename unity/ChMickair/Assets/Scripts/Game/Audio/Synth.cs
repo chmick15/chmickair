@@ -156,6 +156,49 @@ namespace ChMickair.Game.Audio
             return x;
         }
 
+        /// <summary>Filtre résonant à deux pôles (bande étroite autour de `hz`, largeur `bw` Hz) ; rend une nouvelle table.</summary>
+        public static float[] Resonate(float[] x, float hz, float bw)
+        {
+            float r = MathF.Exp(-MathF.PI * bw / Rate), a1 = 2f * r * MathF.Cos(Tau * hz / Rate), a2 = -r * r, g = 1f - r;
+            var y = new float[x.Length];
+            float y1 = 0f, y2 = 0f;
+            for (int i = 0; i < x.Length; i++) { float v = g * x[i] + a1 * y1 + a2 * y2; y2 = y1; y1 = v; y[i] = v; }
+            return y;
+        }
+
+        /// <summary>Sifflement des suspentes (lot 4) : trois bandes étroites de bruit, qui battent lentement l'une contre l'autre ; crête 0,4.</summary>
+        public static float[] LineHum(float seconds, int seed)
+        {
+            var n = Noise(seconds, seed);
+            var a = Resonate(n, 610f, 28f); var b = Resonate(n, 935f, 34f); var c = Resonate(n, 1480f, 60f);
+            Normalize(a, 1f); Normalize(b, 0.7f); Normalize(c, 0.35f);
+            for (int i = 0; i < n.Length; i++) n[i] = a[i] + b[i] + c[i];
+            Normalize(n, 0.4f);
+            return n;
+        }
+
+        /// <summary>Grincement de sangle ou de mousqueton (lot 4) : petites accroches de plus en plus espacées, dans un corps qui résonne ; 0,2 à 0,3 s, crête 0,45.</summary>
+        public static float[] Creak(float hz, float seconds, int seed)
+        {
+            var rng = new Random(seed);
+            var x = new float[Samples(seconds)];
+            double t = 0.004;
+            while (t < seconds * 0.85)
+            {
+                double k = t / seconds;
+                x[(int)(t * Rate)] = (float)(Math.Sin(Math.PI * k) * (0.6 + 0.4 * rng.NextDouble()));
+                t += (0.006 + 0.010 * k) * (0.8 + 0.4 * rng.NextDouble());
+            }
+            var a = Resonate(x, hz, 110f); var b = Resonate(x, hz * 2.37f, 220f);
+            Normalize(a, 1f); Normalize(b, 0.45f);
+            for (int i = 0; i < x.Length; i++) x[i] = a[i] + b[i];
+            LowPass(x, 3200f);
+            int f = Samples(0.02f);
+            for (int i = 0; i < f; i++) x[x.Length - 1 - i] *= i / (float)f;
+            Normalize(x, 0.45f);
+            return x;
+        }
+
         /// <summary>Froissement de tissu (v23) : bruissement doux du pliage et de l'étalage, sans claquement. Bruit passe-bande
         /// (≈ 400 Hz – 3 kHz) dont l'amplitude est faite de petits plis : des grains de 20 à 60 ms, à enveloppe en cloche
         /// (aucune attaque sèche, donc aucun clic), tirés à graine fixe et répartis au hasard. Boucle sans couture de `seconds`

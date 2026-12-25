@@ -175,7 +175,7 @@ namespace ChMickair.Game
         public bool GroundMenuOpen => _ground != null && _ground.IsOpen;
         /// <summary>Une modale du sol est à l'écran (bilan de vol ou menu « Au sol ») : la liste d'étapes « Voile à remettre » se masque.</summary>
         public bool GroundModalUp => GroundMenuOpen || (Rewards != null && Rewards.BilanShown);
-        readonly FlightControls _flight = new FlightControls();
+        FlightControls _flight = new FlightControls();
         SN.Vector3 _prevPos;
         float _yaw, _pitch = LookPitchDefault, _dist = HikeCamDist;
         float _gYaw, _gPitch = LookPitchDefault, _gDist = GliderCamDist;
@@ -222,6 +222,8 @@ namespace ChMickair.Game
 
         void OnDestroy()
         {
+            // Retour au titre depuis une salle en ligne : on la quitte, sinon l'inventaire partagé restait gelé (plus aucune sauvegarde).
+            Online?.Leave();
             // Abonnements statiques : une scène déchargée ne doit plus recevoir de réglages ni de langue.
             GameSettings.Changed -= ApplySettings;
             _hud?.Dispose();
@@ -256,6 +258,7 @@ namespace ChMickair.Game
             Trails = new TrailNetwork(Region);
             var npcs = new Npcs(Region);
             var hamlets = new Hamlets(Region, npcs);
+            ChMickair.Game.Glider.GliderMaterials.PrewarmFirstPerson();   // matières de la vue pilote, calculées à côté pendant le chargement
             var cable = new CableCar(Region);
             // v33 : deux télésièges (Venturi, Cumulus), pilotés avec le téléphérique par LiftNetwork.
             var chairs = new List<CableCar>();
@@ -302,6 +305,7 @@ namespace ChMickair.Game
             Competitions = new CompetitionController(this);
             Online = new ChMickair.Game.Net.OnlineController(this);
             _hud = new PlayHud(this, Cam);
+            RecetteOverlay.Create(this);   // recette en jeu : invisible tant qu'on ne presse pas Ctrl+Maj+R
             _ground = new GroundActions(DoGroundAction);
             // Pièces et récompenses de vol (distance, thermiques, atterrissage de précision) ; les pièces à pied sont au Hike & Fly.
             Rewards = new RegionRewards(this);
@@ -425,6 +429,7 @@ namespace ChMickair.Game
             data.requiresDepthTexture = true;
             // L'anticrénelage (SMAA ou aucun, selon le préréglage) est réglé par ApplyGraphics.
             _fp = cam.gameObject.AddComponent<FirstPersonView>();
+            VisorEdge.Attach(_fp);   // bord du casque ou des lunettes (lot 4)
             // Éblouissement du soleil (lunettes de soleil) : règle le volume du ciel selon le regard.
             var glare = cam.gameObject.AddComponent<ChMickair.Game.Sky.SunGlareEffect>();
             glare.WeatherSource = () => Weather;
@@ -589,7 +594,7 @@ namespace ChMickair.Game
             if (input.MenuPressed && _ground.IsOpen) _ground.Close();
             else if (input.MenuPressed) _hud.ToggleMenu();
             else if (input.MenuCancelPressed && _hud.MenuOpen) _hud.BackPressed();   // B (manette) : revient d'un cran, ferme au premier niveau
-            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal) || (Online != null && Online.ResultsVisible);
+            bool menu = _hud.MenuOpen || _ground.IsOpen || (Extension != null && Extension.Modal) || (Online != null && Online.ResultsVisible) || RecetteOverlay.IsOpen;
             Rewards.Frame(menu);   // chantier 11 : Entrée ferme le bilan de vol
             // En ligne, le temps ne s'arrête pas quand un menu s'ouvre pendant la manche (les autres pilotes volent).
             Clock.Paused = menu && !(Online != null && Online.RoundRunning);
@@ -947,8 +952,11 @@ namespace ChMickair.Game
             {
                 case "EVENT_LANDED":
                 case "EVENT_HARD_LANDING":
+                    // Pendant une épreuve (mission, leçon, stage, compétition), le posé est décrit sans être jugé : c'est l'épreuve qui dit
+                    // si c'est réussi (« Atterrissage réussi ! » s'affichait avec « Mission échouée »).
+                    bool attempt = Missions?.Task != null || (Competitions != null && Competitions.Active);
                     // Posé (v21) : la vitesse sol suit le réglage km/h ou m/s ; la ligne reste la même dans les trois langues.
-                    _hud.Message(ChMickair.Sim.TextFormat.Touchdown(PlayTexts.Get(key), Parapente.TouchdownVz, Parapente.TouchdownSpeed,
+                    _hud.Message(ChMickair.Sim.TextFormat.Touchdown(PlayTexts.Get(attempt ? key + "_PLAIN" : key), Parapente.TouchdownVz, Parapente.TouchdownSpeed,
                                                                     GameSettings.WindKmh, Loc.Code), 6f,
                                  MessageKind.Event);   // v26 : posé dur = réussi (message neutre, pas un échec)
                     if (key == "EVENT_LANDED") Rewards.Landed(Parapente);   // atterrissage de précision (< 10 m du centre)
@@ -1303,6 +1311,7 @@ namespace ChMickair.Game
             var pos = Walker.Position + new SN.Vector3(0f, aglM, 0f);
             SyncPilotMass(PlayerInventory.Shared);
             Parapente.StartInFlight(pos, headingDeg * Mathf.Deg2Rad);
+            _flight = new FlightControls();   // touches tenues au vol précédent oubliées
             Started = true;
             _gYaw = headingDeg;
             _gPitch = LookPitchDefault;
@@ -1321,6 +1330,7 @@ namespace ChMickair.Game
             EnsureInit();
             SyncPilotMass(PlayerInventory.Shared);
             Parapente.StartInFlight(pos, headingDeg * Mathf.Deg2Rad);
+            _flight = new FlightControls();   // touches tenues au vol précédent oubliées
             Started = true;
             _gYaw = headingDeg;
             _gPitch = LookPitchDefault;
@@ -1470,6 +1480,10 @@ namespace ChMickair.Game
         public float FreeLaunchHeading => _freeHeading;
 
         /// <summary>Vue courante du mode en cours (à pied ou en vol).</summary>
+        /// <summary>Temps écoulé depuis le dernier pas de simulation (s) : l'aile et sa caméra s'affichent à cet instant, sans à-coup (en vol seulement).</summary>
+        float FlightLeadS => Parapente != null && Parapente.CurrentState == Paraglider.State.Flying ? Clock.Alpha * SimClock.DT * (float)Clock.StepScale : 0f;
+        Vector3 FlightLead => FlightLeadS > 0f ? Conv.ToUnity(Parapente.Pilot.Velocity) * FlightLeadS : Vector3.zero;
+
         public ViewMode View => (ViewMode)GameSettings.ViewMode(CurrentMode == PlayMode.Glider);
 
         /// <summary>V : 1re personne (centrée) → poursuite → 3e personne libre → … ; la vue est mémorisée pour le mode (à pied ou en vol).</summary>
@@ -1597,6 +1611,7 @@ namespace ChMickair.Game
                 _wing.GroundHeight = GroundHeightAt;   // voile étalée posée sur le relief réel
                 _fp.Target = _wing;
             }
+            _wing.LeadS = FlightLeadS;   // l'aile s'affiche à l'instant de l'image, comme sa caméra
             _wing.GroundAnchored = st == Paraglider.WingStowage.Spreading || st == Paraglider.WingStowage.Folding;
             _wing.GroundPosition = _anchorPos;
             _wing.GroundYawDeg = _anchorYaw;
@@ -1675,18 +1690,18 @@ namespace ChMickair.Game
                     return;
                 }
                 // Poursuite : entre le pilote et la voile, derrière et au-dessus, voile entière dans le cadre.
-                var pilot = Conv.ToUnity(Parapente.PilotWorldPosition());
+                var pilot = Conv.ToUnity(Parapente.PilotWorldPosition()) + FlightLead;
                 // Sous secours : on cadre le pilote ET la coupole (centre à mi-hauteur des suspentes, un peu plus loin) ; la voile
                 // principale, dégonflée puis masquée, ne compte plus. Posé : retour à la poursuite habituelle.
                 bool underRescue = Parapente.CurrentState == Paraglider.State.Rescue;
-                var canopy = Conv.ToUnity(underRescue ? Parapente.RescueDomeWorldPosition() : Parapente.CanopyWorldPosition());
+                var canopy = Conv.ToUnity(underRescue ? Parapente.RescueDomeWorldPosition() : Parapente.CanopyWorldPosition()) + FlightLead;
                 var mid = Vector3.Lerp(pilot, canopy, underRescue ? 0.55f : 0.35f) + Vector3.up * 0.5f;
                 ChaseCamera(mid, Parapente.HeadingDeg, underRescue ? ChaseRescueDist : ChaseGliderDist,
                             underRescue ? ChaseRescueHeight : ChaseGliderHeight, ChaseGliderStiffness, dt);
                 return;
             }
             Vector3 orbitTarget = anchored ? _anchorPos + Vector3.up * AnchorChestHeight
-                                 : _wing != null ? Conv.ToUnity(Parapente.PilotWorldPosition()) + Vector3.up * 0.6f
+                                 : _wing != null ? Conv.ToUnity(Parapente.PilotWorldPosition()) + FlightLead + Vector3.up * 0.6f
                                  : HikerHead();
             Orbit(orbitTarget, _gYaw, _gPitch, _gDist, dt);
         }

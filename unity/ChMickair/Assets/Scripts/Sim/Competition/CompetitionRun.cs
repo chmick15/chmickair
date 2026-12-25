@@ -18,7 +18,8 @@ namespace ChMickair.Sim
 {
     public enum RunPhase { Countdown, Running, Finished }
 
-    public enum StandingStatus { Finished, Landed, Flying, Dnf }
+    /// <summary>Walking (hike & fly) : encore à pied, pas décollé.</summary>
+    public enum StandingStatus { Finished, Landed, Flying, Dnf, Walking }
 
     /// <summary>Un concurrent (joueur ou IA) pendant la manche.</summary>
     public sealed class Entrant
@@ -59,6 +60,10 @@ namespace ChMickair.Sim
         /// <summary>v30 (hike & fly) : temps de marche (s) avant le décollage. Pour une IA, il est ajouté à son temps d'arrivée
         /// (elle marche puis vole ; son vol est simulé depuis le décollage). Pour le joueur, le chronomètre le compte déjà.</summary>
         public double WalkS;
+        /// <summary>Hike & fly : instants (s de manche, marche comprise) où l'IA a franchi chaque balise et où son vol s'est arrêté.
+        /// Son vol est simulé dès le départ, mais le classement en direct ne le montre qu'à ces instants (ShownStanding).</summary>
+        public readonly List<double> ShownGateS = new List<double>();
+        public double ShownEndS = double.PositiveInfinity;
         /// <summary>v30 (hike & fly) : le joueur est arrivé à pied au décollage (vrai pour une IA, qui marche « hors écran »).</summary>
         public bool Walked;
         /// <summary>Précision en série : score de chaque manche jouée (m ; pénalité si pas posé).</summary>
@@ -67,6 +72,8 @@ namespace ChMickair.Sim
         public readonly List<bool> RoundLanded = new List<bool>();
         /// <summary>Position du pilote (repère de la simulation), pour la carte et la 3D.</summary>
         public Vector3 Position;
+        /// <summary>Posé d'arrivée : l'IA a rejoint le terrain, elle y perd sa hauteur puis se pose.</summary>
+        public bool OverFinish;
         public int GatesPassed => Course == null ? 0 : Course.Passed;
         /// <summary>v34 : portes franchies depuis le départ, tours compris (classement en vol d'un slalom multi-tours).</summary>
         public int GatesTotal => Course == null ? 0 : LapsDone * Course.Gates.Count + Course.Passed;
@@ -200,11 +207,14 @@ namespace ChMickair.Sim
             Phase = RunPhase.Countdown;
             CountdownLeftS = CountdownS;
             RaceS = 0.0;
+            _walkLengthM = 0f;
             for (int i = 0; i < Entrants.Count; i++)
             {
                 var e = Entrants[i];
                 e.Finished = false;
                 e.FinishS = double.NaN;
+                e.ShownGateS.Clear();
+                e.ShownEndS = double.PositiveInfinity;
                 e.Ended = false;
                 e.Landed = false;
                 e.DistanceM = float.NaN;
@@ -213,6 +223,7 @@ namespace ChMickair.Sim
                 e.MaxDistM = 0f;
                 e.AirTimeS = 0.0;
                 e.LapsDone = 0;
+                e.OverFinish = false;
                 e.MaxY = Course.Start.Y;
                 e.Flown = false;
                 e.Walked = !Course.HasWalk || !e.IsPlayer;
@@ -276,6 +287,9 @@ namespace ChMickair.Sim
                 // Précision : physique complète près de la cible seulement ; autres formats : près du joueur.
                 bool precision = Kind == CompetitionKind.Precision;
                 float radius = precision ? PrecisionFullRadiusM : FullRadiusM;
+                // Hike & fly : le vol d'une IA est simulé en avance et ne se voit pas : polaire seule. Près du joueur, la physique complète en
+                // laissait une debout au sol sans fin de vol, et la manche ne finissait qu'à la durée limite.
+                if (e.WalkS > 0.0) radius = 0f;
                 var fx = precision ? TargetFocus() : focus;
                 e.Ai.Step(dt, (float)timeS, World, fx, tx, tz, World.Ground(tx, tz), landing, radius, Course.CeilingM);
                 e.Position = e.Ai.Position;
@@ -283,6 +297,7 @@ namespace ChMickair.Sim
                 e.Landed = e.Ai.Landed;
             }
             foreach (var e in Entrants) UpdateProgress(e, player, dt);
+            if (Course.HasWalk) NoteShownTimes();
             if (Done() || RaceS >= TimeLimitS) EndRound();
         }
 
@@ -337,6 +352,7 @@ namespace ChMickair.Sim
             {
                 var pe = Entrants[0];
                 pe.Position = walker;
+                _walkLengthM = Math.Max(_walkLengthM, WalkLeftM(pe));
                 if (Phase == RunPhase.Running && !pe.Walked && TaskRules.Horizontal(walker.X, walker.Z, Course.WalkX, Course.WalkZ) <= Course.WalkRadiusM)
                     pe.Walked = true;
             }
@@ -355,7 +371,23 @@ namespace ChMickair.Sim
                 return (last.X, last.Z, true);
             }
             var g = e.Course.Next.Value;
-            return (g.X, g.Z, false);
+            // Posé d'arrivée : d'abord en transit jusqu'au terrain, l'approche ensuite. En approche dès l'envol, une IA trop haute perdait sa
+            // hauteur en spirale contre la pente du décollage et la touchait en 15 à 20 s.
+            return (g.X, g.Z, LandingLeg(e) && e.OverFinish);
+        }
+
+        /// <summary>Distance (m) au centre du terrain d'arrivée où une IA commence son approche.</summary>
+        public const float FinishApproachM = 60f;
+
+        /// <summary>Vrai si la prochaine balise est le posé d'arrivée.</summary>
+        bool LandingLeg(Entrant e) => Course.LandToFinish && e.Course.Passed == e.Course.Gates.Count - 1;
+
+        /// <summary>Vrai une fois les pieds au sol après le vol, voile tuée (le chronomètre n'attend pas que la voile soit à plat).</summary>
+        static bool TouchedDown(Entrant e, Paraglider player)
+        {
+            var pg = e.IsPlayer ? player : e.Glider;
+            if (pg == null) return e.Ended && e.Landed;
+            return e.Flown && TaskRules.TouchedDown(pg);
         }
 
         void UpdateProgress(Entrant e, Paraglider player, float dt)
@@ -365,7 +397,9 @@ namespace ChMickair.Sim
             switch (Kind)
             {
                 case CompetitionKind.Race:
-                    if (!e.Finished && flying && e.Course.Update(p.X, p.Z) && e.Course.Completed)
+                    if (!e.OverFinish && flying && !e.Finished && !e.Course.Completed && LandingLeg(e)
+                        && TaskRules.Horizontal(p.X, p.Z, e.Course.Next.Value.X, e.Course.Next.Value.Z) < FinishApproachM) e.OverFinish = true;
+                    if (!e.Finished && !e.Course.Completed && (LandingLeg(e) ? TouchedDown(e, player) : flying) && e.Course.Update(p.X, p.Z) && e.Course.Completed)
                     {
                         if (e.LapsDone + 1 < Course.Laps)
                         {
@@ -399,6 +433,59 @@ namespace ChMickair.Sim
                     if (flying) e.MaxY = Math.Max(e.MaxY, p.Y);
                     break;
             }
+        }
+
+        // ------------------------------------------------------------------
+        // Hike & fly : classement en direct (recette du 24/12/2026). Une IA « marche hors écran » : son vol est simulé dès le départ et sa
+        // marche s'ajoute à son temps. Le classement affichait donc son heure d'arrivée dès les premières minutes. Il suit maintenant son
+        // horaire : à pied, puis en vol, puis arrivée (ou hors course) à l'heure dite. Le résultat final ne change pas.
+        // ------------------------------------------------------------------
+
+        /// <summary>Longueur de la marche du joueur, à vol d'oiseau (m) : sert à placer les IA qui marchent.</summary>
+        float _walkLengthM;
+
+        float WalkLeftM(Entrant e) => TaskRules.Horizontal(e.Position.X, e.Position.Z, Course.WalkX, Course.WalkZ);
+
+        void NoteShownTimes()
+        {
+            foreach (var e in Entrants)
+            {
+                if (e.WalkS <= 0.0) continue;
+                while (e.ShownGateS.Count < e.GatesTotal) e.ShownGateS.Add(RaceS + e.WalkS);
+                if (e.Ended && double.IsPositiveInfinity(e.ShownEndS)) e.ShownEndS = RaceS + e.WalkS;
+            }
+        }
+
+        /// <summary>Vrai tant que l'horaire d'une IA de hike & fly n'est pas écoulé : elle n'est pas encore à l'endroit où son vol simulé
+        /// l'a menée (sa voile et son repère sur la carte ne se montrent pas).</summary>
+        public bool AheadOfSchedule(Entrant e) =>
+            Course.HasWalk && e.WalkS > 0.0 && Phase != RunPhase.Finished && !(RaceS >= e.FinishS || RaceS >= e.ShownEndS);
+
+        /// <summary>Balises à montrer dans le classement en direct.</summary>
+        public int ShownGates(Entrant e)
+        {
+            if (!AheadOfSchedule(e)) return e.GatesTotal;
+            int n = 0;
+            foreach (double t in e.ShownGateS) if (t <= RaceS) n++;
+            return n;
+        }
+
+        /// <summary>Clé de tri d'un concurrent encore à pied : derrière tous ceux qui volent, le plus près du décollage d'abord.</summary>
+        const double WalkingKey = 1e5;
+
+        /// <summary>Ligne d'une IA dont l'horaire n'est pas écoulé : à pied, ou en vol vers sa prochaine balise.</summary>
+        Keyed ShownStanding(int i, Entrant e)
+        {
+            if (RaceS < e.WalkS)
+                return Key(i, e, StandingStatus.Walking, 1, WalkingKey + _walkLengthM * (1.0 - RaceS / e.WalkS), double.NaN);
+            int n = ShownGates(e);
+            double from = n == 0 ? e.WalkS : e.ShownGateS[n - 1];
+            double to = n < e.ShownGateS.Count ? e.ShownGateS[n] : e.ShownEndS;
+            double part = double.IsInfinity(to) || to <= from ? 0.0 : (RaceS - from) / (to - from);
+            var g = Course.Gates[Math.Min(n, Course.Gates.Count - 1)];
+            var p = n == 0 ? (X: Course.WalkX, Z: Course.WalkZ) : (X: Course.Gates[n - 1].X, Z: Course.Gates[n - 1].Z);
+            double leg = TaskRules.Horizontal(p.X, p.Z, g.X, g.Z);
+            return Key(i, e, StandingStatus.Flying, 1, -n * 1e6 + leg * (1.0 - part), double.NaN);
         }
 
         bool Done()
@@ -445,8 +532,10 @@ namespace ChMickair.Sim
                 switch (Kind)
                 {
                     case CompetitionKind.Race:
-                        if (e.Finished) keyed.Add(Key(i, e, StandingStatus.Finished, 0, e.FinishS, e.FinishS));
+                        if (AheadOfSchedule(e)) keyed.Add(ShownStanding(i, e));
+                        else if (e.Finished) keyed.Add(Key(i, e, StandingStatus.Finished, 0, e.FinishS, e.FinishS));
                         else if (e.Ended || Phase == RunPhase.Finished) keyed.Add(Key(i, e, StandingStatus.Dnf, 2, -e.GatesTotal * 1e6 + e.DistNextM, double.NaN));
+                        else if (Course.HasWalk && e.IsPlayer && !e.Flown) keyed.Add(Key(i, e, StandingStatus.Walking, 1, WalkingKey + WalkLeftM(e), double.NaN));
                         else keyed.Add(Key(i, e, StandingStatus.Flying, 1, -e.GatesTotal * 1e6 + e.DistNextM, double.NaN));
                         break;
                     case CompetitionKind.Precision:

@@ -92,6 +92,28 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
+        public void EnduranceRivalsStayAloftAtTheStart()   // recette du 24/12/2026 : départ vent de travers, posés en 7 à 30 s
+        {
+            var def = CompetitionCatalog.Find("soaring_duree");
+            var course = CompetitionCatalog.Build(def, Region);
+            foreach (int seed in new[] { 3, 7 })
+            {
+                var air = new Weather(Region, WeatherPreset.ById(def.Preset), seed);
+                air.SetClockHour(def.Hour);
+                var wind = air.WindAt(course.Start, 0f);
+                Assert.That(Headwind(wind, course.StartHeadingDeg * MathF.PI / 180f) >= 5f, "départ face au vent");
+                var world = new FlightWorld { Air = air, Hf = Region.Hf, Ground = Region.GroundAt, Obstacles = NoObstacles.Instance };
+                var run = new CompetitionRun(def.Kind, course, world, CompetitionCatalog.Roster(def, AiLevel.Beginner, (ulong)seed), null) { TimeLimitS = def.TimeLimitS };
+                run.Begin();
+                const float dt = 1f / 120f;
+                for (int i = 0; i < 40 * 120; i++) run.Step(dt, i * dt, null, course.Start);
+                int up = 0;
+                foreach (var e in run.Entrants) { TestContext.WriteLine($"graine {seed} {e.Name} {e.AirTimeS:F0} s"); if (!e.Ended) up++; }
+                Assert.That(up >= 4, $"graine {seed} : {up} concurrents sur 5 encore en vol après 35 s");
+            }
+        }
+
+        [Test]
         public void SchoolSlopeHasAHeadwindAllDayOnTheSoaringPreset()
         {
             var site = new Vector3(LessonCatalog.SoftX, Region.Hf.HeightAt(LessonCatalog.SoftX, LessonCatalog.SoftZ), LessonCatalog.SoftZ);

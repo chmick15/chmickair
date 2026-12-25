@@ -46,6 +46,9 @@ namespace ChMickair.Sim
         public long Tick { get; private set; }
         /// <summary>L'hôte décide des remplacements ; le client le met à jour si l'hôte change.</summary>
         public bool IsHost;
+        /// <summary>Les pilotes distants suivent leurs instantanés au lieu d'être simulés (fantômes de la salle d'essai : personne ne regarde leur
+        /// écran). À poser avant StartRound.</summary>
+        public bool FollowRemotes;
         public bool RoundOver => Run != null && Run.Phase == RunPhase.Finished;
         public bool MatchOver => RoundOver && RoundNumber >= Config.Rounds;
         /// <summary>Remplacement à annoncer (hôte) : indice du pilote. Le client de session diffuse puis planifie.</summary>
@@ -128,6 +131,7 @@ namespace ChMickair.Sim
                 var p = Pilots[i];
                 p.Replaced = false;
                 p.Abandoned = false;
+                p.FollowOnly = FollowRemotes;
                 p.StarvedTicks = 0;
                 p.Buffer.Reset();
                 p.Reconciler.Reset();

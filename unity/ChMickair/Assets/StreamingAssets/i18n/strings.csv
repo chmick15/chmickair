@@ -34,6 +34,8 @@ MAP_ORIENTATION,Orientation,Facing,Orientación
 MAP_SLOPE,pente,slope,pendiente
 MAP_FILTER_ALL,Tout,All,Todo
 MAP_FILTER_NONE,Rien,None,Nada
+MAP_FILTER_FLY,Voler,Fly,Volar
+MAP_FILTER_WALK,Marcher,Walk,Caminar
 MAP_FILTER_HINT,Coche ce que tu veux voir sur la carte.,Tick what you want to see on the map.,Marca lo que quieres ver en el mapa.
 MAP_LIST_TITLE,"Éléments, par distance (%d)","Items, by distance (%d)","Elementos, por distancia (%d)"
 MAP_LIST_EMPTY,Aucun élément avec ces filtres : coche une catégorie.,No item with these filters: tick a category.,Ningún elemento con estos filtros: marca una categoría.
@@ -91,6 +93,8 @@ FH_SHIFT,Sellette,Weight shift,Arnés
 FH_BIG_EARS,Oreilles,Big ears,Orejas
 FH_COLLAPSED,Fermeture %d %%,Collapse %d %%,Plegada %d %%
 FH_STALLED,DÉCROCHAGE,STALL,PÉRDIDA
+FH_STALLED_HANDS,DÉCROCHAGE  ·  relâche les freins,STALL  ·  release the brakes,PÉRDIDA  ·  suelta los frenos
+FH_STALLED_BACK,DÉCROCHAGE  ·  la voile reprend,STALL  ·  wing recovering,PÉRDIDA  ·  la vela se recupera
 HELP_FLIGHT_INFLATE,{c:up|{k:w} (Haut)} : courir et gonfler   ·   {c:brakesBoth|{k:s} (Bas)} : freiner si la voile te dépasse   ·   {c:shift|{k:q} / {k:e}} : tourner   ·   {k:v} : vue   ·   {c:menu|Échap} : menu,{c:up|{k:w} (Up)}: run and inflate   ·   {c:brakesBoth|{k:s} (Down)}: brake if the wing overtakes you   ·   {c:shift|{k:q} / {k:e}}: turn   ·   {k:v}: view   ·   {c:menu|Esc}: menu,{c:up|{k:w} (Arriba)}: correr e inflar   ·   {c:brakesBoth|{k:s} (Abajo)}: frenar si la vela te pasa   ·   {c:shift|{k:q} / {k:e}}: girar   ·   {k:v}: vista   ·   {c:menu|Esc}: menú
 HELP_FLIGHT,{c:brakes|{k:a} / {k:d}} : freins   ·   {k:s} : les deux   ·   {c:brakesBoth|{k:s} + {c:fullBrakes|Maj}} : freins à fond   ·   {k:w} : accélérateur   ·   {c:shift|{k:q} / {k:e}} : sellette   ·   {k:b} : oreilles   ·   {k:v} : vue   ·   {k:n} : GPS   ·   {p:m} : carte   ·   {p:h} : interface   ·   {c:menu|Échap} : menu,{c:brakes|{k:a} / {k:d}}: brakes   ·   {k:s}: both   ·   {c:brakesBoth|{k:s} + {c:fullBrakes|Shift}}: full brakes   ·   {k:w}: speedbar   ·   {c:shift|{k:q} / {k:e}}: weight shift   ·   {k:b}: big ears   ·   {k:v}: view   ·   {k:n}: GPS   ·   {p:m}: map   ·   {p:h}: interface   ·   {c:menu|Esc}: menu,{c:brakes|{k:a} / {k:d}}: frenos   ·   {k:s}: ambos   ·   {c:brakesBoth|{k:s} + {c:fullBrakes|Mayús}}: frenos a fondo   ·   {k:w}: acelerador   ·   {c:shift|{k:q} / {k:e}}: arnés   ·   {k:b}: orejas   ·   {k:v}: vista   ·   {k:n}: GPS   ·   {p:m}: mapa   ·   {p:h}: interfaz   ·   {c:menu|Esc}: menú
 VIEW_THIRD,Vue 3e personne,3rd-person view,Vista 3ª persona
@@ -104,7 +108,9 @@ EVENT_WING_UP,Voile au-dessus de la tête : cours !,Wing overhead: run!,¡Vela
 EVENT_TAKEOFF,Décollage !,Take-off!,¡Despegue!
 EVENT_COLLAPSE,Fermeture ! Contre-braque (tire le frein du côté ouvert) avec la sellette,Collapse! Counter-steer (pull the brake on the open side) with the harness,¡Plegada! Contragira (tira del freno del lado abierto) con el arnés
 EVENT_LANDED,"Atterrissage réussi ! %.1f m/s vertical, %s au sol","Landing successful! %.1f m/s down, %s ground speed","¡Aterrizaje logrado! Velocidad vertical %.1f m/s, %s en tierra"
+EVENT_LANDED_PLAIN,"Posé : %.1f m/s vertical, %s au sol","Touchdown: %.1f m/s down, %s ground speed","Toma: velocidad vertical %.1f m/s, %s en tierra"
 EVENT_HARD_LANDING,"Posé un peu dur, réussi : %.1f m/s vertical, %s au sol (arrondis plus tard et plus fermement)","Firm landing, successful: %.1f m/s down, %s ground speed (flare later and more firmly)","Aterrizaje algo duro, logrado: %.1f m/s vertical, %s en tierra (redondea más tarde y con más decisión)"
+EVENT_HARD_LANDING_PLAIN,"Posé un peu dur : %.1f m/s vertical, %s au sol (arrondis plus tard et plus fermement)","Firm touchdown: %.1f m/s down, %s ground speed (flare later and more firmly)","Toma algo dura: %.1f m/s vertical, %s en tierra (redondea más tarde y con más decisión)"
 EVENT_CRASH,Crash : impact trop violent. Retour au sol.,Crash: impact too hard. Back to the ground.,Impacto: demasiado fuerte. De vuelta al suelo.
 EVENT_CRASH_STALL,Crash : la voile a décroché près du sol. Relâche les freins avant de toucher.,Crash: the wing stalled near the ground. Release the brakes before touching down.,Impacto: la vela entró en pérdida cerca del suelo. Suelta los frenos antes de tocar.
 LAUNCH_FAIL_RUN,"Décollage raté : cours plus longtemps, la voile doit se gonfler au-dessus de toi.","Take-off failed: run longer, the wing has to fill above you.","Despegue fallido: corre más tiempo, la vela tiene que hincharse sobre ti."
@@ -782,7 +788,7 @@ MS_PRECISION_ACRO_BRIEF,"Décolle de l’Acro du Lac et pose-toi au centre de l�
 MS_PRECISION_CROSS_NAME,"Posé de précision du Cross","Cross precision landing","Aterrizaje de precisión del Cross"
 MS_PRECISION_CROSS_BRIEF,"Décolle du Grand Décollage du Cross et pose-toi au centre de la manche à air du Cross, à plus de cinq kilomètres. Approche : freine par petites impulsions pour garder ta vitesse (sans Maj, ton frein plafonne avant le décrochage). N'arrondis que près du sol : freins à fond ({c:brakesBoth|{k:s} + {c:fullBrakes|Maj}}).","Take off from the Cross Grand Take-off and land in the centre of the Cross windsock field, over five kilometres away. Approach: brake in short pulses to keep your speed (without Shift, your brake caps before the stall). Flare only close to the ground: brakes fully down ({c:brakesBoth|{k:s} + {c:fullBrakes|Shift}}).","Despega del Gran Despegue del Cross y aterriza en el centro del campo de la manga del Cross, a más de cinco kilómetros. Aproximación: frena a pequeños toques para conservar la velocidad (sin Mayús, tu freno se limita antes de la pérdida). Redondea solo cerca del suelo: frenos a fondo ({c:brakesBoth|{k:s} + {c:fullBrakes|Mayús}})."
 MS_HIKE_SOARING_NAME,"Monter à la crête du Soaring à pied","Hike up to the Soaring ridge","Subir a pie a la cresta del Soaring"
-MS_HIKE_SOARING_BRIEF,"Pars à pied de Saint-Aile, monte à la crête du Soaring, décolle et pose-toi à l’atterrissage du Soaring. Le chronomètre compte la marche et le vol.","Walk from Saint-Aile up to the Soaring ridge, take off and land at the Soaring landing. The clock counts the walk and the flight.","Sal a pie de Saint-Aile, sube a la cresta del Soaring, despega y aterriza en el aterrizaje del Soaring. El cronómetro cuenta la marcha y el vuelo."
+MS_HIKE_SOARING_BRIEF,"Pars à pied de Saint-Aile, monte à la crête du Soaring, décolle et pose-toi à l’atterrissage du Soaring, à moins de 100 m de la manche à air. Le chronomètre compte la marche et le vol.","Walk from Saint-Aile up to the Soaring ridge, take off and land at the Soaring landing, within 100 m of the windsock. The clock counts the walk and the flight.","Sal a pie de Saint-Aile, sube a la cresta del Soaring, despega y aterriza en el aterrizaje del Soaring, a menos de 100 m de la manga de viento. El cronómetro cuenta la marcha y el vuelo."
 MS_LIFT_VENTURI_180_NAME,"180 m au Venturi","180 m over the Venturi","180 m sobre el Venturi"
 MS_LIFT_VENTURI_180_BRIEF,"Gagne 180 m d’altitude en thermique, depuis le décollage du Venturi.","Gain 180 m of height in thermals, from the Venturi take-off.","Gana 180 m de altura en térmicas, desde el despegue del Venturi."
 MS_OBJ_DURATION,"Reste en vol jusqu’à la durée demandée.","Stay in the air until the time asked.","Permanece en vuelo hasta el tiempo pedido."
@@ -1004,6 +1010,7 @@ CP_PRECISION_LIVE,Posé sur la cible : le plus près gagne,Land on the target: t
 CP_ROW_GATE,balise %d/%d,gate %d/%d,baliza %d/%d
 CP_STATUS_LANDED,posé,landed,aterrizó
 CP_STATUS_FLYING,en vol,flying,en vuelo
+CP_STATUS_WALKING,à pied,on foot,a pie
 CP_STATUS_DNF,hors course,out,fuera
 CP_RESULT_TITLE,Résultat de la manche,Race result,Resultado de la manga
 CP_RESULT_PAID,+%s,+%s,+%s
@@ -1115,7 +1122,7 @@ CP_SERIE_ACRO_BRIEF,"Trois manches : chacun pose sur l’atterrissage de l’Acr
 CP_RACE_CRETES_NAME,"Tour des crêtes","Ridge tour","Vuelta de las crestas"
 CP_RACE_CRETES_BRIEF,"Départ commun au Venturi. Deux balises : la crête du Soaring, puis l’atterrissage du Soaring (environ 7 km). Le premier arrivé gagne.","Common start at the Venturi. Two gates: the Soaring ridge, then the Soaring landing (about 7 km). The first to arrive wins.","Salida común en el Venturi. Dos balizas: la cresta del Soaring y luego el aterrizaje del Soaring (unos 7 km). Gana el primero en llegar."
 CP_RACE_MONTEE_NAME,"Montée de la crête du Soaring","Soaring ridge hike-up","Subida a la cresta del Soaring"
-CP_RACE_MONTEE_BRIEF,"Départ commun à pied à Saint-Aile. Monte à pied jusqu’à la crête du Soaring (première balise, à pied), décolle et pose-toi à l’atterrissage du Soaring. Le chronomètre compte la marche et le vol ; les IA marchent aussi.","Common start on foot in Saint-Aile. Walk up to the Soaring ridge (first gate, on foot), take off and land at the Soaring landing. The clock counts the walk and the flight; the AIs walk too.","Salida común a pie en Saint-Aile. Sube a pie a la cresta del Soaring (primera baliza, a pie), despega y aterriza en el aterrizaje del Soaring. El cronómetro cuenta la marcha y el vuelo; las IA también caminan."
+CP_RACE_MONTEE_BRIEF,"Départ commun à pied à Saint-Aile. Monte à pied jusqu’à la crête du Soaring (première balise, à pied), décolle et pose-toi à l’atterrissage du Soaring, à moins de 100 m de la manche à air : le posé arrête le chronomètre. Il compte la marche et le vol ; les IA marchent aussi.","Common start on foot in Saint-Aile. Walk up to the Soaring ridge (first gate, on foot), take off and land at the Soaring landing, within 100 m of the windsock: touching down stops the clock. It counts the walk and the flight; the AIs walk too.","Salida común a pie en Saint-Aile. Sube a pie a la cresta del Soaring (primera baliza, a pie), despega y aterriza en el aterrizaje del Soaring, a menos de 100 m de la manga de viento: al tocar tierra se para el cronómetro. Cuenta la marcha y el vuelo; las IA también caminan."
 NPC_ROLE_ORGANISATEUR,organisatrice des compétitions,competitions organiser,organizadora de competiciones
 NPC_COMP_LIST,Quelles compétitions ?,Which competitions?,¿Qué competiciones hay?
 NPC_COMP_RESULTS,Palmarès,Results board,Palmarés
@@ -1198,6 +1205,10 @@ MENU_HUD_REDUCED,Réduite,Reduced,Reducida
 MENU_HUD_IMMERSION,Immersion,Immersion,Inmersión
 MENU_IPS,Afficher les IPS,Show FPS,Mostrar los IPS
 MENU_FOV,Champ de vision (1re personne en vol),"Field of view (1st person, in flight)","Campo de visión (1.ª persona, en vuelo)"
+MENU_HEAD_MOTION,Mouvements de tête (vue pilote),Head movement (pilot view),Movimiento de la cabeza (vista del piloto)
+MENU_HEAD_MOTION_OFF,Coupés,Off,Desactivado
+MENU_VISOR_EDGE,Bord du casque visible,Helmet edge visible,Borde del casco visible
+UI3_SET_FPV,Vue pilote,Pilot view,Vista del piloto
 APP_TITLE,Approche,Approach,Aproximación
 APP_PREP,Préparation,Preparation,Preparación
 APP_GOOD,OK,OK,OK
@@ -1380,6 +1391,7 @@ SAVE_WRITE_FAILED,Sauvegarde impossible : %s,Save failed: %s,Guardado imposible:
 SAVE_NOTICE_BACKUP,Ta sauvegarde était illisible : la copie de secours du %s a été chargée. Le fichier illisible est gardé (%s).,Your save was unreadable: the backup from %s was loaded. The unreadable file is kept (%s).,Tu guardado era ilegible: se ha cargado la copia de seguridad del %s. El archivo ilegible se conserva (%s).
 SAVE_NOTICE_FRESH,Ta sauvegarde était illisible : elle est gardée dans %s. Une nouvelle partie commence.,Your save was unreadable: it is kept in %s. A new game starts.,Tu guardado era ilegible: se conserva en %s. Empieza una nueva partida.
 SAVE_NOTICE_BLOCKED,Ta sauvegarde est illisible et ne peut pas être mise de côté : rien ne sera écrit tant que ce n'est pas réglé.,Your save is unreadable and cannot be set aside: nothing will be written until this is fixed.,Tu guardado es ilegible y no se puede apartar: no se escribirá nada hasta resolverlo.
+SAVE_ONLINE_FROZEN,"Salle en ligne : rien n'est enregistré tant que tu y es. Quitte la salle, puis sauvegarde.","Online room: nothing is saved while you are in it. Leave the room, then save.","Sala en línea: no se guarda nada mientras estés en ella. Sal de la sala y guarda."
 SAVED_FLASH,Sauvegardé,Saved,Guardado
 RESUME_BUTTON,Reprendre où tu étais (%s),Resume where you were (%s),Retomar donde estabas (%s)
 RESUME_NONE,Reprendre où tu étais (pas encore de position),Resume where you were (no position yet),Retomar donde estabas (aún sin posición)
@@ -1458,7 +1470,9 @@ LOAD_TIP_9,Astuce : ta progression se sauvegarde toute seule. Une copie de secou
 LOAD_TIP_10,Astuce : maintiens {k:r} 1 s pour lancer le secours.,Tip: hold {k:r} for 1 s to launch the reserve.,Consejo: mantén {k:r} 1 s para lanzar el paracaídas de reserva.
 LOAD_TIP_11,"Astuce : le glossaire, dans le menu {c:menu|Échap}, explique les mots du vol.","Tip: the glossary, in the {c:menu|Esc} menu, explains the words of flight.","Consejo: el glosario, en el menú {c:menu|Esc}, explica las palabras del vuelo."
 GFX_PRESET,Préréglage graphique,Graphics preset,Preajuste gráfico
-GFX_OPEN,Affichage…,Display…,Pantalla…
+GFX_OPEN,"Fenêtre, fluidité, taille du texte…","Window, frame rate, text size…","Ventana, fluidez, tamaño del texto…"
+GEAR_TO_MAN,Passer en homme,Switch to man,Cambiar a hombre
+GEAR_TO_WOMAN,Passer en femme,Switch to woman,Cambiar a mujer
 GFX_TITLE,Affichage et performances,Display and performance,Pantalla y rendimiento
 GFX_NOTE,"Le préréglage règle le rendu (ombres, anticrénelage, forêt, nuages, bloom, échelle de rendu). Auto le choisit selon la carte graphique.","The preset sets rendering (shadows, anti-aliasing, forest, clouds, bloom, render scale). Auto picks one from the graphics card.","El preajuste regula el renderizado (sombras, antialiasing, bosque, nubes, bloom, escala). Auto lo elige según la tarjeta gráfica."
 GFX_CURRENT,Préréglage utilisé : %s,Preset in use: %s,Preajuste en uso: %s
@@ -1472,7 +1486,6 @@ GFX_CLOSE,Fermer,Close,Cerrar
 ALERT_SINK,Chute rapide,Sink rate,Caída rápida
 MENU_TEXT_SIZE,Taille du texte,Text size,Tamaño del texto
 MENU_REDUCE_FX,Réduire les effets,Reduce effects,Reducir los efectos
-MENU_COLORBLIND,Mode daltonien (bleu et orange),Colour-blind mode (blue and orange),Modo daltonismo (azul y naranja)
 MENU_SEC_ACCESS,Accessibilité,Accessibility,Accesibilidad
 GEAR_VIEW_UNDER,Dessous,Underside,Abajo
 GEAR_VIEW_TOP,Dessus,Top,Arriba
@@ -1517,6 +1530,7 @@ GLOSS_REMBALLER,Remballer,Pack up,Recoger
 GLOSS_REMBALLER_DEF,Plier la voile au sol et la ranger dans son sac (ou le secours dans la sellette). Le menu « Au sol » le fait pas à pas.,Fold the wing on the ground and stow it in its bag (or the reserve in the harness). The ground menu does it step by step.,Plegar la vela en tierra y guardarla en su bolsa (o el paracaídas de reserva en el arnés). El menú «En tierra» lo hace paso a paso.
 TITLE_PILOT,Ton pilote,Your pilot,Tu piloto
 PILOT_SEX,Sexe,Sex,Sexo
+PILOT_LOOK,Homme ou femme,Man or woman,Hombre o mujer
 PILOT_MAN,Homme,Man,Hombre
 PILOT_WOMAN,Femme,Woman,Mujer
 PILOT_NAME,Ton nom,Your name,Tu nombre
@@ -1969,6 +1983,8 @@ LOAD_CP_TIP_DISTANCE,Astuce : la distance se compte à vol d'oiseau depuis le d�
 LOAD_CP_TIP_ENDURANCE,Astuce : la durée compte le temps en l'air. Mieux vaut une thermique bien centrée qu'une longue traversée.,Tip: the score is time in the air. A well-centred thermal beats a long crossing.,Consejo: la marca es el tiempo en el aire. Más vale una térmica bien centrada que una travesía larga.
 CP_OUT_TITLE,Fin de ta manche,End of your run,Fin de tu manga
 CP_OUT_LANDED_RACE,Tu t'es posé avant l'arrivée : hors course.,You landed before the finish: out of the race.,Aterrizaste antes de la meta: fuera de la carrera.
+CP_OUT_ARRIVED,Arrivée franchie en %s !,Finished in %s!,¡Meta alcanzada en %s!
+CP_OUT_LANDED_FAR,Posé à %d m du but (maximum %d m) : hors course.,Landed %d m from the goal (maximum %d m): out.,Aterrizaste a %d m de la meta (máximo %d m): fuera.
 CP_OUT_CRASH_RACE,Accident : tu n'es plus en course.,Crash: you are out of the race.,Accidente: ya no compites.
 CP_OUT_RANK,Classement provisoire : %d sur %d,Provisional ranking: %d of %d,Clasificación provisional: %d de %d
 CP_OUT_NORANK,Hors classement pour cette manche.,Unranked for this run.,Sin clasificación en esta manga.
@@ -2145,7 +2161,7 @@ UI2_SHUTTLE_ETA,≈ %d min,≈ %d min,≈ %d min
 UI2_SITE_BEST,Conseillé,Recommended,Recomendado
 UI2_SITE_OK,Praticable,Possible,Practicable
 UI2_SITE_NO,Déconseillé,Not advised,No aconsejado
-UI3_HUD_HINT,H change le mode en vol,H changes the flight mode,H cambia el modo en vuelo
+UI3_HUD_HINT,La touche H change ce mode en vol.,The H key changes this mode in flight.,La tecla H cambia este modo en vuelo.
 V32U_WIND_GUSTS,"Vent %s, rafales %s","Wind %s, gusts %s","Viento %s, rachas %s"
 V32D_GROUP,Sommets et photos,Summits and photos,Cumbres y fotos
 V32D_SUMMIT_NAME_BRISE,Sommet : Dent de la Brise,Summit: Dent de la Brise,Cumbre: Dent de la Brise
@@ -2654,8 +2670,8 @@ V33N3_FAIL_GATE,balise manquée : la leçon est à reprendre.,gate missed: retry
 V33N3_CAUSE_COLLAPSE,"contre-braque doucement du côté ouvert, garde le cap vers le terrain et ne freine jamais du côté fermé.","counter-brake gently on the open side, hold your heading towards the field and never brake on the collapsed side.","contrarresta con suavidad del lado abierto, mantén el rumbo hacia el campo y no frenes nunca del lado cerrado."
 V33N3_CAUSE_GATE,"vise le centre du cylindre dès le décollage, accélérateur enfoncé, et anticipe ta perte de hauteur : une balise basse se prend en finesse, sans freiner.","aim for the centre of the cylinder from take-off, speedbar down, and plan your height loss: a low gate is reached on glide, without braking.","apunta al centro del cilindro desde el despegue, con el acelerador pisado, y anticipa tu pérdida de altura: una baliza baja se alcanza planeando, sin frenar."
 V33N3_HUD_MORE_TODO,À suivre : +%d,Next: +%d,Siguientes: +%d
-THERMIVIZ_LABEL,Colonnes de thermique en vol,Thermal columns in flight,Columnas térmicas en vuelo
-THERMIVIZ_OFF,Aucune aide thermique,No thermal aid,Sin ayuda térmica
+THERMIVIZ_LABEL,Voir les thermiques,Show thermals,Ver las térmicas
+THERMIVIZ_OFF,Non,No,No
 THERMIVIZ_MARKERS,Marqueurs,Markers,Marcadores
 THERMIVIZ_COLUMNS,Colonnes,Columns,Columnas
 THERMIVIZ_FULL,Complet,Full,Completo
@@ -2750,7 +2766,7 @@ MS_STEP_THERMAL,"Trouve une ascendance : vario au-dessus de +0,5 m/s pendant 3 s
 MS_STEP_QUARTER,Passe le quart du parcours.,Reach a quarter of the distance.,Pasa el primer cuarto del recorrido.
 MS_STEP_HALF,Passe la moitié du parcours.,Reach half of the distance.,Pasa la mitad del recorrido.
 MS_STEP_GATE,Franchis la balise.,Cross the gate.,Cruza la baliza.
-MS_STEP_GOAL,Franchis la balise du but.,Cross the goal gate.,Cruza la baliza de meta.
+MS_STEP_GOAL,Pose-toi au but.,Land at the goal.,Aterriza en la meta.
 MS_STEP_ZONE,Rejoins la zone du posé : à moins de 400 m de la cible.,Reach the landing zone: within 400 m of the target.,Llega a la zona de aterrizaje: a menos de 400 m del objetivo.
 MS_STEP_APPROACH,"Approche : passe à moins de 200 m de la cible, entre 15 et 150 m de hauteur.","Approach: pass within 200 m of the target, between 15 and 150 m above the ground.","Aproximación: pasa a menos de 200 m del objetivo, entre 15 y 150 m de altura."
 MS_STEP_FINAL,"Finale : cap sur la cible, sous 40 m de hauteur et à moins de 120 m.","Final: head for the target, below 40 m and within 120 m.","Final: rumbo al objetivo, por debajo de 40 m y a menos de 120 m."
@@ -2794,7 +2810,7 @@ THERMAV_NOSUN,"Pas de thermique à cette heure : le soleil n'a pas encore chauff
 THERMAV_WEAK,"Thermiques trop faibles pour l'instant : la convection démarre à peine.","Thermals too weak for now: convection is only just starting.","Térmicas demasiado débiles por ahora: la convección apenas empieza."
 THERMAV_NONE,"Aucun thermique actif à moins de 3 km : cherche plus loin, ou près d'un versant au soleil.","No active thermal within 3 km: look further, or near a sunlit slope.","Ninguna térmica activa a menos de 3 km: busca más lejos, o cerca de una ladera soleada."
 PROBE_NOT_FLYING,Sonde utilisable en vol.,The probe works in flight only.,La sonda solo funciona en vuelo.
-THERMIVIZ_HINT,Thermiques dès 10 h environ : le matin rien ne s'affiche.,Thermals from about 10:00: nothing shows in the morning.,Térmicas desde las 10:00 aprox.: por la mañana no se ve nada.
+THERMIVIZ_HINT,"À partir de 10 h : le matin, rien ne s'affiche.","From 10:00: in the morning, nothing shows.","Desde las 10:00: por la mañana no se ve nada."
 V34_MUSIC_TRACK,Musique,Music,Música
 V34_MUSIC_AUTO,Automatique,Automatic,Automática
 V34_MUSIC_CIEL,Ciel Bémol,Ciel Bémol,Ciel Bémol
@@ -2924,3 +2940,17 @@ MENU_HELP_FLIGHT,{kb:↑↓ : parcourir   ·   ←→ : régler}{pad:Croix / sti
 MENU_HELPS_FLIGHT,"{kb:↑↓ ←→}{pad:Croix} : parcourir, régler   ·   {c:accept|Entrée} : activer","{kb:↑↓ ←→}{pad:D-pad}: browse, adjust   ·   {c:accept|Enter}: switch","{kb:↑↓ ←→}{pad:Cruceta}: recorrer, ajustar   ·   {c:accept|Intro}: activar"
 MENU_HELP_SETTINGS,{kb:←→ : section   ·   ↓ : réglages}{pad:Croix : sections et réglages}   ·   {c:accept|Entrée} : aller à la section ou activer   ·   {kb:Tab}{pad:LB / RB} : onglets,{kb:←→: section   ·   ↓: settings}{pad:D-pad: sections and settings}   ·   {c:accept|Enter}: jump to the section or switch   ·   {kb:Tab}{pad:LB / RB}: tabs,{kb:←→: sección   ·   ↓: ajustes}{pad:Cruceta: secciones y ajustes}   ·   {c:accept|Intro}: ir a la sección o activar   ·   {kb:Tab}{pad:LB / RB}: pestañas
 MENU_HELPS_SETTINGS,"{kb:←→ ↓}{pad:Croix} : section, réglage   ·   {c:accept|Entrée} : valider","{kb:←→ ↓}{pad:D-pad}: section, setting   ·   {c:accept|Enter}: select","{kb:←→ ↓}{pad:Cruceta}: sección, ajuste   ·   {c:accept|Intro}: elegir"
+RECETTE_TITLE,Recette — notes,Test notes,Notas de prueba
+RECETTE_OK,✔ OK,✔ OK,✔ OK
+RECETTE_KO,✘ Problème,✘ Problem,✘ Problema
+RECETTE_WARN,⚠ Remarque,⚠ Remark,⚠ Nota
+RECETTE_QUESTION,Que s'est-il passé ?,What happened?,¿Qué ha pasado?
+RECETTE_PLACEHOLDER,Décris ce que tu as vu…,Describe what you saw…,Describe lo que has visto…
+RECETTE_ADD,Ajouter la note,Add the note,Añadir la nota
+RECETTE_EXPORT,Exporter,Export,Exportar
+RECETTE_COUNT,Notes de la session : {0},Notes this session: {0},Notas de la sesión: {0}
+RECETTE_ADDED,Note ajoutée.,Note added.,Nota añadida.
+RECETTE_EMPTY,Aucune note à exporter.,No note to export.,Ninguna nota que exportar.
+RECETTE_EXPORTED,Exporté : {0},Exported: {0},Exportado: {0}
+RECETTE_CAPTURE,Capture jointe,Screenshot attached,Captura adjunta
+RECETTE_HELP,Cmd (ou Ctrl)+Maj+R : ouvrir / fermer   ·   Cmd (ou Ctrl)+Maj+P : capture,Cmd (or Ctrl)+Shift+R: open / close   ·   Cmd (or Ctrl)+Shift+P: screenshot,Cmd (o Ctrl)+Mayús+R: abrir / cerrar   ·   Cmd (o Ctrl)+Mayús+P: captura

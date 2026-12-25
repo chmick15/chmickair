@@ -144,6 +144,39 @@ namespace ChMickair.Sim.Tests
         }
 
         [Test]
+        public void TheSoaringClimbEndsWithALanding()   // la course finissait dès l'envol (balise de 400 m de rayon, atterrissage à 315 m)
+        {
+            var def = CompetitionCatalog.Find("montee_soaring");
+            var course = CompetitionCatalog.Build(def, TestData.Region);
+            Assert.IsTrue(course.LandToFinish);
+            var goal = course.Gates[course.Gates.Count - 1];
+            foreach (var lvl in new[] { AiLevel.Beginner, AiLevel.Confirmed, AiLevel.Expert })
+            {
+                int arrived = 0, total = 0;
+                for (int seed = 1; seed <= 8; seed++)
+                {
+                    var run = new CompetitionRun(CompetitionKind.Race, course, World(def, seed), CompetitionCatalog.Roster(def, lvl, (ulong)seed), null)
+                    { FullRadiusM = 0f, TimeLimitS = def.TimeLimitS };
+                    run.Begin();
+                    for (int i = 0; i < 1800 * 120 && run.Phase != RunPhase.Finished; i++) run.Step(Dt, i * Dt, null, course.Start);
+                    foreach (var x in run.Entrants)
+                    {
+                        total++;
+                        float d = TaskRules.Horizontal(x.Position.X, x.Position.Z, goal.X, goal.Z);
+                        TestContext.WriteLine($"{lvl} {seed} {x.Name} : {(x.Finished ? "arrivée" : "hors course")}, fini {x.Ended}, à {d:F0} m, vol {x.ShownEndS - x.WalkS:F0} s");
+                        if (!x.Finished) continue;
+                        arrived++;
+                        Assert.IsTrue(x.Landed, "arriver, c'est se poser");
+                        Assert.That(d, Is.LessThanOrEqualTo(def.FinishLandingM));
+                        Assert.That(x.FinishS - x.WalkS, Is.GreaterThan(20.0), "un vrai vol");
+                    }
+                }
+                TestContext.WriteLine($"{lvl} : {arrived} / {total} arrivés");
+                Assert.That(arrived, Is.GreaterThanOrEqualTo(total * 7 / 10), lvl + " : la plupart se posent à l'arrivée");
+            }
+        }
+
+        [Test]
         public void AiTimesIncludeTheirWalk()   // l'arrivée d'une IA = vol simulé + marche estimée
         {
             var def = CompetitionCatalog.Find("montee_soaring");
@@ -158,6 +191,40 @@ namespace ChMickair.Sim.Tests
             }
             foreach (var x in run.Entrants.Where(x => x.Finished))
                 Assert.That(x.FinishS, Is.GreaterThanOrEqualTo(x.WalkS), x.Name + " : arrivée après sa marche");
+        }
+
+        [Test]
+        public void LiveRankingNeverShowsAnArrivalBeforeItsTime()   // recette du 24/12/2026 : les temps d'arrivée s'affichaient dès le départ
+        {
+            var def = CompetitionCatalog.Find("montee_soaring");
+            var course = CompetitionCatalog.Build(def, TestData.Region);
+            var run = new CompetitionRun(CompetitionKind.Race, course, World(def, 3), CompetitionCatalog.Roster(def, AiLevel.Expert, 3), "Vous")
+            { FullRadiusM = 0f, TimeLimitS = def.TimeLimitS };
+            run.Begin();
+            var walker = new Vector3(course.WalkX - 1500f, 0f, course.WalkZ);
+            var seen = new System.Collections.Generic.HashSet<StandingStatus>();
+            int early = 0;
+            for (int i = 0; i < ((int)def.TimeLimitS + 10) * 120 && run.Phase != RunPhase.Finished; i++)
+            {
+                run.StepWalk(Dt, i * Dt, walker, walker);
+                if (i % 600 != 0 || run.Phase != RunPhase.Running) continue;
+                var rows = run.Ranking();
+                Assert.AreEqual(6, rows.Count);
+                foreach (var s in rows)
+                {
+                    if (s.Entrant.IsPlayer) { Assert.AreEqual(StandingStatus.Walking, s.Status, "le joueur n'a pas décollé"); continue; }
+                    seen.Add(s.Status);
+                    if (run.RaceS < s.Entrant.WalkS) { Assert.AreEqual(StandingStatus.Walking, s.Status, s.Entrant.Name + " marche encore"); Assert.AreEqual(0, run.ShownGates(s.Entrant)); }
+                    if (s.Entrant.Finished && run.RaceS < s.Entrant.FinishS) { early++; Assert.That(s.Status, Is.Not.EqualTo(StandingStatus.Finished)); Assert.IsNaN(s.Value); }
+                    if (s.Status == StandingStatus.Finished) Assert.That(s.Value, Is.LessThanOrEqualTo(run.RaceS));
+                }
+            }
+            Assert.That(early, Is.GreaterThan(0), "le cas du défaut est bien passé");
+            Assert.That(seen, Does.Contain(StandingStatus.Walking));
+            Assert.That(seen, Does.Contain(StandingStatus.Flying));
+            Assert.That(seen, Does.Contain(StandingStatus.Finished));
+            Assert.AreEqual(RunPhase.Finished, run.Phase);
+            foreach (var s in run.Ranking().Where(s => s.Entrant.Finished)) Assert.AreEqual(s.Entrant.FinishS, s.Value, "résultat final inchangé");
         }
 
         [Test]

@@ -41,6 +41,10 @@ namespace ChMickair.Sim
         /// <summary>Nombre total de ticks abandonnés à cause du garde-fou (diagnostic).</summary>
         public long DroppedSteps;
 
+        /// <summary>Tournage seulement (1 en jeu) : durée d'un pas, en part de DT. Au ralenti, chaque image filmée avance ainsi du même nombre de pas ;
+        /// avec des pas entiers de 1/120 s, certaines images en recevaient un de plus et l'image sautait.</summary>
+        public double StepScale = 1.0;
+
         // Accumulateur en double (comme le float 64 bits de GDScript).
         double _accumulator;
 
@@ -51,7 +55,8 @@ namespace ChMickair.Sim
             LastSteps = 0;
             if (Paused) return 0;
             _accumulator += Math.Min(delta, MaxFrameDelta) * TimeScale;
-            double dt = 1.0 / TickRate;
+            double dt = StepScale / TickRate;
+            float step = StepScale == 1.0 ? DT : (float)dt;
             while (_accumulator >= dt)
             {
                 if (LastSteps >= MaxStepsPerFrame)
@@ -60,7 +65,7 @@ namespace ChMickair.Sim
                     _accumulator %= dt;
                     break;
                 }
-                Ticked?.Invoke(Tick, DT);
+                Ticked?.Invoke(Tick, step);
                 Tick++;
                 _accumulator -= dt;
                 LastSteps++;

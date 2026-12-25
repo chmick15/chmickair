@@ -73,6 +73,13 @@ namespace ChMickair.Game.Competition
                 if (e.IsPlayer || e.Ai == null) continue;
                 var ai = e.Ai;
                 string model = ai.Entry.WingModel;
+                if (run.AheadOfSchedule(e))
+                {
+                    // Hike & fly : le classement dit « à pied » ou « en vol » selon l'horaire ; la voile, simulée en avance, ne se montre pas.
+                    if (_kin.TryGetValue(ai, out var hk)) { hk.Hide(); _kin.Remove(ai); Spare(_spareKin, model, hk); }
+                    if (_full.TryGetValue(ai, out var hf)) { _full.Remove(ai); if (hf != null) { hf.gameObject.SetActive(false); Spare(_spareFull, model, hf); } }
+                    continue;
+                }
                 if (ai.IsFull && ai.Full != null)
                 {
                     if (_kin.TryGetValue(ai, out var kw)) { kw.Hide(); _kin.Remove(ai); Spare(_spareKin, model, kw); }
@@ -119,8 +126,11 @@ namespace ChMickair.Game.Competition
         /// de 300 m (la voile du joueur reste à chaque image).</summary>
         /// <summary>v28 : à l'écran et près (< 300 m) : une image sur deux ; à l'écran et loin : une sur quatre ; hors champ : une
         /// sur huit (la voile n'est pas vue : seul le pilote reste juste à la reprise).</summary>
+        /// <summary>Tournage des vidéos (PromoCaptures) : toutes les voiles à chaque image, sans allègement. Faux en jeu.</summary>
+        public static bool FullRate;
         public static int LodEvery(Vector3 aiUnity, Paraglider player, bool visible)
         {
+            if (FullRate) return 1;
             if (!visible) return 8;
             if (player == null) return 2;
             var p = player.PilotWorldPosition();

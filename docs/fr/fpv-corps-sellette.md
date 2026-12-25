@@ -99,3 +99,53 @@ Le portage de la proposition (`docs/fr/pilote-ameliore-integration.md`) **n'a pa
 100 % de frein, jambes pendantes qui balancent un peu (bas du cadre) et chevilles légèrement croisées au repos. Mesures `FpvCaptures` avant / après : positions des poings dans le cadre
 identiques (0 % : 0,31/0,10 ; 30 % : 0,32/0,22 ; 60 % : 0,33/0,22 ; 100 % : 0,36/0,13), distance œil-corps inchangée (33,6 cm) ; `BodyCaptures` : toutes les phases ≥ 2 cm (pire 2,1 cm).
 Cocon et sellette de course : jambes inchangées (le fuseau est fixe).
+
+## 8. Vue pilote réaliste, lot 1 (2026-12-24)
+
+> Ce chapitre remplace les valeurs de cadrage des chapitres 5 à 7.
+
+**Explication.** Mesure du défaut : caméra à (0 ; 0,14 ; −0,26 m) des yeux, donc derrière le cou. On voyait l'encolure ouverte, et au neutre les épaules cachaient les poings, alors que le banc
+les disait « dans le cadre » (il ne teste pas ce qui les cache). Nouveaux réglages :
+
+| Réglage | Avant | Maintenant |
+|---|---|---|
+| Recul / hauteur depuis l'œil | −26 cm / +14 cm | −14 cm / 0 |
+| Point de référence | œil calculé | œil du modèle FBX |
+| Regard libre | arc autour du cou | pivot sur place (`ViewBaseLocal`) |
+| Inclinaison | 16° | 18° (figures : 8°), horizon tenu à 70 % jusqu'à 20° de tangage, puis de moins en moins |
+| Champ horizontal par défaut | 110° | 100° |
+| Buste | FBX | `TorsoFp`, lisse et fermé, en vue pilote seulement |
+
+Référence : captures du client du 24/12/2026. Mousquetons en bas, élévateurs en V jusqu'au-dessus de l'horizon, poings à l'extérieur, manches vers les coins, cuisses et vario au centre. Le buste de la vue
+pilote est allongé de 40° de plus qu'en vue extérieure (`FpReclineDeg`) et les épaules reculent derrière les yeux (`FpShoulderBack`).
+
+**Pratique.** Vole en vue pilote (touche V) : regarde en bas, sur les côtés, accélère, freine à fond, pose-toi. Captures : `tools/unity_batch.sh -executeMethod ChMickair.EditorTools.FpvCaptures.Run -captureDir <dossier>` (`-sex woman` pour la pilote).
+
+**Exercice.** Mets le champ de vision à 75° puis à 120° dans les Réglages. Lequel fait paraître les montagnes les plus grandes ? (Réponse : 75°.)
+
+## 9. Mains et sensations, lot 2 (2026-12-24)
+
+**Explication.** La tête est une masse au bout d'un ressort (le cou) : 1,9 Hz, amortissement 0,62. `HeadMotion.Step` reçoit seulement des grandeurs de la simulation : changement de vitesse du
+pilote, G, vitesse de virage, variation du vent. Bornes : 5,5 cm, menton 4,5°, regard dans le virage 12°, frémissement 0,35°. Mesures en vol : 3,4 cm sous 1,9 G en thermique, 5,4° de regard dans le virage, 3,3 cm au posé.
+
+**Pratique.** Réglages → Affichage → « Vue pilote ». Vole en thermique avec « Mouvements de tête » à 0 %, puis à 100 %.
+
+**Exercice.** À quoi sert de couper l'anticipation du virage quand le joueur tourne la tête à la souris ? (Réponse : sinon le jeu et le joueur bougeraient la vue en même temps.)
+
+## 10. Matières, lot 3 (2026-12-24)
+
+**Explication.** À 30 cm des yeux, une couleur unie paraît en plastique. Le relief vient de textures calculées par le jeu (aucun fichier, aucune licence) : plis, coutures, ripstop pour le buste (1024 px, une tuile = tout le buste),
+plis répétés pour les manches et le pantalon, chevrons pour les sangles. Le vario garde une valeur moyenne par seconde et dessine 30 barres : au-dessus de la ligne, ça monte.
+
+**Pratique.** Fais trois tours dans un thermique et lis l'historique du vario : le côté du cercle qui monte le mieux se voit dans les barres.
+
+**Exercice.** Pourquoi réserver une cascade d'ombres aux 12 premiers mètres ? (Réponse : une carte d'ombres a un nombre fixe de pixels ; étalée sur 50 m, l'ombre d'une sangle de 2 cm disparaît.)
+
+## 11. Ambiance, lot 4 (2026-12-24)
+
+**Explication.** Le vent relatif vient de la direction de vol. `PilotEarLaw` compare cette direction au regard : de face, le son est centré ; tête tournée à gauche, l'oreille droite prend le vent (plus fort, plus clair) ; nuque au vent,
+c'est plus sourd. Les grincements suivent une réserve d'énergie : chaque variation de G ou d'appui la remplit, le temps la vide ; au-dessus du seuil, un grincement part (0,7 s d'écart au moins).
+
+**Pratique.** Au casque audio, vole droit et tourne lentement la tête à gauche, puis à droite. Fais ensuite quelques wing-overs et écoute la sellette.
+
+**Exercice.** Pourquoi la sellette reste-t-elle muette en virage stable à 2 G ? (Réponse : la charge est forte mais ne change pas.)

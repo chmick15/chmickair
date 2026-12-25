@@ -205,9 +205,9 @@ namespace ChMickair.Game.UI
             DialogScrim(_display);
             // Une seule colonne dans une zone défilante, à toutes les tailles de texte (comme Réglages) : le titre du panneau
             // reste en haut, le contenu défile dans la zone.
-            float H = PanelH - 24f, dx = (PanelW - DisplayW) / 2f, dy = (PanelH - H) / 2f;
+            float H = PanelH - 40f, dx = (PanelW - DisplayW) / 2f, dy = (PanelH - H) / 2f;
             DialogPanel(_display, "Dialogue", "GFX_TITLE", dx, dy, DisplayW, H, 5);
-            const float zoneY = 56f, colX = 40f, colW = DisplayW - 110f, contentH = 700f;
+            const float zoneY = 56f, colX = 40f, colW = DisplayW - 110f, contentH = 640f;
             float zoneH = H - zoneY - 76f;
             var content = ScrollZone(_display, dx, dy + zoneY, DisplayW, zoneH, contentH);
             var sr = content.parent.GetComponent<ScrollRect>();
@@ -226,21 +226,20 @@ namespace ChMickair.Game.UI
             _vsyncCheck = UiKit.ToggleRow(content, "", UiTheme.Size(TextSize.Body), V(colX, 334f), colW, GameSettings.VSync, on => GameSettings.SetVSync(on), 52f);
             var fpsNote = UiKit.Paragraph(content, "NoteIps", UiTheme.Size(TextSize.Caption), UiTheme.TextMuted, TL, TL, V(colX, 396f), colW);
             _texts.Add((fpsNote, "GFX_FPS_NOTE"));
-            // Accessibilité (v20) : taille du texte (tout l'écran suit), réduire les effets, palette daltonienne.
+            // Accessibilité (v20) : taille du texte (tout l'écran suit), réduire les effets.
             var lblText = UiKit.Label(content, "LibelleTaille", "", UiTheme.Size(TextSize.Body), UiTheme.TextSecondary, TextAlignmentOptions.MidlineLeft, TL, TL, V(colX, 448f), new Vector2(colW, 24f));
             _texts.Add((lblText, "MENU_TEXT_SIZE"));
             _textSize = new UiKit.Picker(content, TL, TL, V(colX, 476f), colW, new[] { "" }, 0, i => GameSettings.SetTextScaleIndex(i));
             _reduceFx = UiKit.ToggleRow(content, "", UiTheme.Size(TextSize.Body), V(colX, 538f), colW, GameSettings.ReduceEffects, on => GameSettings.SetReduceEffects(on), 52f);
-            _colorBlind = UiKit.ToggleRow(content, "", UiTheme.Size(TextSize.Body), V(colX, 600f), colW, GameSettings.ColorBlind, on => GameSettings.SetColorBlind(on), 52f);
 
             _displayClose = DialogButton(_display, "GFX_CLOSE", Role.Normal, V(dx + (DisplayW - 200f) / 2f, dy + H - 60f), new Vector2(200f, 42f), () => HideDisplay());
 
             foreach (var item in new Selectable[] { _winSize.Button, _fpsLimit.Button, _fullscreenCheck.Button, _vsyncCheck.Button, _textSize.Button,
-                                                    _reduceFx.Button, _colorBlind.Button })
+                                                    _reduceFx.Button })
                 UiKit.AddScrollFollow(item, sr);
             // Une colonne : haut et bas (flèches, manette) suivent l'ordre des lignes.
             var chain = new Selectable[] { _winSize.Button, _fpsLimit.Button, _fullscreenCheck.Button, _vsyncCheck.Button, _textSize.Button,
-                                           _reduceFx.Button, _colorBlind.Button, _displayClose };
+                                           _reduceFx.Button, _displayClose };
             for (int i = 0; i < chain.Length; i++)
                 UiKit.Link(chain[i], i > 0 ? chain[i - 1] : null, i < chain.Length - 1 ? chain[i + 1] : null, null, null);
             _display.gameObject.SetActive(false);
@@ -291,9 +290,6 @@ namespace ChMickair.Game.UI
             _reduceFx.On = GameSettings.ReduceEffects;
             UiKit.Refresh(_reduceFx);
             UiKit.SetText(_reduceFx.Text, Loc.Get("MENU_REDUCE_FX"));
-            _colorBlind.On = GameSettings.ColorBlind;
-            UiKit.Refresh(_colorBlind);
-            UiKit.SetText(_colorBlind.Text, Loc.Get("MENU_COLORBLIND"));
             string preset = Capitalize(Loc.Get(GameSettings.QualityKeys[GameSettings.EffectivePreset]));
             UiKit.SetText(_displayCurrent, Loc.F("GFX_CURRENT", preset));
         }
@@ -425,6 +421,7 @@ namespace ChMickair.Game.UI
                 text = Loc.F("SAVE_MANUAL_DONE", DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture));
                 if (_owner.CurrentMode != ValleyBootstrap.PlayMode.Hike) text += "  ·  " + Loc.Get("SAVE_MANUAL_FLIGHT");
             }
+            else if (!PlayerInventory.Shared.CanPersist) text = Loc.Get("SAVE_ONLINE_FROZEN");
             else text = PlayerInventory.LastError != "" ? Loc.F("SAVE_WRITE_FAILED", PlayerInventory.LastError) : Loc.Get("SAVE_NOTICE_BLOCKED");
             SaveStatus(text, ok ? Good : Warn);
             SaveFlash.ShowMessage(text, ok ? 4f : 6f);

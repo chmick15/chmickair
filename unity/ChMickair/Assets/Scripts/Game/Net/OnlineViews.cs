@@ -50,6 +50,7 @@ namespace ChMickair.Game.Net
         {
             if (round == null || round.Run == null) return;
             var region = round.Region;
+            int phase = 0;
             foreach (var p in round.Pilots)
             {
                 if (p.IsLocal) continue;
@@ -69,6 +70,10 @@ namespace ChMickair.Game.Net
                     _humans[p] = h;
                 }
                 var pos = Conv.ToUnity(p.Glider.PilotWorldPosition());
+                // Même cadence allégée que les concurrents du solo (recette du 23/12/2026 : à 6, chaque voile était refaite à chaque image).
+                h.View.UpdateEvery = CompetitorViews.LodEvery(pos, round.Local?.Glider, h.View.VisibleLastFrame);
+                h.View.UpdatePhase = phase++;
+                if (h.View.Wing != null && h.View.Wing.Soft != null) h.View.Wing.Soft.SubstepCap = 1;
                 h.Label.transform.position = pos + Vector3.up * LabelAboveM;
                 if (_cam != null) h.Label.transform.rotation = _cam.transform.rotation;   // face à la caméra
             }

@@ -255,6 +255,8 @@ Une parakite a une course de frein courte : elle décroche tôt (40 à 60 cm de 
 
 Avec une Nanard Mini à plus de 150 m sol, décroche-la (Maj et les deux freins), compte jusqu'à deux, puis lâche tout. Note le temps jusqu'au retour en vol normal (il doit rester sous 5 s) et l'altitude perdue. Recommence en amortissant la ressource avec 30 % de frein : la voile doit se calmer plus vite, sans un deuxième décrochage.
 
+**Et avec les autres voiles ?** Même geste (depuis le 24/12/2026) : lâche tout. La voile pique, reprend sa vitesse et se rouvre seule, en 3 s le plus souvent, 8 s au pire : garde de la hauteur. L'écran affiche « DÉCROCHAGE · relâche les freins », puis « la voile reprend ».
+
 ## 10. Commander sa voile
 
 ### 🧠 Explication

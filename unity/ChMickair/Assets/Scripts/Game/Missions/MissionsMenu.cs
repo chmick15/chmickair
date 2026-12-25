@@ -30,9 +30,9 @@ namespace ChMickair.Game.Missions
 
         // v19 : la liste n'affiche qu'une section à la fois (École, Missions ou Compétitions) : sous-onglets en haut de la liste.
         // Kit (lot 8, phase 2) : sous-onglets sur toute la page (828 px), liste à gauche, fiche à droite, sous la ligne des onglets.
-        // La liste (ViewH) laisse la place à l'objectif et aux idées de pièces sous elle ; page de 362 px.
+        // La liste (ViewH) laisse la place à l'objectif et aux idées de pièces sous elle ; page de 596 px.
         // Retour client du 14/12/2026 : liste plus large (noms de leçons entiers, retour à la ligne), état sur sa propre ligne.
-        const float ColW = 480f, Col2 = 512f, PageW = 908f, SubH = 40f, ViewH = 208f, ViewY = 104f, RowH = 64f, RowStep = 72f;
+        const float ColW = 480f, Col2 = 512f, PageW = 908f, SubH = 40f, ViewH = 444f, ViewY = 104f, RowH = 64f, RowStep = 72f;
         const int FactCount = 16;   // chantier 1b : objectifs, voile conseillée et déblocages s'ajoutent aux faits d'une leçon
         enum Section { School = 0, Missions = 1, Competitions = 2, Stages = 3 }   // v30 : Stages, quatrième sous-onglet
         static readonly string[] SectionKeys = { "MS_SECTION_SCHOOL", "MS_SECTION_MISSIONS", "MS_SECTION_COMP", "MS_SECTION_STAGES" };
@@ -59,7 +59,7 @@ namespace ChMickair.Game.Missions
         TextMeshProUGUI _name, _brief, _info, _startLabel, _next, _tips;
         RectTransform _fiche;                       // zone de la fiche (défilante, v20)
         // Fiche : sous les sous-onglets (FicheTop), 390 px de large pour que la barre de défilement reste dans le panneau.
-        const float FicheTop = 56f, FicheW = 388f, FicheH = 296f, RestH = 296f, FW = FicheW - 16f;   // FW : largeur des textes de la fiche (la barre de défilement reste à côté, V33-LISIBILITE)   // fiche jusqu'au bas de la page (56 + 296 = 352, lot V33)
+        const float FicheTop = 56f, FicheW = 388f, FicheH = 540f, RestH = 540f, FW = FicheW - 16f;   // FW : largeur des textes de la fiche (la barre de défilement reste à côté, V33-LISIBILITE)   // fiche jusqu'au bas de la page (56 + 296 = 352, lot V33)
         Button _tipsBtn, _tipsClose;
         TextMeshProUGUI _tipsTitle;
         RectTransform _tipsPanel;   // v20 : volet des idées de pièces (ouvert par _tipsBtn)

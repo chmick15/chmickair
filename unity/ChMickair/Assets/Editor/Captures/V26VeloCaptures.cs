@@ -73,13 +73,15 @@ namespace ChMickair.EditorTools
             if (flat.Count == 0) flat = Spots(w, 0f, 0.04f, false);
             if (!Segment(boot, flat, "plat 5 s", 5f)) return;
             DumpIk();
-            Shot(boot, "v26_velo_de_cote", SideView);
+            // La peau du pilote n'est recalculée qu'une fois par lancement en mode batch : -pousse ne photographie que le vélo poussé.
+            bool pushOnly = Arg("-pousse") != null;
+            if (!pushOnly) Shot(boot, "v26_velo_de_cote", SideView);
 
             // 4. Montée à 15 % : 5 s, vue de dos.
             var climb = Spots(w, 0.14f, 0.16f, true, 5);
             if (climb.Count == 0) climb = Spots(w, 0.14f, 0.16f, false, 5);
             if (!Segment(boot, climb, "montée 15 % 5 s", 5f)) return;
-            Shot(boot, "v26_velo_de_dos_roulant", RearView);
+            if (!pushOnly) Shot(boot, "v26_velo_de_dos_roulant", RearView);
 
             // 5. Montée à 30 % : au-delà de 25 %, le pilote pousse le vélo à la main.
             var steep = Spots(w, 0.28f, 0.34f, false);
@@ -97,9 +99,18 @@ namespace ChMickair.EditorTools
             Vector3 p = hk.position + Vector3.up * 0.9f;
             boot.Cam.transform.position = p + hk.right * 3.0f + Vector3.up * 0.4f;
             boot.Cam.transform.LookAt(p);
-            var tex = HudCapture.Frame(boot.Cam, W, H);
-            File.WriteAllBytes(Path.Combine(_dir, "marche_controle_cote.png"), tex.EncodeToPNG());
-            UnityEngine.Object.DestroyImmediate(tex);
+            int.TryParse(Arg("-marche"), out int steps);
+            for (int i = 0; i < 14 * steps; i++) boot.Frame(Dt, new PlayInput { Move = new Vector2(0f, 1f) });   // instant du pas
+            {
+                int n = steps;
+                for (int i = 0; i < 1; i++) boot.Frame(Dt, new PlayInput { Move = new Vector2(0f, 1f) });
+                p = hk.position + Vector3.up * 0.2f;
+                boot.Cam.transform.position = p + hk.right * 2.4f + Vector3.up * 0.3f;
+                boot.Cam.transform.LookAt(p);
+                var tex = HudCapture.Frame(boot.Cam, W, H);
+                File.WriteAllBytes(Path.Combine(_dir, "marche_controle_cote" + n + ".png"), tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
             Debug.Log("[v26vélo] contrôle marche : vitesse " + boot.Walker.Speed.ToString("0.00") + " m/s");
         }
 
@@ -253,6 +264,13 @@ namespace ChMickair.EditorTools
             var hiker = HikerView.Current;
             if (bike == null || hiker == null) { Debug.LogError("[v26vélo] " + name + " : vélo ou randonneur absent."); return; }
             view(bike.transform, hiker.transform, boot.Cam);
+            Debug.Log("[v26vélo] " + name + " : roulant " + hiker.Riding + ", poussé " + boot.Walker.Pushing + ", écart randonneur - vélo " + (hiker.transform.position - bike.transform.position).ToString("0.00")
+                      + ", inclinaison " + hiker.transform.eulerAngles.ToString("0"));
+            foreach (var n in new[] { "ThighL", "ShinL", "FootL", "UpperArmL", "HandL", "ThighR", "ShinR", "FootR" })
+            {
+                var t = hiker.transform.Find(n);
+                if (t != null) Debug.Log("[v26vélo]   " + n + " " + t.localPosition.ToString("0.00"));
+            }
             var tex = HudCapture.Frame(boot.Cam, W, H);
             File.WriteAllBytes(Path.Combine(_dir, name + ".png"), tex.EncodeToPNG());
             UnityEngine.Object.DestroyImmediate(tex);

@@ -45,12 +45,8 @@ oblige à ajouter sa ligne.
 
 ## Défaut ouvert
 
-- **Grand Décollage du Cross (`deco_cross`, défi `precision_cross`)** : par air calme ou faible (« blue_morning », « calm », « cross_day »),
-  la pente (10° qui s'aplatit à 70 m) ne fait pas décoller la voile de départ : elle quitte le sol puis retouche (posé), même sans
-  arbre. Le point à 40 m à l'est (cap 180°, pente 22°) décolle en relief brut, mais le relief fin est cuit autour du point actuel
-  (`TerrainRefiner`, zone de 120 m) : un déplacement demande une nouvelle cuisson (`tools/bake_region.sh`), hors de ce lot. À faire
-  par le level design. Le cas `EveryGroundStartTakesOffAndClimbsClearOfTheTrees(deco_cross, blue_morning)` est ignoré avec cette raison
-  (à réactiver après la correction).
+- **Grand Décollage du Cross (`deco_cross`, défi `precision_cross`) : corrigé le 24/12/2026.** Déplacé de 100 m vers l’est (−4300 ; −8350), cap 200°, relief fin recuit
+  (`tools/bake_terrain.sh --local deco_cross --no-dune`). Les cas ignorés sont réactivés.
 
 - **Leçon `spf_court` (lot V33-LECONS)** : un pilote passif la réussit (décollage court au clavier, puis posé n'importe où). L'action
   exigée est le décollage en moins de 45 m ; le posé n'a pas de zone. Signalé au lot V33-LECONS (non modifié ici), exemption écrite.
@@ -103,7 +99,7 @@ reportés dans le registre du test global.
 |---|---|---|---|
 | dist_alpages_3, dist_brise_4, dist_cumulus_6 | décoller à pied, 3 à 6 km | réel (pilote scripté) | OK ; **le pilote passif réussit aussi** (plané droit) : exemption écrite, le plané est une façon légitime de faire une distance |
 | gates_cumulus, gates_brise, aller_retour_cumulus | balises de 400 m dans l'ordre | réel | OK |
-| hike_soaring (Chusín) | monter à pied 55 min, puis la balise de 60 m | réel (vol) + `ThePlayerMustWalkToTheTakeOffBeforeFlying` | OK ; le vol seul est un plané droit (exemption : l'action est la marche, sans elle le vol échoue, `HikeAndFlyIsNotValidatedWithoutTheWalk`) |
+| hike_soaring (Chusín) | monter à pied 55 min, puis se poser à moins de 100 m du but (24/12 ; avant : balise de 60 m) | réel (vol) + `ThePlayerMustWalkToTheTakeOffBeforeFlying` | OK ; posé joué par un pilote virtuel (`HikeAndFlyEndsWithALandingAfterTheWalk`) ; sans la marche, le vol échoue (`HikeAndFlyIsNotValidatedWithoutTheWalk`) |
 | precision_saint_aile, precision_port, precision_ecole, precision_acro | posé à 35 m | calcul (`MissionFeasibilityTests`) | OK calc. (pilote scripté non concluant : posé trop loin ou arbre à l'approche) |
 | precision_cross | posé à 35 m | — | **défaut ouvert** (décollage) |
 | gates_alpages, dist_venturi_8 | balises / 8 km par vent post-frontal | calcul | OK calc. |

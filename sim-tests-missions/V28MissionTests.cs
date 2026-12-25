@@ -66,7 +66,7 @@ namespace ChMickair.Sim.Tests
         [Test]
         public void VenturiPhotoNeedsAMeasuredThermalAboveTheCross()
         {
-            // Survol du Mont Venturi (2 805 m + 60 m = 2 866 m) depuis le Grand Décollage du Cross (2 040 m) : il faut une
+            // Survol du Mont Venturi (2 805 m + 60 m = 2 866 m) depuis le Grand Décollage du Cross (2 053 m) : il faut une
             // ascendance mesurée, plus forte que la chute de la voile école, dans 2 500 m du Cross, à l'altitude du sommet,
             // à au moins un tiers des instants (préréglage « cross_day », 12 h, comme les missions du Cross).
             var r = TestData.Region;

@@ -433,12 +433,13 @@ namespace ChMickair.Game.UI
                 // la zone est centrée et le cadre la tient avec une marge (la largeur compte aussi : deux chaussures côte à côte).
                 float h = b.size.y;
                 float low, high;
-                if (_shot == GearShot.Head) { low = b.max.y - 0.26f * h; high = b.max.y + 0.02f * h; }
+                if (_shot == GearShot.Head) { low = b.max.y - 0.26f * h; high = b.max.y + 0.02f * h; if (_look.HeadwearInstead && _look.Styles.Headwear == ChMickair.Sim.ClothingStyle.HeadNone) high += 0.07f * h; }   // tête nue : la boîte s'arrête aux os, sous les cheveux
                 else if (_shot == GearShot.Legs) { low = b.min.y - 0.02f * h; high = b.min.y + 0.52f * h; }
                 else { low = b.min.y - 0.02f * h; high = b.min.y + 0.2f * h; }
-                float half = Mathf.Max(0.5f * (high - low), b.extents.x);
+                // La tête se cadre sur sa hauteur seule : la largeur du pilote (bras, commandes) la rendait minuscule, surtout pour la pilote.
+                float half = _shot == GearShot.Head ? 0.5f * (high - low) : Mathf.Max(0.5f * (high - low), b.extents.x);
                 _focus = new Vector3(b.center.x, 0.5f * (low + high), b.center.z);
-                _dist = Mathf.Max(0.3f, half) / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * ZoneMargin;
+                _dist = Mathf.Max(_shot == GearShot.Head ? 0.2f : 0.3f, half) / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad) * ZoneMargin;
                 _framed = true;
                 return;
             }
@@ -518,6 +519,7 @@ namespace ChMickair.Game.UI
         static void Kill(UnityEngine.Object o)
         {
             if (o == null) return;
+            if (o is GameObject g) g.SetActive(false);   // hors du rendu et du cadrage tout de suite : Destroy n'agit qu'en fin d'image
             if (Application.isPlaying) UnityEngine.Object.Destroy(o);
             else UnityEngine.Object.DestroyImmediate(o);
         }

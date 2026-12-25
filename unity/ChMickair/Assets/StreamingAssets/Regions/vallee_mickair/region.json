@@ -185,15 +185,15 @@
 			"z": -1500.0
 		},
 		{
-			"alt": 2040.2,
-			"heading_deg": 185.8,
+			"alt": 2052.6,
+			"heading_deg": 200.0,
 			"id": "deco_cross",
 			"name": "Grand Décollage du Cross",
 			"secret": false,
-			"slope_deg": 16.9,
+			"slope_deg": 18.2,
 			"type": "takeoff",
-			"x": -4400.0,
-			"y": 2040.2,
+			"x": -4300.0,
+			"y": 2052.6,
 			"z": -8350.0
 		},
 		{
@@ -5867,6 +5867,8 @@
 			"length_m": 7867,
 			"name": "Montée du Cross",
 			"points": [
+				-4300.0,
+				-8350.0,
 				-4400.0,
 				-8350.0,
 				-4400.0,
@@ -6975,6 +6977,6 @@
 		"erode": true,
 		"detail_amp_max": 52,
 		"seed": 4242,
-		"bake_seconds": 109
+		"bake_seconds": 61
 	}
 }

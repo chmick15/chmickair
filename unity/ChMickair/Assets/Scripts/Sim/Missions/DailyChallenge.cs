@@ -123,7 +123,7 @@ namespace ChMickair.Sim
                 var b = MissionCatalog.Find(model.BaseId);
                 if (b == null) return null;
                 d.BaseId = b.Id; d.Kind = b.Kind; d.Launch = b.Launch; d.WalkFrom = b.WalkFrom; d.Target = b.Target; d.GatePois = b.GatePois;
-                d.TargetM = b.TargetM; d.Preset = b.Preset; d.Hour = b.Hour; d.GateRadiusM = b.GateRadiusM; d.NameKey = b.NameKey; d.BriefKey = b.BriefKey;
+                d.TargetM = b.TargetM; d.Preset = b.Preset; d.Hour = b.Hour; d.GateRadiusM = b.GateRadiusM; d.LandToFinish = b.LandToFinish; d.NameKey = b.NameKey; d.BriefKey = b.BriefKey;
                 return d;
             }
             d.Kind = model.Kind; d.Launch = model.Launch; d.GatePois = model.GatePois; d.TargetM = model.TargetM; d.Preset = model.Preset;

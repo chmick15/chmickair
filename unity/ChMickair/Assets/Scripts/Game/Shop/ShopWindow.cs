@@ -108,6 +108,7 @@ namespace ChMickair.Game.Shop
                                   TextAlignmentOptions.MidlineLeft, UiTheme.TextPrimary);
             _greet = Fit(Widgets.Text(_panel, "Accueil du vendeur", "", TextSize.Caption, TL, TL, new Vector2(Pad, GreetY), new Vector2(PanelW - 2f * Pad, 26f),
                                       TextAlignmentOptions.MidlineLeft, UiTheme.TextSecondary));
+            OneLine(_greet);   // à 150 %, deux lignes recouvraient le titre et les onglets
 
             _tabs = HikeFlyUi.Row(_panel, "Onglets", 8f);
             _tabs.anchorMin = _tabs.anchorMax = _tabs.pivot = TL;
@@ -137,7 +138,7 @@ namespace ChMickair.Game.Shop
                 int idx = i;
                 _views[i] = Widgets.Button(_previewC, "", Role.Normal, TL, TL, new Vector2(8f + (i % 2) * (PreviewW / 2f - 4f), -(vy + (i / 2) * 36f)),
                                            new Vector2(PreviewW / 2f - 12f, 32f), () => PickView(ViewShots[idx]), TextSize.Caption);
-                UiKit.Shrinkable(_views[i].GetComponentInChildren<TMP_Text>(), 0.7f);
+                OneLine(_views[i].GetComponentInChildren<TMP_Text>());   // « Piloto entero » débordait de son bouton à 150 %
             }
             _under = Widgets.Button(_previewC, "", Role.Normal, TL, TL, new Vector2(8f, -(vy + 72f)), new Vector2(PreviewW - 16f, 32f), ToggleUnder, TextSize.Caption);
             _try = Widgets.Button(_previewC, "", Role.Normal, TL, TL, new Vector2(8f, -(vy + 112f)), new Vector2(PreviewW - 16f, 40f), ToggleTry, TextSize.Body);
@@ -162,9 +163,17 @@ namespace ChMickair.Game.Shop
             Fit(_msg);
             _keys = Fit(Widgets.Text(_panel, "Aide touches", "", TextSize.Caption, TL, TL, new Vector2(Pad, -(BodyTop + BodyH + 40f)), new Vector2(PanelW - 2f * Pad - 232f, 26f),
                                      TextAlignmentOptions.MidlineLeft, UiTheme.TextMuted));
+            OneLine(_keys);
             _close = Widgets.Button(_panel, "", Role.Normal, TR, TR, new Vector2(-Pad, -(BodyTop + BodyH + 12f)), new Vector2(216f, 48f), close, TextSize.Body);
 
             SetVisible(false);
+        }
+
+        /// <summary>Une seule ligne, réduite à la largeur de sa place.</summary>
+        static void OneLine(TMP_Text t)
+        {
+            UiKit.Shrinkable(t, 0.5f, true);
+            t.textWrappingMode = TextWrappingModes.NoWrap;
         }
 
         public bool Visible => _visible;

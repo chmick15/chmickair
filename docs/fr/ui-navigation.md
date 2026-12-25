@@ -44,11 +44,11 @@ Aucun nom tronqué « … » : retour à la ligne ou colonne unique.
 - **Le défilement suit le clavier et la manette, pas la souris** (`UiKit.ScrollFollow`, `MenuNavigation.ShouldRevealOnSelect`) : un clic ou un
   glissement sur un curseur laisse la page où elle est. Même suivi sur Réglages, Pilotage, Missions, Équipement, Aller à, boutique et sac.
 - **À l'ouverture, « Reprendre » (action principale, accent) est sélectionné** quand une partie est en cours (Entrée reprend le jeu) ; sinon l'onglet courant.
-- **Réglages** : barre de sections **Jeu / Son / Affichage / Pilote et code** au-dessus de la page défilante ; ← → entre sections, Entrée défile
-  jusqu'à la section (en place, le focus reste sur la section), ↓ entre dans les réglages, ↑ remonte à l'onglet. Un seul Échap par niveau (`MenuStack`).
+- **Réglages** : barre de sections **Jeu / Son / Affichage / Pilote et code** ; une seule section affichée à la fois (2026-12-24). ← → entre sections,
+  ↓ entre dans les réglages, ↑ remonte à la section. Un seul Échap par niveau (`MenuStack`).
 - **Musique** : l'onglet Réglages joue la piste du jeu (aperçu) quand la musique est allumée ; « Musique : Automatique / piste » juste sous le volume.
-- Limite connue : la colonne de navigation à gauche (Reprendre / Aller à / … / Quitter) n'est pas faite : la mise en page à deux colonnes de 440 px de
-  chaque onglet (≈ 70 constantes de largeur, Missions comprises) n'y tient pas sans réécriture ; les onglets restent en haut.
+- **Colonne d'onglets à gauche** (2026-12-24, demande de la recette) : les onglets sont empilés à gauche du volet (1200 × 672), la page à droite ; ↑ ↓
+  changent d'onglet, → entre dans la page, ← en revient. Mesures : `Sim/Hud/MenuMetrics`.
 
 ## 6. Tick de focus et aide contextuelle (bloc 5, 2026-12-15)
 

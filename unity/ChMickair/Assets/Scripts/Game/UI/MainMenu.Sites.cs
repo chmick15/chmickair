@@ -76,8 +76,8 @@ namespace ChMickair.Game.UI
             if (_firstSite != null) UiKit.Link(_resumeRow, null, _firstSite, null, null);
             if (_sitesViewport == null || _sitesFade == null || _sitesBar == null) return;
             // Zone de la liste : sous la ligne (vy) ou, sans ligne, à sa place, un ResumeRowH plus haute.
-            const float vw = ContentW - 14f, vh = SitesViewH - ResumeRowH, vy = 96f + ResumeRowH;
-            float top = hasPlace ? vy : 96f, h = hasPlace ? vh : vh + ResumeRowH;
+            const float vw = ContentW - 14f, vh = SitesViewH - ResumeRowH, vy = SitesTop + ResumeRowH;
+            float top = hasPlace ? vy : SitesTop, h = hasPlace ? vh : vh + ResumeRowH;
             UiKit.Move(_sitesViewport, V(0f, top));
             UiKit.Resize(_sitesViewport, new Vector2(vw, h));
             UiKit.Move(_sitesFade, V(0f, top + h - 44f));
@@ -103,13 +103,13 @@ namespace ChMickair.Game.UI
         {
             // Une seule région (la Vallée) : pas de sélecteur. Le but du jeu en trois lignes (v19), l'indice, puis la liste des sites.
             var pitch = UiKit.Paragraph(page, "But du jeu", UiTheme.Size(TextSize.Caption), UiKit.Soft, TL, TL, V(0f, 0f), ContentW);
-            pitch.rectTransform.sizeDelta = new Vector2(ContentW, 66f);   // v24 : trois lignes (sinon 40 px : réduit à 150 %)
+            pitch.rectTransform.sizeDelta = new Vector2(ContentW, 72f);   // v24 : trois lignes (sinon 40 px : réduit à 150 %)
             _texts.Add((pitch, "MENU_PITCH"));
-            _sitesHint = UiKit.Label(page, "Indice", "", UiTheme.Size(TextSize.Caption), UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(0f, 68f), new Vector2(ContentW, 22f));
+            _sitesHint = UiKit.Label(page, "Indice", "", UiTheme.Size(TextSize.Caption), UiKit.Muted, TextAlignmentOptions.MidlineLeft, TL, TL, V(0f, 78f), new Vector2(ContentW, 22f));
             _texts.Add((_sitesHint, "MENU_SITES_HINT"));
-            const float vw = ContentW - 14f, vh = SitesViewH - ResumeRowH, vy = 96f + ResumeRowH;
+            const float vw = ContentW - 14f, vh = SitesViewH - ResumeRowH, vy = SitesTop + ResumeRowH;
             // Reprise (v19) : « Reprendre où tu étais (<lieu>) » en tête de « Aller à… » ; grisée hors de la marche.
-            _resumeRow = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, 94f), new Vector2(vw, 40f), () => ResumeRequested?.Invoke());
+            _resumeRow = UiKit.Button(page, "", UiTheme.Size(TextSize.Body), TL, TL, V(0f, SitesTop - 2f), new Vector2(vw, 40f), () => ResumeRequested?.Invoke());
             _resumeText = _resumeRow.GetComponentInChildren<TextMeshProUGUI>();
             Widgets.Style(_resumeRow, Role.Primary);   // kit : action à retenir (accent or)
             var viewport = UiKit.Obj(page, "Zone", TL, TL, V(0f, vy), new Vector2(vw, vh));
@@ -263,8 +263,12 @@ namespace ChMickair.Game.UI
                 if (row.Secret && !_discovered(poi))
                 {
                     // Secret non découvert : carte verrouillée (cadenas, condition écrite), sans action ; hors de la chaîne ↑/↓.
-                    var locked = Widgets.StatusCard(_sitesContent, "???", Loc.Get("V33L_SECRET_LOCKED"), ItemStatus.Locked, null, false,
-                                                    TL, TL, V(x, cy), new Vector2(w, SiteCardH), () => { });
+                    // Texte agrandi : même carte que les autres lieux (une ligne par texte) ; la carte d'état passait sur la suivante.
+                    var locked = Stacked
+                        ? Widgets.ListCard(_sitesContent, "???", Loc.Get("V33L_SECRET_LOCKED"), null, IconKind.Padlock, UiTheme.TextMuted, false,
+                                           TL, TL, V(x, cy), new Vector2(w, SiteCardH), () => { })
+                        : Widgets.StatusCard(_sitesContent, "???", Loc.Get("V33L_SECRET_LOCKED"), ItemStatus.Locked, null, false,
+                                             TL, TL, V(x, cy), new Vector2(w, SiteCardH), () => { });
                     UiKit.SetInteractable(locked, false);
                     KeepReadableWhenDisabled(locked);
                     _sitesWidgets.Add(locked.gameObject);

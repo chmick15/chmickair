@@ -245,6 +245,7 @@ namespace ChMickair.Game.HikeFly
         /// <summary>Supprime les enfants d'une colonne (reconstruction du contenu).</summary>
         public static void Clear(Transform t)
         {
+            if (t == null) return;   // fenêtre déjà détruite (menus reconstruits) : rien à vider
             var list = new List<GameObject>();
             foreach (Transform c in t) list.Add(c.gameObject);
             foreach (var go in list)

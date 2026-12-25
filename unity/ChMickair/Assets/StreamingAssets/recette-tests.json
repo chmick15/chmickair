@@ -1,0 +1,1634 @@
+{
+ "sections": [
+  {
+   "titre": "Écran titre",
+   "cas": [
+    {
+     "id": "titre-01",
+     "titre": "Bouton « Continuer »",
+     "comment": "Jouer une partie, Échap › Quitter vers le titre, cliquer « Continuer ».",
+     "attendu": "La partie reprend à l'endroit sauvegardé. Sans sauvegarde : bouton absent ou grisé."
+    },
+    {
+     "id": "titre-02",
+     "titre": "Bouton « Recommencer »",
+     "comment": "Sur le titre avec une partie existante, cliquer « Recommencer ».",
+     "attendu": "Une confirmation demande d'effacer la progression ; « Non » ne change rien."
+    },
+    {
+     "id": "titre-03",
+     "titre": "Bouton « Langue »",
+     "comment": "Cliquer « Langue » trois fois (fr, en, es, fr).",
+     "attendu": "Les textes du titre changent à chaque clic, sans chevauchement."
+    },
+    {
+     "id": "titre-04",
+     "titre": "Bouton « Crédits »",
+     "comment": "Cliquer « Crédits », puis Échap.",
+     "attendu": "Les crédits sont lisibles ; Échap revient au titre."
+    },
+    {
+     "id": "titre-05",
+     "titre": "Bouton « Quitter »",
+     "comment": "Cliquer « Quitter », puis « Annuler » ; relancer et cliquer « Quitter » « Oui ».",
+     "attendu": "Annuler reste sur le titre ; Oui ferme le jeu."
+    },
+    {
+     "id": "titre-06",
+     "titre": "Navigation souris, clavier et manette",
+     "comment": "Souris sur les 5 boutons ; Tab puis Entrée ; stick et bouton A à la manette.",
+     "attendu": "Chaque bouton est atteint, le focus est visible en or."
+    },
+    {
+     "id": "titre-07",
+     "titre": "Logo et fond sans chevauchement à 150 %",
+     "comment": "Échap › Réglages › Taille du texte : 150 % ; revenir au titre.",
+     "attendu": "Logo et boutons ne se chevauchent pas."
+    },
+    {
+     "id": "titre-08",
+     "titre": "Aucun libellé tronqué dans les 3 langues",
+     "comment": "Passer le titre en FR, EN puis ES.",
+     "attendu": "Aucun libellé coupé, aucune clé de texte brute."
+    }
+   ]
+  },
+  {
+   "titre": "Chargement",
+   "cas": [
+    {
+     "id": "chargement-01",
+     "titre": "Barre de progression honnête",
+     "comment": "Lancer une partie depuis le titre et observer la barre.",
+     "attendu": "La barre avance avec le vrai chargement, sans blocage apparent."
+    },
+    {
+     "id": "chargement-02",
+     "titre": "Astuces lisibles et variées",
+     "comment": "Observer les astuces pendant deux chargements successifs.",
+     "attendu": "Les astuces changent, sans doublon d'une partie à l'autre."
+    },
+    {
+     "id": "chargement-03",
+     "titre": "Fondu d'entrée et de sortie",
+     "comment": "Lancer une partie, observer le début et la fin du chargement.",
+     "attendu": "Fondus réguliers, sans saccade ni écran noir prolongé."
+    },
+    {
+     "id": "chargement-04",
+     "titre": "Texte de chargement",
+     "comment": "Lire le texte affiché pendant le chargement, en FR et en ES.",
+     "attendu": "Pas de pourcentage nu ni clé de texte affichée."
+    },
+    {
+     "id": "chargement-05",
+     "titre": "Durée d'attente raisonnable",
+     "comment": "Chronométrer un chargement de la vallée.",
+     "attendu": "Aucun blocage visible ; l'attente reste acceptable."
+    }
+   ]
+  },
+  {
+   "titre": "Menus (6 onglets)",
+   "cas": [
+    {
+     "id": "menus-01",
+     "titre": "Onglet « Aller à » : souris et clavier",
+     "comment": "Échap, puis onglet « Aller à » à la souris, puis Tab / flèches.",
+     "attendu": "Les lieux se sélectionnent, le focus est visible, le contenu défile."
+    },
+    {
+     "id": "menus-02",
+     "titre": "Onglet « Aller à » : manette et 150 %",
+     "comment": "Même onglet à la manette (LB/RB), puis Échap › Réglages › 150 %.",
+     "attendu": "Lisible à 150 %, aucun chevauchement, la manette suit le focus."
+    },
+    {
+     "id": "menus-03",
+     "titre": "Onglet « Défis » : souris et clavier",
+     "comment": "Échap › Défis à la souris, puis flèches sur les missions.",
+     "attendu": "Liste complète, défilement sans saut, détail lisible."
+    },
+    {
+     "id": "menus-04",
+     "titre": "Onglet « Défis » : manette et 150 %",
+     "comment": "Échap › Défis à la manette, puis Réglages › 150 %.",
+     "attendu": "Aucun texte coupé, la manette atteint toutes les lignes."
+    },
+    {
+     "id": "menus-05",
+     "titre": "Onglet « Équipement » : souris et clavier",
+     "comment": "Échap › Équipement à la souris, puis Tab / flèches.",
+     "attendu": "Vêtements et voiles accessibles, focus visible."
+    },
+    {
+     "id": "menus-06",
+     "titre": "Onglet « Équipement » : manette et 150 %",
+     "comment": "Échap › Équipement à la manette, puis Réglages › 150 %.",
+     "attendu": "Aucun chevauchement des vignettes et des prix."
+    },
+    {
+     "id": "menus-07",
+     "titre": "Onglet « Météo » : souris et clavier",
+     "comment": "Échap › Météo à la souris, puis flèches.",
+     "attendu": "Bulletin et réglages atteignables, focus visible."
+    },
+    {
+     "id": "menus-08",
+     "titre": "Onglet « Météo » : manette et 150 %",
+     "comment": "Échap › Météo à la manette, puis 150 %.",
+     "attendu": "Texte entier, pas de chevauchement."
+    },
+    {
+     "id": "menus-09",
+     "titre": "Onglet « Pilotage » : souris et clavier",
+     "comment": "Échap › Pilotage à la souris, puis flèches.",
+     "attendu": "Les commandes sont listées et atteignables."
+    },
+    {
+     "id": "menus-10",
+     "titre": "Onglet « Pilotage » : manette et 150 %",
+     "comment": "Échap › Pilotage à la manette, puis 150 %.",
+     "attendu": "Les libellés de commande restent entiers."
+    },
+    {
+     "id": "menus-11",
+     "titre": "Onglet « Réglages » : souris et clavier",
+     "comment": "Échap › Réglages à la souris, puis flèches ; ouvrir une section.",
+     "attendu": "Entrée entre dans la section, Échap remonte d'un niveau."
+    },
+    {
+     "id": "menus-12",
+     "titre": "Onglet « Réglages » : manette et 150 %",
+     "comment": "Échap › Réglages à la manette, puis 150 %.",
+     "attendu": "Chaque réglage reste atteignable et lisible."
+    },
+    {
+     "id": "menus-13",
+     "titre": "Libellés tronqués : aucun",
+     "comment": "Parcourir les 6 onglets en FR, EN et ES.",
+     "attendu": "Aucun libellé tronqué."
+    },
+    {
+     "id": "menus-14",
+     "titre": "Chevauchements : aucun",
+     "comment": "Parcourir les 6 onglets à 150 %.",
+     "attendu": "Aucun texte superposé à un autre."
+    },
+    {
+     "id": "menus-15",
+     "titre": "Retour arrière cohérent entre onglets",
+     "comment": "Changer d'onglet puis revenir avec Échap.",
+     "attendu": "Chaque Échap remonte d'un seul niveau."
+    }
+   ]
+  },
+  {
+   "titre": "École (56 leçons)",
+   "cas": [
+    {
+     "id": "ecole-01",
+     "titre": "1. Pré-vol et vent",
+     "comment": "Échap › Défis › École › leçon 1 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-02",
+     "titre": "2. Gonflage et temporisation",
+     "comment": "Échap › Défis › École › leçon 2 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-03",
+     "titre": "3. Décollage",
+     "comment": "Échap › Défis › École › leçon 3 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-04",
+     "titre": "4. Virages aux freins",
+     "comment": "Échap › Défis › École › leçon 4 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-05",
+     "titre": "5. Virages à la sellette (ton siège)",
+     "comment": "Échap › Défis › École › leçon 5 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-06",
+     "titre": "6. Oreilles et accélérateur",
+     "comment": "Échap › Défis › École › leçon 6 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-07",
+     "titre": "7. Thermique",
+     "comment": "Échap › Défis › École › leçon 7 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-08",
+     "titre": "8. Premier vol jusqu'à l'atterrissage",
+     "comment": "Échap › Défis › École › leçon 8 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-09",
+     "titre": "9. Approche et posé",
+     "comment": "Échap › Défis › École › leçon 9 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-10",
+     "titre": "10. Brevet de pilote (examen)",
+     "comment": "Échap › Défis › École › leçon 10 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-11",
+     "titre": "11. Fermeture asymétrique",
+     "comment": "Échap › Défis › École › leçon 11 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-12",
+     "titre": "12. Fermeture frontale",
+     "comment": "Échap › Défis › École › leçon 12 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-13",
+     "titre": "13. Vol de pente",
+     "comment": "Échap › Défis › École › leçon 13 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-14",
+     "titre": "14. Soaring (ascendance de crête)",
+     "comment": "Échap › Défis › École › leçon 14 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-15",
+     "titre": "15. Acrobatie de base",
+     "comment": "Échap › Défis › École › leçon 15 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-16",
+     "titre": "16. Speedfly (couloir)",
+     "comment": "Échap › Défis › École › leçon 16 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-17",
+     "titre": "17. Vol longue distance",
+     "comment": "Échap › Défis › École › leçon 17 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-18",
+     "titre": "18. Cross : triangle de balises",
+     "comment": "Échap › Défis › École › leçon 18 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-19",
+     "titre": "19. Descente rapide (oreilles et spirale)",
+     "comment": "Échap › Défis › École › leçon 19 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-20",
+     "titre": "20. Thermique : centrage et enroulement serré",
+     "comment": "Échap › Défis › École › leçon 20 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-21",
+     "titre": "21. Passage de la manche (approche maîtrisée)",
+     "comment": "Échap › Défis › École › leçon 21 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-22",
+     "titre": "22. Vent fort : tenir sur place",
+     "comment": "Échap › Défis › École › leçon 22 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-23",
+     "titre": "23. Plouf du matin (air calme)",
+     "comment": "Échap › Défis › École › leçon 23 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-24",
+     "titre": "24. Ligne droite, bras hauts",
+     "comment": "Échap › Défis › École › leçon 24 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-25",
+     "titre": "25. Virages doux : 90° et 180°",
+     "comment": "Échap › Défis › École › leçon 25 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-26",
+     "titre": "26. Contrôle de vitesse aux freins",
+     "comment": "Échap › Défis › École › leçon 26 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-27",
+     "titre": "27. Approche en U et posé dans la zone",
+     "comment": "Échap › Défis › École › leçon 27 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-28",
+     "titre": "28. Huit autour du posé du Soaring",
+     "comment": "Échap › Défis › École › leçon 28 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-29",
+     "titre": "29. Tangage : amortir une abattée",
+     "comment": "Échap › Défis › École › leçon 29 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-30",
+     "titre": "30. Accélérateur et cap tenu",
+     "comment": "Échap › Défis › École › leçon 30 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-31",
+     "titre": "31. Approche en S et posé précis",
+     "comment": "Échap › Défis › École › leçon 31 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-32",
+     "titre": "32. Virages engagés, sans spirale",
+     "comment": "Échap › Défis › École › leçon 32 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-33",
+     "titre": "33. Wing-over léger",
+     "comment": "Échap › Défis › École › leçon 33 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-34",
+     "titre": "34. Fermeture asymétrique : tenir le cap",
+     "comment": "Échap › Défis › École › leçon 34 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-35",
+     "titre": "35. Approche courte par vent fort",
+     "comment": "Échap › Défis › École › leçon 35 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-36",
+     "titre": "36. Arrondi et posé doux",
+     "comment": "Échap › Défis › École › leçon 36 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-37",
+     "titre": "37. Posé, tuer et plier la voile",
+     "comment": "Échap › Défis › École › leçon 37 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-38",
+     "titre": "38. Roulis à la sellette",
+     "comment": "Échap › Défis › École › leçon 38 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-39",
+     "titre": "39. Tangage aux freins",
+     "comment": "Échap › Défis › École › leçon 39 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-40",
+     "titre": "40. Premier wing-over",
+     "comment": "Échap › Défis › École › leçon 40 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-41",
+     "titre": "41. Wing-overs enchaînés",
+     "comment": "Échap › Défis › École › leçon 41 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-42",
+     "titre": "42. 360 engagés et sortie",
+     "comment": "Échap › Défis › École › leçon 42 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-43",
+     "titre": "43. Abattée contrôlée",
+     "comment": "Échap › Défis › École › leçon 43 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-44",
+     "titre": "44. Gonflage de la petite voile",
+     "comment": "Échap › Défis › École › leçon 44 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-45",
+     "titre": "45. Décollage court",
+     "comment": "Échap › Défis › École › leçon 45 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-46",
+     "titre": "46. Suivre la pente",
+     "comment": "Échap › Défis › École › leçon 46 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-47",
+     "titre": "47. Virages en S",
+     "comment": "Échap › Défis › École › leçon 47 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-48",
+     "titre": "48. Balises du couloir",
+     "comment": "Échap › Défis › École › leçon 48 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-49",
+     "titre": "49. Accélérateur, oreilles et finesse",
+     "comment": "Échap › Défis › École › leçon 49 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-50",
+     "titre": "50. Posé précis au pied du couloir",
+     "comment": "Échap › Défis › École › leçon 50 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-51",
+     "titre": "51. Looping",
+     "comment": "Échap › Défis › École › leçon 51 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-52",
+     "titre": "52. Spirale asymétrique",
+     "comment": "Échap › Défis › École › leçon 52 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-53",
+     "titre": "53. SAT",
+     "comment": "Échap › Défis › École › leçon 53 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-54",
+     "titre": "54. Hélicoptère",
+     "comment": "Échap › Défis › École › leçon 54 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-55",
+     "titre": "55. Infinity tumbling",
+     "comment": "Échap › Défis › École › leçon 55 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    },
+    {
+     "id": "ecole-56",
+     "titre": "56. Choisir sa voile",
+     "comment": "Échap › Défis › École › leçon 56 › Commencer.",
+     "attendu": "objectifs visibles, étape validée par l'action, fin réalisable."
+    }
+   ]
+  },
+  {
+   "titre": "Missions, défis et compétitions",
+   "cas": [
+    {
+     "id": "missions-01",
+     "titre": "Mission : Trois kilomètres depuis les Alpages",
+     "comment": "Échap › Défis › Missions › « Trois kilomètres depuis les Alpages » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-02",
+     "titre": "Mission : Posé de précision à Saint-Aile",
+     "comment": "Échap › Défis › Missions › « Posé de précision à Saint-Aile » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-03",
+     "titre": "Mission : Posé de précision au Lac",
+     "comment": "Échap › Défis › Missions › « Posé de précision au Lac » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-04",
+     "titre": "Mission : Six kilomètres du Cumulus",
+     "comment": "Échap › Défis › Missions › « Six kilomètres du Cumulus » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-05",
+     "titre": "Mission : Balises du Cumulus",
+     "comment": "Échap › Défis › Missions › « Balises du Cumulus » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-06",
+     "titre": "Mission : Balises des Alpages",
+     "comment": "Échap › Défis › Missions › « Balises des Alpages » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-07",
+     "titre": "Mission : 200 m dans le Cumulus",
+     "comment": "Échap › Défis › Missions › « 200 m dans le Cumulus » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-08",
+     "titre": "Mission : 150 m dans la Brise",
+     "comment": "Échap › Défis › Missions › « 150 m dans la Brise » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-09",
+     "titre": "Mission : Huit kilomètres du Venturi",
+     "comment": "Échap › Défis › Missions › « Huit kilomètres du Venturi » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-10",
+     "titre": "Mission : Balises de la Brise",
+     "comment": "Échap › Défis › Missions › « Balises de la Brise » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-11",
+     "titre": "Mission : Posé de précision à la pente-école",
+     "comment": "Échap › Défis › Missions › « Posé de précision à la pente-école » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-12",
+     "titre": "Mission : Quatre kilomètres de la Brise",
+     "comment": "Échap › Défis › Missions › « Quatre kilomètres de la Brise » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-13",
+     "titre": "Mission : Dix minutes en l'air",
+     "comment": "Échap › Défis › Missions › « Dix minutes en l'air » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-14",
+     "titre": "Mission : Aller-retour du Cumulus",
+     "comment": "Échap › Défis › Missions › « Aller-retour du Cumulus » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-15",
+     "titre": "Mission : Posé à l'Acro",
+     "comment": "Échap › Défis › Missions › « Posé à l'Acro » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-16",
+     "titre": "Mission : Posé de précision du Cross",
+     "comment": "Échap › Défis › Missions › « Posé de précision du Cross » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-17",
+     "titre": "Mission : Monter à la crête du Soaring à pied",
+     "comment": "Échap › Défis › Missions › « Monter à la crête du Soaring à pied » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-18",
+     "titre": "Mission : 180 m au Venturi",
+     "comment": "Échap › Défis › Missions › « 180 m au Venturi » › Lancer ; suivre le brief.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-19",
+     "titre": "Défi du jour : Balises du Cumulus",
+     "comment": "Échap › Défis › Défi du jour › « Balises du Cumulus » ; lancer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-20",
+     "titre": "Défi du jour : Balises de la Brise",
+     "comment": "Échap › Défis › Défi du jour › « Balises de la Brise » ; lancer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-21",
+     "titre": "Défi du jour : Aller-retour du Cumulus",
+     "comment": "Échap › Défis › Défi du jour › « Aller-retour du Cumulus » ; lancer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-22",
+     "titre": "Défi du jour : Balises du Cumulus à l'envers",
+     "comment": "Échap › Défis › Défi du jour › « Balises du Cumulus à l'envers » ; lancer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-23",
+     "titre": "Défi du jour : Balises de Port-Thermique",
+     "comment": "Échap › Défis › Défi du jour › « Balises de Port-Thermique » ; lancer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-24",
+     "titre": "Défi du jour : Des Alpages à Saint-Aile",
+     "comment": "Échap › Défis › Défi du jour › « Des Alpages à Saint-Aile » ; lancer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-25",
+     "titre": "Compétition : Course des Alpages",
+     "comment": "Échap › Défis › Compétitions › « Course des Alpages » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-26",
+     "titre": "Compétition : Précision depuis le Soaring",
+     "comment": "Échap › Défis › Compétitions › « Précision depuis le Soaring » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-27",
+     "titre": "Compétition : Course longue du Cumulus",
+     "comment": "Échap › Défis › Compétitions › « Course longue du Cumulus » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-28",
+     "titre": "Compétition : Vitesse de la Brise",
+     "comment": "Échap › Défis › Compétitions › « Vitesse de la Brise » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-29",
+     "titre": "Compétition : Distance libre",
+     "comment": "Échap › Défis › Compétitions › « Distance libre » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-30",
+     "titre": "Compétition : Précision en série (3 manches)",
+     "comment": "Échap › Défis › Compétitions › « Précision en série (3 manches) » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-31",
+     "titre": "Compétition : Durée au soaring",
+     "comment": "Échap › Défis › Compétitions › « Durée au soaring » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-32",
+     "titre": "Compétition : Tour des Prés",
+     "comment": "Échap › Défis › Compétitions › « Tour des Prés » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-33",
+     "titre": "Compétition : Précision de l'Acro",
+     "comment": "Échap › Défis › Compétitions › « Précision de l'Acro » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-34",
+     "titre": "Compétition : Tour des crêtes",
+     "comment": "Échap › Défis › Compétitions › « Tour des crêtes » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-35",
+     "titre": "Compétition : Montée de la crête du Soaring",
+     "comment": "Échap › Défis › Compétitions › « Montée de la crête du Soaring » › Commencer.",
+     "attendu": "décollage possible, conditions de vol affichées, atterrissage réalisable, récompense versée à la fin."
+    },
+    {
+     "id": "missions-36",
+     "titre": "Défi « Vol rasant suivi » (bug V1)",
+     "comment": "Échap › Défis › École › Speedfly › stage 1 « Vol rasant suivi » ; suivre le tracé jusqu'au bout.",
+     "attendu": "le défi se termine et se valide (bug V1 à vérifier)."
+    }
+   ]
+  },
+  {
+   "titre": "Boutique",
+   "cas": [
+    {
+     "id": "boutique-01",
+     "titre": "Filtres de la boutique",
+     "comment": "Échap › Équipement › Boutique ; activer puis désactiver chaque filtre.",
+     "attendu": "La liste se réduit puis revient complète."
+    },
+    {
+     "id": "boutique-02",
+     "titre": "Tri de la boutique",
+     "comment": "Changer le tri (Nom A à Z, puis prix).",
+     "attendu": "L'ordre change et reste stable."
+    },
+    {
+     "id": "boutique-03",
+     "titre": "Aperçu 3D",
+     "comment": "Ouvrir une voile et la faire tourner.",
+     "attendu": "La voile tourne sans saccade, coloris visibles."
+    },
+    {
+     "id": "boutique-04",
+     "titre": "Essai d'une voile",
+     "comment": "Essayer une voile avant achat.",
+     "attendu": "L'essai est réversible, rien n'est débité."
+    },
+    {
+     "id": "boutique-05",
+     "titre": "Achat d'une voile",
+     "comment": "Acheter une voile payable (pièces suffisantes).",
+     "attendu": "Pièces débitées une fois, voile présente dans l'équipement."
+    },
+    {
+     "id": "boutique-06",
+     "titre": "Vente d'une voile",
+     "comment": "Revendre une voile possédée.",
+     "attendu": "Le prix de revente est affiché, pièces créditées."
+    },
+    {
+     "id": "boutique-07",
+     "titre": "Tailles PTV",
+     "comment": "Choisir les tailles PTV sur une voile.",
+     "attendu": "Affichage et choix des tailles corrects."
+    },
+    {
+     "id": "boutique-08",
+     "titre": "Achat hors PTV",
+     "comment": "Choisir une taille hors PTV, puis acheter.",
+     "attendu": "Un avertissement apparaît, puis un double appui est demandé."
+    },
+    {
+     "id": "boutique-09",
+     "titre": "Vêtements et accessoires homme",
+     "comment": "Échap › Équipement › Vêtements, pilote homme.",
+     "attendu": "Chaque vêtement s'applique sur le pilote."
+    },
+    {
+     "id": "boutique-10",
+     "titre": "Vêtements et accessoires femme",
+     "comment": "Même test sur le pilote femme.",
+     "attendu": "Chaque vêtement s'applique sur la pilote."
+    },
+    {
+     "id": "boutique-11",
+     "titre": "Tenue Kim Possible (code « kim_possible »)",
+     "comment": "Saisir le code « kim_possible » dans la boutique.",
+     "attendu": "La tenue se débloque une seule fois, sans doublon."
+    },
+    {
+     "id": "boutique-12",
+     "titre": "Prix et pièces affichés correctement",
+     "comment": "Comparer le prix affiché et le solde avant et après achat.",
+     "attendu": "Les montants concordent."
+    },
+    {
+     "id": "boutique-13",
+     "titre": "Libellés de boutique non tronqués",
+     "comment": "Parcourir la boutique en FR, EN, ES et à 150 %.",
+     "attendu": "Aucun libellé coupé."
+    },
+    {
+     "id": "boutique-14",
+     "titre": "Voile : Niko Bio",
+     "comment": "Échap › Équipement › Boutique › « Niko Bio » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-15",
+     "titre": "Voile : Niko École",
+     "comment": "Échap › Équipement › Boutique › « Niko École » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-16",
+     "titre": "Voile : Niko Tranquila",
+     "comment": "Échap › Équipement › Boutique › « Niko Tranquila » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-17",
+     "titre": "Voile : Niko Prado",
+     "comment": "Échap › Équipement › Boutique › « Niko Prado » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-18",
+     "titre": "Voile : Niko Zénith",
+     "comment": "Échap › Équipement › Boutique › « Niko Zénith » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-19",
+     "titre": "Voile : Niko Duo",
+     "comment": "Échap › Équipement › Boutique › « Niko Duo » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-20",
+     "titre": "Voile : Piej Cross",
+     "comment": "Échap › Équipement › Boutique › « Piej Cross » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-21",
+     "titre": "Voile : Piej Ruta",
+     "comment": "Échap › Équipement › Boutique › « Piej Ruta » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-22",
+     "titre": "Voile : Piej Vieja",
+     "comment": "Échap › Équipement › Boutique › « Piej Vieja » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-23",
+     "titre": "Voile : Piej Randa",
+     "comment": "Échap › Équipement › Boutique › « Piej Randa » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-24",
+     "titre": "Voile : Piej Alizé",
+     "comment": "Échap › Équipement › Boutique › « Piej Alizé » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-25",
+     "titre": "Voile : Piej Borée",
+     "comment": "Échap › Équipement › Boutique › « Piej Borée » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-26",
+     "titre": "Voile : Nanard Mini",
+     "comment": "Échap › Équipement › Boutique › « Nanard Mini » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-27",
+     "titre": "Voile : Nanard Soar",
+     "comment": "Échap › Équipement › Boutique › « Nanard Soar » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-28",
+     "titre": "Voile : Nanard Brisa",
+     "comment": "Échap › Équipement › Boutique › « Nanard Brisa » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-29",
+     "titre": "Voile : Nanard Zéphyr",
+     "comment": "Échap › Équipement › Boutique › « Nanard Zéphyr » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-30",
+     "titre": "Voile : Nanard Sprint",
+     "comment": "Échap › Équipement › Boutique › « Nanard Sprint » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-31",
+     "titre": "Voile : Nanard Volta",
+     "comment": "Échap › Équipement › Boutique › « Nanard Volta » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-32",
+     "titre": "Voile : Ch'Mick Acro",
+     "comment": "Échap › Équipement › Boutique › « Ch'Mick Acro » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-33",
+     "titre": "Voile : Ch'Mick Pivot",
+     "comment": "Échap › Équipement › Boutique › « Ch'Mick Pivot » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-34",
+     "titre": "Voile : Ch'Mick Vortex",
+     "comment": "Échap › Équipement › Boutique › « Ch'Mick Vortex » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-35",
+     "titre": "Voile : Ch'Mick Cometa",
+     "comment": "Échap › Équipement › Boutique › « Ch'Mick Cometa » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-36",
+     "titre": "Voile : Ch'Mick Épure",
+     "comment": "Échap › Équipement › Boutique › « Ch'Mick Épure » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    },
+    {
+     "id": "boutique-37",
+     "titre": "Voile : Ch'Mick Javelot",
+     "comment": "Échap › Équipement › Boutique › « Ch'Mick Javelot » ; essayer puis acheter en tailles S, M et L.",
+     "attendu": "les trois tailles se choisissent, prix et plage de vent affichés, coloris visibles sur la voile."
+    }
+   ]
+  },
+  {
+   "titre": "Vol",
+   "cas": [
+    {
+     "id": "vol-01",
+     "titre": "Gonflage et temporisation",
+     "comment": "Au sol, gonfler la voile, attendre la temporisation indiquée.",
+     "attendu": "La voile se gonfle sans se retourner ; le message de temporisation disparaît."
+    },
+    {
+     "id": "vol-02",
+     "titre": "Décollage face voile",
+     "comment": "Voile face au vent, la tirer au-dessus puis décoller.",
+     "attendu": "La voile monte au-dessus, le pilote décolle sans à-coup."
+    },
+    {
+     "id": "vol-03",
+     "titre": "Décollage dos voile",
+     "comment": "Voile derrière soi, se retourner en tirant les élévateurs.",
+     "attendu": "La voile se redresse et le décollage se fait."
+    },
+    {
+     "id": "vol-04",
+     "titre": "Décollage cobra",
+     "comment": "Technique cobra : tirer franchement puis décoller.",
+     "attendu": "La voile passe en cobra et l'élan est suffisant."
+    },
+    {
+     "id": "vol-05",
+     "titre": "Thermiques : ascendance perceptible",
+     "comment": "Vol après 10 h, cercler dans une bulle.",
+     "attendu": "Le vario monte, la voile prend de l'altitude."
+    },
+    {
+     "id": "vol-06",
+     "titre": "Oreilles",
+     "comment": "En vol, tirer les oreilles, puis relâcher.",
+     "attendu": "Vitesse et chute changent, retour à la normale au relâcher."
+    },
+    {
+     "id": "vol-07",
+     "titre": "Décrochage",
+     "comment": "Freiner progressivement jusqu'au décrochage, puis relâcher.",
+     "attendu": "Le signal est clair, la sortie est possible."
+    },
+    {
+     "id": "vol-08",
+     "titre": "Fermeture asymétrique",
+     "comment": "Provoquer une fermeture à gauche (leçon 11), contre-braquer.",
+     "attendu": "La voile se referme, la correction rétablit le vol."
+    },
+    {
+     "id": "vol-09",
+     "titre": "Pliage de la voile",
+     "comment": "Au sol, plier la voile après l'atterrissage.",
+     "attendu": "La voile se plie sans message brut."
+    },
+    {
+     "id": "vol-10",
+     "titre": "Posé précis",
+     "comment": "Mission « Posé de précision à Saint-Aile » : atterrir dans la zone.",
+     "attendu": "Le posé valide la mission dans la zone."
+    },
+    {
+     "id": "vol-11",
+     "titre": "Posé raté",
+     "comment": "Atterrir hors de la zone, puis relancer.",
+     "attendu": "Un message explique l'échec ; la relance est proposée."
+    },
+    {
+     "id": "vol-12",
+     "titre": "Amerrissage au lac",
+     "comment": "Se poser sur le lac à la mission Port-Thermique.",
+     "attendu": "L'eau est détectée, le retour sur la berge se fait."
+    },
+    {
+     "id": "vol-13",
+     "titre": "Secours : rangement",
+     "comment": "Au sol, ranger le secours (après le posé).",
+     "attendu": "Le rangement est accepté et explicable."
+    },
+    {
+     "id": "vol-14",
+     "titre": "Secours : lancement",
+     "comment": "En vol au-dessus de 150 m, maintenir R.",
+     "attendu": "« SECOURS LANCÉ » puis « OUVERTURE », la coupole sort."
+    },
+    {
+     "id": "vol-15",
+     "titre": "Secours : voile principale",
+     "comment": "Après le secours, observer la voile principale.",
+     "attendu": "La voile principale se dégonfle en 2 à 3 s."
+    }
+   ]
+  },
+  {
+   "titre": "Affichage (HUD)",
+   "cas": [
+    {
+     "id": "hud-01",
+     "titre": "Vario",
+     "comment": "En vol, observer le vario en monté et en descente.",
+     "attendu": "Valeurs cohérentes avec le vol, lisibles."
+    },
+    {
+     "id": "hud-02",
+     "titre": "GPS",
+     "comment": "Suivre l'indication GPS sur un trajet.",
+     "attendu": "La position et le cap sont mis à jour."
+    },
+    {
+     "id": "hud-03",
+     "titre": "Carte (touche M)",
+     "comment": "Appuyer sur M ; essayer Voler, Marcher, Tout, Rien ; passer la souris sur les puces.",
+     "attendu": "La carte se filtre, le nom de la puce s'affiche, chaque nom reste près de son point."
+    },
+    {
+     "id": "hud-04",
+     "titre": "Mini-carte",
+     "comment": "Voler sans ouvrir la carte.",
+     "attendu": "La mini-carte suit le vol, sans chevauchement."
+    },
+    {
+     "id": "hud-05",
+     "titre": "Interface « essentiel »",
+     "comment": "Échap › Réglages › Jeu › « Interface en vol » : essentiel (ou touche H en vol).",
+     "attendu": "Seuls le vario, la boussole et les messages restent visibles."
+    },
+    {
+     "id": "hud-06",
+     "titre": "Interface « masqué »",
+     "comment": "Même réglage : masqué (ou touche H en vol).",
+     "attendu": "Aucun instrument à l'écran ; H les ramène."
+    },
+    {
+     "id": "hud-07",
+     "titre": "Interface « complet »",
+     "comment": "Même réglage : complet (ou touche H en vol).",
+     "attendu": "Vario, GPS, freins, aide et jauges sont visibles sans chevauchement."
+    },
+    {
+     "id": "hud-08",
+     "titre": "Messages : jamais bruts, tronqués ni superposés",
+     "comment": "Déclencher plusieurs messages (secours, posé raté).",
+     "attendu": "Un message lisible à la fois, texte complet."
+    },
+    {
+     "id": "hud-09",
+     "titre": "Carte et instructions de leçon",
+     "comment": "Leçon en vol avec la carte ouverte.",
+     "attendu": "La carte et les instructions ne se chevauchent pas."
+    }
+   ]
+  },
+  {
+   "titre": "Randonnée (Hike & Fly)",
+   "cas": [
+    {
+     "id": "rando-01",
+     "titre": "Marche",
+     "comment": "Marcher depuis le lieu de départ.",
+     "attendu": "Déplacement fluide, fatigue cohérente."
+    },
+    {
+     "id": "rando-02",
+     "titre": "Vélo",
+     "comment": "Prendre le vélo sur un trajet.",
+     "attendu": "Vitesse et déplacement cohérents."
+    },
+    {
+     "id": "rando-03",
+     "titre": "Minibus / bus magique",
+     "comment": "Monter dans le minibus ou le bus magique.",
+     "attendu": "Le trajet est accepté et on arrive au bon lieu."
+    },
+    {
+     "id": "rando-04",
+     "titre": "Remontées mécaniques",
+     "comment": "Prendre la remontée jusqu'au sommet.",
+     "attendu": "La cabine monte et on arrive au lieu indiqué."
+    },
+    {
+     "id": "rando-05",
+     "titre": "Itinéraires",
+     "comment": "Suivre un itinéraire indiqué sur la carte.",
+     "attendu": "Le chemin est lisible et suivi."
+    },
+    {
+     "id": "rando-06",
+     "titre": "Fatigue",
+     "comment": "Marcher longtemps sans pause.",
+     "attendu": "L'indicateur de fatigue monte, effet réversible au repos."
+    },
+    {
+     "id": "rando-07",
+     "titre": "Sac",
+     "comment": "Ouvrir le sac et le fermer.",
+     "attendu": "Le contenu est lisible et l'accès fonctionne."
+    }
+   ]
+  },
+  {
+   "titre": "Météo",
+   "cas": [
+    {
+     "id": "meteo-01",
+     "titre": "Préréglages",
+     "comment": "Échap › Météo : choisir chaque préréglage.",
+     "attendu": "Chaque préréglage change les conditions annoncées."
+    },
+    {
+     "id": "meteo-02",
+     "titre": "Bulletin",
+     "comment": "Ouvrir le bulletin météo.",
+     "attendu": "Texte complet, lisible, cohérent avec le ciel."
+    },
+    {
+     "id": "meteo-03",
+     "titre": "Vent",
+     "comment": "Lire le vent au décollage puis en vol.",
+     "attendu": "Direction et force cohérentes avec le bulletin."
+    },
+    {
+     "id": "meteo-04",
+     "titre": "Brises",
+     "comment": "Observer une brise de vallée en fin de matinée.",
+     "attendu": "La brise s'installe et se perçoit."
+    },
+    {
+     "id": "meteo-05",
+     "titre": "Fœhn",
+     "comment": "Préréglage fœhn, observer les rafales.",
+     "attendu": "Rafales perceptibles, sans bruit de texte."
+    },
+    {
+     "id": "meteo-06",
+     "titre": "Radio",
+     "comment": "Acheter la radio (boutique, accessoires), puis voler : il n'y a rien à ouvrir, elle parle seule.",
+     "attendu": "Le bandeau « Radio : … » s'affiche sous l'aide, entier, sans toucher le vario."
+    },
+    {
+     "id": "meteo-07",
+     "titre": "Thermiques après 10 h",
+     "comment": "Voler avant puis après 10 h.",
+     "attendu": "Les thermiques n'apparaissent qu'après environ 10 h."
+    },
+    {
+     "id": "meteo-08",
+     "titre": "Sonde U avant 10 h",
+     "comment": "Utiliser la sonde U avant 10 h.",
+     "attendu": "Aucune indication d'ascendance fiable avant 10 h."
+    },
+    {
+     "id": "meteo-09",
+     "titre": "Sonde U après 10 h",
+     "comment": "Utiliser la sonde U après 10 h, près d'une bulle.",
+     "attendu": "L'indication signale l'ascendance proche."
+    },
+    {
+     "id": "meteo-10",
+     "titre": "Oiseaux",
+     "comment": "Voler près d'une colonne active, observer les oiseaux.",
+     "attendu": "Les oiseaux tournent dans la colonne et marquent l'ascendance."
+    },
+    {
+     "id": "meteo-11",
+     "titre": "Visualisation : mode 1",
+     "comment": "Météo › Visualisation : mode 1.",
+     "attendu": "Le mode 1 s'affiche correctement."
+    },
+    {
+     "id": "meteo-12",
+     "titre": "Visualisation : mode 2",
+     "comment": "Météo › Visualisation : mode 2.",
+     "attendu": "Le mode 2 s'affiche correctement."
+    },
+    {
+     "id": "meteo-13",
+     "titre": "Visualisation : mode 3",
+     "comment": "Météo › Visualisation : mode 3.",
+     "attendu": "Le mode 3 s'affiche correctement."
+    },
+    {
+     "id": "meteo-14",
+     "titre": "Visualisation : mode 4",
+     "comment": "Météo › Visualisation : mode 4.",
+     "attendu": "Le mode 4 s'affiche correctement."
+    },
+    {
+     "id": "meteo-15",
+     "titre": "Carte des thermiques",
+     "comment": "Ouvrir la carte des thermiques en vol.",
+     "attendu": "Les bulles sont lisibles et placées au bon endroit."
+    }
+   ]
+  },
+  {
+   "titre": "Audio",
+   "cas": [
+    {
+     "id": "audio-01",
+     "titre": "Musique « Ciel Bémol » : menu",
+     "comment": "Échap depuis le titre, écouter la musique du menu.",
+     "attendu": "La musique se lance, la piste est jouée."
+    },
+    {
+     "id": "audio-02",
+     "titre": "Musique « Vallée » : vol",
+     "comment": "Démarrer un vol en vallée.",
+     "attendu": "La piste Vallée joue pendant le vol."
+    },
+    {
+     "id": "audio-03",
+     "titre": "Musique « Vallée » : montée cross",
+     "comment": "Monter en cross dans la vallée.",
+     "attendu": "La piste Vallée (montée cross) se joue."
+    },
+    {
+     "id": "audio-04",
+     "titre": "Musique « Volt » : speedfly et compétition",
+     "comment": "Lancer un speedfly ou une compétition.",
+     "attendu": "La piste Volt se joue."
+    },
+    {
+     "id": "audio-05",
+     "titre": "Musique « Veridis » : lobby",
+     "comment": "Entrer dans le lobby en ligne.",
+     "attendu": "La piste Veridis se joue dans le lobby."
+    },
+    {
+     "id": "audio-06",
+     "titre": "Musique « Dale » : manche",
+     "comment": "Lancer une manche (leçon 21).",
+     "attendu": "La piste Dale se joue pendant la manche."
+    },
+    {
+     "id": "audio-07",
+     "titre": "Choix de piste et rotation du menu",
+     "comment": "Échap › Réglages › Son : ouvrir la liste des musiques, en choisir une ; puis laisser le menu tourner.",
+     "attendu": "Le choix est respecté ; sans choix, le menu commence par « Ciel Bémol » puis change de piste."
+    },
+    {
+     "id": "audio-08",
+     "titre": "Volumes musique / effets / ambiance (bug G2)",
+     "comment": "Échap › Réglages › Audio : baisser puis monter chaque curseur.",
+     "attendu": "Chaque curseur agit réellement (bug G2 à vérifier)."
+    },
+    {
+     "id": "audio-09",
+     "titre": "Son repris après la pause",
+     "comment": "Ouvrir la pause puis reprendre.",
+     "attendu": "Le son reprend à la même piste."
+    },
+    {
+     "id": "audio-10",
+     "titre": "Son coupé dans les réglages",
+     "comment": "Couper le son dans les réglages puis rouvrir.",
+     "attendu": "Le son reste coupé jusqu'à réactivation."
+    }
+   ]
+  },
+  {
+   "titre": "Multijoueur (« En ligne »)",
+   "cas": [
+    {
+     "id": "multi-01",
+     "titre": "Créer une salle",
+     "comment": "Échap › En ligne › Créer une salle.",
+     "attendu": "Une salle est créée, son code est affiché."
+    },
+    {
+     "id": "multi-02",
+     "titre": "Rejoindre par code",
+     "comment": "Sur un second poste, Échap › En ligne › Rejoindre avec le code.",
+     "attendu": "Le second poste entre dans la salle."
+    },
+    {
+     "id": "multi-03",
+     "titre": "Code faux",
+     "comment": "Saisir un code inexistant.",
+     "attendu": "Un message clair indique le code invalide, sans blocage."
+    },
+    {
+     "id": "multi-04",
+     "titre": "6 places maximum",
+     "comment": "Faire entrer 6 joueurs dans la salle.",
+     "attendu": "6 joueurs entrent, les places sont affichées."
+    },
+    {
+     "id": "multi-05",
+     "titre": "7e joueur refusé",
+     "comment": "Tenter d'entrer un 7e joueur.",
+     "attendu": "Le 7e joueur est refusé avec un message clair."
+    },
+    {
+     "id": "multi-06",
+     "titre": "Manche jouable à plusieurs",
+     "comment": "Lancer une manche à 2 joueurs ou plus.",
+     "attendu": "Tous les joueurs voient les autres voler."
+    },
+    {
+     "id": "multi-07",
+     "titre": "Classement identique pour tous",
+     "comment": "Finir une manche sur 2 postes et comparer le classement.",
+     "attendu": "Le classement est identique sur les deux postes."
+    },
+    {
+     "id": "multi-08",
+     "titre": "Pas de pièces gagnées en ligne",
+     "comment": "Finir une manche en ligne, vérifier le solde.",
+     "attendu": "Aucune pièce n'est gagnée en ligne."
+    },
+    {
+     "id": "multi-09",
+     "titre": "Déconnexion propre",
+     "comment": "Quitter la salle en cours de manche.",
+     "attendu": "Retour au menu sans blocage ; les autres joueurs continuent."
+    }
+   ]
+  },
+  {
+   "titre": "Acro",
+   "cas": [
+    {
+     "id": "acro-01",
+     "titre": "Wing-over",
+     "comment": "Leçon 33 (wing-over léger) : deux balancements sellette.",
+     "attendu": "Le virage se fait sans spirale ; la leçon valide l'étape."
+    },
+    {
+     "id": "acro-02",
+     "titre": "Looping",
+     "comment": "Leçon 51 : entrer, tenir, sortir selon les étapes.",
+     "attendu": "Les quatre étapes sont validées dans l'ordre."
+    },
+    {
+     "id": "acro-03",
+     "titre": "Spirale",
+     "comment": "Leçon 52 (spirale asymétrique) : entrer, tenir, sortir.",
+     "attendu": "La spirale se stabilise, la sortie est validée."
+    },
+    {
+     "id": "acro-04",
+     "titre": "SAT",
+     "comment": "Leçon 53 : engager le SAT puis sortir.",
+     "attendu": "La figure est reconnue et la sortie validée."
+    },
+    {
+     "id": "acro-05",
+     "titre": "Hélicoptère",
+     "comment": "Leçon 54 : entrer, tourner, sortir.",
+     "attendu": "La rotation est reconnue, la sortie validée."
+    },
+    {
+     "id": "acro-06",
+     "titre": "Infinity",
+     "comment": "Leçon 55 : enchaîner l'infinity tumbling.",
+     "attendu": "Les figures s'enchaînent, la leçon se termine."
+    },
+    {
+     "id": "acro-07",
+     "titre": "Décrochage (voile Nanard)",
+     "comment": "Décrocher une voile Nanard puis sortir.",
+     "attendu": "Le décrochage est signalé et la sortie possible."
+    }
+   ]
+  },
+  {
+   "titre": "Pilote",
+   "cas": [
+    {
+     "id": "pilote-01",
+     "titre": "Pilote homme (FBX)",
+     "comment": "Échap › Réglages › Pilote : « Homme » ; regarder Échap › Équipement › Pilote entier, puis en jeu (V).",
+     "attendu": "Le modèle homme s'affiche, mains et pieds attachés."
+    },
+    {
+     "id": "pilote-02",
+     "titre": "Pilote femme (FBX)",
+     "comment": "Échap › Réglages › Pilote : « Femme » ; regarder Échap › Équipement › Pilote entier, puis en jeu (V).",
+     "attendu": "Le modèle femme s'affiche, mains et pieds attachés."
+    },
+    {
+     "id": "pilote-03",
+     "titre": "Tenues",
+     "comment": "Changer de tenue sur chaque pilote.",
+     "attendu": "La tenue s'applique sans décalage."
+    },
+    {
+     "id": "pilote-04",
+     "titre": "FPV : mains visibles",
+     "comment": "Vue FPV, freiner à 30 % puis 60 %.",
+     "attendu": "Les poings restent visibles pendant le freinage."
+    }
+   ]
+  },
+  {
+   "titre": "Mobile du pilote",
+   "cas": [
+    {
+     "id": "mobile-01",
+     "titre": "Photos",
+     "comment": "Ouvrir le mobile du pilote, onglet Photos.",
+     "attendu": "Les photos s'affichent, ou « Non disponible » si absent."
+    },
+    {
+     "id": "mobile-02",
+     "titre": "Journal de vol",
+     "comment": "Ouvrir le journal de vol.",
+     "attendu": "Le journal s'affiche, ou « Non disponible » si absent."
+    },
+    {
+     "id": "mobile-03",
+     "titre": "Options",
+     "comment": "Ouvrir les options du mobile.",
+     "attendu": "Les options s'affichent, ou « Non disponible » si absent."
+    }
+   ]
+  },
+  {
+   "titre": "Récompenses et pièces",
+   "cas": [
+    {
+     "id": "recompenses-01",
+     "titre": "Bilan de vol",
+     "comment": "Terminer un vol, lire le bilan.",
+     "attendu": "Le bilan liste les gains."
+    },
+    {
+     "id": "recompenses-02",
+     "titre": "Paliers",
+     "comment": "Atteindre un palier de gains.",
+     "attendu": "Le palier se déclenche une seule fois."
+    },
+    {
+     "id": "recompenses-03",
+     "titre": "Plafond à 30 pièces",
+     "comment": "Dépasser 30 pièces dans une session.",
+     "attendu": "Le gain est plafonné à 30."
+    },
+    {
+     "id": "recompenses-04",
+     "titre": "Sauvegarde des pièces",
+     "comment": "Quitter et relancer, vérifier le solde.",
+     "attendu": "Le solde est conservé."
+    }
+   ]
+  },
+  {
+   "titre": "Sauvegarde et chargement",
+   "cas": [
+    {
+     "id": "sauvegarde-01",
+     "titre": "Reprise d'une partie",
+     "comment": "Titre › Continuer après une partie sauvegardée.",
+     "attendu": "La partie reprend au même endroit."
+    },
+    {
+     "id": "sauvegarde-02",
+     "titre": "Export de la sauvegarde",
+     "comment": "Échap › Réglages › Jeu › « Dernière sauvegarde » : exporter.",
+     "attendu": "Le message indique le fichier produit, en entier à l'écran."
+    },
+    {
+     "id": "sauvegarde-03",
+     "titre": "Retour au titre",
+     "comment": "Échap › Quitter vers le titre.",
+     "attendu": "Le titre s'affiche, la partie reste sauvegardée."
+    }
+   ]
+  },
+  {
+   "titre": "Langues FR / EN / ES",
+   "cas": [
+    {
+     "id": "langues-01",
+     "titre": "Français",
+     "comment": "Échap › Réglages › Langue : Français, parcourir les menus.",
+     "attendu": "Tous les textes sont en français."
+    },
+    {
+     "id": "langues-02",
+     "titre": "Anglais",
+     "comment": "Même test en English.",
+     "attendu": "Tous les textes sont en anglais."
+    },
+    {
+     "id": "langues-03",
+     "titre": "Espagnol",
+     "comment": "Même test en Español.",
+     "attendu": "Tous les textes sont en espagnol."
+    },
+    {
+     "id": "langues-04",
+     "titre": "Aucun pourcentage nu",
+     "comment": "Parcourir les 3 langues, chercher un « % » isolé.",
+     "attendu": "Aucun pourcentage nu."
+    },
+    {
+     "id": "langues-05",
+     "titre": "Aucune clé de texte manquante",
+     "comment": "Parcourir les 3 langues.",
+     "attendu": "Aucune clé brute affichée."
+    },
+    {
+     "id": "langues-06",
+     "titre": "Changement de langue en cours de partie (bug G3)",
+     "comment": "En vol, Échap › Réglages › Langue : changer.",
+     "attendu": "Le texte change sans redémarrer (bug G3 à vérifier)."
+    }
+   ]
+  },
+  {
+   "titre": "Performance",
+   "cas": [
+    {
+     "id": "performance-01",
+     "titre": "Chargement de la vallée",
+     "comment": "Lancer une partie en vallée, chronométrer.",
+     "attendu": "Chargement raisonnable, sans gel."
+    },
+    {
+     "id": "performance-02",
+     "titre": "IPS en vol",
+     "comment": "Voler 2 minutes en vallée, observer le compteur d'images.",
+     "attendu": "Fluidité constante, pas de chute brutale."
+    },
+    {
+     "id": "performance-03",
+     "titre": "Chargement d'une épreuve",
+     "comment": "Lancer une mission, chronométrer.",
+     "attendu": "Chargement raisonnable, sans gel."
+    }
+   ]
+  },
+  {
+   "titre": "Accessibilité",
+   "cas": [
+    {
+     "id": "accessibilite-01",
+     "titre": "Texte à 150 %",
+     "comment": "Échap › Réglages › Taille du texte : 150 %, parcourir les menus.",
+     "attendu": "Aucun chevauchement ni texte coupé."
+    },
+    {
+     "id": "accessibilite-02",
+     "titre": "Statuts lisibles sans la couleur",
+     "comment": "Regarder les choix actifs (filtres de la carte, langue, missions).",
+     "attendu": "Une coche ou une icône accompagne toujours la couleur (le mode daltonien a été retiré)."
+    },
+    {
+     "id": "accessibilite-03",
+     "titre": "Jeu jouable à la manette seule",
+     "comment": "Parcourir le titre, un menu et un vol à la manette.",
+     "attendu": "Tout est atteignable sans souris ni clavier."
+    }
+   ]
+  }
+ ]
+}
